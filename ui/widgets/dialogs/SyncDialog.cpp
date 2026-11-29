@@ -12,6 +12,7 @@
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -24,6 +25,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
+#include <QStyle>
 #include <QTableView>
 #include <QTextDocument>
 #include <QThreadPool>
@@ -341,18 +343,29 @@ void SyncDialog::buildUi() {
     filterLayout->addRow(tr("Exclude"), excludeEdit_);
 
     auto *filterFlags = new QWidget(filterGroup);
-    auto *filterFlagsLayout = new QHBoxLayout(filterFlags);
+    auto *filterFlagsLayout = new QGridLayout(filterFlags);
     filterFlagsLayout->setContentsMargins(0, 0, 0, 0);
     includeHiddenCheck_ =
         new QCheckBox(tr("Include hidden files"), filterFlags);
-    mirrorCheck_ = new QCheckBox(
-        tr("Mirror destination (preview extra-item deletions)"), filterFlags);
+    mirrorCheck_ = new QCheckBox(tr("Mirror destination"), filterFlags);
     mirrorCheck_->setToolTip(
         tr("Destination-only items are kept unless mirror is enabled. "
            "Executing mirror deletions always requires confirmation."));
-    filterFlagsLayout->addWidget(includeHiddenCheck_);
-    filterFlagsLayout->addWidget(mirrorCheck_);
-    filterFlagsLayout->addStretch(1);
+    // Kept out of the box's label, which the row is too narrow to show whole;
+    // it sits under that label's text.
+    auto *mirrorNote = new QLabel(
+        tr("Deletes items that exist only in the destination, after you "
+           "confirm."),
+        filterFlags);
+    mirrorNote->setForegroundRole(QPalette::PlaceholderText);
+    mirrorNote->setIndent(
+        style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, mirrorCheck_) +
+        style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr,
+                             mirrorCheck_));
+    filterFlagsLayout->addWidget(includeHiddenCheck_, 0, 0);
+    filterFlagsLayout->addWidget(mirrorCheck_, 0, 1);
+    filterFlagsLayout->addWidget(mirrorNote, 1, 1);
+    filterFlagsLayout->setColumnStretch(2, 1);
     filterLayout->addRow(QString(), filterFlags);
     root->addWidget(filterGroup);
 

@@ -164,7 +164,7 @@
 <context>
     <name>SyncDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="653"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="666"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -172,7 +172,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="654"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="667"/>
         <source>%n selected operations</source>
         <translation>
             <numerusform>%n selected operation</numerusform>
@@ -180,7 +180,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="655"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="668"/>
         <source>%n conflicts</source>
         <translation>
             <numerusform>%n conflict</numerusform>
@@ -188,7 +188,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="656"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="669"/>
         <source>%n unknown</source>
         <translation>
             <numerusform>%n unknown</numerusform>
@@ -196,7 +196,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="866"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="879"/>
         <source>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</source>
         <translation>
             <numerusform>Mirror will permanently delete %n destination item shown in the preview. Copies do not protect deleted extras.</numerusform>
