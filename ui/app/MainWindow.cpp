@@ -1001,6 +1001,9 @@ void MainWindow::initializeRuntimeState() {
     statusBar()->showMessage(tr("Ready"));
     setWindowTitle(tr("OpenSCP — local/local (click Connect for remote)"));
     resize(1100, 650);
+    // Smaller, the panels and toolbars stop being usable; this still fits a
+    // 1024×600 screen.
+    setMinimumSize(760, 480);
     refreshLeftPathNavigation();
     refreshRightPathNavigation();
     restoreMainWindowUiState();
