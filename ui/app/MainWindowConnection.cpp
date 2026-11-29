@@ -465,7 +465,7 @@ void MainWindow::applyDisconnectLocalUiState() {
     if (rightView_)
         openscpui::enableRestoringFocus(
             rightView_, std::exchange(remoteViewHadFocus_, false));
-    setWindowTitle(tr("OpenSCP — local/local"));
+    setWindowTitle(QStringLiteral("OpenSCP"));
     updateDeleteShortcutEnables();
 }
 
@@ -1247,6 +1247,7 @@ void MainWindow::launchConnectionWorker(
 void MainWindow::startSavedSiteConnect(const SiteEntry &site) {
     SavedSiteContext context;
     context.siteId = site.siteId;
+    context.siteName = site.name;
     context.initialLocalPath = site.initialLocalPath;
     context.initialRemotePath = site.initialRemotePath.trimmed().isEmpty()
                                     ? QStringLiteral("/")
@@ -1520,7 +1521,18 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                 .arg(activeProtocol, QString::fromStdString(opt.host)),
             4000);
         addRecentServer(opt);
-        setWindowTitle(tr("OpenSCP — local/remote (%1)").arg(activeProtocol));
+        // The server comes first, since the Dock, Alt+Tab and the taskbar
+        // cut long titles; the protocol is in the status bar.
+        QString server = activeSavedSiteContext_
+                             ? activeSavedSiteContext_->siteName.trimmed()
+                             : QString();
+        if (server.isEmpty()) {
+            const QString user = normalizedUser(opt.username);
+            server = normalizedHost(opt.host);
+            if (!user.isEmpty())
+                server = QStringLiteral("%1@%2").arg(user, server);
+        }
+        setWindowTitle(QStringLiteral("%1 — OpenSCP").arg(server));
         updateHostPolicyRiskBanner();
         sessionHealthMonitor_.start();
     };

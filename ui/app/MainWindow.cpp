@@ -999,7 +999,7 @@ void MainWindow::initializeRuntimeState() {
 
     initializeConnectionSessionIndicators();
     statusBar()->showMessage(tr("Ready"));
-    setWindowTitle(tr("OpenSCP — local/local (click Connect for remote)"));
+    setWindowTitle(QStringLiteral("OpenSCP"));
     resize(1100, 650);
     // Smaller, the panels and toolbars stop being usable; this still fits a
     // 1024×600 screen.

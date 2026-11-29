@@ -128,6 +128,7 @@ class MainWindow : public QMainWindow {
     };
     struct SavedSiteContext {
         QString siteId;
+        QString siteName;
         QString initialLocalPath;
         QString initialRemotePath = QStringLiteral("/");
         bool rememberLastPaths = false;

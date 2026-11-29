@@ -156,6 +156,15 @@ OPENSCP_TEST(testFilePanelsGiveEveryRowOneHeight, test) {
                "both file panels should give every row the same height");
 }
 
+// It said "OpenSCP — local/local (click Connect for remote)".
+OPENSCP_TEST(testDisconnectedWindowIsTitledOpenSCP, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    test.check(window.windowTitle() == QStringLiteral("OpenSCP"),
+               "a window without a connection should only say OpenSCP: " +
+                   window.windowTitle().toStdString());
+}
+
 OPENSCP_TEST(testUpdateMenuIsManualByDefault, test) {
     configureMainWindowSettings(settingsRootPath);
     MainWindow window;
