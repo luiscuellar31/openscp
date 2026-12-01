@@ -3,10 +3,11 @@
 #include "openscp/RemoteFileInfo.hpp"
 
 #include <QAbstractTableModel>
-#include <QCache>
 #include <QIcon>
 #include <QLocale>
 
+#include <functional>
+#include <utility>
 #include <vector>
 
 class RemoteModel : public QAbstractTableModel {
@@ -51,6 +52,10 @@ class RemoteModel : public QAbstractTableModel {
         showHidden_ = showHiddenEnabled;
     }
     bool showHidden() const { return showHidden_; }
+    // Which icon each entry shows beside its name; without it, none.
+    using IconFor =
+        std::function<QIcon(const QString &name, bool isDir, bool isLink)>;
+    void setIcons(IconFor iconFor) { iconFor_ = std::move(iconFor); }
 
     signals:
     void rootPathLoaded(const QString &path, bool loadOk, const QString &error);
@@ -71,8 +76,7 @@ class RemoteModel : public QAbstractTableModel {
     };
     std::vector<Item> items_;
     QLocale locale_;
-    mutable QCache<QString, QIcon> iconCache_;
-    mutable QString cachedIconTheme_;
+    IconFor iconFor_;
     bool showHidden_ = false; // hide names starting with '.' if false
     bool loading_ = false;
     int sortColumn_ = 0;
@@ -80,7 +84,6 @@ class RemoteModel : public QAbstractTableModel {
 
     const Item *itemForIndex(const QModelIndex &index) const;
     static Item itemFor(const QString &name, const openscp::FileInfo &info);
-    QIcon iconForRemoteEntry(const Item &item) const;
     // Item rows in display order. Equal keys fall back to the name, so every
     // sort gives the same order.
     std::vector<std::size_t> sortedRows(const std::vector<Item> &items,

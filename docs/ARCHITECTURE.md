@@ -525,6 +525,26 @@ and Snap installations delegate replacement to their package manager; other
 builds open the release page. Missing signing configuration permits manual
 downloads only. See [UPDATES.md](UPDATES.md) for user-facing update instructions.
 
+## Icons
+
+The icons in `assets/icons/` are OpenSCP's own SVG drawings, listed in the
+top-level `CMakeLists.txt`. `PaletteIcon` draws each one at the size and pixel
+ratio it is asked for, and in gray while it is disabled, and keeps the result
+for the next time.
+
+They are smooth drawings made for 16 points. Most level and upright edges lie on
+half units, so that each outline falls on one pixel of an ordinary screen. An
+outline is a darker tone of what it encloses, and the light comes from above, so
+that both sides of an arrow look the same. Their colors mean the same
+everywhere: blue is this computer and downloads, green the server and uploads,
+gold folders, keys, favorites and warnings, and red deletions and errors. What
+an icon paints with `currentColor` takes the text color instead.
+
+`FileIcons` chooses the icon of a file by its extension, the same in both
+panels. `RemoteModel` is application logic, so the main window hands it the
+function that chooses them. Qt's model of the local files asks for icons from
+threads of its own, so the table behind them never changes once it is built.
+
 ## Application icon
 
 `AppIcon` owns the icon styles, the platform default and the embedded artwork.

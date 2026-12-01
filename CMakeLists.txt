@@ -504,6 +504,8 @@ endif()
 add_library(openscp_ui_widgets STATIC
     ui/widgets/common/AppIcon.hpp
     ui/widgets/common/AppIcon.cpp
+    ui/widgets/common/PaletteIcon.hpp
+    ui/widgets/common/PaletteIcon.cpp
     ui/widgets/common/FocusTraversalController.hpp
     ui/widgets/common/FocusTraversalController.cpp
     ui/widgets/common/InputModalityTracker.hpp
@@ -530,6 +532,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/dialogs/TransferQueueDialog.cpp
     ui/widgets/files/DragAwareTreeView.hpp
     ui/widgets/files/DragAwareTreeView.cpp
+    ui/widgets/files/FileIcons.hpp
+    ui/widgets/files/FileIcons.cpp
     ui/widgets/navigation/OpenPathDialog.hpp
     ui/widgets/navigation/OpenPathDialog.cpp
     ui/widgets/navigation/PathNavigationBar.hpp
@@ -788,10 +792,27 @@ set(ICON_FILES
     assets/icons/action-open-terminal.svg
     assets/icons/action-open-transfer-queue.svg
     assets/icons/action-open-settings.svg
+    assets/icons/action-permissions.svg
     assets/icons/action-refresh.svg
     assets/icons/action-search-item.svg
+    assets/icons/action-sync.svg
     assets/icons/action-rename.svg
     assets/icons/action-upload.svg
+    assets/icons/file.svg
+    assets/icons/file-archive.svg
+    assets/icons/file-audio.svg
+    assets/icons/file-code.svg
+    assets/icons/file-config.svg
+    assets/icons/file-image.svg
+    assets/icons/file-key.svg
+    assets/icons/file-link.svg
+    assets/icons/file-pdf.svg
+    assets/icons/file-script.svg
+    assets/icons/file-sheet.svg
+    assets/icons/file-text.svg
+    assets/icons/file-video.svg
+    assets/icons/folder.svg
+    assets/icons/folder-link.svg
 )
 
 # Aliases for stable paths: /assets/icons/<name>

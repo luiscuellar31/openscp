@@ -16,9 +16,11 @@
 #include "openscp/ClientFactory.hpp"
 #include "openscp/RuntimeLogging.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 #include "widgets/dialogs/AuthenticationInput.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
+#include "widgets/files/FileIcons.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 
 #include <QAbstractButton>
@@ -457,8 +459,8 @@ void MainWindow::applyDisconnectLocalUiState() {
     setActionEnabled(actMoveRightTb_, true);
     setActionEnabled(actCopyRightTb_, true);
     if (actChooseRight_) {
-        actChooseRight_->setIcon(
-            QIcon(QLatin1String(":/assets/icons/action-open-folder.svg")));
+        actChooseRight_->setIcon(openscpui::paletteIcon(
+            QStringLiteral(":/assets/icons/action-open-folder.svg")));
         actChooseRight_->setEnabled(true);
         actChooseRight_->setToolTip(actChooseRight_->iconText());
     }
@@ -1507,8 +1509,8 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
             enable(actCopyRightTb_, false);
         }
         if (actChooseRight_) {
-            actChooseRight_->setIcon(QIcon(
-                QLatin1String(":/assets/icons/action-open-folder-remote.svg")));
+            actChooseRight_->setIcon(openscpui::paletteIcon(QStringLiteral(
+                ":/assets/icons/action-open-folder-remote.svg")));
             actChooseRight_->setEnabled(false);
             actChooseRight_->setToolTip(tr("Not available in remote mode"));
         }
@@ -1542,6 +1544,7 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
 
     if (!transferOnlyMode) {
         rightRemoteModel_ = new RemoteModel(this);
+        rightRemoteModel_->setIcons(openscpui::fileIcon);
         followPanelModel(rightRemoteModel_);
         rightRemoteModel_->setShowHidden(prefShowHidden_);
         connect(rightRemoteModel_, &RemoteModel::rootPathLoaded, this,

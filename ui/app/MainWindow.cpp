@@ -23,6 +23,7 @@
 #include "widgets/common/AppIcon.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
 #include "widgets/common/InputModalityTracker.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/dialogs/AboutDialog.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
@@ -31,6 +32,7 @@
 #include "widgets/dialogs/SiteManagerDialog.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
+#include "widgets/files/FileIcons.hpp"
 #include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 #include "widgets/platform/PlatformFilePicker.hpp"
@@ -88,7 +90,8 @@ namespace {
 constexpr int kPanelSplitterHandleWidth = 8;
 
 QIcon mainWindowActionIcon(const char *name) {
-    return QIcon(QStringLiteral(":/assets/icons/") + QLatin1String(name));
+    return openscpui::paletteIcon(QStringLiteral(":/assets/icons/") +
+                                  QLatin1String(name));
 }
 
 void setActionIconAndTooltip(QAction *action, const QIcon &icon) {
@@ -299,6 +302,10 @@ void MainWindow::initializePanels(const QString &home) {
     // Models
     leftModel_ = new QFileSystemModel(this);
     rightLocalModel_ = new QFileSystemModel(this);
+    // The models do not own it, and their threads use it until the end.
+    static openscpui::LocalFileIcons icons;
+    leftModel_->setIconProvider(&icons);
+    rightLocalModel_->setIconProvider(&icons);
 
     leftModel_->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot |
                           QDir::AllDirs);
@@ -399,9 +406,8 @@ void MainWindow::initializePanels(const QString &home) {
     // Left pane sub‑toolbar
     leftPaneBar_ = createPaneIconToolbar(QStringLiteral("LeftBar"), leftPane);
     leftPaneBar_->setObjectName(QStringLiteral("leftPaneToolbar"));
-    // Helper for icons from local resources
-    auto resIcon = [](const char *fname) -> QIcon {
-        return QIcon(QStringLiteral(":/assets/icons/") + QLatin1String(fname));
+    auto resIcon = [](const char *fname) {
+        return mainWindowActionIcon(fname);
     };
     auto leftSearchLabel = [this]() {
         return rightIsRemote_ ? tr("Local panel") : tr("Local panel - left");
@@ -452,15 +458,12 @@ void MainWindow::initializePanels(const QString &home) {
     actCopyRight_ = new QAction(tr("Copy to left panel"), this);
     connect(actCopyRight_, &QAction::triggered, this,
             &MainWindow::copyRightToLeft);
-    setActionIconAndTooltip(
-        actCopyRight_, QIcon(QLatin1String(":/assets/icons/action-copy.svg")));
+    setActionIconAndTooltip(actCopyRight_, resIcon("action-copy.svg"));
     // Action: move from right panel to left
     actMoveRight_ = new QAction(tr("Move to left panel"), this);
     connect(actMoveRight_, &QAction::triggered, this,
             &MainWindow::moveRightToLeft);
-    setActionIconAndTooltip(
-        actMoveRight_,
-        QIcon(QLatin1String(":/assets/icons/action-move-to-left.svg")));
+    setActionIconAndTooltip(actMoveRight_, resIcon("action-move-to-left.svg"));
     // Additional local actions (also in toolbar)
     actNewDirLeft_ = new QAction(tr("New folder"), this);
     connect(actNewDirLeft_, &QAction::triggered, this, &MainWindow::newDirLeft);
@@ -709,14 +712,11 @@ void MainWindow::initializeMainToolbar() {
     mainToolbar->setObjectName("mainToolbar");
     mainToolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     mainToolbar->setMovable(false);
-    // Keep the system default size for the main toolbar and make sub‑toolbars
-    // slightly smaller
-    const int mainIconPx = mainToolbar->style()->pixelMetric(
-        QStyle::PM_ToolBarIconSize, nullptr, mainToolbar);
-    const int subIconPx =
-        qMax(16, mainIconPx - 4); // sub‑toolbars slightly smaller
-    leftPaneBar_->setIconSize(QSize(subIconPx, subIconPx));
-    rightPaneBar_->setIconSize(QSize(subIconPx, subIconPx));
+    // The icons, drawn for 16 points, read well below the styles' toolbar
+    // size; the panels' are a little smaller.
+    mainToolbar->setIconSize(QSize(20, 20));
+    leftPaneBar_->setIconSize(QSize(18, 18));
+    rightPaneBar_->setIconSize(QSize(18, 18));
     // Copy/move/delete actions now live in the left sub‑toolbar
     // The File menu shares these actions. Their tooltips use iconText(),
     // which leaves out the "&" of the menu's access key.
@@ -780,7 +780,7 @@ void MainWindow::initializeMainToolbar() {
     mainToolbar->addSeparator();
     actSync_ =
         mainToolbar->addAction(tr("S&ync"), this, &MainWindow::showSyncDialog);
-    actSync_->setIcon(mainWindowActionIcon("action-refresh.svg"));
+    actSync_->setIcon(mainWindowActionIcon("action-sync.svg"));
     actSync_->setToolTip(tr("Compare and synchronize the current folders"));
     actSync_->setEnabled(false);
     mainToolbar->addSeparator();

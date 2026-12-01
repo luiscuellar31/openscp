@@ -5,9 +5,11 @@
 #include "logic/remote/RemoteModel.hpp"
 
 #include <QCoreApplication>
+#include <QIcon>
 #include <QItemSelectionModel>
 #include <QMimeData>
 #include <QPersistentModelIndex>
+#include <QStringList>
 #include <QUrl>
 
 #include <cstdint>
@@ -80,6 +82,29 @@ OPENSCP_TEST(testLoadingAndReplacement, test) {
                "unknown sizes should have an explicit display value");
     test.check(model.flags(model.index(2, 0)).testFlag(Qt::ItemIsDragEnabled),
                "loaded entries should be draggable");
+}
+
+OPENSCP_TEST(testEntriesAskForTheIconOfTheirKind, test) {
+    RemoteModel model;
+    model.setEntries(
+        QStringLiteral("/srv"),
+        {entry("current", true, 0, false, 1'700'000'000, 0120777),
+         entry("site.html", false, 10, true, 1'700'000'000, 0100644)});
+    test.check(!model.data(model.index(0, 0), Qt::DecorationRole).isValid(),
+               "a model without icons should show none");
+
+    QStringList asked;
+    model.setIcons([&asked](const QString &name, bool isDir, bool isLink) {
+        asked << QStringLiteral("%1 %2 %3").arg(name).arg(isDir).arg(isLink);
+        return QIcon();
+    });
+    for (int row = 0; row < model.rowCount(); ++row) {
+        for (int column = 0; column < model.columnCount(); ++column)
+            (void)model.data(model.index(row, column), Qt::DecorationRole);
+    }
+    test.check(asked == QStringList{QStringLiteral("current 1 1"),
+                                    QStringLiteral("site.html 0 0")},
+               "only the name should have an icon, of a link or a folder");
 }
 
 OPENSCP_TEST(testFilteringSortingAndMimeData, test) {

@@ -10,6 +10,7 @@
 #include "logic/remote/RemoteOperationController.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 #include "widgets/dialogs/PermissionsDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 #include "widgets/platform/PlatformFilePicker.hpp"
@@ -733,8 +734,10 @@ void MainWindow::showRightContextMenu(const QPoint &pos) {
                 entries.push_back(actMoveRight_);
                 if (supportsRemotePermissions) {
                     entries.push_back(nullptr);
-                    auto *changePerms = new QAction(tr("Change permissions…"),
-                                                    rightContextMenu_);
+                    auto *changePerms = new QAction(
+                        openscpui::paletteIcon(QStringLiteral(
+                            ":/assets/icons/action-permissions.svg")),
+                        tr("Change permissions…"), rightContextMenu_);
                     connect(changePerms, &QAction::triggered, this,
                             &MainWindow::changeRemotePermissions);
                     entries.push_back(changePerms);

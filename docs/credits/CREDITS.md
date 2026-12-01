@@ -2,24 +2,16 @@
 
 OpenSCP bundles or links against:
 
-## Tango icons and artwork
+## Tango artwork
 
 **License:** Public domain
 
-**Projects and source artwork:**
-[Tango Icon Library](https://commons.wikimedia.org/wiki/Category:Tango_project);
-[Emblem-star.svg](https://commons.wikimedia.org/wiki/File:Emblem-star.svg) by
-Rocket000; and
-[Emblem-star-gray.svg](https://commons.wikimedia.org/wiki/File:Emblem-star-gray.svg)
-by Addicted04, derived from `Emblem-star.svg`
+**Project:**
+[Tango Icon Library](https://commons.wikimedia.org/wiki/Category:Tango_project)
 
-**Notes:** OpenSCP includes public-domain Tango artwork and adapted variants.
-`action-open-favorites.svg` is derived from the Tango `bookmark-new.svg` icon,
-with the new-bookmark highlight removed. The favorite state icons retain the
-source artwork under descriptive OpenSCP resource names. The application icon
-is drawn from Rocket000's Tango-style padlock and the Tango `edit-redo.svg`
-arrow by Jakub Steiner, whose paths, gradients and opacities
-`scripts/icons/generate-icon.swift` reproduces.
+**Notes:** The application icon is drawn from Rocket000's Tango-style padlock
+and the Tango `edit-redo.svg` arrow by Jakub Steiner, whose paths, gradients
+and opacities `scripts/icons/generate-icon.swift` reproduces.
 
 ## Qt 6
 

@@ -4,13 +4,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/TimeUtils.hpp"
 
-#include <QApplication>
-#include <QFileIconProvider>
-#include <QFileInfo>
 #include <QMimeData>
-#include <QMimeDatabase>
-#include <QMimeType>
-#include <QStyle>
 #include <QVariant>
 
 #include <algorithm>
@@ -18,47 +12,6 @@
 #include <numeric>
 
 namespace {
-
-QIcon remoteFolderIcon() {
-    QIcon themed = QIcon::fromTheme(QStringLiteral("folder"));
-    if (!themed.isNull())
-        return themed;
-    return QApplication::style()
-               ? QApplication::style()->standardIcon(QStyle::SP_DirIcon)
-               : QIcon();
-}
-
-QIcon remoteFileIcon() {
-    QIcon themed = QIcon::fromTheme(QStringLiteral("text-x-generic"));
-    if (!themed.isNull())
-        return themed;
-    return QApplication::style()
-               ? QApplication::style()->standardIcon(QStyle::SP_FileIcon)
-               : QIcon();
-}
-
-QIcon remoteLinkIcon() {
-    QIcon themed = QIcon::fromTheme(QStringLiteral("emblem-symbolic-link"));
-    if (!themed.isNull())
-        return themed;
-    return QApplication::style()
-               ? QApplication::style()->standardIcon(QStyle::SP_FileLinkIcon)
-               : QIcon();
-}
-
-QIcon iconFromMimeTheme(const QString &name) {
-    static QMimeDatabase mimeDb;
-    const QMimeType mt =
-        mimeDb.mimeTypeForFile(name, QMimeDatabase::MatchExtension);
-    if (!mt.isValid())
-        return QIcon();
-
-    QIcon icon = QIcon::fromTheme(mt.iconName());
-    if (icon.isNull() && !mt.genericIconName().isEmpty()) {
-        icon = QIcon::fromTheme(mt.genericIconName());
-    }
-    return icon;
-}
 
 QString permissionText(bool isDir, bool isLink, quint32 mode) {
     QString permissions(10, '-');
@@ -86,7 +39,6 @@ QString permissionText(bool isDir, bool isLink, quint32 mode) {
 } // namespace
 
 RemoteModel::RemoteModel(QObject *parent) : QAbstractTableModel(parent) {
-    iconCache_.setMaxCost(128);
 }
 
 int RemoteModel::rowCount(const QModelIndex &parent) const {
@@ -95,60 +47,6 @@ int RemoteModel::rowCount(const QModelIndex &parent) const {
     if (loading_)
         return 1;
     return static_cast<int>(items_.size());
-}
-
-QIcon RemoteModel::iconForRemoteEntry(const Item &item) const {
-    const QString currentTheme = QIcon::themeName();
-    if (cachedIconTheme_ != currentTheme) {
-        iconCache_.clear();
-        cachedIconTheme_ = currentTheme;
-    }
-
-    QString key;
-    if (item.isLink) {
-        key = QStringLiteral("__link");
-    } else if (item.isDir) {
-        key = QStringLiteral("__dir");
-    } else {
-        const QString ext = QFileInfo(item.name).completeSuffix().toLower();
-        key = ext.isEmpty() ? QStringLiteral("__file")
-                            : QStringLiteral("ext:") + ext;
-    }
-
-    if (const QIcon *cached = iconCache_.object(key))
-        return *cached;
-
-    QIcon icon;
-#ifdef Q_OS_MAC
-    static QFileIconProvider provider;
-    if (item.isDir) {
-        icon = provider.icon(QFileIconProvider::Folder);
-    } else if (!item.isLink) {
-        const QString ext = QFileInfo(item.name).completeSuffix().toLower();
-        QString probeName = QStringLiteral("remote-entry");
-        if (!ext.isEmpty())
-            probeName += QStringLiteral(".") + ext;
-        icon = provider.icon(QFileInfo(probeName));
-    }
-#endif
-    if (icon.isNull() && item.isLink) {
-        icon = remoteLinkIcon();
-    }
-    if (icon.isNull() && item.isDir) {
-        icon = remoteFolderIcon();
-    }
-    if (icon.isNull() && !item.isDir && !item.isLink) {
-        icon = iconFromMimeTheme(item.name);
-    }
-    if (icon.isNull() && !item.isDir && !item.isLink) {
-        icon = remoteFileIcon();
-    }
-    if (icon.isNull()) {
-        icon = remoteFileIcon();
-    }
-
-    iconCache_.insert(key, new QIcon(icon));
-    return icon;
 }
 
 QVariant RemoteModel::data(const QModelIndex &index, int role) const {
@@ -163,9 +61,8 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
     if (!entry)
         return {};
     const Item &item = *entry;
-    if (role == Qt::DecorationRole && index.column() == 0) {
-        return iconForRemoteEntry(item);
-    }
+    if (role == Qt::DecorationRole && index.column() == 0 && iconFor_)
+        return iconFor_(item.name, item.isDir, item.isLink);
     if (role == Qt::DisplayRole) {
         switch (index.column()) {
         case 0: {
