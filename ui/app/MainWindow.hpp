@@ -190,6 +190,9 @@ class MainWindow : public QMainWindow {
 
     openscpui::PathNavigationBar *leftPath_ = nullptr;
     openscpui::PathNavigationBar *rightPath_ = nullptr;
+    // What each panel holds, under its list.
+    QLabel *leftFooter_ = nullptr;
+    QLabel *rightFooter_ = nullptr;
     QSplitter *mainSplitter_ = nullptr;
 
     // Actions
@@ -270,6 +273,9 @@ class MainWindow : public QMainWindow {
     void initializeConnectionSessionIndicators();
     void startConnectionSessionIndicators(const QString &connectionType);
     void resetConnectionSessionIndicators();
+    void followPanelModel(QAbstractItemModel *model);
+    void schedulePanelSummary();
+    QString panelSummary(const QTreeView &view) const;
     void showTransferQueue();
     void maybeShowTransferQueue();
     void openLocalPathWithPreference(const QString &localPath);
@@ -398,7 +404,7 @@ class MainWindow : public QMainWindow {
     QString activeSecurityWarning_;
     QLabel *hostPolicyRiskLabel_ = nullptr;
     QLabel *connectionTypeLabel_ = nullptr;
-    QLabel *connectionElapsedLabel_ = nullptr;
+    bool panelSummaryScheduled_ = false;
     // Connection progress dialog (non-modal), to avoid blocking TOFU
     QPointer<class QProgressDialog> connectProgress_;
     bool connectProgressDimmed_ = false;

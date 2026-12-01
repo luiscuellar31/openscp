@@ -117,6 +117,22 @@
             <numerusform>Found %n matches in %1.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindow.cpp" line="1503"/>
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n item</numerusform>
+            <numerusform>%n items</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindow.cpp" line="1507"/>
+        <source>%n selected</source>
+        <translation>
+            <numerusform>%n selected</numerusform>
+            <numerusform>%n selected</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>SyncCoordinator</name>

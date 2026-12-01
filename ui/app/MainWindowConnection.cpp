@@ -1542,6 +1542,7 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
 
     if (!transferOnlyMode) {
         rightRemoteModel_ = new RemoteModel(this);
+        followPanelModel(rightRemoteModel_);
         rightRemoteModel_->setShowHidden(prefShowHidden_);
         connect(rightRemoteModel_, &RemoteModel::rootPathLoaded, this,
                 [this](const QString &path, bool loadOk, const QString &error) {

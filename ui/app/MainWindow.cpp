@@ -7,6 +7,7 @@
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/navigation/NavigationScope.hpp"
 #include "logic/navigation/PaneController.hpp"
@@ -51,6 +52,7 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QListWidget>
+#include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -173,6 +175,14 @@ QToolBar *createPaneIconToolbar(const QString &title, QWidget *parent) {
     return bar;
 }
 
+// The line under the list of a panel that says what it holds.
+QLabel *createPanelFooter(QWidget *parent) {
+    auto *footer = new QLabel(parent);
+    footer->setForegroundRole(QPalette::PlaceholderText);
+    footer->setContentsMargins(6, 2, 6, 2);
+    return footer;
+}
+
 bool focusWithinWidget(QWidget *focus, QWidget *root) {
     if (!focus || !root)
         return false;
@@ -259,8 +269,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
                 },
                 Qt::QueuedConnection);
         });
-    // A label of its own, since the message that follows each save, as
-    // "Left: …" after a navigation, would replace a status message at once.
+    // A label of its own, which the next status message cannot replace.
     navigationStore_.setSaveFailureHandler([self](const QString &error) {
         if (!self)
             return;
@@ -349,6 +358,10 @@ void MainWindow::initializePanels(const QString &home) {
     auto *rightLayout = new QVBoxLayout(rightPane);
     leftLayout->setContentsMargins(0, 0, 0, 0);
     rightLayout->setContentsMargins(0, 0, 0, 0);
+    leftFooter_ = createPanelFooter(leftPane);
+    rightFooter_ = createPanelFooter(rightPane);
+    leftFooter_->setObjectName(QStringLiteral("leftPanelSummary"));
+    rightFooter_->setObjectName(QStringLiteral("rightPanelSummary"));
 
     // Right content stack:
     // - index 0: standard file tree view (local/SFTP)
@@ -476,6 +489,7 @@ void MainWindow::initializePanels(const QString &home) {
     // Left panel: toolbar -> flat path bar -> view
     leftLayout->addWidget(leftPath_);
     leftLayout->addWidget(leftView_);
+    leftLayout->addWidget(leftFooter_);
 
     // Right pane sub‑toolbar
     rightPaneBar_ =
@@ -677,11 +691,16 @@ void MainWindow::initializePanels(const QString &home) {
     rightLayout->addWidget(rightPaneBar_);
     rightLayout->addWidget(rightPath_);
     rightLayout->addWidget(rightContentStack_);
+    rightLayout->addWidget(rightFooter_);
 
     // Mount panes into the splitter
     mainSplitter_->addWidget(leftPane);
     mainSplitter_->addWidget(rightPane);
     setCentralWidget(mainSplitter_);
+
+    followPanelModel(leftModel_);
+    followPanelModel(rightLocalModel_);
+    schedulePanelSummary();
 }
 
 void MainWindow::initializeMainToolbar() {
@@ -998,7 +1017,6 @@ void MainWindow::initializeRuntimeState() {
     QDir().mkpath(downloadDir_);
 
     initializeConnectionSessionIndicators();
-    statusBar()->showMessage(tr("Ready"));
     setWindowTitle(QStringLiteral("OpenSCP"));
     resize(1100, 650);
     // Smaller, the panels and toolbars stop being usable; this still fits a
@@ -1405,63 +1423,101 @@ void MainWindow::initializeConnectionSessionIndicators() {
     if (!connectionTypeLabel_) {
         connectionTypeLabel_ = new QLabel(this);
         connectionTypeLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        // Wide enough that the label does not move as the time ticks.
         connectionTypeLabel_->setMinimumWidth(
             connectionTypeLabel_->fontMetrics().horizontalAdvance(
-                tr("Type: HttpConnect")) +
+                QStringLiteral("WebDAV · 000:00:00")) +
             12);
-        connectionTypeLabel_->setToolTip(
-            tr("Active connection method for this session"));
         statusBar()->addPermanentWidget(connectionTypeLabel_);
-    }
-
-    if (!connectionElapsedLabel_) {
-        connectionElapsedLabel_ = new QLabel(this);
-        connectionElapsedLabel_->setAlignment(Qt::AlignRight |
-                                              Qt::AlignVCenter);
-        connectionElapsedLabel_->setMinimumWidth(
-            connectionElapsedLabel_->fontMetrics().horizontalAdvance(
-                tr("Session: 000:00:00")) +
-            12);
-        connectionElapsedLabel_->setToolTip(
-            tr("Elapsed time for the current connection session"));
-        statusBar()->addPermanentWidget(connectionElapsedLabel_);
     }
 
     connectionStatusCoordinator_.setRenderCallback(
         [this](
             const openscpui::ConnectionStatusCoordinator::Snapshot &snapshot) {
-            if (connectionTypeLabel_) {
-                const QString typeLabel =
-                    snapshot.connected ? snapshot.connectionType : tr("None");
-                const bool insecure =
-                    !activeSecurityWarning_.trimmed().isEmpty();
-                connectionTypeLabel_->setText(
-                    insecure ? tr("Type: %1 • UNSAFE").arg(typeLabel)
-                             : tr("Type: %1").arg(typeLabel));
-                QFont connectionTypeFont = connectionTypeLabel_->font();
-                connectionTypeFont.setBold(insecure);
-                connectionTypeLabel_->setFont(connectionTypeFont);
-                connectionTypeLabel_->setToolTip(
-                    insecure ? activeSecurityWarning_
-                             : tr("Active connection method for this session"));
-                connectionTypeLabel_->setAccessibleDescription(
-                    connectionTypeLabel_->toolTip());
-            }
-
-            if (connectionElapsedLabel_) {
-                connectionElapsedLabel_->setText(
-                    snapshot.connected ? tr("Session: %1")
-                                             .arg(formatConnectionElapsed(
-                                                 snapshot.elapsedSeconds))
-                                       : tr("Session: --:--:--"));
-            }
+            if (!connectionTypeLabel_)
+                return;
+            // Without a connection it would only say there is none.
+            connectionTypeLabel_->setVisible(snapshot.connected);
+            if (!snapshot.connected)
+                return;
+            const bool insecure = !activeSecurityWarning_.trimmed().isEmpty();
+            QStringList parts{snapshot.connectionType,
+                              formatConnectionElapsed(snapshot.elapsedSeconds)};
+            if (insecure)
+                parts << tr("UNSAFE");
+            connectionTypeLabel_->setText(parts.join(QStringLiteral(" · ")));
+            QFont connectionTypeFont = connectionTypeLabel_->font();
+            connectionTypeFont.setBold(insecure);
+            connectionTypeLabel_->setFont(connectionTypeFont);
+            connectionTypeLabel_->setToolTip(
+                insecure ? activeSecurityWarning_
+                         : tr("Protocol and time connected"));
+            connectionTypeLabel_->setAccessibleDescription(
+                connectionTypeLabel_->toolTip());
         });
     resetConnectionSessionIndicators();
 }
 
+void MainWindow::followPanelModel(QAbstractItemModel *model) {
+    const auto schedule = [this] { schedulePanelSummary(); };
+    connect(model, &QAbstractItemModel::rowsInserted, this, schedule);
+    connect(model, &QAbstractItemModel::rowsRemoved, this, schedule);
+    connect(model, &QAbstractItemModel::modelReset, this, schedule);
+}
+
+// Changes that come together, such as rows selected one at a time or a
+// folder listed in parts, count once.
+void MainWindow::schedulePanelSummary() {
+    if (std::exchange(panelSummaryScheduled_, true))
+        return;
+    QTimer::singleShot(0, this, [this] {
+        panelSummaryScheduled_ = false;
+        leftFooter_->setText(panelSummary(*leftView_));
+        // SCP cannot list what the server has.
+        rightFooter_->setText(isScpTransferMode() ? QString()
+                                                  : panelSummary(*rightView_));
+    });
+}
+
+// Counts what a panel holds, as file managers do.
+QString MainWindow::panelSummary(const QTreeView &view) const {
+    const auto *local = qobject_cast<const QFileSystemModel *>(view.model());
+    const auto *remote = qobject_cast<const RemoteModel *>(view.model());
+    if ((!local && !remote) || (remote && remote->isLoading()))
+        return {};
+    const QModelIndexList selected = view.selectionModel()
+                                         ? view.selectionModel()->selectedRows()
+                                         : QModelIndexList();
+    qint64 bytes = 0;
+    bool hasFiles = false;
+    for (const QModelIndex &row : selected) {
+        if (local && !local->isDir(row)) {
+            bytes += local->size(row);
+            hasFiles = true;
+        } else if (remote && !remote->isDir(row) && remote->hasSize(row)) {
+            bytes += static_cast<qint64>(remote->sizeAt(row));
+            hasFiles = true;
+        }
+    }
+    QStringList parts{
+        tr("%n items", nullptr,
+           pluralCount(view.model()->rowCount(view.rootIndex())))};
+    if (!selected.isEmpty()) {
+        QString selection =
+            tr("%n selected", nullptr, pluralCount(selected.size()));
+        if (hasFiles) {
+            selection +=
+                QStringLiteral(" (%1)").arg(QLocale().formattedDataSize(
+                    bytes, 1, QLocale::DataSizeIecFormat));
+        }
+        parts << selection;
+    }
+    return parts.join(QStringLiteral(", "));
+}
+
 void MainWindow::startConnectionSessionIndicators(
     const QString &connectionType) {
-    if (!connectionTypeLabel_ || !connectionElapsedLabel_)
+    if (!connectionTypeLabel_)
         initializeConnectionSessionIndicators();
 
     const QString normalizedType = connectionType.trimmed();
@@ -2568,6 +2624,8 @@ void MainWindow::showHistoryMenu() {
 }
 
 void MainWindow::updateDeleteShortcutEnables() {
+    // It runs whenever a panel's folder or selection changes.
+    schedulePanelSummary();
     // The panes select whole rows, so any selection is a row selection, and
     // asking for the selected rows would walk the whole selection.
     auto hasColSel = [&](QTreeView *treeView) -> bool {

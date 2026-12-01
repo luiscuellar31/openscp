@@ -135,7 +135,6 @@ void MainWindow::setLeftRoot(const QString &path) {
         leftView_->setRootIndex(leftModel_->setRootPath(normalized));
         addRecentLocalPath(normalized);
         refreshLeftPathNavigation();
-        statusBar()->showMessage(tr("Left: ") + normalized, 3000);
         updateDeleteShortcutEnables();
     } else {
         UiAlerts::warning(this, tr("Invalid path"),
@@ -152,7 +151,6 @@ void MainWindow::setRightRoot(const QString &path) {
         rightView_->setRootIndex(rightLocalModel_->setRootPath(normalized));
         addRecentLocalPath(normalized);
         refreshRightPathNavigation();
-        statusBar()->showMessage(tr("Right: ") + normalized, 3000);
         updateDeleteShortcutEnables();
     } else {
         UiAlerts::warning(this, tr("Invalid path"),

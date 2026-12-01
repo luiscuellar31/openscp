@@ -29,6 +29,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLocale>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
@@ -681,6 +682,81 @@ OPENSCP_TEST(testPanelsRefuseDragsWithoutLocalFiles, test) {
     test.check(window.statusBar()->currentMessage().contains(
                    QStringLiteral("e-mail attachments")),
                "a dragged attachment should say why it cannot be dropped");
+}
+
+// The status bar said "Ready", and "Left: …" or "Right: …" after each
+// navigation, instead of what the panels hold.
+OPENSCP_TEST(testEachPanelCountsWhatItHolds, test) {
+    QTemporaryDir temporary;
+    test.check(temporary.isValid(), "the panel needs a folder");
+    if (!temporary.isValid())
+        return;
+    const QDir root(temporary.path());
+    const auto write = [&](const QString &name, int size) {
+        QFile file(root.filePath(name));
+        return file.open(QIODevice::WriteOnly) &&
+               file.write(QByteArray(size, 'x')) == size;
+    };
+    test.check(root.mkdir(QStringLiteral("assets")) &&
+                   write(QStringLiteral("a.txt"), 3) &&
+                   write(QStringLiteral("b.txt"), 5),
+               "the panel needs its entries");
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    auto *summary =
+        window.findChild<QLabel *>(QStringLiteral("leftPanelSummary"));
+    auto *other =
+        window.findChild<QLabel *>(QStringLiteral("rightPanelSummary"));
+    auto *model =
+        parts.leftView
+            ? qobject_cast<QFileSystemModel *>(parts.leftView->model())
+            : nullptr;
+    test.check(summary && other && parts.leftPath && parts.rightPath && model,
+               "each panel should have its summary");
+    if (!summary || !other || !parts.leftPath || !parts.rightPath || !model)
+        return;
+    parts.leftPath->pathRequested(root.path());
+    const auto shows = [&](const QString &expected) {
+        return openscp::testsupport::waitUntil(
+            [&] { return summary->text() == expected; },
+            std::chrono::milliseconds(5000));
+    };
+    test.check(shows(QStringLiteral("3 items")),
+               "the folder's entries should be counted: " +
+                   summary->text().toStdString());
+
+    QItemSelectionModel *selection = parts.leftView->selectionModel();
+    const auto select = [&](const QString &name) {
+        selection->select(model->index(root.filePath(name)),
+                          QItemSelectionModel::Select |
+                              QItemSelectionModel::Rows);
+    };
+    select(QStringLiteral("a.txt"));
+    select(QStringLiteral("b.txt"));
+    test.check(shows(QStringLiteral("3 items, 2 selected (%1)")
+                         .arg(QLocale().formattedDataSize(
+                             8, 1, QLocale::DataSizeIecFormat))),
+               "selected files should be counted with their size: " +
+                   summary->text().toStdString());
+    selection->clearSelection();
+    select(QStringLiteral("assets"));
+    test.check(shows(QStringLiteral("3 items, 1 selected")),
+               "a folder alone should have no size: " +
+                   summary->text().toStdString());
+
+    window.statusBar()->showMessage(QStringLiteral("Copied: 1"), 60000);
+    parts.rightPath->pathRequested(root.filePath(QStringLiteral("assets")));
+    test.check(openscp::testsupport::waitUntil(
+                   [&] { return other->text() == QStringLiteral("0 items"); },
+                   std::chrono::milliseconds(5000)),
+               "the other panel should count its own: " +
+                   other->text().toStdString());
+    test.check(summary->isVisible() &&
+                   summary->text().startsWith(QStringLiteral("3 items, 1")),
+               "neither the other panel nor a message should replace it");
 }
 
 OPENSCP_TEST(testLocalCopyResultStaysInTheStatusBar, test) {
