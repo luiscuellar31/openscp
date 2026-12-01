@@ -94,6 +94,19 @@ QIcon mainWindowActionIcon(const char *name) {
                                   QLatin1String(name));
 }
 
+bool isActiveTransfer(const TransferTask &task) {
+    switch (task.status) {
+    case TransferTask::Status::Queued:
+    case TransferTask::Status::Running:
+    case TransferTask::Status::Paused:
+    case TransferTask::Status::WaitingForConnection:
+    case TransferTask::Status::RetryWaiting:
+        return true;
+    default:
+        return false;
+    }
+}
+
 void setActionIconAndTooltip(QAction *action, const QIcon &icon) {
     if (!action)
         return;
@@ -574,8 +587,7 @@ void MainWindow::initializePanels(const QString &home) {
     bindActionToPanelShortcut(actNewFileRight_, rightView_,
                               QKeySequence(Qt::Key_F10));
 
-    // Order: Copy, Move, Delete, Rename, New folder, then
-    // Download/Upload/Refresh
+    // Order: Copy, Move, Delete, Rename, New folder, then Refresh
     rightPaneBar_->addSeparator();
     // Toolbar buttons with generic texts (Copy/Move)
     actCopyRightTb_ = new QAction(tr("Copy"), this);
@@ -598,9 +610,6 @@ void MainWindow::initializePanels(const QString &home) {
     rightPaneBar_->addAction(actRenameRight_);
     rightPaneBar_->addAction(actNewFileRight_);
     rightPaneBar_->addAction(actNewDirRight_);
-    rightPaneBar_->addSeparator();
-    rightPaneBar_->addAction(actDownloadF7_);
-    rightPaneBar_->addAction(actUploadRight_);
     rightPaneBar_->addSeparator();
     rightPaneBar_->addAction(actRefreshRight_);
     rightPaneBar_->addAction(actOpenTerminalRight_);
@@ -725,7 +734,6 @@ void MainWindow::initializeMainToolbar() {
     actConnect_->setObjectName(QStringLiteral("connectAction"));
     actConnect_->setIcon(mainWindowActionIcon("action-connect.svg"));
     actConnect_->setToolTip(actConnect_->iconText());
-    mainToolbar->addSeparator();
     actDisconnect_ = mainToolbar->addAction(tr("&Disconnect"), this,
                                             &MainWindow::disconnectRemote);
     actDisconnect_->setIcon(mainWindowActionIcon("action-disconnect.svg"));
@@ -746,7 +754,6 @@ void MainWindow::initializeMainToolbar() {
     // Show text to the LEFT of the icon for Connect/Disconnect buttons only
     setTextBesideIcon(actConnect_, tr("Connect"));
     setTextBesideIcon(actDisconnect_, tr("Disconnect"));
-    mainToolbar->addSeparator();
     actSites_ = mainToolbar->addAction(tr("Sa&ved sites"), [this] {
         // Raise the open Site Manager: the main window refreshes only that one.
         if (siteManager_) {
@@ -772,23 +779,32 @@ void MainWindow::initializeMainToolbar() {
     actSites_->setIcon(mainWindowActionIcon("action-open-saved-sites.svg"));
     actSites_->setToolTip(actSites_->iconText());
     mainToolbar->addSeparator();
-    actShowQueue_ = mainToolbar->addAction(tr("&Transfers"),
-                                           [this] { showTransferQueue(); });
-    actShowQueue_->setIcon(
-        mainWindowActionIcon("action-open-transfer-queue.svg"));
-    actShowQueue_->setToolTip(actShowQueue_->iconText());
+    // Moving files is what the window is for, so it comes right after the
+    // connection.
+    actUploadRight_->setIconText(tr("Upload"));
+    mainToolbar->addAction(actUploadRight_);
+    mainToolbar->addAction(actDownloadF7_);
     mainToolbar->addSeparator();
     actSync_ =
         mainToolbar->addAction(tr("S&ync"), this, &MainWindow::showSyncDialog);
     actSync_->setIcon(mainWindowActionIcon("action-sync.svg"));
     actSync_->setToolTip(tr("Compare and synchronize the current folders"));
     actSync_->setEnabled(false);
-    mainToolbar->addSeparator();
+    actShowQueue_ = mainToolbar->addAction(tr("&Transfers"),
+                                           [this] { showTransferQueue(); });
+    actShowQueue_->setIcon(
+        mainWindowActionIcon("action-open-transfer-queue.svg"));
+    actShowQueue_->setToolTip(actShowQueue_->iconText());
+    // History, favorites and settings go to the far right.
+    {
+        QWidget *spacer = new QWidget(this);
+        spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        mainToolbar->addWidget(spacer);
+    }
     actShowHistory_ = mainToolbar->addAction(tr("&History"), this,
                                              &MainWindow::showHistoryMenu);
     actShowHistory_->setIcon(mainWindowActionIcon("action-open-history.svg"));
     actShowHistory_->setToolTip(actShowHistory_->iconText());
-    mainToolbar->addSeparator();
     actShowFavorites_ = mainToolbar->addAction(
         tr("&Favorites"), this, &MainWindow::showFavoritesDialog);
     actShowFavorites_->setObjectName(QStringLiteral("showFavoritesAction"));
@@ -796,8 +812,10 @@ void MainWindow::initializeMainToolbar() {
         mainWindowActionIcon("action-open-favorites.svg"));
     actShowFavorites_->setToolTip(actShowFavorites_->iconText());
 
-    // Show text beside icon for Sites and Queue too
+    // Show text beside icon for the other actions too
     setTextBesideIcon(actSites_, tr("Saved sites"));
+    setTextBesideIcon(actUploadRight_, tr("Upload"));
+    setTextBesideIcon(actDownloadF7_, tr("Download"));
     setTextBesideIcon(actShowQueue_, tr("Transfers"));
     setTextBesideIcon(actSync_, tr("Sync"));
     setTextBesideIcon(actShowHistory_, tr("History"));
@@ -829,30 +847,22 @@ void MainWindow::initializeMainToolbar() {
         this->addAction(actToggleFs);
     }
 
-    // Separator to the right of the history/favorites navigation group
-    mainToolbar->addSeparator();
-
-    // Spacer to push next action to the far right
-    {
-        QWidget *spacer = new QWidget(this);
-        spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-        mainToolbar->addWidget(spacer);
-    }
-
-    // Visual separator before the right-side buttons
-    mainToolbar->addSeparator();
-    // About button (to the left of Settings)
-    actAboutToolbar_ = mainToolbar->addAction(
-        mainWindowActionIcon("action-open-about-us.svg"), tr("About OpenSCP"),
-        this, &MainWindow::showAboutDialog);
-    if (actAboutToolbar_)
-        actAboutToolbar_->setToolTip(actAboutToolbar_->text());
-    // Settings button (far right)
+    // Settings button (far right); About is in the menus.
     actPrefsToolbar_ = mainToolbar->addAction(
         mainWindowActionIcon("action-open-settings.svg"), tr("Settings"), this,
         &MainWindow::showSettingsDialog);
     actPrefsToolbar_->setToolTip(actPrefsToolbar_->text());
     openscpui::configureToolbarKeyboardNavigation(mainToolbar);
+}
+
+void MainWindow::updateTransfersButton() {
+    if (!actShowQueue_)
+        return;
+    // The button shows the icon text, which counts the unfinished transfers.
+    actShowQueue_->setIconText(
+        activeTransferIds_.isEmpty()
+            ? tr("Transfers")
+            : tr("Transfers (%1)").arg(activeTransferIds_.size()));
 }
 
 bool MainWindow::focusNextPrevChild(bool next) {
@@ -1278,7 +1288,13 @@ void MainWindow::initializeRuntimeState() {
             });
     (void)transferMgr_->enablePersistence();
     // A single cold snapshot seeds the delta-based UI observer at startup.
-    transferUiController_.initialize(transferMgr_->tasksSnapshot());
+    const QVector<TransferTask> restoredTasks = transferMgr_->tasksSnapshot();
+    transferUiController_.initialize(restoredTasks);
+    for (const TransferTask &task : restoredTasks) {
+        if (isActiveTransfer(task))
+            activeTransferIds_.insert(task.taskId);
+    }
+    updateTransfersButton();
     // Uploads in a batch finish close together, so the visible folder is
     // updated once they stop finishing rather than after each one.
     uploadRefreshTimer_ = new QTimer(this);
@@ -1806,6 +1822,15 @@ void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
         rightRemoteModel_ ? rightRemoteModel_->rootPath() : QString();
     const QVector<TransferTask> upserts =
         transferMgr_->tasksSnapshot(upsertIds);
+    for (const TransferTask &task : upserts) {
+        if (isActiveTransfer(task))
+            activeTransferIds_.insert(task.taskId);
+        else
+            activeTransferIds_.remove(task.taskId);
+    }
+    for (quint64 taskId : removedIds)
+        activeTransferIds_.remove(taskId);
+    updateTransfersButton();
     const openscpui::TransferUiUpdate update = transferUiController_.observe(
         upserts, removedIds, rightIsRemote_ && rightRemoteModel_, remoteRoot,
         [this](const QString &name) {

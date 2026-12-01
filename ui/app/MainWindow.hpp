@@ -245,7 +245,6 @@ class MainWindow : public QMainWindow {
     QAction *actSync_ = nullptr;
     QAction *actSites_ = nullptr;        // site manager
     QAction *actPrefsToolbar_ = nullptr; // settings button (right toolbar)
-    QAction *actAboutToolbar_ = nullptr; // about button (right toolbar)
 
     // Top menu
     QMenu *appMenu_ = nullptr;  // OpenSCP
@@ -273,6 +272,7 @@ class MainWindow : public QMainWindow {
     void initializeConnectionSessionIndicators();
     void startConnectionSessionIndicators(const QString &connectionType);
     void resetConnectionSessionIndicators();
+    void updateTransfersButton();
     void followPanelModel(QAbstractItemModel *model);
     void schedulePanelSummary();
     QString panelSummary(const QTreeView &view) const;
@@ -405,6 +405,8 @@ class MainWindow : public QMainWindow {
     QLabel *hostPolicyRiskLabel_ = nullptr;
     QLabel *connectionTypeLabel_ = nullptr;
     bool panelSummaryScheduled_ = false;
+    // The unfinished transfers, which the Transfers button counts.
+    QSet<quint64> activeTransferIds_;
     // Connection progress dialog (non-modal), to avoid blocking TOFU
     QPointer<class QProgressDialog> connectProgress_;
     bool connectProgressDimmed_ = false;

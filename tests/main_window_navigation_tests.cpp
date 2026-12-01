@@ -157,6 +157,92 @@ OPENSCP_TEST(testFilePanelsGiveEveryRowOneHeight, test) {
                "both file panels should give every row the same height");
 }
 
+// The toolbar had a separator between every button, About beside Settings,
+// and Upload and Download in the right panel's toolbar.
+OPENSCP_TEST(testMainToolbarGroupsItsActions, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    const MainWindowFocusParts parts = focusParts(window);
+    test.check(parts.mainToolbar && parts.rightToolbar,
+               "the window should have its toolbars");
+    if (!parts.mainToolbar || !parts.rightToolbar)
+        return;
+    QStringList items;
+    for (QAction *action : parts.mainToolbar->actions()) {
+        if (action->isSeparator())
+            items << QStringLiteral("|");
+        else if (parts.mainToolbar->widgetForAction(action) &&
+                 !qobject_cast<QToolButton *>(
+                     parts.mainToolbar->widgetForAction(action)))
+            items << QStringLiteral("~");
+        else
+            items << action->iconText();
+    }
+    const QStringList expected{
+        QStringLiteral("Connect"),     QStringLiteral("Disconnect"),
+        QStringLiteral("Saved sites"), QStringLiteral("|"),
+        QStringLiteral("Upload"),      QStringLiteral("Download"),
+        QStringLiteral("|"),           QStringLiteral("Sync"),
+        QStringLiteral("Transfers"),   QStringLiteral("~"),
+        QStringLiteral("History"),     QStringLiteral("Favorites"),
+        QStringLiteral("Settings")};
+    test.check(items == expected,
+               "the main toolbar should group its actions: " +
+                   items.join(QStringLiteral(", ")).toStdString());
+    for (QAction *action : parts.rightToolbar->actions()) {
+        test.check(action->iconText() != QStringLiteral("Upload") &&
+                       action->iconText() != QStringLiteral("Download"),
+                   "the right panel's toolbar should leave Upload and "
+                   "Download to the main one");
+    }
+}
+
+// The Transfers button gave no sign of the work still in the queue.
+OPENSCP_TEST(testTransfersButtonCountsUnfinishedTransfers, test) {
+    QTemporaryDir temporary;
+    test.check(temporary.isValid(), "the download needs a folder");
+    if (!temporary.isValid())
+        return;
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    const MainWindowFocusParts parts = focusParts(window);
+    auto *manager = window.findChild<TransferManager *>();
+    QAction *transfers = nullptr;
+    for (QAction *action : window.findChildren<QAction *>()) {
+        if (action->shortcut() == QKeySequence(Qt::Key_F12))
+            transfers = action;
+    }
+    auto *button = parts.mainToolbar && transfers
+                       ? qobject_cast<QToolButton *>(
+                             parts.mainToolbar->widgetForAction(transfers))
+                       : nullptr;
+    test.check(manager && button, "the window should have its queue");
+    if (!manager || !button)
+        return;
+    test.check(button->text() == QStringLiteral("Transfers"),
+               "an empty queue should leave the button as it was");
+
+    // Paused, the download waits without trying to connect.
+    manager->pauseAll();
+    const quint64 taskId = manager->enqueueDownload(
+        QStringLiteral("/remote/report.txt"),
+        temporary.filePath(QStringLiteral("report.txt")));
+    test.check(
+        openscp::testsupport::waitUntil(
+            [&] { return button->text() == QStringLiteral("Transfers (1)"); },
+            std::chrono::milliseconds(3000)),
+        "the button should count the unfinished transfer: " +
+            button->text().toStdString());
+    manager->removeTasks({taskId});
+    test.check(
+        openscp::testsupport::waitUntil(
+            [&] { return button->text() == QStringLiteral("Transfers"); },
+            std::chrono::milliseconds(3000)),
+        "the count should go once the transfer is removed: " +
+            button->text().toStdString());
+    manager->resumeAll();
+}
+
 // It said "OpenSCP — local/local (click Connect for remote)".
 OPENSCP_TEST(testDisconnectedWindowIsTitledOpenSCP, test) {
     configureMainWindowSettings(settingsRootPath);

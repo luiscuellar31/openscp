@@ -779,7 +779,6 @@ set(ICON_FILES
     assets/icons/action-favorite-inactive.svg
     assets/icons/action-go-home.svg
     assets/icons/action-go-up.svg
-    assets/icons/action-open-about-us.svg
     assets/icons/action-open-favorites.svg
     assets/icons/action-move-to-left.svg
     assets/icons/action-move-to-right.svg
