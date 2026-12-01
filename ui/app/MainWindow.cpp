@@ -40,6 +40,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QCursor>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
@@ -451,19 +452,21 @@ void MainWindow::initializePanels(const QString &home) {
             searchItemsInCurrentFolder(leftView_, leftSearchLabel());
         });
     setActionIconAndTooltip(actSearchLeft_, resIcon("action-search-item.svg"));
-    leftPaneBar_->addSeparator();
-    actCopyF5_ =
-        leftPaneBar_->addAction(tr("Copy"), this, &MainWindow::copyLeftToRight);
+    // File operations are in the panel's menu, which "More actions" opens.
+    actCopyF5_ = new QAction(tr("Copy"), this);
+    connect(actCopyF5_, &QAction::triggered, this,
+            &MainWindow::copyLeftToRight);
     setActionIconAndTooltip(actCopyF5_, resIcon("action-copy.svg"));
     // Shortcut F5 on left panel (scope: left view and its children)
     bindActionToPanelShortcut(actCopyF5_, leftView_, QKeySequence(Qt::Key_F5));
-    actMoveF6_ =
-        leftPaneBar_->addAction(tr("Move"), this, &MainWindow::moveLeftToRight);
+    actMoveF6_ = new QAction(tr("Move"), this);
+    connect(actMoveF6_, &QAction::triggered, this,
+            &MainWindow::moveLeftToRight);
     setActionIconAndTooltip(actMoveF6_, resIcon("action-move-to-right.svg"));
     // Shortcut F6 on left panel
     bindActionToPanelShortcut(actMoveF6_, leftView_, QKeySequence(Qt::Key_F6));
-    actDelete_ = leftPaneBar_->addAction(tr("Delete"), this,
-                                         &MainWindow::deleteFromLeft);
+    actDelete_ = new QAction(tr("Delete"), this);
+    connect(actDelete_, &QAction::triggered, this, &MainWindow::deleteFromLeft);
     setActionIconAndTooltip(actDelete_, resIcon("action-delete.svg"));
     bindActionToPanelShortcut(actDelete_, leftView_,
                               QKeySequence(Qt::Key_Delete));
@@ -496,9 +499,9 @@ void MainWindow::initializePanels(const QString &home) {
                               QKeySequence(Qt::Key_F9));
     bindActionToPanelShortcut(actNewFileLeft_, leftView_,
                               QKeySequence(Qt::Key_F10));
-    leftPaneBar_->addAction(actRenameLeft_);
-    leftPaneBar_->addAction(actNewFileLeft_);
-    leftPaneBar_->addAction(actNewDirLeft_);
+    addPanelMenuButton(leftPaneBar_, leftView_,
+                       &MainWindow::showLeftContextMenu)
+        ->setObjectName(QStringLiteral("leftPanelMenuAction"));
     openscpui::configureToolbarKeyboardNavigation(leftPaneBar_);
     leftLayout->addWidget(leftPaneBar_);
 
@@ -587,9 +590,7 @@ void MainWindow::initializePanels(const QString &home) {
     bindActionToPanelShortcut(actNewFileRight_, rightView_,
                               QKeySequence(Qt::Key_F10));
 
-    // Order: Copy, Move, Delete, Rename, New folder, then Refresh
-    rightPaneBar_->addSeparator();
-    // Toolbar buttons with generic texts (Copy/Move)
+    // F5 and F6 copy and move the right panel's selection to the left.
     actCopyRightTb_ = new QAction(tr("Copy"), this);
     connect(actCopyRightTb_, &QAction::triggered, this,
             &MainWindow::copyRightToLeft);
@@ -604,15 +605,10 @@ void MainWindow::initializePanels(const QString &home) {
                               QKeySequence(Qt::Key_F5));
     bindActionToPanelShortcut(actMoveRightTb_, rightView_,
                               QKeySequence(Qt::Key_F6));
-    rightPaneBar_->addAction(actCopyRightTb_);
-    rightPaneBar_->addAction(actMoveRightTb_);
-    rightPaneBar_->addAction(actDeleteRight_);
-    rightPaneBar_->addAction(actRenameRight_);
-    rightPaneBar_->addAction(actNewFileRight_);
-    rightPaneBar_->addAction(actNewDirRight_);
-    rightPaneBar_->addSeparator();
     rightPaneBar_->addAction(actRefreshRight_);
-    rightPaneBar_->addAction(actOpenTerminalRight_);
+    addPanelMenuButton(rightPaneBar_, rightView_,
+                       &MainWindow::showRightContextMenu)
+        ->setObjectName(QStringLiteral("rightPanelMenuAction"));
     openscpui::configureToolbarKeyboardNavigation(rightPaneBar_);
     // Delete shortcut also on right panel (limited to right panel widget)
     if (actDeleteRight_) {
@@ -726,7 +722,6 @@ void MainWindow::initializeMainToolbar() {
     mainToolbar->setIconSize(QSize(20, 20));
     leftPaneBar_->setIconSize(QSize(18, 18));
     rightPaneBar_->setIconSize(QSize(18, 18));
-    // Copy/move/delete actions now live in the left sub‑toolbar
     // The File menu shares these actions. Their tooltips use iconText(),
     // which leaves out the "&" of the menu's access key.
     actConnect_ = mainToolbar->addAction(tr("&Connect"), this,
@@ -853,6 +848,29 @@ void MainWindow::initializeMainToolbar() {
         &MainWindow::showSettingsDialog);
     actPrefsToolbar_->setToolTip(actPrefsToolbar_->text());
     openscpui::configureToolbarKeyboardNavigation(mainToolbar);
+}
+
+// The panel's context menu, from a button at the far end of its toolbar.
+QAction *
+MainWindow::addPanelMenuButton(QToolBar *bar, QTreeView *view,
+                               void (MainWindow::*showMenu)(const QPoint &)) {
+    auto *spacer = new QWidget(bar);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    bar->addWidget(spacer);
+    QAction *action = bar->addAction(tr("More actions"));
+    setActionIconAndTooltip(action, mainWindowActionIcon("action-more.svg"));
+    connect(action, &QAction::triggered, this,
+            [this, bar, action, view, showMenu] {
+                // Under the button, or at the pointer when the button is in
+                // the toolbar's overflow.
+                QWidget *button = bar->widgetForAction(action);
+                const QPoint below =
+                    button && button->isVisible()
+                        ? button->mapToGlobal(QPoint(0, button->height()))
+                        : QCursor::pos();
+                (this->*showMenu)(view->viewport()->mapFromGlobal(below));
+            });
+    return action;
 }
 
 void MainWindow::updateTransfersButton() {

@@ -782,6 +782,7 @@ set(ICON_FILES
     assets/icons/action-open-favorites.svg
     assets/icons/action-move-to-left.svg
     assets/icons/action-move-to-right.svg
+    assets/icons/action-more.svg
     assets/icons/action-new-file.svg
     assets/icons/action-new-folder.svg
     assets/icons/action-open-folder.svg

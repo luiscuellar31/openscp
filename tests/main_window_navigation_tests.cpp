@@ -243,6 +243,57 @@ OPENSCP_TEST(testTransfersButtonCountsUnfinishedTransfers, test) {
     manager->resumeAll();
 }
 
+// The panels' toolbars carried Copy, Move, Delete, Rename, New file and New
+// folder, and the right one Open in terminal, which pushed its last buttons
+// behind its overflow.
+OPENSCP_TEST(testPanelToolbarsKeepToNavigation, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    test.check(parts.leftToolbar && parts.rightToolbar,
+               "both panels should have their toolbars");
+    if (!parts.leftToolbar || !parts.rightToolbar)
+        return;
+    const QList<QKeySequence> fileKeys{
+        QKeySequence(Qt::Key_F2),  QKeySequence(Qt::Key_F5),
+        QKeySequence(Qt::Key_F6),  QKeySequence(Qt::Key_F9),
+        QKeySequence(Qt::Key_F10), QKeySequence(Qt::Key_Delete)};
+    for (QToolBar *bar : {parts.leftToolbar, parts.rightToolbar}) {
+        for (QAction *action : bar->actions()) {
+            test.check(!fileKeys.contains(action->shortcut()),
+                       "a panel's toolbar should leave file operations to "
+                       "its menu: " +
+                           action->iconText().toStdString());
+        }
+    }
+
+    auto *menuAction =
+        window.findChild<QAction *>(QStringLiteral("leftPanelMenuAction"));
+    test.check(menuAction && parts.leftToolbar->actions().contains(menuAction),
+               "the left panel's toolbar should end with its menu");
+    if (!menuAction)
+        return;
+    menuAction->trigger();
+    flushUiEvents();
+    QMenu *menu = nullptr;
+    for (QMenu *candidate : window.findChildren<QMenu *>()) {
+        if (candidate->isVisible())
+            menu = candidate;
+    }
+    QStringList entries;
+    if (menu) {
+        for (QAction *action : menu->actions())
+            entries << action->iconText();
+        menu->close();
+    }
+    test.check(entries.contains(QStringLiteral("New file")) &&
+                   entries.contains(QStringLiteral("New folder")),
+               "the button should open the panel's menu: " +
+                   entries.join(QStringLiteral(", ")).toStdString());
+}
+
 // It said "OpenSCP — local/local (click Connect for remote)".
 OPENSCP_TEST(testDisconnectedWindowIsTitledOpenSCP, test) {
     configureMainWindowSettings(settingsRootPath);
@@ -502,7 +553,8 @@ OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
     if (!hasAllFocusParts(parts))
         return;
 
-    parts.rightToolbar->setMaximumWidth(220);
+    // Narrow enough that even a toolbar of navigation buttons overflows.
+    parts.rightToolbar->setMaximumWidth(120);
     flushUiEvents();
     QToolButton *overflow =
         openscpui::toolbarPopupExtensionButton(parts.rightToolbar);

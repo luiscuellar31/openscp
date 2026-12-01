@@ -273,6 +273,8 @@ class MainWindow : public QMainWindow {
     void startConnectionSessionIndicators(const QString &connectionType);
     void resetConnectionSessionIndicators();
     void updateTransfersButton();
+    QAction *addPanelMenuButton(QToolBar *bar, QTreeView *view,
+                                void (MainWindow::*showMenu)(const QPoint &));
     void followPanelModel(QAbstractItemModel *model);
     void schedulePanelSummary();
     QString panelSummary(const QTreeView &view) const;

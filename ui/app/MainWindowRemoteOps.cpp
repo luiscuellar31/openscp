@@ -744,6 +744,8 @@ void MainWindow::showRightContextMenu(const QPoint &pos) {
                 }
             }
         }
+        entries.push_back(nullptr);
+        entries.push_back(actOpenTerminalRight_);
     } else {
         // Local: Up option if applicable
         if (canGoUp)
