@@ -29,6 +29,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLocale>
 #include <QMainWindow>
 #include <QMenu>
@@ -292,6 +293,47 @@ OPENSCP_TEST(testPanelToolbarsKeepToNavigation, test) {
                    entries.contains(QStringLiteral("New folder")),
                "the button should open the panel's menu: " +
                    entries.join(QStringLiteral(", ")).toStdString());
+}
+
+// The favorite star was a toolbar button beside Search.
+OPENSCP_TEST(testFavoriteStarSitsInThePathField, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    const auto sitsInField = [&](openscpui::PathNavigationBar *path,
+                                 QToolBar *toolbar, const QString &name) {
+        auto *star = window.findChild<QAction *>(name);
+        auto *field =
+            path ? path->findChild<QLineEdit *>(QStringLiteral("pathDisplay"))
+                 : nullptr;
+        return star && field && toolbar && field->actions().contains(star) &&
+               !toolbar->actions().contains(star);
+    };
+    test.check(sitsInField(parts.leftPath, parts.leftToolbar,
+                           QStringLiteral("leftFavoriteToggleAction")) &&
+                   sitsInField(parts.rightPath, parts.rightToolbar,
+                               QStringLiteral("rightFavoriteToggleAction")),
+               "each panel's star should sit in its path field");
+
+    // Tab does not reach a button in a field, so the menu offers it too.
+    auto *menuAction =
+        window.findChild<QAction *>(QStringLiteral("leftPanelMenuAction"));
+    auto *star =
+        window.findChild<QAction *>(QStringLiteral("leftFavoriteToggleAction"));
+    if (!menuAction || !star)
+        return;
+    menuAction->trigger();
+    flushUiEvents();
+    bool offered = false;
+    for (QMenu *menu : window.findChildren<QMenu *>()) {
+        if (menu->isVisible()) {
+            offered = menu->actions().contains(star);
+            menu->close();
+        }
+    }
+    test.check(offered, "the panel's menu should offer the star too");
 }
 
 // It said "OpenSCP — local/local (click Connect for remote)".

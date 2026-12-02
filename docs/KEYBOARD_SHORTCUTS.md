@@ -46,7 +46,10 @@ The path bar keeps the complete current path visible in a conventional field.
 Click the name of any parent directory to go back to it. From the keyboard,
 focus the field with `Tab`, choose a segment with `Left`, `Right`, `Home`, or
 `End`, and activate it with `Space` or `Enter`. Activating the current directory
-opens the **Open Directory** dialog.
+opens the **Open Directory** dialog. The star at the end of the field adds the
+current folder to the favorites, or removes it; from the keyboard, the same
+entry is in the panel's menu, which **More actions** at the end of its toolbar
+opens.
 
 `Tab` and `Shift+Tab` also move through every enabled action in the main, left,
 and right toolbars and through both file panels. The first traversal after the

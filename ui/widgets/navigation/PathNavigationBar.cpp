@@ -2,6 +2,7 @@
 
 #include "widgets/common/InputModalityTracker.hpp"
 
+#include <QAction>
 #include <QDir>
 #include <QEvent>
 #include <QFocusEvent>
@@ -110,6 +111,10 @@ void PathNavigationBar::setPathFlavor(PathFlavor flavor) {
 
 void PathNavigationBar::requestOpenDialog() {
     emit openDialogRequested();
+}
+
+void PathNavigationBar::addTrailingAction(QAction *action) {
+    display_->addAction(action, QLineEdit::TrailingPosition);
 }
 
 bool PathNavigationBar::eventFilter(QObject *watched, QEvent *event) {

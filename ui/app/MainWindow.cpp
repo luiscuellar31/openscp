@@ -439,14 +439,17 @@ void MainWindow::initializePanels(const QString &home) {
     actHomeLeft_ =
         leftPaneBar_->addAction(tr("Home"), this, &MainWindow::goHomeLeft);
     setActionIconAndTooltip(actHomeLeft_, resIcon("action-go-home.svg"));
+    // A star at the end of the path field, as in a browser; for the
+    // keyboard, the panel's menu has it too.
     actFavoriteToggleLeft_ =
-        leftPaneBar_->addAction(tr("Add current path to favorites"), this,
-                                [this] { toggleCurrentFavorite(false); });
+        new QAction(tr("Add current path to favorites"), this);
+    connect(actFavoriteToggleLeft_, &QAction::triggered, this,
+            [this] { toggleCurrentFavorite(false); });
     actFavoriteToggleLeft_->setObjectName(
         QStringLiteral("leftFavoriteToggleAction"));
-    actFavoriteToggleLeft_->setCheckable(true);
     setActionIconAndTooltip(actFavoriteToggleLeft_,
                             resIcon("action-favorite-inactive.svg"));
+    leftPath_->addTrailingAction(actFavoriteToggleLeft_);
     actSearchLeft_ = leftPaneBar_->addAction(
         tr("Search items"), this, [this, leftSearchLabel] {
             searchItemsInCurrentFolder(leftView_, leftSearchLabel());
@@ -525,13 +528,14 @@ void MainWindow::initializePanels(const QString &home) {
         rightPaneBar_->addAction(tr("Home"), this, &MainWindow::goHomeRight);
     setActionIconAndTooltip(actHomeRight_, resIcon("action-go-home.svg"));
     actFavoriteToggleRight_ =
-        rightPaneBar_->addAction(tr("Add current path to favorites"), this,
-                                 [this] { toggleCurrentFavorite(true); });
+        new QAction(tr("Add current path to favorites"), this);
+    connect(actFavoriteToggleRight_, &QAction::triggered, this,
+            [this] { toggleCurrentFavorite(true); });
     actFavoriteToggleRight_->setObjectName(
         QStringLiteral("rightFavoriteToggleAction"));
-    actFavoriteToggleRight_->setCheckable(true);
     setActionIconAndTooltip(actFavoriteToggleRight_,
                             resIcon("action-favorite-inactive.svg"));
+    rightPath_->addTrailingAction(actFavoriteToggleRight_);
     actSearchRight_ = rightPaneBar_->addAction(
         tr("Search items"), this, [this, rightSearchLabel] {
             searchItemsInCurrentFolder(rightView_, rightSearchLabel());
@@ -2163,7 +2167,6 @@ void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
                                  : openscpui::NavigationStore::Location::Local;
     const QString remoteScope = remote ? remoteNavigationScope() : QString();
     if (remote && remoteScope.isEmpty()) {
-        favoriteAction->setChecked(false);
         favoriteAction->setEnabled(false);
         favoriteAction->setIcon(
             mainWindowActionIcon("action-favorite-inactive.svg"));
@@ -2178,7 +2181,6 @@ void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
         remote ? openscpui::NavigationStore::normalizeRemotePath(currentPath)
                : openscpui::NavigationStore::normalizeLocalPath(currentPath);
     if (normalizedCurrent.isEmpty()) {
-        favoriteAction->setChecked(false);
         favoriteAction->setEnabled(false);
         favoriteAction->setIcon(
             mainWindowActionIcon("action-favorite-inactive.svg"));
@@ -2193,7 +2195,6 @@ void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
                                    ? tr("Remove current path from favorites")
                                    : tr("Add current path to favorites");
     favoriteAction->setEnabled(true);
-    favoriteAction->setChecked(currentIsFavorite);
     favoriteAction->setIcon(mainWindowActionIcon(
         currentIsFavorite ? "action-favorite-active.svg"
                           : "action-favorite-inactive.svg"));

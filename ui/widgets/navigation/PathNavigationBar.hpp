@@ -5,6 +5,7 @@
 
 #include <QWidget>
 
+class QAction;
 class QEvent;
 class QLineEdit;
 class QPoint;
@@ -24,6 +25,8 @@ class PathNavigationBar final : public QWidget {
     void setPath(const QString &path);
     void setPathFlavor(PathFlavor flavor);
     void requestOpenDialog();
+    // A button at the end of the field, which Tab does not reach.
+    void addTrailingAction(QAction *action);
 
     signals:
     void pathRequested(const QString &path);

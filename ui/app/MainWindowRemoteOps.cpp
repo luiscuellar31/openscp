@@ -711,6 +711,8 @@ void MainWindow::showRightContextMenu(const QPoint &pos) {
         // Up option (if applicable)
         if (canGoUp)
             entries.push_back(actUpRight_);
+        entries.push_back(actFavoriteToggleRight_);
+        entries.push_back(nullptr);
 
         // Always show "Download" on remote, regardless of selection
         entries.push_back(actDownloadF7_);
@@ -750,6 +752,8 @@ void MainWindow::showRightContextMenu(const QPoint &pos) {
         // Local: Up option if applicable
         if (canGoUp)
             entries.push_back(actUpRight_);
+        entries.push_back(actFavoriteToggleRight_);
+        entries.push_back(nullptr);
         if (!hasSel) {
             // No selection: creation
             entries.push_back(actNewFileRight_);

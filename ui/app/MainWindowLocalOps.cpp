@@ -666,6 +666,8 @@ void MainWindow::showLeftContextMenu(const QPoint &pos) {
     QVector<QAction *> entries;
     if (canGoUp)
         entries.push_back(actUpLeft_);
+    entries.push_back(actFavoriteToggleLeft_);
+    entries.push_back(nullptr);
     entries.push_back(actNewFileLeft_);
     entries.push_back(actNewDirLeft_);
     if (hasSel) {
