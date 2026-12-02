@@ -183,19 +183,22 @@ bool NavigationStore::decodeRecentServer(const QString &encoded,
     }
 
     if (label) {
-        QString endpoint = host;
-        if (static_cast<std::uint16_t>(port) !=
-            openscp::defaultPortForProtocol(protocol)) {
-            endpoint += QStringLiteral(":%1").arg(port);
-        }
-        if (!user.isEmpty())
-            endpoint = QStringLiteral("%1@%2").arg(user, endpoint);
-        *label = QStringLiteral("%1  %2").arg(
-            QString::fromLatin1(openscp::protocolDisplayName(protocol))
-                .toUpper(),
-            endpoint);
+        *label = describeServer(user, host, static_cast<std::uint16_t>(port),
+                                protocol);
     }
     return true;
+}
+
+QString NavigationStore::describeServer(const QString &user,
+                                        const QString &host, std::uint16_t port,
+                                        openscp::Protocol protocol) {
+    QString endpoint = host;
+    if (port != openscp::defaultPortForProtocol(protocol))
+        endpoint += QStringLiteral(":%1").arg(port);
+    if (!user.isEmpty())
+        endpoint = QStringLiteral("%1@%2").arg(user, endpoint);
+    return QStringLiteral("%1 · %2").arg(
+        endpoint, QString::fromLatin1(openscp::protocolDisplayName(protocol)));
 }
 
 void NavigationStore::addRecentLocalPath(const QString &path) {

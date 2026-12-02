@@ -3,9 +3,12 @@
 
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/navigation/NavigationStore.hpp"
 #include "logic/persistence/SavedSitesPersistence.hpp"
 #include "logic/persistence/SiteCredentialRepository.hpp"
 #include "openscp/KnownHostsUtils.hpp"
+#include "widgets/common/PaletteIcon.hpp"
+#include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 
 #include <QAbstractTableModel>
@@ -13,16 +16,16 @@
 #include <QDir>
 #include <QFont>
 #include <QFrame>
-#include <QHeaderView>
+#include <QIcon>
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QPalette>
 #include <QPushButton>
 #include <QSizePolicy>
 #include <QSortFilterProxyModel>
 #include <QStackedWidget>
-#include <QTableView>
 #include <QVBoxLayout>
 
 class SiteListModel final : public QAbstractTableModel {
@@ -47,6 +50,15 @@ class SiteListModel final : public QAbstractTableModel {
             return {};
         }
         const SiteEntry &site = sites_->at(index.row());
+        // The list shows the name, with the server in gray under it.
+        if (index.column() == 0 && role == Qt::DecorationRole)
+            return serverIcon_;
+        if (index.column() == 0 && role == Qt::AccessibleDescriptionRole) {
+            return openscpui::NavigationStore::describeServer(
+                QString::fromStdString(site.opt.username),
+                QString::fromStdString(site.opt.host), site.opt.port,
+                site.opt.protocol);
+        }
         QString text;
         switch (index.column()) {
         case 0:
@@ -97,6 +109,8 @@ class SiteListModel final : public QAbstractTableModel {
 
     private:
     const QVector<SiteEntry> *sites_ = nullptr;
+    QIcon serverIcon_ = openscpui::paletteIcon(
+        QStringLiteral(":/assets/icons/action-open-saved-sites.svg"));
 };
 
 namespace {
@@ -179,28 +193,23 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     proxy_->setSortCaseSensitivity(Qt::CaseInsensitive);
     proxy_->setDynamicSortFilter(true);
 
-    table_ = new QTableView(this);
-    table_->setObjectName(QStringLiteral("savedSitesTable"));
-    table_->setModel(proxy_);
-    table_->verticalHeader()->setVisible(false);
-    table_->horizontalHeader()->setStretchLastSection(true);
-    table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
-    table_->horizontalHeader()->setMinimumSectionSize(80);
-    // Elide long text on the right to avoid oversized cells
-    table_->setTextElideMode(Qt::ElideRight);
-    table_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    table_->setWordWrap(false);
-    table_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table_->setSelectionMode(QAbstractItemView::SingleSelection);
-    table_->setSortingEnabled(true);
-    table_->sortByColumn(0, Qt::AscendingOrder);
+    // One site per row: its name, and its server in gray under it. The
+    // search still matches every column of the model.
+    list_ = new QListView(this);
+    list_->setObjectName(QStringLiteral("savedSitesList"));
+    list_->setModel(proxy_);
+    list_->setItemDelegate(new openscpui::TwoLineItemDelegate(list_));
+    list_->setIconSize(QSize(24, 24));
+    list_->setAlternatingRowColors(true);
+    list_->setUniformItemSizes(true);
+    // Whole rows, so that selectedRows() finds the site.
+    list_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    list_->setSelectionMode(QAbstractItemView::SingleSelection);
+    proxy_->sort(0, Qt::AscendingOrder);
 
     contentStack_ = new QStackedWidget(this);
     contentStack_->setObjectName(QStringLiteral("siteManagerContent"));
-    contentStack_->addWidget(table_);
+    contentStack_->addWidget(list_);
 
     auto *emptyFrame = new QFrame(contentStack_);
     emptyState_ = emptyFrame;
@@ -286,12 +295,12 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
 
     // Initial state: disable Edit/Delete/Connect if there is no selection
     updateButtons();
-    connect(table_->selectionModel(), &QItemSelectionModel::selectionChanged,
+    connect(list_->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, &SiteManagerDialog::updateButtons);
     connect(search_, &QLineEdit::textChanged, proxy_,
             &QSortFilterProxyModel::setFilterFixedString);
     // Double-click: primary action (connect) for faster workflow.
-    connect(table_, &QTableView::doubleClicked, this,
+    connect(list_, &QListView::doubleClicked, this,
             [this](const QModelIndex &index) {
                 if (index.isValid())
                     onConnect();
@@ -342,7 +351,7 @@ void SiteManagerDialog::refresh() {
     if (search_)
         search_->setVisible(!isEmpty);
     if (contentStack_)
-        contentStack_->setCurrentWidget(isEmpty ? emptyState_ : table_);
+        contentStack_->setCurrentWidget(isEmpty ? emptyState_ : list_);
     for (QPushButton *siteAction :
          {btAdd_, btEdit_, btDuplicate_, btDel_, btConn_}) {
         if (siteAction)
@@ -356,9 +365,9 @@ void SiteManagerDialog::refresh() {
 }
 
 int SiteManagerDialog::selectedSiteIndex() const {
-    if (!table_ || !table_->selectionModel() || !proxy_)
+    if (!list_ || !list_->selectionModel() || !proxy_)
         return -1;
-    const QModelIndexList rows = table_->selectionModel()->selectedRows();
+    const QModelIndexList rows = list_->selectionModel()->selectedRows();
     if (rows.isEmpty())
         return -1;
     const QModelIndex source = proxy_->mapToSource(rows.constFirst());
@@ -370,7 +379,7 @@ void SiteManagerDialog::selectSite(const QString &siteId) {
 }
 
 void SiteManagerDialog::selectSiteIndex(int siteIndex) {
-    if (!table_ || !model_ || !proxy_ || siteIndex < 0 ||
+    if (!list_ || !model_ || !proxy_ || siteIndex < 0 ||
         siteIndex >= sites_.size()) {
         return;
     }
@@ -378,10 +387,9 @@ void SiteManagerDialog::selectSiteIndex(int siteIndex) {
     const QModelIndex view = proxy_->mapFromSource(source);
     if (!view.isValid())
         return;
-    table_->setCurrentIndex(view);
-    table_->selectRow(view.row());
-    table_->scrollTo(view, QAbstractItemView::PositionAtCenter);
-    table_->setFocus(Qt::OtherFocusReason);
+    list_->setCurrentIndex(view);
+    list_->scrollTo(view, QAbstractItemView::PositionAtCenter);
+    list_->setFocus(Qt::OtherFocusReason);
 }
 
 void SiteManagerDialog::onAdd() {
@@ -660,8 +668,8 @@ bool SiteManagerDialog::selectedSite(SiteEntry &out) const {
 }
 
 void SiteManagerDialog::updateButtons() {
-    bool hasSelection = table_ && table_->selectionModel() &&
-                        table_->selectionModel()->hasSelection();
+    bool hasSelection = list_ && list_->selectionModel() &&
+                        list_->selectionModel()->hasSelection();
     if (btEdit_)
         btEdit_->setEnabled(hasSelection);
     if (btDuplicate_)

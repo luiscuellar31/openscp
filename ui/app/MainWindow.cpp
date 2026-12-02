@@ -25,6 +25,7 @@
 #include "widgets/common/InputModalityTracker.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
+#include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/dialogs/AboutDialog.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/PermissionsDialog.hpp"
@@ -130,6 +131,8 @@ QListWidget *createNavigationTabList(QTabWidget *tabs, const QString &title) {
     if (!tabs)
         return nullptr;
     auto *list = new QListWidget(tabs);
+    list->setItemDelegate(new openscpui::TwoLineItemDelegate(list));
+    list->setIconSize(QSize(24, 24));
     list->setSelectionMode(QAbstractItemView::SingleSelection);
     list->setAlternatingRowColors(true);
     list->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
@@ -229,13 +232,17 @@ QString formatConnectionElapsed(qint64 totalSeconds) {
         .arg(seconds, 2, 10, QLatin1Char('0'));
 }
 
-QString trimNavigationLabel(const QString &raw, int maxLen = 96) {
-    QString out = raw.simplified();
-    if (out.size() <= maxLen)
-        return out;
-    if (maxLen <= 3)
-        return out.left(maxLen);
-    return out.left(maxLen - 3) + QStringLiteral("...");
+// A favorite or recent folder: its own name, which tells entries apart, and
+// the whole path in gray under it.
+void addFolderEntry(QListWidget *list, const char *icon, const QString &path,
+                    const QString &shownPath) {
+    QString name = QFileInfo(path).fileName();
+    if (name.isEmpty())
+        name = shownPath; // a root
+    auto *item = new QListWidgetItem(mainWindowActionIcon(icon), name, list);
+    item->setData(Qt::AccessibleDescriptionRole, shownPath);
+    item->setToolTip(shownPath);
+    item->setData(Qt::UserRole, path);
 }
 
 } // namespace
@@ -2285,10 +2292,8 @@ void MainWindow::showFavoritesDialog() {
                 openscpui::NavigationStore::normalizeLocalPath(rawPath);
             if (path.isEmpty())
                 continue;
-            auto *item = new QListWidgetItem(
-                trimNavigationLabel(QDir::toNativeSeparators(path)), localList);
-            item->setToolTip(path);
-            item->setData(Qt::UserRole, path);
+            addFolderEntry(localList, "folder.svg", path,
+                           QDir::toNativeSeparators(path));
         }
         if (!listHasUserData(localList))
             addDisabledListPlaceholder(localList, tr("No favorites"));
@@ -2306,10 +2311,8 @@ void MainWindow::showFavoritesDialog() {
                     openscpui::NavigationStore::normalizeRemotePath(rawPath);
                 if (path.isEmpty())
                     continue;
-                auto *item =
-                    new QListWidgetItem(trimNavigationLabel(path), remoteList);
-                item->setToolTip(path);
-                item->setData(Qt::UserRole, path);
+                addFolderEntry(remoteList, "action-open-folder-remote.svg",
+                               path, path);
             }
             if (!listHasUserData(remoteList))
                 addDisabledListPlaceholder(remoteList, tr("No favorites"));
@@ -2524,11 +2527,8 @@ void MainWindow::showHistoryMenu() {
                 openscpui::NavigationStore::normalizeLocalPath(rawPath);
             if (normalized.isEmpty())
                 continue;
-            auto *item = new QListWidgetItem(
-                trimNavigationLabel(QDir::toNativeSeparators(normalized)),
-                localList);
-            item->setToolTip(normalized);
-            item->setData(Qt::UserRole, normalized);
+            addFolderEntry(localList, "folder.svg", normalized,
+                           QDir::toNativeSeparators(normalized));
             hasEntries = true;
         }
         if (localList->count() == 0)
@@ -2539,10 +2539,8 @@ void MainWindow::showHistoryMenu() {
                 openscpui::NavigationStore::normalizeRemotePath(rawPath);
             if (normalized.isEmpty())
                 continue;
-            auto *item = new QListWidgetItem(trimNavigationLabel(normalized),
-                                             remoteList);
-            item->setToolTip(normalized);
-            item->setData(Qt::UserRole, normalized);
+            addFolderEntry(remoteList, "action-open-folder-remote.svg",
+                           normalized, normalized);
             hasEntries = true;
         }
         if (remoteList->count() == 0)
@@ -2555,8 +2553,10 @@ void MainWindow::showHistoryMenu() {
                     encoded, &preset, &label)) {
                 continue;
             }
-            auto *item =
-                new QListWidgetItem(trimNavigationLabel(label), serverList);
+            auto *item = new QListWidgetItem(
+                mainWindowActionIcon("action-open-saved-sites.svg"),
+                QString::fromStdString(preset.host), serverList);
+            item->setData(Qt::AccessibleDescriptionRole, label);
             item->setToolTip(label);
             item->setData(Qt::UserRole, encoded);
             hasEntries = true;

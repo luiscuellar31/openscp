@@ -9,7 +9,7 @@ class QLineEdit;
 class QPushButton;
 class QSortFilterProxyModel;
 class QStackedWidget;
-class QTableView;
+class QListView;
 class QWidget;
 class SiteListModel;
 
@@ -48,7 +48,7 @@ class SiteManagerDialog : public QDialog {
     SiteListModel *model_ = nullptr;
     QSortFilterProxyModel *proxy_ = nullptr;
     QStackedWidget *contentStack_ = nullptr;
-    QTableView *table_ = nullptr;
+    QListView *list_ = nullptr;
     QWidget *emptyState_ = nullptr;
     QLineEdit *search_ = nullptr;
     QPushButton *emptyAddButton_ = nullptr;

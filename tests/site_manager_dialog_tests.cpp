@@ -5,13 +5,15 @@
 
 #include <QApplication>
 #include <QFile>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QStackedWidget>
-#include <QTableView>
+#include <QStyleOptionViewItem>
 #include <QTemporaryDir>
 #include <QTimer>
 
@@ -96,7 +98,7 @@ OPENSCP_TEST(testEmptyStateIsTheInitialCallToAction, test) {
     }
 
     test.check(content->currentWidget() == emptyState,
-               "the empty state should replace the table when no sites exist");
+               "the empty state should replace the list when no sites exist");
     test.check(search->isHidden(),
                "search should be hidden when there are no sites to search");
     test.check(title->text() == QStringLiteral("No saved sites"),
@@ -131,8 +133,8 @@ OPENSCP_TEST(testReloadSwitchesBetweenEmptyStateAndTable, test) {
     dialog.reloadFromSettings();
     auto *content = dialog.findChild<QStackedWidget *>(
         QStringLiteral("siteManagerContent"));
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *search =
         dialog.findChild<QLineEdit *>(QStringLiteral("siteManagerSearch"));
     auto *footerAddButton =
@@ -146,27 +148,40 @@ OPENSCP_TEST(testReloadSwitchesBetweenEmptyStateAndTable, test) {
     auto *footerConnectButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerConnectButton"));
 
-    test.check(content && table && search && footerAddButton &&
+    test.check(content && list && search && footerAddButton &&
                    footerEditButton && footerDuplicateButton &&
                    footerDeleteButton && footerConnectButton,
                "the populated Site Manager widgets should be available");
-    if (!content || !table || !search || !footerAddButton ||
-        !footerEditButton || !footerDuplicateButton || !footerDeleteButton ||
-        !footerConnectButton) {
+    if (!content || !list || !search || !footerAddButton || !footerEditButton ||
+        !footerDuplicateButton || !footerDeleteButton || !footerConnectButton) {
         return;
     }
 
-    test.check(content->currentWidget() == table,
-               "the table should replace the empty state after a site appears");
+    test.check(content->currentWidget() == list,
+               "the list should replace the empty state after a site appears");
     test.check(!search->isHidden(),
                "search should be restored when saved sites exist");
-    test.check(table->model() && table->model()->rowCount() == 1,
-               "the restored table should contain the saved site");
+    test.check(list->model() && list->model()->rowCount() == 1,
+               "the restored list should contain the saved site");
+    // The table showed protocol, host and user in columns of their own.
+    if (list->model() && list->model()->rowCount() == 1) {
+        const QModelIndex site = list->model()->index(0, 0);
+        test.check(site.data().toString() == QStringLiteral("Test server") &&
+                       site.data(Qt::AccessibleDescriptionRole).toString() ==
+                           QStringLiteral("alice@sftp.example · SFTP") &&
+                       !site.data(Qt::DecorationRole).value<QIcon>().isNull(),
+                   "a site's row should show its name, then its server");
+        QStyleOptionViewItem option;
+        option.initFrom(list);
+        test.check(list->itemDelegate()->sizeHint(option, site).height() >=
+                       2 * option.fontMetrics.height(),
+                   "a site's row should fit its two lines");
+    }
     test.check(!footerAddButton->isHidden() && !footerEditButton->isHidden() &&
                    !footerDuplicateButton->isHidden() &&
                    !footerDeleteButton->isHidden() &&
                    !footerConnectButton->isHidden(),
-               "site actions should return with the populated table");
+               "site actions should return with the populated list");
 
     const auto clearResult = SavedSitesPersistence::saveSites({});
     test.check(clearResult.ok, "the saved-site fixture should be removable");
@@ -195,16 +210,16 @@ OPENSCP_TEST(testChangesKeepSitesSavedElsewhere, test) {
     test.check(SavedSitesPersistence::saveSites({removed, kept}).ok,
                "a site saved elsewhere should persist");
 
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *deleteButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerDeleteButton"));
-    test.check(table && table->model() && deleteButton &&
-                   table->model()->rowCount() == 1,
+    test.check(list && list->model() && deleteButton &&
+                   list->model()->rowCount() == 1,
                "the dialog should list the site it loaded");
-    if (!table || !table->model() || !deleteButton)
+    if (!list || !list->model() || !deleteButton)
         return;
-    table->selectRow(0);
+    list->setCurrentIndex(list->model()->index(0, 0));
     QStringList questions;
     answerNextMessageBoxes(&dialog, {QMessageBox::Yes}, questions);
     deleteButton->click();
@@ -213,7 +228,7 @@ OPENSCP_TEST(testChangesKeepSitesSavedElsewhere, test) {
     test.check(stored.size() == 1 && stored.front().siteId == kept.siteId,
                "removing a site must keep the sites saved after the dialog "
                "loaded them");
-    test.check(table->model()->rowCount() == 1,
+    test.check(list->model()->rowCount() == 1,
                "the dialog should list the stored sites after a change");
 }
 
@@ -229,16 +244,16 @@ OPENSCP_TEST(testDuplicateKeepsPercentSignsInTheName, test) {
     test.check(SavedSitesPersistence::saveSites({original, firstCopy}).ok,
                "the sites to duplicate should be saved");
     SiteManagerDialog dialog;
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *duplicateButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerDuplicateButton"));
-    test.check(table && duplicateButton,
-               "the duplicate test needs the table and its button");
-    if (!table || !duplicateButton)
+    test.check(list && duplicateButton,
+               "the duplicate test needs the list and its button");
+    if (!list || !duplicateButton)
         return;
     // Sorted by name, the original comes first.
-    table->selectRow(0);
+    list->setCurrentIndex(list->model()->index(0, 0));
     // Duplicating asks whether to copy the credentials.
     QTimer::singleShot(0, &dialog, [] {
         if (auto *box =
@@ -262,15 +277,15 @@ OPENSCP_TEST(testRemovingASiteAsksFirst, test) {
     test.check(SavedSitesPersistence::saveSites({savedSiteFixture()}).ok,
                "the site to delete should be saved");
     SiteManagerDialog dialog;
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *deleteButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerDeleteButton"));
-    test.check(table && deleteButton,
-               "the delete test needs the table and its button");
-    if (!table || !deleteButton)
+    test.check(list && deleteButton,
+               "the delete test needs the list and its button");
+    if (!list || !deleteButton)
         return;
-    table->selectRow(0);
+    list->setCurrentIndex(list->model()->index(0, 0));
     QString question;
     QMessageBox::StandardButton defaultAnswer = QMessageBox::NoButton;
     QTimer::singleShot(0, &dialog, [&question, &defaultAnswer] {
@@ -327,13 +342,13 @@ OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {
         test.check(SavedSitesPersistence::saveSites(sites).ok,
                    "the host key sites should be saved");
         SiteManagerDialog dialog;
-        auto *table =
-            dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+        auto *list =
+            dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
         auto *deleteButton = dialog.findChild<QPushButton *>(
             QStringLiteral("siteManagerDeleteButton"));
-        if (!table || !deleteButton)
+        if (!list || !deleteButton)
             return false;
-        table->selectRow(0);
+        list->setCurrentIndex(list->model()->index(0, 0));
         // The deletion is confirmed first; a second question is the key's.
         QStringList questions;
         answerNextMessageBoxes(&dialog, {QMessageBox::Yes, answer}, questions);

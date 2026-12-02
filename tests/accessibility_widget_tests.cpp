@@ -4,7 +4,9 @@
 #include "logic/transfers/TransferManager.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
 #include "widgets/common/InputModalityTracker.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
+#include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/dialogs/AboutDialog.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SettingsDialog.hpp"
@@ -19,6 +21,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include <QFile>
 #include <QFont>
 #include <QFormLayout>
 #include <QFrame>
@@ -29,6 +32,8 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -36,7 +41,9 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStandardItemModel>
+#include <QStyleFactory>
 #include <QTableView>
+#include <QTemporaryDir>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
 #include <QTimer>
@@ -47,6 +54,9 @@
 
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -157,6 +167,83 @@ OPENSCP_TEST(testPathSegmentToolTipShowsFolderNamesAsText, test) {
     test.check(over.x() >= 0 && shown == QStringLiteral("Open /<b>a"),
                "the tooltip should show the folder's name as text: " +
                    shown.toStdString());
+}
+
+// Draws the selected rows of a list as Windows 10 does: light, so that the
+// text on them stays dark.
+class LightSelectionStyle final : public QProxyStyle {
+    public:
+    LightSelectionStyle() : QProxyStyle(QStringLiteral("fusion")) {
+        setObjectName(QStringLiteral("windowsvista"));
+    }
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+                       QPainter *painter,
+                       const QWidget *widget) const override {
+        if (element == PE_PanelItemViewItem &&
+            (option->state & State_Selected)) {
+            painter->fillRect(option->rect, QColor(0xcc, 0xe8, 0xff));
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
+};
+
+OPENSCP_TEST(testSelectedRowsStayLegible, test) {
+    QTemporaryDir folder;
+    QFile square(folder.filePath(QStringLiteral("square.svg")));
+    test.check(square.open(QIODevice::WriteOnly), "the icon needs its file");
+    square.write("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>"
+                 "<path fill='currentColor' d='M2 2h12v12H2z'/></svg>");
+    square.close();
+    const QPalette original = QApplication::palette();
+    QPalette palette = original;
+    palette.setColor(QPalette::Base, Qt::white);
+    palette.setColor(QPalette::Text, Qt::black);
+    palette.setColor(QPalette::WindowText, Qt::black);
+    palette.setColor(QPalette::Highlight, QColor(0x00, 0x50, 0xb0));
+    palette.setColor(QPalette::HighlightedText, Qt::white);
+    QApplication::setPalette(palette);
+
+    LightSelectionStyle lightSelection;
+    const std::unique_ptr<QStyle> darkSelection(
+        QStyleFactory::create(QStringLiteral("fusion")));
+    for (QStyle *style :
+         {static_cast<QStyle *>(&lightSelection), darkSelection.get()}) {
+        QListWidget list;
+        list.setStyle(style);
+        list.setItemDelegate(new openscpui::TwoLineItemDelegate(&list));
+        list.setIconSize(QSize(24, 24));
+        auto *item =
+            new QListWidgetItem(openscpui::paletteIcon(square.fileName()),
+                                QStringLiteral("Build archive"), &list);
+        item->setData(Qt::AccessibleDescriptionRole,
+                      QStringLiteral("ci@builds.example"));
+        item->setSelected(true);
+        list.resize(260, 60);
+        list.show();
+        flushUiEvents();
+        const QImage image = list.viewport()->grab().toImage();
+        const QRect row = list.visualItemRect(item);
+        const auto contrast = [&](int left, int right) {
+            const int background =
+                qGray(image.pixel(row.right() - 3, row.center().y()));
+            int strongest = 0;
+            for (int y = row.top() + 2; y < row.bottom() - 2; ++y) {
+                for (int x = left; x < right; ++x) {
+                    strongest =
+                        std::max(strongest, std::abs(qGray(image.pixel(x, y)) -
+                                                     background));
+                }
+            }
+            return strongest;
+        };
+        test.check(contrast(4, 24) > 128 && contrast(40, 200) > 128,
+                   "the icon and the text of a selected row should stand out: "
+                   "icon " +
+                       std::to_string(contrast(4, 24)) + ", text " +
+                       std::to_string(contrast(40, 200)));
+    }
+    QApplication::setPalette(original);
 }
 
 OPENSCP_TEST(testPathFieldPreservesAppearanceAndKeyboardNavigation, test) {

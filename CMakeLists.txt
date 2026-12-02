@@ -506,6 +506,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/common/AppIcon.cpp
     ui/widgets/common/PaletteIcon.hpp
     ui/widgets/common/PaletteIcon.cpp
+    ui/widgets/common/TwoLineItemDelegate.hpp
+    ui/widgets/common/TwoLineItemDelegate.cpp
     ui/widgets/common/FocusTraversalController.hpp
     ui/widgets/common/FocusTraversalController.cpp
     ui/widgets/common/InputModalityTracker.hpp
