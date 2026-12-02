@@ -510,6 +510,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/common/TwoLineItemDelegate.cpp
     ui/widgets/common/FocusTraversalController.hpp
     ui/widgets/common/FocusTraversalController.cpp
+    ui/widgets/common/HeaderColumnMenu.hpp
+    ui/widgets/common/HeaderColumnMenu.cpp
     ui/widgets/common/InputModalityTracker.hpp
     ui/widgets/common/InputModalityTracker.cpp
     ui/widgets/common/KeyboardFocusIndicator.hpp

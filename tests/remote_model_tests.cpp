@@ -70,6 +70,13 @@ OPENSCP_TEST(testLoadingAndReplacement, test) {
     test.check(model.nameAt(model.index(0, 0)) == QStringLiteral("folder") &&
                    model.isDir(model.index(0, 0)),
                "directories should sort before files");
+    // It showed "folder/", as ls -F does; the icon tells a folder.
+    test.check(model.data(model.index(0, 0), Qt::DisplayRole).toString() ==
+                   QStringLiteral("folder"),
+               "a folder should show its name as the local panel does");
+    test.check(model.data(model.index(1, 1), Qt::TextAlignmentRole).toInt() ==
+                   static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter),
+               "sizes should line up at their end, as in the local panel");
     test.check(model.data(model.index(0, 3), Qt::DisplayRole).toString() ==
                    QStringLiteral("drwxr-xr-x"),
                "permission text should preserve the remote mode");

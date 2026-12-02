@@ -23,7 +23,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="564"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="565"/>
         <source>%n transfers are still active for this session.</source>
         <translation>
             <numerusform>%n transfer is still active for this session.</numerusform>
@@ -118,7 +118,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1537"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1573"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -126,7 +126,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1541"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1577"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>

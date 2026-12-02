@@ -9,10 +9,12 @@
 #include "logic/remote/RemoteOperationController.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "mock/MockSftpClient.hpp"
+#include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/dialogs/AuthenticationInput.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
+#include "widgets/files/FileIcons.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 
 #include <QAbstractAnimation>
@@ -24,6 +26,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemModel>
+#include <QHeaderView>
+#include <QIcon>
 #include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
@@ -242,6 +246,72 @@ OPENSCP_TEST(testTransfersButtonCountsUnfinishedTransfers, test) {
         "the count should go once the transfer is removed: " +
             button->text().toStdString());
     manager->resumeAll();
+}
+
+// The local panel showed Kind, often a MIME type, sizes with two decimals,
+// "--" for a folder and arrows to unfold one, none of which the remote panel
+// shows.
+OPENSCP_TEST(testLocalPanelShowsWhatTheRemoteOneShows, test) {
+    QTemporaryDir temporary;
+    const QDir root(temporary.path());
+    QFile file(root.filePath(QStringLiteral("report.txt")));
+    test.check(temporary.isValid() && root.mkdir(QStringLiteral("assets")) &&
+                   file.open(QIODevice::WriteOnly) &&
+                   file.write(QByteArray(4321, 'x')) == 4321,
+               "the panel needs a file and a folder");
+    file.close();
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    const MainWindowFocusParts parts = focusParts(window);
+    auto *model =
+        parts.leftView
+            ? qobject_cast<QFileSystemModel *>(parts.leftView->model())
+            : nullptr;
+    test.check(parts.leftPath && model, "the window should have its panel");
+    if (!parts.leftPath || !model)
+        return;
+    parts.leftPath->pathRequested(root.path());
+    const QModelIndex report = model->index(file.fileName(), 1);
+    const QModelIndex assets =
+        model->index(root.filePath(QStringLiteral("assets")), 1);
+    test.check(openscp::testsupport::waitUntil(
+                   [&] { return !report.data().toString().isEmpty(); },
+                   std::chrono::milliseconds(5000)),
+               "the panel should list its folder");
+    test.check(report.data().toString() ==
+                       QLocale().formattedDataSize(
+                           4321, 1, QLocale::DataSizeIecFormat) &&
+                   assets.data().toString().isEmpty(),
+               "sizes should read as the remote panel's: " +
+                   report.data().toString().toStdString());
+
+    const auto picture = [](const QIcon &icon) {
+        return icon.pixmap(QSize(16, 16)).toImage();
+    };
+    test.check(picture(report.siblingAtColumn(0)
+                           .data(Qt::DecorationRole)
+                           .value<QIcon>()) ==
+                   picture(openscpui::fileIcon(QStringLiteral("report.txt"),
+                                               false, false)),
+               "a file should show the icon it has in the remote panel");
+
+    QHeaderView *header = parts.leftView->header();
+    test.check(header->isSectionHidden(2) &&
+                   header->visualIndex(3) < header->visualIndex(2),
+               "Kind should start hidden, after Date Modified");
+    test.check(!parts.leftView->rootIsDecorated() &&
+                   !parts.leftView->itemsExpandable(),
+               "a folder should open rather than unfold");
+    QMenu *menu = openscpui::headerColumnMenu(header, &window);
+    const QList<QAction *> columns = menu->actions();
+    test.check(columns.size() == 3 && columns.last()->isCheckable() &&
+                   !columns.last()->isChecked(),
+               "the header's menu should offer each column but Name");
+    if (columns.size() == 3)
+        columns.last()->trigger();
+    test.check(!header->isSectionHidden(2),
+               "the menu should show the hidden column");
+    delete menu;
 }
 
 // The panels' toolbars carried Copy, Move, Delete, Rename, New file and New

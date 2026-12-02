@@ -63,16 +63,14 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
     const Item &item = *entry;
     if (role == Qt::DecorationRole && index.column() == 0 && iconFor_)
         return iconFor_(item.name, item.isDir, item.isLink);
+    // Sizes line up at their end, as in the local panel.
+    if (role == Qt::TextAlignmentRole && index.column() == 1)
+        return static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter);
     if (role == Qt::DisplayRole) {
         switch (index.column()) {
-        case 0: {
-            QString suffix;
-            if (item.isLink)
-                suffix = "@";
-            else if (item.isDir)
-                suffix = "/";
-            return item.name + suffix;
-        }
+        case 0:
+            // The icon tells a folder or a link, as in the local panel.
+            return item.name;
         case 1:
             if (item.isDir)
                 return QVariant();
@@ -282,7 +280,7 @@ QVariant RemoteModel::headerData(int section, Qt::Orientation orientation,
     case 1:
         return tr("Size");
     case 2:
-        return tr("Date");
+        return tr("Date Modified");
     case 3:
         return tr("Permissions");
     default:

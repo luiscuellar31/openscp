@@ -435,6 +435,7 @@ void MainWindow::applyDisconnectLocalUiState() {
     uploadedRemoteRows_.clear();
     uploadRefreshNeedsListing_ = false;
     uploadStatJobs_.clear();
+    applyDefaultPanelColumns(rightView_, false);
     restoreRightHeaderState(false);
     if (QDir(rightPath_->path()).exists()) {
         setRightRoot(rightPath_->path());
@@ -1569,9 +1570,11 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                     &QItemSelectionModel::selectionChanged, this,
                     [this] { updateDeleteShortcutEnables(); });
         }
-        rightView_->header()->setStretchLastSection(false);
+        rightView_->header()->setStretchLastSection(true);
+        // The header keeps the local panel's hidden and moved columns.
+        applyDefaultPanelColumns(rightView_, true);
         if (!restoreRightHeaderState(true)) {
-            rightView_->setColumnWidth(0, 300);
+            rightView_->setColumnWidth(0, 280);
             rightView_->setColumnWidth(1, 120);
             rightView_->setColumnWidth(2, 180);
             rightView_->setColumnWidth(3, 120);

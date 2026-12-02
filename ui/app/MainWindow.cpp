@@ -22,6 +22,7 @@
 #include "logic/updates/UpdateController.hpp"
 #include "widgets/common/AppIcon.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
+#include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/InputModalityTracker.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
@@ -157,12 +158,38 @@ bool listHasUserData(QListWidget *list) {
     return false;
 }
 
+// The local files, with the sizes and icons of the remote panel, and no size
+// for a folder.
+class LocalFileModel final : public QFileSystemModel {
+    public:
+    explicit LocalFileModel(QObject *parent) : QFileSystemModel(parent) {
+        // The model does not own it, and its threads use it until the end.
+        static openscpui::LocalFileIcons icons;
+        setIconProvider(&icons);
+    }
+
+    QVariant data(const QModelIndex &index, int role) const override {
+        if (index.column() == 1 && role == Qt::DisplayRole) {
+            if (isDir(index))
+                return {};
+            return QLocale().formattedDataSize(size(index), 1,
+                                               QLocale::DataSizeIecFormat);
+        }
+        return QFileSystemModel::data(index, role);
+    }
+};
+
 void configurePanelTreeView(QTreeView *view, QAbstractItemModel *model,
                             const QModelIndex &rootIndex) {
     if (!view || !model)
         return;
     view->setModel(model);
     view->setExpandsOnDoubleClick(false);
+    // A folder opens in place of the listing, as a remote one must, rather
+    // than unfolding under it.
+    view->setRootIsDecorated(false);
+    view->setItemsExpandable(false);
+    openscpui::enableHeaderColumnMenu(view->header());
     view->setRootIndex(rootIndex);
     view->setSelectionMode(QAbstractItemView::ExtendedSelection);
     view->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -321,12 +348,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
 void MainWindow::initializePanels(const QString &home) {
     // Models
-    leftModel_ = new QFileSystemModel(this);
-    rightLocalModel_ = new QFileSystemModel(this);
-    // The models do not own it, and their threads use it until the end.
-    static openscpui::LocalFileIcons icons;
-    leftModel_->setIconProvider(&icons);
-    rightLocalModel_->setIconProvider(&icons);
+    leftModel_ = new LocalFileModel(this);
+    rightLocalModel_ = new LocalFileModel(this);
 
     leftModel_->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot |
                           QDir::AllDirs);
@@ -350,6 +373,8 @@ void MainWindow::initializePanels(const QString &home) {
     configurePanelTreeView(leftView_, leftModel_, leftModel_->index(home));
     configurePanelTreeView(rightView_, rightLocalModel_,
                            rightLocalModel_->index(home));
+    applyDefaultPanelColumns(leftView_, false);
+    applyDefaultPanelColumns(rightView_, false);
     configurePanelDropTarget(rightView_, this);
     configurePanelDropTarget(leftView_, this);
 
@@ -1710,24 +1735,48 @@ void MainWindow::resetMainWindowLayoutToDefaults() {
     if (leftView_) {
         if (leftView_->header())
             leftView_->header()->setStretchLastSection(true);
+        applyDefaultPanelColumns(leftView_, false);
         leftView_->setColumnWidth(0, 280);
     }
     if (rightView_) {
         if (rightIsRemote_) {
             if (rightView_->header())
-                rightView_->header()->setStretchLastSection(false);
-            rightView_->setColumnWidth(0, 300);
+                rightView_->header()->setStretchLastSection(true);
+            applyDefaultPanelColumns(rightView_, true);
+            rightView_->setColumnWidth(0, 280);
             rightView_->setColumnWidth(1, 120);
             rightView_->setColumnWidth(2, 180);
             rightView_->setColumnWidth(3, 120);
         } else {
             if (rightView_->header())
                 rightView_->header()->setStretchLastSection(true);
+            applyDefaultPanelColumns(rightView_, false);
             rightView_->setColumnWidth(0, 280);
         }
     }
 
     statusBar()->showMessage(tr("Window layout restored to defaults"), 3500);
+}
+
+// Both panels start with Name, Size and Date Modified, which fit side by
+// side. Kind, which the icon tells, and the remote Permissions wait in the
+// header's menu.
+void MainWindow::applyDefaultPanelColumns(QTreeView *view, bool remote) {
+    QHeaderView *header = view ? view->header() : nullptr;
+    if (!header)
+        return;
+    for (int column = 0; column < header->count(); ++column) {
+        header->setSectionHidden(column, false);
+        header->moveSection(header->visualIndex(column), column);
+    }
+    if (header->count() < 4)
+        return;
+    if (remote) {
+        header->setSectionHidden(3, true);
+        return;
+    }
+    header->moveSection(header->visualIndex(3), 2);
+    header->setSectionHidden(2, true);
 }
 
 void MainWindow::saveRightHeaderState(bool remoteMode) const {
