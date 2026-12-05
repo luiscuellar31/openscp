@@ -817,6 +817,14 @@ set(ICON_FILES
     assets/icons/file-video.svg
     assets/icons/folder.svg
     assets/icons/folder-link.svg
+    assets/icons/status-canceled.svg
+    assets/icons/status-completed.svg
+    assets/icons/status-error.svg
+    assets/icons/status-paused.svg
+    assets/icons/status-running.svg
+    assets/icons/status-skipped.svg
+    assets/icons/status-waiting.svg
+    assets/icons/status-warning.svg
 )
 
 # Aliases for stable paths: /assets/icons/<name>

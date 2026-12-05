@@ -12,6 +12,7 @@
 
 #include <QAbstractItemView>
 #include <QAbstractTableModel>
+#include <QApplication>
 #include <QButtonGroup>
 #include <QClipboard>
 #include <QComboBox>
@@ -27,11 +28,15 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QMenu>
+#include <QPainter>
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
 #include <QSpinBox>
+#include <QStyle>
+#include <QStyleOptionProgressBar>
+#include <QStyledItemDelegate>
 #include <QTableView>
 #include <QTextDocument>
 #include <QTimer>
@@ -44,7 +49,7 @@
 
 namespace {
 
-constexpr int kProgressColumnWidthPx = 84;
+constexpr int kProgressColumnWidthPx = 140;
 constexpr int kWindowTransitionDurationMs = 190;
 
 bool supportsTopLevelWindowTransitions() {
@@ -85,6 +90,32 @@ QString statusText(TransferTask::Status s) {
         return TransferQueueDialog::tr("Warning");
     }
     return {};
+}
+
+// Each state has a color of its own, so that it reads at a glance; the word
+// beside it says which.
+QString statusIconPath(TransferTask::Status s) {
+    switch (s) {
+    case TransferTask::Status::Running:
+        return QStringLiteral(":/assets/icons/status-running.svg");
+    case TransferTask::Status::Paused:
+        return QStringLiteral(":/assets/icons/status-paused.svg");
+    case TransferTask::Status::Done:
+        return QStringLiteral(":/assets/icons/status-completed.svg");
+    case TransferTask::Status::Error:
+        return QStringLiteral(":/assets/icons/status-error.svg");
+    case TransferTask::Status::Canceled:
+        return QStringLiteral(":/assets/icons/status-canceled.svg");
+    case TransferTask::Status::Skipped:
+        return QStringLiteral(":/assets/icons/status-skipped.svg");
+    case TransferTask::Status::Warning:
+        return QStringLiteral(":/assets/icons/status-warning.svg");
+    case TransferTask::Status::Queued:
+    case TransferTask::Status::WaitingForConnection:
+    case TransferTask::Status::RetryWaiting:
+        break;
+    }
+    return QStringLiteral(":/assets/icons/status-waiting.svg");
 }
 
 // With the Type column hidden, the icon beside a name says what the task does.
@@ -299,10 +330,10 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         return ColCount;
     }
 
-    // Headers use it too, so each lines up with its column's text.
+    // Headers use it too, so each lines up with its column's text. A state's
+    // icon and word start at the left, as the name does.
     static int columnAlignment(int column) {
         switch (column) {
-        case ColStatus:
         case ColProgress:
         case ColTransferred:
         case ColSpeed:
@@ -408,6 +439,8 @@ class TransferTaskTableModel final : public QAbstractTableModel {
             return task.error;
         if (role == Qt::DecorationRole && index.column() == ColName)
             return cachedIcon(typeIconPath(task.type));
+        if (role == Qt::DecorationRole && index.column() == ColStatus)
+            return cachedIcon(statusIconPath(task.status));
 
         if (role != Qt::DisplayRole)
             return {};
@@ -761,6 +794,69 @@ class TransferTaskFilterProxyModel final : public QSortFilterProxyModel {
     int mode_ = 0;
 };
 
+namespace {
+
+// The progress as the system draws its bars, with the percentage beside it:
+// macOS draws no text in a bar. Screen readers still read the cell's text.
+class TransferProgressDelegate final : public QStyledItemDelegate {
+    public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option,
+               const QModelIndex &index) const override {
+        QStyleOptionViewItem item = option;
+        initStyleOption(&item, index);
+        const QString percent = item.text;
+        // The style draws the background and selection; the bar and the
+        // percentage are drawn here.
+        item.text.clear();
+        const QWidget *widget = item.widget;
+        QStyle *style = widget ? widget->style() : QApplication::style();
+        style->drawControl(QStyle::CE_ItemViewItem, &item, painter, widget);
+
+        const QRect area = item.rect.adjusted(6, 0, -6, 0);
+        const int percentWidth =
+            item.fontMetrics.horizontalAdvance(QStringLiteral("100%"));
+        const int barHeight = qMin(area.height(), item.fontMetrics.height());
+        QStyleOptionProgressBar bar;
+        bar.state =
+            (item.state & (QStyle::State_Enabled | QStyle::State_Active)) |
+            QStyle::State_Horizontal;
+        bar.direction = item.direction;
+        bar.palette = item.palette;
+        bar.fontMetrics = item.fontMetrics;
+        bar.rect = QRect(0, 0, area.width() - percentWidth - 6, barHeight);
+        bar.minimum = 0;
+        bar.maximum = 100;
+        bar.progress = qBound(
+            0, index.data(TransferTaskTableModel::ProgressRole).toInt(), 100);
+        bar.textVisible = false;
+        painter->save();
+        // macOS places a native bar right only when its rectangle starts at
+        // the painter's origin.
+        painter->translate(
+            QPoint(area.left(), area.center().y() - barHeight / 2));
+        style->drawControl(QStyle::CE_ProgressBar, &bar, painter, widget);
+        painter->restore();
+
+        const QPalette::ColorGroup group =
+            !(item.state & QStyle::State_Enabled) ? QPalette::Disabled
+            : (item.state & QStyle::State_Active) ? QPalette::Active
+                                                  : QPalette::Inactive;
+        const bool selected = item.state & QStyle::State_Selected;
+        painter->save();
+        painter->setFont(item.font);
+        painter->setPen(item.palette.color(
+            group, selected ? QPalette::HighlightedText : QPalette::Text));
+        painter->drawText(QRect(area.right() - percentWidth + 1, area.top(),
+                                percentWidth, area.height()),
+                          Qt::AlignRight | Qt::AlignVCenter, percent);
+        painter->restore();
+    }
+};
+
+} // namespace
+
 TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     : QDialog(parent), mgr_(mgr) {
     setWindowTitle(tr("Transfer queue"));
@@ -835,6 +931,8 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     table_->setItemDelegateForColumn(
         TransferTaskTableModel::ColName,
         new openscpui::TwoLineItemDelegate(table_));
+    table_->setItemDelegateForColumn(TransferTaskTableModel::ColProgress,
+                                     new TransferProgressDelegate(table_));
     table_->verticalHeader()->setDefaultSectionSize(
         2 * table_->fontMetrics().height() + 8);
     table_->horizontalHeader()->setSectionResizeMode(

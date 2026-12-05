@@ -258,6 +258,36 @@ OPENSCP_TEST(testNamesSayWhatEachTaskDoes, test) {
                "the icon beside each name should say what the task does");
 }
 
+OPENSCP_TEST(testStatesShowTheirOwnIcons, test) {
+    TransferManager manager;
+    TransferBatchOptions batch;
+    manager.enqueueRemoteDelete(QStringLiteral("/queued"), false, batch);
+    manager.cancelTask(
+        manager.enqueueRemoteDelete(QStringLiteral("/canceled"), false, batch));
+
+    TransferQueueDialog dialog(&manager);
+    const auto *table =
+        dialog.findChild<QTableView *>(QStringLiteral("transferQueueTable"));
+    const bool listed =
+        table && table->model() && table->model()->rowCount() == 2;
+    test.check(listed, "the table should show both tasks");
+    if (!listed)
+        return;
+    constexpr int kStatusColumn = 4;
+    const auto iconOf = [table](int row) {
+        return table->model()
+            ->index(row, kStatusColumn)
+            .data(Qt::DecorationRole)
+            .value<QIcon>()
+            .pixmap(QSize(16, 16))
+            .toImage();
+    };
+    const QImage queued = iconOf(0);
+    const QImage canceled = iconOf(1);
+    test.check(!queued.isNull() && !canceled.isNull() && queued != canceled,
+               "each state should show its own icon beside its word");
+}
+
 OPENSCP_TEST(testSelectedActionsUseTaskSnapshots, test) {
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
