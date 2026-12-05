@@ -5,6 +5,9 @@
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "logic/transfers/TransferAutoClear.hpp"
+#include "widgets/common/HeaderColumnMenu.hpp"
+#include "widgets/common/PaletteIcon.hpp"
+#include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/platform/PlatformPathActions.hpp"
 
 #include <QAbstractItemView>
@@ -82,6 +85,25 @@ QString statusText(TransferTask::Status s) {
         return TransferQueueDialog::tr("Warning");
     }
     return {};
+}
+
+// With the Type column hidden, the icon beside a name says what the task does.
+QString typeIconPath(TransferTask::Type type) {
+    switch (type) {
+    case TransferTask::Type::Upload:
+        return QStringLiteral(":/assets/icons/action-upload.svg");
+    case TransferTask::Type::Download:
+        return QStringLiteral(":/assets/icons/action-download.svg");
+    case TransferTask::Type::CreateLocalDirectory:
+    case TransferTask::Type::CreateRemoteDirectory:
+        return QStringLiteral(":/assets/icons/action-new-folder.svg");
+    case TransferTask::Type::DeleteLocalFile:
+    case TransferTask::Type::DeleteLocalDirectory:
+    case TransferTask::Type::DeleteRemoteFile:
+    case TransferTask::Type::DeleteRemoteDirectory:
+        break;
+    }
+    return QStringLiteral(":/assets/icons/action-delete.svg");
 }
 
 QString displayNameForTask(const TransferTask &task) {
@@ -277,8 +299,26 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         return ColCount;
     }
 
+    // Headers use it too, so each lines up with its column's text.
+    static int columnAlignment(int column) {
+        switch (column) {
+        case ColStatus:
+        case ColProgress:
+        case ColTransferred:
+        case ColSpeed:
+        case ColEta:
+        case ColType:
+        case ColAttempts:
+            return static_cast<int>(Qt::AlignCenter);
+        default:
+            return static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter);
+        }
+    }
+
     QVariant headerData(int section, Qt::Orientation orientation,
                         int role) const override {
+        if (role == Qt::TextAlignmentRole && orientation == Qt::Horizontal)
+            return columnAlignment(section);
         if (role != Qt::DisplayRole)
             return {};
         if (orientation == Qt::Horizontal) {
@@ -334,15 +374,8 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         if (role == SkippedAfterFailureRole)
             return skippedAfterFailure(task);
 
-        if (role == Qt::TextAlignmentRole) {
-            if (index.column() == ColStatus || index.column() == ColProgress ||
-                index.column() == ColTransferred ||
-                index.column() == ColSpeed || index.column() == ColEta ||
-                index.column() == ColType || index.column() == ColAttempts) {
-                return static_cast<int>(Qt::AlignCenter);
-            }
-            return static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter);
-        }
+        if (role == Qt::TextAlignmentRole)
+            return columnAlignment(index.column());
 
         if (role == Qt::ToolTipRole) {
             // Names and errors come from the server: a tooltip would read
@@ -354,11 +387,27 @@ class TransferTaskTableModel final : public QAbstractTableModel {
                 return asText(task.src);
             if (index.column() == ColDestination)
                 return asText(task.dst);
-            if (index.column() == ColError && !task.error.isEmpty())
+            // The column with the errors is hidden at first.
+            if ((index.column() == ColError || index.column() == ColStatus) &&
+                !task.error.isEmpty())
                 return asText(task.error);
             if (index.column() == ColName)
                 return asText(displayNameForTask(task));
         }
+        // Read by screen readers, and in gray under the name. Only a copy
+        // goes from one path to another.
+        if (role == Qt::AccessibleDescriptionRole &&
+            index.column() == ColName) {
+            const bool copy = task.type == TransferTask::Type::Upload ||
+                              task.type == TransferTask::Type::Download;
+            return copy ? QStringLiteral("%1 → %2").arg(task.src, task.dst)
+                        : task.dst;
+        }
+        if (role == Qt::AccessibleDescriptionRole &&
+            index.column() == ColStatus)
+            return task.error;
+        if (role == Qt::DecorationRole && index.column() == ColName)
+            return cachedIcon(typeIconPath(task.type));
 
         if (role != Qt::DisplayRole)
             return {};
@@ -558,6 +607,14 @@ class TransferTaskTableModel final : public QAbstractTableModel {
     }
 
     private:
+    // Read once: the rows repaint several times a second while transfers run.
+    QIcon cachedIcon(const QString &path) const {
+        QIcon &icon = icons_[path];
+        if (icon.isNull())
+            icon = openscpui::paletteIcon(path);
+        return icon;
+    }
+
     static bool differs(const TransferTask &prev, const TransferTask &next) {
         return prev.type != next.type || prev.src != next.src ||
                prev.dst != next.dst || prev.status != next.status ||
@@ -622,9 +679,10 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         tasks_[row] = next;
         if (changed) {
             emit dataChanged(index(row, 0), index(row, ColCount - 1),
-                             {Qt::DisplayRole, Qt::TextAlignmentRole,
-                              Qt::ToolTipRole, StatusRole, TaskIdRole,
-                              ProgressRole, TypeRole, SourceRole,
+                             {Qt::DisplayRole, Qt::DecorationRole,
+                              Qt::TextAlignmentRole, Qt::ToolTipRole,
+                              Qt::AccessibleDescriptionRole, StatusRole,
+                              TaskIdRole, ProgressRole, TypeRole, SourceRole,
                               DestinationRole, SkippedAfterFailureRole});
         }
     }
@@ -642,6 +700,7 @@ class TransferTaskTableModel final : public QAbstractTableModel {
     QVector<TransferTask> tasks_;
     QHash<quint64, int> rowById_;
     Counts counts_;
+    mutable QHash<QString, QIcon> icons_;
 };
 
 class TransferTaskFilterProxyModel final : public QSortFilterProxyModel {
@@ -766,13 +825,20 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     table_->setSelectionMode(QAbstractItemView::ExtendedSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setAlternatingRowColors(true);
+    table_->setShowGrid(false);
     table_->setContextMenuPolicy(Qt::CustomContextMenu);
     table_->setWordWrap(false);
     table_->setTextElideMode(Qt::ElideMiddle);
     table_->verticalHeader()->setVisible(false);
     table_->horizontalHeader()->setSectionsMovable(true);
+    // Each row names the transfer and, in gray under it, where it goes.
+    table_->setItemDelegateForColumn(
+        TransferTaskTableModel::ColName,
+        new openscpui::TwoLineItemDelegate(table_));
+    table_->verticalHeader()->setDefaultSectionSize(
+        2 * table_->fontMetrics().height() + 8);
     table_->horizontalHeader()->setSectionResizeMode(
-        TransferTaskTableModel::ColName, QHeaderView::ResizeToContents);
+        TransferTaskTableModel::ColName, QHeaderView::Stretch);
     table_->horizontalHeader()->setSectionResizeMode(
         TransferTaskTableModel::ColStatus, QHeaderView::ResizeToContents);
     table_->horizontalHeader()->setSectionResizeMode(
@@ -800,11 +866,11 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     // Default visual order (without changing logical column ids).
     auto *header = table_->horizontalHeader();
     const QList<int> desiredOrder = {TransferTaskTableModel::ColName,
-                                     TransferTaskTableModel::ColStatus,
                                      TransferTaskTableModel::ColProgress,
-                                     TransferTaskTableModel::ColTransferred,
                                      TransferTaskTableModel::ColSpeed,
                                      TransferTaskTableModel::ColEta,
+                                     TransferTaskTableModel::ColStatus,
+                                     TransferTaskTableModel::ColTransferred,
                                      TransferTaskTableModel::ColType,
                                      TransferTaskTableModel::ColSource,
                                      TransferTaskTableModel::ColDestination,
@@ -816,6 +882,16 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
         if (currentVisual >= 0 && currentVisual != visual)
             header->moveSection(currentVisual, visual);
     }
+    // The rest wait in the header's menu; the name and the source and
+    // destination under it say most of it.
+    for (const int hidden :
+         {TransferTaskTableModel::ColTransferred,
+          TransferTaskTableModel::ColType, TransferTaskTableModel::ColSource,
+          TransferTaskTableModel::ColDestination,
+          TransferTaskTableModel::ColAttempts,
+          TransferTaskTableModel::ColError})
+        header->setSectionHidden(hidden, true);
+    openscpui::enableHeaderColumnMenu(header, TransferTaskTableModel::ColName);
     lay->addWidget(table_, 1);
 
     emptyStateLabel_ = new QLabel(table_->viewport());

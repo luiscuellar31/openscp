@@ -11,6 +11,8 @@
 #include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QHeaderView>
+#include <QIcon>
+#include <QImage>
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QPersistentModelIndex>
@@ -122,6 +124,19 @@ OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {
                        TransferQueueDialog::tr("Completed: %1").arg(0);
         }),
         "a task skipped after a failed prerequisite should count as an error");
+
+    // The column with the errors is hidden at first, so the state tells the
+    // reason too.
+    constexpr int kStatusColumn = 4;
+    const auto *table = dialog.findChild<QTableView *>();
+    const QModelIndex status = table->model()->index(1, kStatusColumn);
+    const QString reason = manager.tasksSnapshot().constLast().error;
+    test.check(!reason.isEmpty() &&
+                   status.data(Qt::AccessibleDescriptionRole) == reason &&
+                   QTextDocumentFragment::fromHtml(
+                       status.data(Qt::ToolTipRole).toString())
+                           .toPlainText() == reason,
+               "a state should say why the task ended that way");
 }
 
 OPENSCP_TEST(testQueueTableFollowsRemovedTasks, test) {
@@ -204,6 +219,43 @@ OPENSCP_TEST(testToolTipsShowPathsAsText, test) {
     test.check(QTextDocumentFragment::fromHtml(tip).toPlainText() == path,
                "the path should show as text in its tooltip: " +
                    tip.toStdString());
+}
+
+OPENSCP_TEST(testNamesSayWhatEachTaskDoes, test) {
+    TransferManager manager;
+    manager.enqueueUpload(QStringLiteral("/local/a.txt"),
+                          QStringLiteral("/remote/a.txt"));
+    manager.enqueueRemoteDelete(QStringLiteral("/remote/b.txt"), false,
+                                TransferBatchOptions{});
+
+    TransferQueueDialog dialog(&manager);
+    const auto *table =
+        dialog.findChild<QTableView *>(QStringLiteral("transferQueueTable"));
+    const bool listed =
+        table && table->model() && table->model()->rowCount() == 2;
+    test.check(listed, "the table should show both tasks");
+    if (!listed)
+        return;
+    constexpr int kNameColumn = 1;
+    const auto name = [table](int row) {
+        return table->model()->index(row, kNameColumn);
+    };
+    test.check(name(0).data(Qt::AccessibleDescriptionRole).toString() ==
+                   QStringLiteral("/local/a.txt → /remote/a.txt"),
+               "a transfer should say where it comes from and where it goes");
+    test.check(name(1).data(Qt::AccessibleDescriptionRole).toString() ==
+                   QStringLiteral("/remote/b.txt"),
+               "a deletion should name only the path it deletes");
+    const auto iconOf = [](const QModelIndex &index) {
+        return index.data(Qt::DecorationRole)
+            .value<QIcon>()
+            .pixmap(QSize(16, 16))
+            .toImage();
+    };
+    const QImage upload = iconOf(name(0));
+    const QImage deletion = iconOf(name(1));
+    test.check(!upload.isNull() && !deletion.isNull() && upload != deletion,
+               "the icon beside each name should say what the task does");
 }
 
 OPENSCP_TEST(testSelectedActionsUseTaskSnapshots, test) {
@@ -484,6 +536,10 @@ OPENSCP_TEST(testColumnsFitOnlyTheRowsOnScreen, test) {
     TransferQueueDialog dialog(&manager);
     QMetaObject::invokeMethod(&dialog, "onFilterChanged", Q_ARG(int, 0));
     auto *table = dialog.findChild<QTableView *>();
+    // Names stretch; fitting them to their text shows how the columns that
+    // fit theirs are measured, with a row long enough to tell.
+    table->horizontalHeader()->setSectionResizeMode(
+        kNameColumn, QHeaderView::ResizeToContents);
     const int longWidth = table->fontMetrics().horizontalAdvance(longName);
     flushUiEvents();
     test.check(table->columnWidth(kNameColumn) < longWidth,

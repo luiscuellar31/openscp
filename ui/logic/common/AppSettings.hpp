@@ -41,7 +41,7 @@ inline constexpr char kMainWindowRightHeaderRemote[] =
     "UI/mainWindow/rightHeaderRemote";
 inline constexpr char kTransferQueueGeometry[] = "UI/transferQueue/geometry";
 inline constexpr char kTransferQueueHeaderState[] =
-    "UI/transferQueue/headerStateV4";
+    "UI/transferQueue/headerStateV5";
 inline constexpr char kTransferQueueFilterMode[] =
     "UI/transferQueue/filterMode";
 inline constexpr char kTransferQueueAutoClearMode[] =

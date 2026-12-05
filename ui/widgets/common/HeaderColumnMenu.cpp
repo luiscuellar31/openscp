@@ -7,7 +7,7 @@
 
 namespace openscpui {
 
-QMenu *headerColumnMenu(QHeaderView *header, QWidget *parent) {
+QMenu *headerColumnMenu(QHeaderView *header, QWidget *parent, int fixedColumn) {
     auto *menu = new QMenu(parent);
     QAbstractItemModel *model = header ? header->model() : nullptr;
     if (!model)
@@ -15,7 +15,7 @@ QMenu *headerColumnMenu(QHeaderView *header, QWidget *parent) {
     // In the order the header shows them.
     for (int visual = 0; visual < header->count(); ++visual) {
         const int logical = header->logicalIndex(visual);
-        if (logical <= 0)
+        if (logical < 0 || logical == fixedColumn)
             continue;
         QAction *column = menu->addAction(
             model->headerData(logical, header->orientation()).toString());
@@ -31,13 +31,14 @@ QMenu *headerColumnMenu(QHeaderView *header, QWidget *parent) {
     return menu;
 }
 
-void enableHeaderColumnMenu(QHeaderView *header) {
+void enableHeaderColumnMenu(QHeaderView *header, int fixedColumn) {
     if (!header)
         return;
     header->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(header, &QHeaderView::customContextMenuRequested, header,
-                     [header](const QPoint &position) {
-                         QMenu *menu = headerColumnMenu(header, header);
+                     [header, fixedColumn](const QPoint &position) {
+                         QMenu *menu =
+                             headerColumnMenu(header, header, fixedColumn);
                          menu->setAttribute(Qt::WA_DeleteOnClose);
                          menu->popup(header->viewport()->mapToGlobal(position));
                      });
