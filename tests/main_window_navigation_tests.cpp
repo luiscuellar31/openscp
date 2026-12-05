@@ -1115,6 +1115,10 @@ OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
     test.check(cancel != nullptr, "a local copy should show its progress");
     if (!cancel)
         return;
+    test.check(!progress->windowTitle().isEmpty() && !cancel->isDefault() &&
+                   !cancel->autoDefault(),
+               "the progress should have a title, and Enter should not "
+               "cancel the copy");
     // Canceled once it has staged some files, the copy stops in the middle
     // of its entry.
     const auto copying = [&right] {

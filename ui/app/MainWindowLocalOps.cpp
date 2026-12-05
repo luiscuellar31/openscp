@@ -56,12 +56,18 @@ QString buildLocalFsSummaryMessage(bool deleteSource, int successCount,
 // operation has taken a second, so a short one never flashes it, and its
 // Cancel sets `canceled`.
 QProgressDialog *
-createLocalFsProgress(QWidget *parent, const QString &label, qsizetype items,
+createLocalFsProgress(QWidget *parent, const QString &title,
+                      const QString &label, qsizetype items,
                       const std::shared_ptr<std::atomic_bool> &canceled) {
     auto *progress = new QProgressDialog(
         label, QCoreApplication::translate("MainWindow", "Cancel"), 0,
         items > 1 ? static_cast<int>(items) : 0, parent);
     progress->setObjectName(QStringLiteral("localOperationProgress"));
+    progress->setWindowTitle(title);
+    // Its only button, Cancel would otherwise take Enter and stop the
+    // operation by accident.
+    if (auto *cancel = progress->findChild<QPushButton *>())
+        cancel->setAutoDefault(false);
     progress->setWindowModality(Qt::NonModal);
     progress->setAutoClose(false);
     progress->setAutoReset(false);
@@ -178,7 +184,8 @@ void MainWindow::runLocalFsOperation(
     // first.
     auto operationCanceled = std::make_shared<std::atomic_bool>(false);
     const QPointer<QProgressDialog> progressDialog(
-        createLocalFsProgress(this, label, pairs.size(), operationCanceled));
+        createLocalFsProgress(this, deleteSource ? tr("Move") : tr("Copy"),
+                              label, pairs.size(), operationCanceled));
 
     QPointer<MainWindow> self(this);
     localFsPool_.start([self, pairs, deleteSource, skippedCount, onFinished,
