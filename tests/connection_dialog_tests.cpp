@@ -7,6 +7,7 @@
 #include <QDialogButtonBox>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMouseEvent>
 #include <QPalette>
 #include <QPushButton>
@@ -307,6 +308,35 @@ OPENSCP_TEST(testAcceptButtonCanDescribeTheAction, test) {
     test.check(acceptButton &&
                    acceptButton->text() == QStringLiteral("Add site"),
                "callers should be able to name the resulting action");
+}
+
+// "Show" and "Hide" became an eye, which screen readers know only by name.
+OPENSCP_TEST(testPasswordEyeShowsThePassword, test) {
+    clearSettings();
+    ConnectionDialog dialog;
+    auto *eye = dialog.findChild<QToolButton *>(
+        QStringLiteral("connectionShowPassword"));
+    auto *password =
+        dialog.findChild<QLineEdit *>(QStringLiteral("connectionPassword"));
+    test.check(eye && password && !eye->icon().isNull() &&
+                   !eye->accessibleName().trimmed().isEmpty() &&
+                   password->echoMode() == QLineEdit::Password,
+               "the password should start hidden, beside a named eye");
+    // Drawn without a frame, the eye shows the keyboard's focus through the
+    // shared indicator, as the section headers do.
+    test.check(
+        eye && eye->focusPolicy() != Qt::NoFocus &&
+            eye->findChild<QWidget *>(QStringLiteral("keyboardFocusIndicator"),
+                                      Qt::FindDirectChildrenOnly),
+        "the eye should take the keyboard focus and show it");
+    if (!eye || !password)
+        return;
+    eye->click();
+    test.check(eye->isChecked() && password->echoMode() == QLineEdit::Normal,
+               "the eye should show the password");
+    eye->click();
+    test.check(!eye->isChecked() && password->echoMode() == QLineEdit::Password,
+               "the eye should hide it again");
 }
 
 OPENSCP_TEST(testDisclosureHeadersFollowPaletteAndInputModality, test) {

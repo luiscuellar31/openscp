@@ -3,6 +3,7 @@
 
 #include "logic/common/AppSettings.hpp"
 #include "widgets/common/KeyboardFocusIndicator.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 
 #include <QByteArray>
 #include <QCheckBox>
@@ -27,6 +28,8 @@
 #include <QSpinBox>
 #include <QStringList>
 #include <QStyle>
+#include <QStyleOptionToolButton>
+#include <QStylePainter>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -37,21 +40,40 @@
 #include <initializer_list>
 #include <string_view>
 
+// A checkable tool button drawn as its arrow or icon and text alone, whose
+// arrow or icon shows its state. macOS frames every tool button outside a
+// toolbar, and any style draws a checked one pressed.
+class FlatToggleButton final : public QToolButton {
+    public:
+    using QToolButton::QToolButton;
+
+    protected:
+    void paintEvent(QPaintEvent *) override {
+        QStylePainter painter(this);
+        QStyleOptionToolButton option;
+        initStyleOption(&option);
+        option.state &= ~QStyle::State_On;
+        const int frame =
+            style()->pixelMetric(QStyle::PM_DefaultFrameWidth, &option, this);
+        option.rect.adjust(frame, frame, -frame, -frame);
+        painter.drawControl(QStyle::CE_ToolButtonLabel, option);
+    }
+};
+
 class ConnectionDisclosureHeader final : public QWidget {
     public:
     ConnectionDisclosureHeader(const QString &title, const QString &objectName,
                                QWidget *parent)
         : QWidget(parent) {
         setObjectName(objectName);
-        setBackgroundRole(QPalette::AlternateBase);
-        setAutoFillBackground(true);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
         auto *headerLayout = new QHBoxLayout(this);
-        headerLayout->setContentsMargins(6, 2, 8, 2);
+        // Space, not a band, sets a section apart.
+        headerLayout->setContentsMargins(0, 8, 0, 0);
         headerLayout->setSpacing(8);
 
-        toggle_ = new QToolButton(this);
+        toggle_ = new FlatToggleButton(this);
         toggle_->setObjectName(objectName + QStringLiteral("Toggle"));
         toggle_->setText(title);
         toggle_->setAccessibleName(title);
@@ -59,11 +81,12 @@ class ConnectionDisclosureHeader final : public QWidget {
         toggle_->setFocusPolicy(Qt::TabFocus);
         toggle_->setAutoRaise(true);
         toggle_->setArrowType(Qt::RightArrow);
+        toggle_->setIconSize(QSize(10, 10));
         toggle_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         toggle_->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-        toggle_->setStyleSheet(QStringLiteral(
-            "QToolButton { border: none; background: transparent; padding: "
-            "2px; }"));
+        QFont titleFont = toggle_->font();
+        titleFont.setBold(true);
+        toggle_->setFont(titleFont);
         new openscpui::KeyboardFocusIndicator(toggle_);
         headerLayout->addWidget(toggle_);
         headerLayout->addStretch(1);
@@ -294,35 +317,34 @@ ConnectionDialog::ConnectionDialog(QWidget *parent) : QDialog(parent) {
     keyPass_->setEchoMode(QLineEdit::Password);
     proxyPass_->setEchoMode(QLineEdit::Password);
 
-    auto *passToggle = new QToolButton(this);
-    passToggle->setText(tr("Show"));
-    passToggle->setCheckable(true);
-    connect(passToggle, &QToolButton::toggled, this,
-            [this, passToggle](bool checked) {
-                pass_->setEchoMode(checked ? QLineEdit::Normal
-                                           : QLineEdit::Password);
-                passToggle->setText(checked ? tr("Hide") : tr("Show"));
-            });
-
-    auto *keyPassToggle = new QToolButton(this);
-    keyPassToggle->setText(tr("Show"));
-    keyPassToggle->setCheckable(true);
-    connect(keyPassToggle, &QToolButton::toggled, this,
-            [this, keyPassToggle](bool checked) {
-                keyPass_->setEchoMode(checked ? QLineEdit::Normal
-                                              : QLineEdit::Password);
-                keyPassToggle->setText(checked ? tr("Hide") : tr("Show"));
-            });
-
-    auto *proxyPassToggle = new QToolButton(this);
-    proxyPassToggle->setText(tr("Show"));
-    proxyPassToggle->setCheckable(true);
-    connect(proxyPassToggle, &QToolButton::toggled, this,
-            [this, proxyPassToggle](bool checked) {
-                proxyPass_->setEchoMode(checked ? QLineEdit::Normal
-                                                : QLineEdit::Password);
-                proxyPassToggle->setText(checked ? tr("Hide") : tr("Show"));
-            });
+    // An eye beside the field shows what it hides. A button rather than an
+    // action in the field, so Tab reaches it; its name is for screen readers.
+    const auto revealIcon = [](bool shown) {
+        return openscpui::paletteIcon(
+            shown ? QStringLiteral(":/assets/icons/action-hide-password.svg")
+                  : QStringLiteral(":/assets/icons/action-show-password.svg"));
+    };
+    const auto makeRevealButton = [this, revealIcon](QLineEdit *field,
+                                                     const QString &name) {
+        auto *button = new FlatToggleButton(this);
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        button->setIcon(revealIcon(false));
+        button->setToolTip(name);
+        button->setAccessibleName(name);
+        new openscpui::KeyboardFocusIndicator(button);
+        connect(button, &QToolButton::toggled, this,
+                [field, button, revealIcon](bool shown) {
+                    field->setEchoMode(shown ? QLineEdit::Normal
+                                             : QLineEdit::Password);
+                    button->setIcon(revealIcon(shown));
+                });
+        return button;
+    };
+    auto *passToggle = makeRevealButton(pass_, tr("Show password"));
+    passToggle->setObjectName(QStringLiteral("connectionShowPassword"));
+    auto *keyPassToggle = makeRevealButton(keyPass_, tr("Show passphrase"));
+    auto *proxyPassToggle = makeRevealButton(proxyPass_, tr("Show password"));
 
     auto *passRow = new QWidget(this);
     auto *passRowLayout = new QHBoxLayout(passRow);

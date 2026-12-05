@@ -783,6 +783,7 @@ set(ICON_FILES
     assets/icons/action-favorite-inactive.svg
     assets/icons/action-go-home.svg
     assets/icons/action-go-up.svg
+    assets/icons/action-hide-password.svg
     assets/icons/action-open-favorites.svg
     assets/icons/action-move-to-left.svg
     assets/icons/action-move-to-right.svg
@@ -799,6 +800,7 @@ set(ICON_FILES
     assets/icons/action-permissions.svg
     assets/icons/action-refresh.svg
     assets/icons/action-search-item.svg
+    assets/icons/action-show-password.svg
     assets/icons/action-sync.svg
     assets/icons/action-rename.svg
     assets/icons/action-upload.svg
