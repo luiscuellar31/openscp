@@ -866,30 +866,32 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
 
     auto *lay = new QVBoxLayout(this);
 
-    // Row 1: quick filters
+    // Row 1: filters, each with its count, which updateSummary() writes.
     auto *filters = new QWidget(this);
     auto *filterLayout = new QHBoxLayout(filters);
     filterLayout->setContentsMargins(0, 0, 0, 0);
     filterLayout->setSpacing(6);
     filterLayout->addWidget(new QLabel(tr("Show:"), filters));
-    auto makeChip = [filters](const QString &text,
+    // Screen readers take a filter's name from its text, count included.
+    auto makeChip = [filters](const QString &objectName,
                               const QString &accessibleDescription) {
         auto *chipButton = new QToolButton(filters);
-        chipButton->setText(text);
+        chipButton->setObjectName(objectName);
         chipButton->setCheckable(true);
         chipButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        chipButton->setAccessibleName(text);
         chipButton->setAccessibleDescription(accessibleDescription);
         return chipButton;
     };
-    filterAllBtn_ = makeChip(tr("All"), tr("Show all transfers"));
-    filterActiveBtn_ = makeChip(tr("Active"), tr("Show active transfers"));
-    filterErrorsBtn_ =
-        makeChip(tr("Errors"), tr("Show transfers with errors or warnings"));
-    filterCompletedBtn_ =
-        makeChip(tr("Completed"), tr("Show completed transfers"));
-    filterCanceledBtn_ =
-        makeChip(tr("Canceled"), tr("Show canceled transfers"));
+    filterAllBtn_ =
+        makeChip(QStringLiteral("transferFilterAll"), tr("Show all transfers"));
+    filterActiveBtn_ = makeChip(QStringLiteral("transferFilterActive"),
+                                tr("Show active transfers"));
+    filterErrorsBtn_ = makeChip(QStringLiteral("transferFilterErrors"),
+                                tr("Show transfers with errors or warnings"));
+    filterCompletedBtn_ = makeChip(QStringLiteral("transferFilterCompleted"),
+                                   tr("Show completed transfers"));
+    filterCanceledBtn_ = makeChip(QStringLiteral("transferFilterCanceled"),
+                                  tr("Show canceled transfers"));
     filterGroup_ = new QButtonGroup(this);
     filterGroup_->setExclusive(true);
     filterGroup_->addButton(filterAllBtn_, FilterAll);
@@ -1002,7 +1004,38 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     emptyStateLayout->setContentsMargins(24, 24, 24, 24);
     emptyStateLayout->addWidget(emptyStateLabel_, 0, Qt::AlignCenter);
 
-    // Row 3: actions for the current selection
+    // Row 3: what runs now and the queue's settings; the filters count the
+    // rest.
+    auto *badges = new QWidget(this);
+    badges->setObjectName(QStringLiteral("transferQueueSummary"));
+    badges->setAccessibleName(tr("Transfer summary"));
+    auto *hbBadges = new QHBoxLayout(badges);
+    hbBadges->setContentsMargins(0, 0, 0, 0);
+    hbBadges->setSpacing(6);
+    auto makeBadge = [badges](const QString &text, const QString &objectName) {
+        auto *badgeLabel = new QLabel(text, badges);
+        badgeLabel->setObjectName(objectName);
+        badgeLabel->setMargin(4);
+        return badgeLabel;
+    };
+    badgeRunning_ =
+        makeBadge(tr("Running: 0"), QStringLiteral("transferBadgeRunning"));
+    badgePaused_ =
+        makeBadge(tr("Paused: 0"), QStringLiteral("transferBadgePaused"));
+    badgeParallel_ = makeBadge(tr("Parallel: %1").arg(mgr_->maxConcurrent()),
+                               QStringLiteral("transferBadgeParallel"));
+    badgeLimit_ = makeBadge(tr("Global limit: off"),
+                            QStringLiteral("transferBadgeLimit"));
+    hbBadges->addWidget(badgeRunning_);
+    hbBadges->addWidget(badgePaused_);
+    hbBadges->addStretch();
+    hbBadges->addWidget(badgeParallel_);
+    hbBadges->addWidget(badgeLimit_);
+    lay->addWidget(badges);
+
+    // Row 4: the selection's actions, and the whole queue's in one menu
+    auto *actionsRow = new QHBoxLayout;
+    actionsRow->setSpacing(6);
     auto *selectionActions = new QWidget(this);
     selectionActions->setObjectName(
         QStringLiteral("transferQueueSelectionActions"));
@@ -1033,53 +1066,9 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     selectionActionsLayout->addWidget(resumeSelBtn_);
     selectionActionsLayout->addWidget(stopSelBtn_);
     selectionActionsLayout->addWidget(limitSelBtn_);
-    selectionActionsLayout->addStretch();
-    lay->addWidget(selectionActions);
+    actionsRow->addWidget(selectionActions);
+    actionsRow->addStretch();
 
-    // Row 4: summary badges
-    auto *badges = new QWidget(this);
-    badges->setObjectName(QStringLiteral("transferQueueSummary"));
-    badges->setAccessibleName(tr("Transfer summary"));
-    auto *hbBadges = new QHBoxLayout(badges);
-    hbBadges->setContentsMargins(0, 0, 0, 0);
-    hbBadges->setSpacing(6);
-    auto makeBadge = [badges](const QString &text, const QString &objectName) {
-        auto *badgeLabel = new QLabel(text, badges);
-        badgeLabel->setObjectName(objectName);
-        badgeLabel->setMargin(4);
-        return badgeLabel;
-    };
-    badgeTotal_ =
-        makeBadge(tr("Total: 0"), QStringLiteral("transferBadgeTotal"));
-    badgeActive_ =
-        makeBadge(tr("Active: 0"), QStringLiteral("transferBadgeActive"));
-    badgeRunning_ =
-        makeBadge(tr("Running: 0"), QStringLiteral("transferBadgeRunning"));
-    badgePaused_ =
-        makeBadge(tr("Paused: 0"), QStringLiteral("transferBadgePaused"));
-    badgeErrors_ =
-        makeBadge(tr("Errors: 0"), QStringLiteral("transferBadgeErrors"));
-    badgeCompleted_ =
-        makeBadge(tr("Completed: 0"), QStringLiteral("transferBadgeCompleted"));
-    badgeCanceled_ =
-        makeBadge(tr("Canceled: 0"), QStringLiteral("transferBadgeCanceled"));
-    badgeParallel_ = makeBadge(tr("Parallel: %1").arg(mgr_->maxConcurrent()),
-                               QStringLiteral("transferBadgeParallel"));
-    badgeLimit_ = makeBadge(tr("Global limit: off"),
-                            QStringLiteral("transferBadgeLimit"));
-    hbBadges->addWidget(badgeTotal_);
-    hbBadges->addWidget(badgeActive_);
-    hbBadges->addWidget(badgeRunning_);
-    hbBadges->addWidget(badgePaused_);
-    hbBadges->addWidget(badgeErrors_);
-    hbBadges->addWidget(badgeCompleted_);
-    hbBadges->addWidget(badgeCanceled_);
-    hbBadges->addStretch();
-    hbBadges->addWidget(badgeParallel_);
-    hbBadges->addWidget(badgeLimit_);
-    lay->addWidget(badges);
-
-    // Row 5: queue-wide and maintenance actions
     auto *queueActions = new QWidget(this);
     queueActions->setObjectName(QStringLiteral("transferQueueGlobalActions"));
     queueActions->setAccessibleName(tr("Transfer queue actions"));
@@ -1087,59 +1076,51 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     queueActionsLayout->setContentsMargins(0, 0, 0, 0);
     queueActionsLayout->setSpacing(6);
 
-    auto *queueLabel = new QLabel(tr("Queue:"), queueActions);
-    pauseBtn_ = new QPushButton(tr("Pause"), queueActions);
-    resumeBtn_ = new QPushButton(tr("Resume"), queueActions);
-    retryBtn_ = new QPushButton(tr("Retry"), queueActions);
-    stopAllBtn_ = new QPushButton(tr("Cancel all"), queueActions);
-    clearMenuBtn_ = new QPushButton(tr("Clear"), queueActions);
-    clearMenuBtn_->setObjectName(QStringLiteral("transferQueueClearButton"));
-    auto *queueOptionsButton = new QPushButton(tr("Options…"), queueActions);
-    queueOptionsButton->setObjectName(
-        QStringLiteral("transferQueueOptionsButton"));
+    auto *queueMenuButton = new QPushButton(tr("Queue"), queueActions);
+    queueMenuButton->setObjectName(QStringLiteral("transferQueueMenuButton"));
+    queueMenuButton->setToolTip(tr("Transfer queue actions"));
+    queueMenuButton->setAccessibleDescription(queueMenuButton->toolTip());
+    auto *queueMenu = new QMenu(queueMenuButton);
+    queueMenu->setToolTipsVisible(true);
+    pauseAllAction_ = queueMenu->addAction(tr("Pause"));
+    resumeAllAction_ = queueMenu->addAction(tr("Resume"));
+    retryAction_ = queueMenu->addAction(tr("Retry"));
+    cancelAllAction_ = queueMenu->addAction(tr("Cancel all"));
+    queueMenu->addSeparator();
+    clearCompletedAction_ = queueMenu->addAction(tr("Clear completed"));
+    clearFailedAction_ = queueMenu->addAction(tr("Clear failed/canceled"));
+    queueMenu->addSeparator();
+    QAction *queueOptionsAction = queueMenu->addAction(tr("Options…"));
+    queueOptionsAction->setObjectName(
+        QStringLiteral("transferQueueOptionsAction"));
+    queueMenuButton->setMenu(queueMenu);
+
+    pauseAllAction_->setToolTip(tr("Pause all queued and running transfers"));
+    resumeAllAction_->setToolTip(
+        tr("Resume the paused queue and paused tasks"));
+    retryAction_->setToolTip(
+        tr("Retry transfers with Error or Canceled status"));
+    cancelAllAction_->setToolTip(
+        tr("Cancel all queued, running, and paused transfers"));
+    queueOptionsAction->setToolTip(
+        tr("Configure speed limits and automatic cleanup"));
+
     closeBtn_ = new QPushButton(tr("Close"), queueActions);
     closeBtn_->setObjectName(QStringLiteral("transferQueueCloseButton"));
-    queueLabel->setBuddy(pauseBtn_);
-
-    pauseBtn_->setToolTip(tr("Pause all queued and running transfers"));
-    resumeBtn_->setToolTip(tr("Resume the paused queue and paused tasks"));
-    stopAllBtn_->setToolTip(
-        tr("Cancel all queued, running, and paused transfers"));
-    retryBtn_->setToolTip(tr("Retry transfers with Error or Canceled status"));
-    clearMenuBtn_->setToolTip(tr("Remove finished transfers from the list"));
-    clearMenuBtn_->setAccessibleName(tr("Clear transfers"));
-    clearMenuBtn_->setAccessibleDescription(clearMenuBtn_->toolTip());
-    queueOptionsButton->setToolTip(
-        tr("Configure speed limits and automatic cleanup"));
     closeBtn_->setToolTip(tr("Close the transfer queue"));
+    closeBtn_->setAccessibleDescription(closeBtn_->toolTip());
 
-    for (QPushButton *button : {pauseBtn_, resumeBtn_, retryBtn_, stopAllBtn_,
-                                queueOptionsButton, closeBtn_}) {
-        button->setAccessibleDescription(button->toolTip());
-    }
-
-    auto *clearMenu = new QMenu(clearMenuBtn_);
-    clearCompletedAction_ = clearMenu->addAction(tr("Clear completed"));
-    clearFailedAction_ = clearMenu->addAction(tr("Clear failed/canceled"));
-    clearMenuBtn_->setMenu(clearMenu);
-
-    queueActionsLayout->addWidget(queueLabel);
-    queueActionsLayout->addWidget(pauseBtn_);
-    queueActionsLayout->addWidget(resumeBtn_);
-    queueActionsLayout->addWidget(retryBtn_);
-    queueActionsLayout->addWidget(stopAllBtn_);
-    queueActionsLayout->addWidget(clearMenuBtn_);
-    queueActionsLayout->addWidget(queueOptionsButton);
-    queueActionsLayout->addStretch();
+    queueActionsLayout->addWidget(queueMenuButton);
     queueActionsLayout->addWidget(closeBtn_);
-    lay->addWidget(queueActions);
+    actionsRow->addWidget(queueActions);
+    lay->addLayout(actionsRow);
 
     buildQueueOptionsDialog();
 
     // Connections
-    connect(pauseBtn_, &QPushButton::clicked, this,
+    connect(pauseAllAction_, &QAction::triggered, this,
             &TransferQueueDialog::onPause);
-    connect(resumeBtn_, &QPushButton::clicked, this,
+    connect(resumeAllAction_, &QAction::triggered, this,
             &TransferQueueDialog::onResume);
     connect(pauseSelBtn_, &QPushButton::clicked, this,
             &TransferQueueDialog::onPauseSelected);
@@ -1149,15 +1130,15 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
             &TransferQueueDialog::onLimitSelected);
     connect(stopSelBtn_, &QPushButton::clicked, this,
             &TransferQueueDialog::onStopSelected);
-    connect(stopAllBtn_, &QPushButton::clicked, this,
+    connect(cancelAllAction_, &QAction::triggered, this,
             &TransferQueueDialog::onStopAll);
-    connect(retryBtn_, &QPushButton::clicked, this,
+    connect(retryAction_, &QAction::triggered, this,
             &TransferQueueDialog::onRetry);
     connect(clearCompletedAction_, &QAction::triggered, this,
             &TransferQueueDialog::onClearDone);
     connect(clearFailedAction_, &QAction::triggered, this,
             &TransferQueueDialog::onClearFailedCanceled);
-    connect(queueOptionsButton, &QPushButton::clicked, this,
+    connect(queueOptionsAction, &QAction::triggered, this,
             &TransferQueueDialog::onOpenQueueOptions);
     connect(closeBtn_, &QPushButton::clicked, this,
             &TransferQueueDialog::reject);
@@ -1612,21 +1593,21 @@ void TransferQueueDialog::updateSummary() {
     const int retryable = counts.retryable;
 
     const int active = queued + running + paused + waiting + retrying;
-    if (badgeTotal_)
-        badgeTotal_->setText(tr("Total: %1").arg(counts.total));
-    if (badgeActive_)
-        badgeActive_->setText(tr("Active: %1").arg(active));
+    if (filterAllBtn_)
+        filterAllBtn_->setText(tr("All (%1)").arg(counts.total));
+    if (filterActiveBtn_)
+        filterActiveBtn_->setText(tr("Active (%1)").arg(active));
+    if (filterErrorsBtn_)
+        filterErrorsBtn_->setText(
+            tr("Errors (%1)").arg(error + warning + failedSkips));
+    if (filterCompletedBtn_)
+        filterCompletedBtn_->setText(tr("Completed (%1)").arg(done + skipped));
+    if (filterCanceledBtn_)
+        filterCanceledBtn_->setText(tr("Canceled (%1)").arg(canceled));
     if (badgeRunning_)
         badgeRunning_->setText(tr("Running: %1").arg(running));
     if (badgePaused_)
         badgePaused_->setText(tr("Paused: %1").arg(paused));
-    if (badgeErrors_)
-        badgeErrors_->setText(
-            tr("Errors: %1").arg(error + warning + failedSkips));
-    if (badgeCompleted_)
-        badgeCompleted_->setText(tr("Completed: %1").arg(done + skipped));
-    if (badgeCanceled_)
-        badgeCanceled_->setText(tr("Canceled: %1").arg(canceled));
     if (badgeParallel_)
         badgeParallel_->setText(tr("Parallel: %1").arg(mgr_->maxConcurrent()));
 
@@ -1658,18 +1639,16 @@ void TransferQueueDialog::updateSummary() {
             return model_->taskById(taskId);
         });
 
-    if (pauseBtn_)
-        pauseBtn_->setEnabled(hasAny && canPause);
-    if (resumeBtn_)
-        resumeBtn_->setEnabled(hasAny && canResume);
-    if (retryBtn_)
-        retryBtn_->setEnabled(hasAny && canRetry);
+    if (pauseAllAction_)
+        pauseAllAction_->setEnabled(hasAny && canPause);
+    if (resumeAllAction_)
+        resumeAllAction_->setEnabled(hasAny && canResume);
+    if (retryAction_)
+        retryAction_->setEnabled(hasAny && canRetry);
     if (clearCompletedAction_)
         clearCompletedAction_->setEnabled(hasAny && canClearDone);
     if (clearFailedAction_)
         clearFailedAction_->setEnabled(hasAny && canClearFailed);
-    if (clearMenuBtn_)
-        clearMenuBtn_->setEnabled(canClearDone || canClearFailed);
     if (pauseSelBtn_)
         pauseSelBtn_->setEnabled(selectedState.canPause);
     if (resumeSelBtn_)
@@ -1678,8 +1657,8 @@ void TransferQueueDialog::updateSummary() {
         limitSelBtn_->setEnabled(selectedState.canLimit);
     if (stopSelBtn_)
         stopSelBtn_->setEnabled(selectedState.canCancel);
-    if (stopAllBtn_)
-        stopAllBtn_->setEnabled(hasAny && canCancelAll);
+    if (cancelAllAction_)
+        cancelAllAction_->setEnabled(hasAny && canCancelAll);
 
     const int autoMode = autoClearModeCombo_
                              ? autoClearModeCombo_->currentData().toInt()

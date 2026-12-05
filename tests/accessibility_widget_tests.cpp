@@ -876,7 +876,7 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
     auto *emptyState =
         dialog.findChild<QLabel *>(QStringLiteral("transferQueueEmptyState"));
     auto *badge =
-        dialog.findChild<QLabel *>(QStringLiteral("transferBadgeErrors"));
+        dialog.findChild<QLabel *>(QStringLiteral("transferBadgeRunning"));
     test.check(summary && !summary->accessibleName().trimmed().isEmpty(),
                "the queue summary should have an accessible group name");
     test.check(badge && badge->frameShape() == QFrame::NoFrame &&
@@ -885,23 +885,19 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
                "summary badges should be borderless and use the platform "
                "palette");
     test.check(selectionActions && globalActions &&
-                   selectionActions->y() < summary->y() &&
-                   summary->y() < globalActions->y(),
-               "selection, summary, and queue actions should form a compact "
-               "visual hierarchy");
+                   summary->y() < selectionActions->y() &&
+                   selectionActions->y() == globalActions->y(),
+               "the summary should sit above a single row of actions for the "
+               "selection and the queue");
     test.check(emptyState && emptyState->isVisible() &&
                    !emptyState->text().trimmed().isEmpty() &&
                    !emptyState->accessibleName().trimmed().isEmpty(),
                "an empty queue should explain the otherwise blank table");
 
-    QToolButton *allFilter = nullptr;
-    QToolButton *completedFilter = nullptr;
-    for (QToolButton *button : dialog.findChildren<QToolButton *>()) {
-        if (button->text() == TransferQueueDialog::tr("All"))
-            allFilter = button;
-        else if (button->text() == TransferQueueDialog::tr("Completed"))
-            completedFilter = button;
-    }
+    auto *allFilter =
+        dialog.findChild<QToolButton *>(QStringLiteral("transferFilterAll"));
+    auto *completedFilter = dialog.findChild<QToolButton *>(
+        QStringLiteral("transferFilterCompleted"));
     QAccessibleInterface *filterInterface =
         allFilter ? QAccessible::queryAccessibleInterface(allFilter) : nullptr;
     test.check(allFilter && filterInterface &&
@@ -910,6 +906,10 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
                    filterInterface->actionInterface() &&
                    !allFilter->accessibleDescription().trimmed().isEmpty(),
                "queue filters should expose their checked state and action");
+    test.check(filterInterface &&
+                   filterInterface->text(QAccessible::Name) ==
+                       TransferQueueDialog::tr("All (%1)").arg(0),
+               "a filter's accessible name should carry its count");
 
     manager.enqueueUpload(QStringLiteral("/tmp/source.txt"),
                           QStringLiteral("/remote/source.txt"));
@@ -928,10 +928,10 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
 
     auto *closeButton = dialog.findChild<QPushButton *>(
         QStringLiteral("transferQueueCloseButton"));
-    auto *clearButton = dialog.findChild<QPushButton *>(
-        QStringLiteral("transferQueueClearButton"));
-    auto *optionsButton = dialog.findChild<QPushButton *>(
-        QStringLiteral("transferQueueOptionsButton"));
+    auto *queueMenuButton = dialog.findChild<QPushButton *>(
+        QStringLiteral("transferQueueMenuButton"));
+    auto *optionsAction = dialog.findChild<QAction *>(
+        QStringLiteral("transferQueueOptionsAction"));
     auto *optionsDialog = dialog.findChild<QDialog *>(
         QStringLiteral("transferQueueOptionsDialog"));
     auto *speedLimit =
@@ -952,11 +952,12 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
     test.check(closeButton &&
                    !closeButton->accessibleDescription().trimmed().isEmpty(),
                "queue actions should explain their effect to assistive tools");
-    test.check(clearButton && clearButton->menu() &&
-                   clearButton->menu()->actions().size() == 2 &&
-                   !clearButton->accessibleDescription().trimmed().isEmpty(),
-               "infrequent cleanup actions should share an accessible menu");
-    test.check(optionsButton && optionsDialog && optionsDialog->layout() &&
+    test.check(
+        queueMenuButton && queueMenuButton->menu() &&
+            queueMenuButton->menu()->actions().contains(optionsAction) &&
+            !queueMenuButton->accessibleDescription().trimmed().isEmpty(),
+        "queue-wide and cleanup actions should share an accessible menu");
+    test.check(optionsAction && optionsDialog && optionsDialog->layout() &&
                    optionsDialog->layout()->sizeConstraint() ==
                        QLayout::SetFixedSize &&
                    speedLimit && applyLimit && autoClearMode && autoClearDelay,
@@ -977,13 +978,13 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
                    "automatic cleanup should still control its delay field");
     }
     bool optionsOpenedCompactly = false;
-    if (optionsButton && optionsDialog) {
+    if (optionsAction && optionsDialog) {
         const QString platformName = QGuiApplication::platformName();
         const bool canPresentModalWindow =
             platformName != QStringLiteral("offscreen") &&
             platformName != QStringLiteral("minimal");
         if (canPresentModalWindow) {
-            optionsButton->click();
+            optionsAction->trigger();
             flushUiEvents();
             optionsOpenedCompactly =
                 optionsDialog->isVisible() && optionsDialog->isModal() &&

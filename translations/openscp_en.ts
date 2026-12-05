@@ -223,7 +223,7 @@
 <context>
     <name>TransferQueueDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1284"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1439"/>
         <source>Limit for %n tasks</source>
         <translation>
             <numerusform>Limit for %n task</numerusform>

@@ -14,12 +14,12 @@
 #include <QIcon>
 #include <QImage>
 #include <QItemSelectionModel>
-#include <QLabel>
 #include <QPersistentModelIndex>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
 #include <QTableView>
 #include <QTextDocumentFragment>
+#include <QToolButton>
 
 #include <algorithm>
 #include <iostream>
@@ -49,9 +49,10 @@ QPushButton *pauseSelectedButton(const QWidget &dialog) {
     return nullptr;
 }
 
-QString badgeText(const QWidget *dialog, const QString &objectName) {
-    const auto *label = dialog->findChild<QLabel *>(objectName);
-    return label ? label->text() : QString();
+// A filter's text, which carries its count.
+QString filterText(const QWidget *dialog, const QString &objectName) {
+    const auto *filter = dialog->findChild<QToolButton *>(objectName);
+    return filter ? filter->text() : QString();
 }
 
 OPENSCP_TEST(testQueueSummaryFollowsTaskStates, test) {
@@ -71,34 +72,34 @@ OPENSCP_TEST(testQueueSummaryFollowsTaskStates, test) {
             QStringLiteral("/summary-%1").arg(index), false, batch));
     }
     test.check(waitUntil([&] {
-                   return badgeText(&dialog,
-                                    QStringLiteral("transferBadgeTotal")) ==
-                          TransferQueueDialog::tr("Total: %1").arg(4);
+                   return filterText(&dialog,
+                                     QStringLiteral("transferFilterAll")) ==
+                          TransferQueueDialog::tr("All (%1)").arg(4);
                }),
-               "the summary should count the tasks that were queued");
+               "the filters should count the tasks that were queued");
 
     manager.cancelTask(ids[0]);
     manager.cancelTask(ids[1]);
-    test.check(waitUntil([&] {
-                   return badgeText(&dialog,
-                                    QStringLiteral("transferBadgeCanceled")) ==
-                              TransferQueueDialog::tr("Canceled: %1").arg(2) &&
-                          badgeText(&dialog,
-                                    QStringLiteral("transferBadgeTotal")) ==
-                              TransferQueueDialog::tr("Total: %1").arg(4);
-               }),
-               "the summary should follow the state of each task");
+    test.check(
+        waitUntil([&] {
+            return filterText(&dialog,
+                              QStringLiteral("transferFilterCanceled")) ==
+                       TransferQueueDialog::tr("Canceled (%1)").arg(2) &&
+                   filterText(&dialog, QStringLiteral("transferFilterAll")) ==
+                       TransferQueueDialog::tr("All (%1)").arg(4);
+        }),
+        "the counts should follow the state of each task");
 
     manager.removeTasks({ids[0], ids[1]});
-    test.check(waitUntil([&] {
-                   return badgeText(&dialog,
-                                    QStringLiteral("transferBadgeTotal")) ==
-                              TransferQueueDialog::tr("Total: %1").arg(2) &&
-                          badgeText(&dialog,
-                                    QStringLiteral("transferBadgeCanceled")) ==
-                              TransferQueueDialog::tr("Canceled: %1").arg(0);
-               }),
-               "removed tasks should leave the summary");
+    test.check(
+        waitUntil([&] {
+            return filterText(&dialog, QStringLiteral("transferFilterAll")) ==
+                       TransferQueueDialog::tr("All (%1)").arg(2) &&
+                   filterText(&dialog,
+                              QStringLiteral("transferFilterCanceled")) ==
+                       TransferQueueDialog::tr("Canceled (%1)").arg(0);
+        }),
+        "removed tasks should leave the counts");
 }
 
 OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {
@@ -117,11 +118,12 @@ OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {
     manager.cancelTask(prerequisite);
     test.check(
         waitUntil([&] {
-            return badgeText(&dialog, QStringLiteral("transferBadgeErrors")) ==
-                       TransferQueueDialog::tr("Errors: %1").arg(1) &&
-                   badgeText(&dialog,
-                             QStringLiteral("transferBadgeCompleted")) ==
-                       TransferQueueDialog::tr("Completed: %1").arg(0);
+            return filterText(&dialog,
+                              QStringLiteral("transferFilterErrors")) ==
+                       TransferQueueDialog::tr("Errors (%1)").arg(1) &&
+                   filterText(&dialog,
+                              QStringLiteral("transferFilterCompleted")) ==
+                       TransferQueueDialog::tr("Completed (%1)").arg(0);
         }),
         "a task skipped after a failed prerequisite should count as an error");
 
@@ -503,8 +505,8 @@ OPENSCP_TEST(testDiscontinuousRemovalPreservesIndexesAndSelection, test) {
                    TransferQueueDialog::tr("Paused"),
                "later updates must find the compacted row by task id");
     test.check(waitUntil([&] {
-                   return badgeText(&dialog, "transferBadgeTotal") ==
-                          TransferQueueDialog::tr("Total: %1").arg(23);
+                   return filterText(&dialog, "transferFilterAll") ==
+                          TransferQueueDialog::tr("All (%1)").arg(23);
                }),
                "summary counts must match the compacted table");
 }
