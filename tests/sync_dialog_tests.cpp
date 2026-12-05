@@ -6,8 +6,12 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDialogButtonBox>
 #include <QEvent>
+#include <QLabel>
+#include <QLayoutItem>
+#include <QLocale>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTableView>
@@ -81,6 +85,54 @@ OPENSCP_TEST(testComparisonWithoutSnapshotsIsReadyAtOnce, test) {
     QPushButton *synchronize = synchronizeButton(dialog);
     test.check(synchronize && synchronize->isEnabled(),
                "an empty comparison should leave the dialog usable");
+}
+
+// On macOS each form sat centered on its own, so the fields of Direction and
+// Filters started at different places.
+OPENSCP_TEST(testFormsLineUpTheirFields, test) {
+    SyncDialog dialog;
+    dialog.show();
+    QApplication::processEvents();
+    QComboBox *direction = directionCombo(dialog);
+    auto *exclude = dialog.findChild<QPlainTextEdit *>();
+    test.check(direction && exclude, "both forms should have their fields");
+    if (!direction || !exclude)
+        return;
+    // Where the layout puts it: the macOS style draws a combo box a few pixels
+    // outside that place.
+    const auto start = [&dialog](QWidget *field) {
+        const QPoint inLayout = QWidgetItem(field).geometry().topLeft();
+        return field->parentWidget()->mapTo(&dialog, inLayout).x();
+    };
+    test.check(start(direction) == start(exclude),
+               "the fields of both forms should start in one column");
+}
+
+// The comparison showed times as 2026-11-27 20:43:56, unlike the panels.
+OPENSCP_TEST(testComparisonShowsTimesAsThePanels, test) {
+    const QDateTime modified(QDate(2026, 11, 27), QTime(20, 43, 56));
+    QVector<SyncSnapshotEntry> local = snapshotWith(QStringLiteral("a.dat"), 0);
+    local.last().modifiedMs = modified.toMSecsSinceEpoch();
+    SyncDialog dialog;
+    dialog.setSnapshots(local, {});
+    test.check(waitUntil([&] {
+                   return hasItemFor(dialog, QStringLiteral("shared/a.dat"));
+               }),
+               "the comparison should reach the preview");
+    const auto *table = dialog.findChild<QTableView *>();
+    QString shown;
+    for (int row = 0;
+         table && table->model() && row < table->model()->rowCount(); ++row) {
+        if (table->model()->index(row, 0).data().toString() ==
+            QStringLiteral("shared/a.dat"))
+            shown = table->model()->index(row, 1).data().toString();
+    }
+    const QLocale locale = QLocale::system();
+    test.check(shown.contains(
+                   locale.toString(modified.date(), QLocale::ShortFormat)) &&
+                   shown.contains(QStringLiteral("56")),
+               "a time should read as in the panels, with its seconds: " +
+                   shown.toStdString());
 }
 
 OPENSCP_TEST(testPreviewToolTipShowsNamesAsText, test) {

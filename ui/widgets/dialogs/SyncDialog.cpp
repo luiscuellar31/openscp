@@ -20,6 +20,8 @@
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -74,6 +76,16 @@ QString entryTypeText(SyncEntryType type) {
     return {};
 }
 
+// As the panels show times, with seconds: the comparison tells times apart
+// by more than two seconds, which minutes alone would hide.
+QString comparisonTime(qint64 modifiedMs) {
+    const QLocale locale = QLocale::system();
+    QString format = locale.dateTimeFormat(QLocale::ShortFormat);
+    if (!format.contains(QStringLiteral("ss")))
+        format.replace(QStringLiteral("mm"), QStringLiteral("mm:ss"));
+    return locale.toString(QDateTime::fromMSecsSinceEpoch(modifiedMs), format);
+}
+
 QString entryMetadataText(const std::optional<SyncSnapshotEntry> &entry) {
     if (!entry)
         return QString::fromUtf8("—");
@@ -85,8 +97,7 @@ QString entryMetadataText(const std::optional<SyncSnapshotEntry> &entry) {
                                             "SyncDialog", "unknown size"));
     }
     if (entry->modifiedMs) {
-        details.push_back(QDateTime::fromMSecsSinceEpoch(*entry->modifiedMs)
-                              .toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
+        details.push_back(comparisonTime(*entry->modifiedMs));
     } else if (entry->type == SyncEntryType::File) {
         details.push_back(
             QCoreApplication::translate("SyncDialog", "unknown date"));
@@ -368,6 +379,27 @@ void SyncDialog::buildUi() {
     filterFlagsLayout->setColumnStretch(2, 1);
     filterLayout->addRow(QString(), filterFlags);
     root->addWidget(filterGroup);
+
+    // macOS centers each form on its own. Both start at the left instead,
+    // with their labels as wide, so their fields form one column; a label
+    // keeps the side its platform puts it on.
+    int labelWidth = 0;
+    QList<QLabel *> labels;
+    for (QFormLayout *form : {directionLayout, filterLayout}) {
+        form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
+        for (int row = 0; row < form->rowCount(); ++row) {
+            QLayoutItem *item = form->itemAt(row, QFormLayout::LabelRole);
+            auto *label =
+                qobject_cast<QLabel *>(item ? item->widget() : nullptr);
+            if (!label)
+                continue;
+            label->setAlignment(form->labelAlignment() | Qt::AlignVCenter);
+            labels.push_back(label);
+            labelWidth = std::max(labelWidth, label->sizeHint().width());
+        }
+    }
+    for (QLabel *label : labels)
+        label->setMinimumWidth(labelWidth);
 
     auto *previewActions = new QHBoxLayout;
     auto *selectAllButton = new QPushButton(tr("Select all changes"), this);
