@@ -399,6 +399,58 @@ OPENSCP_TEST(testTlsKeyPinsDoNotCrossHostsWithAZoneIndex, test) {
                "a pin should stay with the host that has the zone index");
 }
 
+// The host key prompt asks a short question and keeps every detail it gave
+// before under it, escaped, since a server's name and key reach rich text.
+OPENSCP_TEST(testHostKeyPromptTextKeepsEveryDetail, test) {
+    HostPrompt prompt;
+    prompt.host = QStringLiteral("<b>staging</b>.example");
+    prompt.algorithm = QStringLiteral("ssh-ed25519");
+    prompt.fingerprint = QStringLiteral("SHA256:9QkT<x>q4dX");
+    prompt.canSave = true;
+    const auto saved =
+        openscpui::hostKeyPromptText(prompt, QStringLiteral("Menlo"));
+    test.check(saved.question.contains(prompt.host) && !saved.warning,
+               "the question should name the server as it was given");
+    test.check(saved.details.contains(QStringLiteral("ssh-ed25519")) &&
+                   saved.details.contains(QStringLiteral("known_hosts")) &&
+                   saved.details.contains(QStringLiteral("Menlo")) &&
+                   saved.details.contains(
+                       QStringLiteral("SHA256:9QkT&lt;x&gt;q4dX")) &&
+                   !saved.details.contains(QStringLiteral("<x>")),
+               "the details should keep the algorithm, what trusting does and "
+               "the fingerprint, escaped, in the fixed font: " +
+                   saved.details.toStdString());
+
+    const auto questionFor = [&prompt](const QString &host, quint16 port) {
+        HostPrompt other = prompt;
+        other.host = host;
+        other.port = port;
+        return openscpui::hostKeyPromptText(other, QString()).question;
+    };
+    test.check(questionFor(QStringLiteral("localhost"), 2222)
+                       .contains(QStringLiteral("localhost:2222")) &&
+                   questionFor(QStringLiteral("::1"), 2222)
+                       .contains(QStringLiteral("[::1]:2222")) &&
+                   !questionFor(QStringLiteral("server.example"), 22)
+                        .contains(QStringLiteral(":22")),
+               "the question should name a port that is not the usual one");
+
+    prompt.canSave = false;
+    const auto once =
+        openscpui::hostKeyPromptText(prompt, QStringLiteral("Menlo"));
+    test.check(once.details.contains(QStringLiteral("only this time")),
+               "a key that cannot be saved should say it is trusted once");
+
+    prompt.kind = openscpui::HostKeyPromptCoordinator::KeyKind::TlsPublicKey;
+    prompt.keyChanged = true;
+    const auto changed =
+        openscpui::hostKeyPromptText(prompt, QStringLiteral("Menlo"));
+    test.check(changed.warning && changed.question.contains(prompt.host) &&
+                   changed.details.contains(
+                       QStringLiteral("SHA256:9QkT&lt;x&gt;q4dX")),
+               "a changed key should warn and keep its new fingerprint");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {

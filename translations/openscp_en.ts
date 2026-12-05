@@ -23,7 +23,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="565"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="567"/>
         <source>%n transfers are still active for this session.</source>
         <translation>
             <numerusform>%n transfer is still active for this session.</numerusform>

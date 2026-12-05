@@ -1,5 +1,7 @@
 #include "logic/connections/HostKeyPromptCoordinator.hpp"
 
+#include <QCoreApplication>
+
 #include <utility>
 
 namespace openscpui {
@@ -88,6 +90,88 @@ std::optional<HostKeyPromptCoordinator::Prompt>
 HostKeyPromptCoordinator::pendingPrompt() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return pending_;
+}
+
+HostKeyPromptText
+hostKeyPromptText(const HostKeyPromptCoordinator::Prompt &prompt,
+                  const QString &fixedFamily) {
+    HostKeyPromptText text;
+    const bool tls =
+        prompt.kind == HostKeyPromptCoordinator::KeyKind::TlsPublicKey;
+    // An unusual port may lead to another server than the host's own.
+    const bool usualPort =
+        prompt.port == 0 ||
+        (tls ? prompt.port == 443 || prompt.port == 21 || prompt.port == 990
+             : prompt.port == 22);
+    const QString format = prompt.host.contains(QLatin1Char(':'))
+                               ? QStringLiteral("[%1]:%2")
+                               : QStringLiteral("%1:%2");
+    const QString server =
+        usualPort ? prompt.host
+                  : format.arg(prompt.host, QString::number(prompt.port));
+    QString explanation;
+    QString algorithm;
+    QString fingerprintLabel;
+    if (tls) {
+        text.title =
+            QCoreApplication::translate("MainWindow", "Confirm TLS public key");
+        if (prompt.keyChanged) {
+            text.warning = true;
+            text.question = QCoreApplication::translate(
+                                "MainWindow", "Trust the new public key of %1?")
+                                .arg(server);
+            explanation = QCoreApplication::translate(
+                "MainWindow",
+                "The TLS public key of this server has changed. Someone may "
+                "be intercepting the connection, or the server may have a new "
+                "key. Trust the new key only if you expected this change.");
+            fingerprintLabel =
+                QCoreApplication::translate("MainWindow", "New fingerprint:");
+        } else {
+            text.question = QCoreApplication::translate(
+                                "MainWindow", "Trust the public key of %1?")
+                                .arg(server);
+            explanation = QCoreApplication::translate(
+                "MainWindow",
+                "The server certificate is not verified for this connection. "
+                "If you trust this key, later connections will refuse any "
+                "other key.");
+            fingerprintLabel = QCoreApplication::translate(
+                "MainWindow", "Public key fingerprint:");
+        }
+    } else {
+        text.title = QCoreApplication::translate("MainWindow",
+                                                 "Confirm SSH fingerprint");
+        algorithm = QCoreApplication::translate("MainWindow", "Algorithm: %1")
+                        .arg(prompt.algorithm);
+        fingerprintLabel =
+            QCoreApplication::translate("MainWindow", "Fingerprint:");
+        if (prompt.canSave) {
+            text.question = QCoreApplication::translate(
+                                "MainWindow", "Trust the host key of %1?")
+                                .arg(server);
+            explanation = QCoreApplication::translate(
+                "MainWindow", "Trusting it saves it to known_hosts, and later "
+                              "connections will refuse any other key.");
+        } else {
+            text.question =
+                QCoreApplication::translate(
+                    "MainWindow", "Trust the host key of %1 this time?")
+                    .arg(server);
+            explanation = QCoreApplication::translate(
+                "MainWindow", "The fingerprint cannot be saved, so the "
+                              "connection is allowed only this time.");
+        }
+    }
+    text.details =
+        QStringLiteral("<p>%1</p><p>").arg(explanation.toHtmlEscaped());
+    if (!algorithm.isEmpty())
+        text.details += algorithm.toHtmlEscaped() + QStringLiteral("<br>");
+    text.details +=
+        QStringLiteral("%1<br><span style=\"font-family: '%2'\">%3</span></p>")
+            .arg(fingerprintLabel.toHtmlEscaped(), fixedFamily.toHtmlEscaped(),
+                 prompt.fingerprint.toHtmlEscaped());
+    return text;
 }
 
 } // namespace openscpui

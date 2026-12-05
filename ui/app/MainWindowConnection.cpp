@@ -30,6 +30,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFont>
+#include <QFontDatabase>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QLabel>
@@ -41,6 +42,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStringList>
+#include <QStyle>
 #include <QThreadPool>
 #include <QTimer>
 #include <QUuid>
@@ -877,38 +879,29 @@ void MainWindow::showHostKeyPrompt(
     tofuBox_ = box;
     box->setAttribute(Qt::WA_DeleteOnClose, true);
     box->setWindowModality(Qt::WindowModal);
-    box->setIcon(QMessageBox::Question);
-    box->setWindowTitle(tr("Confirm SSH fingerprint"));
-    QString text;
-    if (prompt.kind ==
-        openscpui::HostKeyPromptCoordinator::KeyKind::TlsPublicKey) {
-        box->setWindowTitle(tr("Confirm TLS public key"));
-        if (prompt.keyChanged) {
-            box->setIcon(QMessageBox::Warning);
-            text = tr("The TLS public key of %1 has changed.\nNew "
-                      "fingerprint: %2\n\nSomeone may be intercepting the "
-                      "connection, or the server may have a new key. Trust "
-                      "the new key only if you expected this change.")
-                       .arg(prompt.host, prompt.fingerprint);
-        } else {
-            text = tr("Connect to %1\nThe server certificate is not "
-                      "verified for this connection.\nPublic key "
-                      "fingerprint: %2\n\nTrust this key? Later "
-                      "connections will refuse any other key.")
-                       .arg(prompt.host, prompt.fingerprint);
-        }
-    } else if (!prompt.canSave) {
-        text = (tr("Connect to %1\nAlgorithm: %2\nFingerprint: "
-                   "%3\n\nFingerprint cannot be saved. Connection "
-                   "allowed only this time."))
-                   .arg(prompt.host, prompt.algorithm, prompt.fingerprint);
+    const openscpui::HostKeyPromptText text = openscpui::hostKeyPromptText(
+        prompt, QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
+    box->setWindowTitle(text.title);
+    if (text.warning) {
+        box->setIcon(QMessageBox::Warning);
     } else {
-        text = (tr("Connect to %1\nAlgorithm: %2\nFingerprint: "
-                   "%3\n\nTrust and save to known_hosts?"))
-                   .arg(prompt.host, prompt.algorithm, prompt.fingerprint);
+        // The app's icon, as macOS alerts show it, rather than the old "?".
+        const int iconSize = box->style()->pixelMetric(
+            QStyle::PM_MessageBoxIconSize, nullptr, box);
+        box->setIconPixmap(windowIcon().pixmap(iconSize));
     }
-    box->setText(text);
-    box->addButton(prompt.canSave ? tr("Trust") : tr("Connect without saving"),
+    box->setText(text.question);
+    box->setInformativeText(text.details);
+    // The fingerprint is there to compare or copy.
+    for (QLabel *label : box->findChildren<QLabel *>()) {
+        if (label->text() != text.details)
+            continue;
+        label->setTextFormat(Qt::RichText);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse |
+                                       Qt::TextSelectableByKeyboard);
+    }
+    box->addButton(prompt.canSave ? tr("Trust and connect")
+                                  : tr("Connect without saving"),
                    QMessageBox::YesRole);
     QPushButton *cancelButton =
         box->addButton(tr("Cancel"), QMessageBox::RejectRole);
