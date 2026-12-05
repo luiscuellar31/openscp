@@ -202,6 +202,8 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     auto *actionsRow = new QHBoxLayout();
     auto *creditsButton = new QPushButton(tr("Credits…"), this);
     creditsButton->setObjectName(QStringLiteral("aboutCreditsButton"));
+    // Focused first, it would take Enter from Close.
+    creditsButton->setAutoDefault(false);
     connect(
         creditsButton, &QPushButton::clicked, this,
         [this, creditsBaseUrl, creditSections, licensesDir] {
@@ -292,6 +294,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     actionsRow->addWidget(creditsButton);
 
     auto *copyDiagnosticsBtn = new QPushButton(tr("Copy diagnostics"), this);
+    copyDiagnosticsBtn->setAutoDefault(false);
     copyDiagnosticsBtn->setToolTip(
         tr("Copy version and environment details for support."));
     connect(copyDiagnosticsBtn, &QPushButton::clicked, this, [this] {
@@ -320,10 +323,12 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     root->addWidget(report);
 
     auto *btns = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    btns->button(QDialogButtonBox::Close)->setDefault(true);
     connect(btns, &QDialogButtonBox::rejected, this, &AboutDialog::reject);
     connect(btns, &QDialogButtonBox::accepted, this, &AboutDialog::accept);
     root->addWidget(btns);
 
-    setMinimumSize(QSize(440, 260).expandedTo(minimumSizeHint()));
-    resize(QSize(460, 270).expandedTo(minimumSize()));
+    // As tall as its content: a fixed height left a gap under the author.
+    setMinimumSize(QSize(440, 0).expandedTo(minimumSizeHint()));
+    resize(QSize(460, 0).expandedTo(minimumSize()));
 }

@@ -20,6 +20,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
 #include <QFont>
@@ -779,10 +780,17 @@ OPENSCP_TEST(testAboutDialogOpensCompactStructuredCredits, test) {
         return;
 
     const QSize aboutMinimum = dialog.minimumSize();
-    test.check(aboutMinimum.width() >= 440 && aboutMinimum.height() >= 260,
+    test.check(aboutMinimum.width() >= 440 &&
+                   aboutMinimum.height() >= dialog.minimumSizeHint().height(),
                "the About dialog should enforce its compact minimum size");
-    test.check(dialog.size() == QSize(460, 270).expandedTo(aboutMinimum),
-               "the About dialog should open at its compact preferred size");
+    test.check(dialog.size() == QSize(460, 0).expandedTo(aboutMinimum),
+               "the About dialog should open as tall as its content");
+    auto *buttons = dialog.findChild<QDialogButtonBox *>();
+    QPushButton *closeButton =
+        buttons ? buttons->button(QDialogButtonBox::Close) : nullptr;
+    test.check(closeButton && closeButton->isDefault() &&
+                   !creditsButton->autoDefault(),
+               "Enter should close the About dialog, not open the credits");
     dialog.resize(1, 1);
     flushUiEvents();
     test.check(dialog.size() == aboutMinimum && creditsButton->isVisible() &&
