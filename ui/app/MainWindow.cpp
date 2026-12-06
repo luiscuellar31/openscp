@@ -753,6 +753,9 @@ void MainWindow::initializeMainToolbar() {
     mainToolbar->setObjectName("mainToolbar");
     mainToolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     mainToolbar->setMovable(false);
+    // On macOS the toolbar shares the title bar, as in Finder; Qt advises
+    // against it only for OpenGL content and movable toolbars.
+    setUnifiedTitleAndToolBarOnMac(true);
     // The icons, drawn for 16 points, read well below the styles' toolbar
     // size; the panels' are a little smaller.
     mainToolbar->setIconSize(QSize(20, 20));
