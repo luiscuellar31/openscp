@@ -42,7 +42,8 @@ The following shortcuts act on the file list that currently has focus:
 
 ## Working with paths
 
-The path bar keeps the complete current path visible in a conventional field.
+The path bar shows the current path in a conventional field, with an ellipsis at
+each end that a long path does not fit in.
 Click the name of any parent directory to go back to it. From the keyboard,
 focus the field with `Tab`, choose a segment with `Left`, `Right`, `Home`, or
 `End`, and activate it with `Space` or `Enter`. Activating the current directory

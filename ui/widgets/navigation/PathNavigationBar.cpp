@@ -15,7 +15,9 @@
 #include <QPoint>
 #include <QSizePolicy>
 #include <QStyleOptionFocusRect>
+#include <QStyleOptionFrame>
 #include <QTextDocument>
+#include <QToolButton>
 
 namespace {
 
@@ -34,6 +36,7 @@ class PathLineEdit final : public QLineEdit {
     protected:
     void paintEvent(QPaintEvent *event) override {
         QLineEdit::paintEvent(event);
+        markHiddenEnds();
         if (!keyboardFocusVisible_)
             return;
 
@@ -49,6 +52,77 @@ class PathLineEdit final : public QLineEdit {
     }
 
     private:
+    // A path too long for the field scrolls with no sign of the part out of
+    // view, which this marks with an ellipsis at each end that is cut. The
+    // text stays whole, for screen readers and for clicks on its folders.
+    void markHiddenEnds() {
+        const QString shown = text();
+        if (shown.isEmpty())
+            return;
+        QStyleOptionFrame option;
+        initStyleOption(&option);
+        // Where QLineEdit draws text: inside its frame and text margins, and
+        // beside the buttons at its ends, such as the favorite star.
+        QRect area =
+            style()
+                ->subElementRect(QStyle::SE_LineEditContents, &option, this)
+                .marginsRemoved(textMargins());
+        for (const QToolButton *button : findChildren<QToolButton *>(
+                 QString(), Qt::FindDirectChildrenOnly)) {
+            if (button->isHidden())
+                continue;
+            if (button->geometry().center().x() > area.center().x())
+                area.setRight(qMin(area.right(), button->x() - 1));
+            else
+                area.setLeft(qMax(area.left(), button->geometry().right() + 1));
+        }
+        const QFontMetrics metrics = fontMetrics();
+        const int textWidth = metrics.horizontalAdvance(shown);
+        // QLineEdit keeps two pixels between its text and each side.
+        if (textWidth <= area.width() - 4)
+            return;
+
+        // The caret's rectangle spans the text's line; QRect::center() would
+        // round its middle a pixel to the left.
+        const QRect line = cursorRect();
+        const int textStart =
+            qRound(QRectF(line).center().x()) -
+            metrics.horizontalAdvance(shown.left(cursorPosition()));
+        const auto xAt = [&](qsizetype index) {
+            return textStart + metrics.horizontalAdvance(shown.left(index));
+        };
+        const QString ellipsis(QChar(0x2026));
+        const int markWidth = metrics.horizontalAdvance(ellipsis) + 4;
+        const bool startHidden = textStart < area.left();
+        const bool endHidden = textStart + textWidth > area.right() + 1;
+        QPainter painter(this);
+        painter.setPen(palette().color(QPalette::Text));
+        // Each mark covers the letters it cuts, up to the next whole one,
+        // and sits against it. The field gives the closest one; measuring from
+        // the end of the path would take longer the longer the path is.
+        const auto closestTo = [&](int x) -> qsizetype {
+            return cursorPositionAt(QPoint(x, line.center().y()));
+        };
+        if (startHidden || !endHidden) {
+            qsizetype first = closestTo(area.left() + markWidth);
+            while (first < shown.size() && xAt(first) < area.left() + markWidth)
+                ++first;
+            const QRect box(area.left(), line.top(), xAt(first) - area.left(),
+                            line.height());
+            painter.fillRect(box, palette().brush(QPalette::Base));
+            painter.drawText(box, Qt::AlignRight | Qt::AlignVCenter, ellipsis);
+        }
+        if (endHidden) {
+            qsizetype last = closestTo(area.right() + 1 - markWidth);
+            while (last > 0 && xAt(last) > area.right() + 1 - markWidth)
+                --last;
+            const QRect box(xAt(last), line.top(), area.right() + 1 - xAt(last),
+                            line.height());
+            painter.fillRect(box, palette().brush(QPalette::Base));
+            painter.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, ellipsis);
+        }
+    }
+
     bool keyboardFocusVisible_ = false;
 };
 
