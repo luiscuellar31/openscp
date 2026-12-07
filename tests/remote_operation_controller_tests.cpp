@@ -25,9 +25,7 @@
 
 namespace {
 
-bool spinUntil(const std::function<bool()> &predicate, int timeoutMs = 3000) {
-    return openscp::testsupport::spinUntil(predicate, timeoutMs);
-}
+using openscp::testsupport::waitUntil;
 
 struct FakeState {
     std::mutex mutex;
@@ -370,7 +368,7 @@ OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
         });
 
     controller.installSession(makeConnectedClient(state));
-    test.check(spinUntil([&] { return readySignals == 1; }),
+    test.check(waitUntil([&] { return readySignals == 1; }),
                "installed sessions should become ready asynchronously");
 
     controller.submit(RemoteOperationController::ListRequest{"/", true});
@@ -405,7 +403,7 @@ OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
     controller.submit(
         RemoteOperationController::ChecksumRequest{"/checksum.bin", "SHA-256"});
 
-    test.check(spinUntil([&] { return finishedSignals == 13; }),
+    test.check(waitUntil([&] { return finishedSignals == 13; }),
                "every typed request should deliver a completion");
     test.check(successfulSignals == 13,
                "all successful fake operations should report success");
@@ -462,16 +460,16 @@ OPENSCP_TEST(testChecksumCancellationKeepsEventLoopResponsive, test) {
         });
 
     controller.installSession(makeConnectedClient(state));
-    test.check(spinUntil([&] { return controller.hasRequestedSession(); }),
+    test.check(waitUntil([&] { return controller.hasRequestedSession(); }),
                "checksum cancellation session should be requested");
     checksumJob = controller.submit(RemoteOperationController::ChecksumRequest{
         QStringLiteral("/checksum-slow.bin"), QStringLiteral("SHA-256")});
     QTimer::singleShot(0, &controller, [&] { eventLoopAdvanced = true; });
-    test.check(spinUntil([&] { return started && eventLoopAdvanced; }),
+    test.check(waitUntil([&] { return started && eventLoopAdvanced; }),
                "remote checksum must leave the Qt event loop responsive");
     test.check(controller.cancel(checksumJob),
                "an active checksum should accept cancellation");
-    test.check(spinUntil([&] { return canceled && typedCanceled; }),
+    test.check(waitUntil([&] { return canceled && typedCanceled; }),
                "checksum cancellation should reach typed and generic results");
     test.check(state->interrupted.load(),
                "checksum cancellation should interrupt blocking remote I/O");
@@ -500,7 +498,7 @@ OPENSCP_TEST(testListRejectsUnsafeNames, test) {
     controller.installSession(makeConnectedClient(state));
     listJob = controller.submit(
         RemoteOperationController::ListRequest{"/unsafe", true});
-    test.check(spinUntil([&] { return listResult && completion; }),
+    test.check(waitUntil([&] { return listResult && completion; }),
                "unsafe-name list fixture should complete");
     test.check(listResult && listResult->entries.size() == 1 &&
                    listResult->entries.front().relativePath ==
@@ -530,7 +528,7 @@ OPENSCP_TEST(testRecursiveDeleteRemovesLinksWithoutFollowingThem, test) {
     deletion.traversal.skipSymlinks = false;
     deleteJob = controller.submit(deletion);
 
-    test.check(spinUntil([&] { return completion.has_value(); }),
+    test.check(waitUntil([&] { return completion.has_value(); }),
                "recursive delete with links should complete");
     test.check(completion &&
                    completion->result.outcome ==
@@ -581,7 +579,7 @@ OPENSCP_TEST(testRecursiveMutationsThrottleTheirProgress, test) {
     permissions.recursive = true;
     const auto deleteJob = controller.submit(deletion);
     const auto chmodJob = controller.submit(permissions);
-    test.check(spinUntil([&] {
+    test.check(waitUntil([&] {
                    return finished.contains(deleteJob) &&
                           finished.contains(chmodJob);
                }),
@@ -624,7 +622,7 @@ OPENSCP_TEST(testRecursiveMutationsRejectUnsafeNames, test) {
     chmod.traversal.skipSymlinks = true;
     chmodJob = controller.submit(chmod);
 
-    test.check(spinUntil([&] { return deleteCompletion && chmodCompletion; }),
+    test.check(waitUntil([&] { return deleteCompletion && chmodCompletion; }),
                "recursive mutation safety fixtures should complete");
     const auto checkCounters =
         [&](const std::optional<RemoteOperationController::Completion>
@@ -698,18 +696,18 @@ OPENSCP_TEST(testCancellationAndGenerationReplacement, test) {
         });
 
     controller.installSession(makeConnectedClient(firstState));
-    test.check(spinUntil([&] { return readySignals == 1; }),
+    test.check(waitUntil([&] { return readySignals == 1; }),
                "first session should be installed");
 
     slowJob = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
     queuedJob =
         controller.submit(RemoteOperationController::StatRequest{"/queued"});
-    test.check(spinUntil([&] { return slowStarted; }),
+    test.check(waitUntil([&] { return slowStarted; }),
                "slow request should start on the worker");
 
     controller.installSession(makeConnectedClient(secondState));
-    spinUntil(
+    waitUntil(
         [&] { return slowCanceled && queuedSuperseded && readySignals == 2; });
     test.check(slowCanceled, "session replacement should cancel active work");
     test.check(queuedSuperseded,
@@ -746,15 +744,15 @@ OPENSCP_TEST(testExplicitCancellationAndShutdown, test) {
             });
 
         controller.installSession(makeConnectedClient(state));
-        test.check(spinUntil([&] { return controller.hasRequestedSession(); }),
+        test.check(waitUntil([&] { return controller.hasRequestedSession(); }),
                    "controller should expose the requested session state");
         slowJob = controller.submit(
             RemoteOperationController::ListRequest{"/slow", true});
-        test.check(spinUntil([&] { return started; }),
+        test.check(waitUntil([&] { return started; }),
                    "cancel test operation should start");
         test.check(controller.cancel(slowJob),
                    "cancel should find an active job");
-        test.check(spinUntil([&] { return canceled; }),
+        test.check(waitUntil([&] { return canceled; }),
                    "an interrupted list should report cancellation");
         controller.shutdown();
         controller.shutdown();
@@ -780,7 +778,7 @@ OPENSCP_TEST(testCollectiveCancellationInterruptsActiveWork, test) {
         const auto active = controller.submit(
             RemoteOperationController::ListRequest{"/slow", true});
         const bool entered =
-            spinUntil([&] { return state->activeCalls.load() == 1; });
+            waitUntil([&] { return state->activeCalls.load() == 1; });
         test.check(entered, "the active job must enter blocking backend I/O");
         if (!entered)
             continue;
@@ -810,7 +808,7 @@ OPENSCP_TEST(testCollectiveCancellationInterruptsActiveWork, test) {
         test.check(cancel() == 0 && state->interruptCalls.load() == 1,
                    "repeated collective cancellation must not count or "
                    "interrupt the same job again");
-        test.check(spinUntil([&] { return completions.size() == 3; }),
+        test.check(waitUntil([&] { return completions.size() == 3; }),
                    "active and queued cancellations should all complete");
         for (const auto id : {active, queued, alreadyCanceled}) {
             test.check(
@@ -830,7 +828,7 @@ OPENSCP_TEST(testCollectiveCancellationInterruptsActiveWork, test) {
         }
         const auto next =
             controller.submit(RemoteOperationController::StatRequest{"/next"});
-        test.check(spinUntil([&] {
+        test.check(waitUntil([&] {
                        return std::any_of(
                            completions.cbegin(), completions.cend(),
                            [next](const auto &completion) {
@@ -872,11 +870,11 @@ OPENSCP_TEST(testTraversalPauseProvidesBackpressure, test) {
         });
 
     controller.installSession(makeConnectedClient(state));
-    test.check(spinUntil([&] { return controller.hasRequestedSession(); }),
+    test.check(waitUntil([&] { return controller.hasRequestedSession(); }),
                "pause test session should be requested");
     slowJob = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
-    test.check(spinUntil([&] { return slowStarted; }),
+    test.check(waitUntil([&] { return slowStarted; }),
                "pause test blocker should start");
 
     RemoteOperationController::TraverseRequest traversal;
@@ -886,11 +884,11 @@ OPENSCP_TEST(testTraversalPauseProvidesBackpressure, test) {
     test.check(controller.setPaused(traversalJob, true),
                "queued traversal should accept backpressure pause");
     controller.cancel(slowJob);
-    test.check(spinUntil([&] { return slowFinished; }),
+    test.check(waitUntil([&] { return slowFinished; }),
                "blocker should finish after cancellation");
     // The window counts only once the traversal runs, so a late start
     // cannot pass the check without it.
-    test.check(spinUntil([&] { return traversalStarted; }),
+    test.check(waitUntil([&] { return traversalStarted; }),
                "the paused traversal should start");
 
     QElapsedTimer pauseWindow;
@@ -908,7 +906,7 @@ OPENSCP_TEST(testTraversalPauseProvidesBackpressure, test) {
 
     test.check(controller.setPaused(traversalJob, false),
                "paused traversal should resume");
-    test.check(spinUntil([&] { return traversalFinished; }),
+    test.check(waitUntil([&] { return traversalFinished; }),
                "resumed traversal should finish");
 }
 
@@ -938,11 +936,11 @@ OPENSCP_TEST(testHealthChecksYieldToUserWork, test) {
         });
 
     controller.installSession(makeConnectedClient(state));
-    test.check(spinUntil([&] { return controller.hasRequestedSession(); }),
+    test.check(waitUntil([&] { return controller.hasRequestedSession(); }),
                "priority test session should be requested");
     blocker = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
-    test.check(spinUntil([&] { return blockerStarted; }),
+    test.check(waitUntil([&] { return blockerStarted; }),
                "priority test blocker should start");
 
     health = controller.submit(
@@ -950,7 +948,7 @@ OPENSCP_TEST(testHealthChecksYieldToUserWork, test) {
     userStat =
         controller.submit(RemoteOperationController::StatRequest{"/priority"});
     controller.cancel(blocker);
-    test.check(spinUntil([&] { return healthFinished && statFinished; }),
+    test.check(waitUntil([&] { return healthFinished && statFinished; }),
                "queued health and user jobs should both finish");
 
     std::lock_guard lock(state->mutex);
@@ -1006,7 +1004,7 @@ OPENSCP_TEST(testDiscoverySummaryCountersAndConfinement, test) {
     searchJob = controller.submit(search);
 
     test.check(
-        spinUntil([&] { return traversalCompletion && searchCompletion; }),
+        waitUntil([&] { return traversalCompletion && searchCompletion; }),
         "traverse and search should report discovery summaries");
 
     const auto checkSummary =
@@ -1082,7 +1080,8 @@ OPENSCP_TEST(testLongScansListOnExtraConnections, test) {
         traversal.rootPath = QStringLiteral("/wide");
         traversal.includeDirectories = true;
         job = controller.submit(traversal);
-        return spinUntil([&] { return completion.has_value(); }, 10000) &&
+        return waitUntil([&] { return completion.has_value(); },
+                         std::chrono::seconds(10)) &&
                completion->result.outcome ==
                    RemoteOperationController::Outcome::Succeeded &&
                completion->matchedEntries == 40;
@@ -1143,7 +1142,7 @@ OPENSCP_TEST(testCanceledJobDroppingConnectionIsReopened, test) {
                 if (result.result.job.id == job)
                     root = result;
             });
-        const bool finished = spinUntil([&] { return root.has_value(); });
+        const bool finished = waitUntil([&] { return root.has_value(); });
         QObject::disconnect(connection);
         return finished &&
                root->result.outcome ==
@@ -1153,10 +1152,10 @@ OPENSCP_TEST(testCanceledJobDroppingConnectionIsReopened, test) {
 
     slowJob = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
-    test.check(spinUntil([&] { return slowStarted; }),
+    test.check(waitUntil([&] { return slowStarted; }),
                "the listing to cancel should start");
     test.check(controller.cancel(slowJob), "cancel should find the listing");
-    test.check(spinUntil([&] { return slowResult.has_value(); }) &&
+    test.check(waitUntil([&] { return slowResult.has_value(); }) &&
                    slowResult->result.outcome ==
                        RemoteOperationController::Outcome::Canceled,
                "the interrupted listing should report cancellation");
@@ -1205,7 +1204,7 @@ OPENSCP_TEST(testReplacedListingKeepsTheConnection, test) {
 
     slowJob = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
-    test.check(spinUntil([&] { return slowStarted; }),
+    test.check(waitUntil([&] { return slowStarted; }),
                "the listing to replace should start");
     test.check(
         controller.cancel(slowJob, RemoteOperationController::Interrupt::No),
@@ -1220,7 +1219,7 @@ OPENSCP_TEST(testReplacedListingKeepsTheConnection, test) {
     }
     state->wake.notify_all();
 
-    test.check(spinUntil([&] { return nextResult.has_value(); }) &&
+    test.check(waitUntil([&] { return nextResult.has_value(); }) &&
                    nextResult->result.outcome ==
                        RemoteOperationController::Outcome::Succeeded,
                "the replacing listing should run after the replaced one");
@@ -1247,7 +1246,7 @@ OPENSCP_TEST(testLeftoverInterruptDoesNotStopTheNextJob, test) {
     state->interrupted.store(true);
     state->releaseSlow.store(true);
     controller.submit(RemoteOperationController::ListRequest{"/slow", true});
-    test.check(spinUntil([&] { return result.has_value(); }) &&
+    test.check(waitUntil([&] { return result.has_value(); }) &&
                    result->result.outcome ==
                        RemoteOperationController::Outcome::Succeeded,
                "a listing after a leftover interrupt should succeed");
@@ -1292,7 +1291,7 @@ OPENSCP_TEST(testRefusedReopenIsNotRetried, test) {
                 if (result.result.job.id == job)
                     stat = result;
             });
-        const bool finished = spinUntil([&] { return stat.has_value(); });
+        const bool finished = waitUntil([&] { return stat.has_value(); });
         QObject::disconnect(connection);
         return finished &&
                stat->result.outcome ==
@@ -1303,10 +1302,10 @@ OPENSCP_TEST(testRefusedReopenIsNotRetried, test) {
 
     slowJob = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
-    test.check(spinUntil([&] { return slowStarted; }),
+    test.check(waitUntil([&] { return slowStarted; }),
                "the listing to cancel should start");
     test.check(controller.cancel(slowJob), "cancel should find the listing");
-    test.check(spinUntil([&] { return slowFinished; }),
+    test.check(waitUntil([&] { return slowFinished; }),
                "the interrupted listing should finish");
 
     test.check(statFailsAsDisconnected(),

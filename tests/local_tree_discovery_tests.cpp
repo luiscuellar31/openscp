@@ -15,14 +15,11 @@
 
 #include <algorithm>
 #include <chrono>
-#include <functional>
 #include <utility>
 
 namespace {
 
-bool spinUntil(const std::function<bool()> &predicate, int timeoutMs = 5000) {
-    return openscp::testsupport::spinUntil(predicate, timeoutMs);
-}
+using openscp::testsupport::waitUntil;
 
 bool writeFile(const QString &path, QByteArray contents = "x") {
     QFile file(path);
@@ -63,7 +60,7 @@ OPENSCP_TEST(testBatchesEmptyFoldersAndEventLoop, test) {
     QTimer::singleShot(0, &discovery, [&] { eventLoopAdvanced = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }), "discovery should finish");
+    test.check(waitUntil([&] { return finished; }), "discovery should finish");
     test.check(eventLoopAdvanced, "discovery must not block the Qt event loop");
     test.check(maximumBatchSize <= 250,
                "default discovery batches must contain at most 250 items");
@@ -116,7 +113,7 @@ OPENSCP_TEST(testRootsInsideAcceptedRootsAreSkipped, test) {
         &discovery, &LocalTreeDiscovery::finished, &discovery,
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }), "discovery should finish");
+    test.check(waitUntil([&] { return finished; }), "discovery should finish");
 
     QStringList paths;
     for (const auto &entry : entries)
@@ -164,7 +161,7 @@ OPENSCP_TEST(testIncrementalDescentAndCancellation, test) {
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return canceled; }),
+    test.check(waitUntil([&] { return canceled; }),
                "cancel during incremental descent should stop open iterators");
     test.check(!finished && entries.size() == 3 && finalCounters.itemCount == 3,
                "cancel at a batch boundary must prevent further enumeration");
@@ -203,7 +200,7 @@ OPENSCP_TEST(testCancellation, test) {
         [&](const LocalTreeDiscoveryCounters &) { canceled = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return canceled; }),
+    test.check(waitUntil([&] { return canceled; }),
                "cancel should stop discovery and emit canceled");
     test.check(batches < 101,
                "cancel should prevent the remaining entries from batching");
@@ -245,7 +242,7 @@ OPENSCP_TEST(testLargeTreeConfirmationAndDepthCounters, test) {
                      });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "confirmed large discovery should continue");
     test.check(confirmations == 1,
                "large-tree confirmation should be requested only once");
@@ -289,7 +286,7 @@ OPENSCP_TEST(testBackpressureHysteresis, test) {
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return batches >= 2; }),
+    test.check(waitUntil([&] { return batches >= 2; }),
                "backpressure fixture should produce initial batches");
     QElapsedTimer pauseTimer;
     pauseTimer.start();
@@ -300,7 +297,7 @@ OPENSCP_TEST(testBackpressureHysteresis, test) {
     test.check(batches == 2 && !finished,
                "reaching the high watermark should pause further discovery");
     discovery.setPendingTaskCount(0);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "dropping below the low watermark should resume discovery");
     test.check(batches > 2,
                "resumed discovery should deliver remaining batches");
@@ -330,7 +327,7 @@ OPENSCP_TEST(testZeroDepthAndEmptyRoots, test) {
                          finished = true;
                      });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "depth-zero discovery should finish");
     test.check(entries.size() == 2 && finalCounters.itemCount == 2 &&
                    finalCounters.depthLimits == 1 &&
@@ -381,7 +378,7 @@ OPENSCP_TEST(testHiddenEntriesSymlinkDirectoryAndByteLimit, test) {
                          finished = true;
                      });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "hidden-entry discovery should finish after confirmation");
     test.check(
         confirmations == 1 && entries.size() == 3 &&
@@ -426,7 +423,7 @@ OPENSCP_TEST(testWindowsShortcutsAreDiscoveredAsFiles, test) {
         &discovery, &LocalTreeDiscovery::finished, &discovery,
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "shortcut discovery should finish");
     const auto typeAndSize = [&](int rootIndex, const QString &path) {
         for (const LocalTreeDiscoveryEntry &entry : entries) {
