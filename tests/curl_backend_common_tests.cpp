@@ -970,7 +970,11 @@ TlsTestServerIdentity makeTlsTestServerIdentity() {
     char *pemData = nullptr;
     const long pemLength = BIO_get_mem_data(pem.get(), &pemData);
     identity.context.reset(SSL_CTX_new(TLS_server_method()));
+    // SSL_accept writes the session tickets last. A client that closes right
+    // after the handshake makes that write fail on Windows, with an error that
+    // OpenSSL does not ignore, and the handshake would count as failed.
     if (!identity.context ||
+        SSL_CTX_set_num_tickets(identity.context.get(), 0) != 1 ||
         SSL_CTX_use_certificate(identity.context.get(), certificate.get()) !=
             1 ||
         SSL_CTX_use_PrivateKey(identity.context.get(), key.get()) != 1) {
