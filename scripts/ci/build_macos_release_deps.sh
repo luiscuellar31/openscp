@@ -9,8 +9,8 @@ source "${SCRIPT_DIR}/../lib/version.sh"
 # bottles target the runner that produced them, so they cannot be used when the
 # application advertises compatibility with an older macOS release.
 
-OPENSSL_VERSION="3.5.9"
-OPENSSL_SHA256="603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+OPENSSL_VERSION="3.5.10"
+OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 LIBSSH2_VERSION="1.11.1"
 LIBSSH2_SHA256="d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7"
 TINYXML2_VERSION="11.0.0"
