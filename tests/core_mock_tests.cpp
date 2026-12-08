@@ -1743,24 +1743,6 @@ OPENSCP_TEST(test_protocol_helpers, t) {
                 std::string("defaultPortForWebDavScheme: ") + name);
     }
 
-    struct ProxyTypeFromStorageCase {
-        int input;
-        openscp::ProxyType expected;
-        const char *name;
-    };
-    constexpr std::array proxyTypeFromStorageCases{
-        ProxyTypeFromStorageCase{static_cast<int>(openscp::ProxyType::Socks5),
-                                 openscp::ProxyType::Socks5, "Socks5"},
-        ProxyTypeFromStorageCase{
-            static_cast<int>(openscp::ProxyType::HttpConnect),
-            openscp::ProxyType::HttpConnect, "HttpConnect"},
-        ProxyTypeFromStorageCase{999, openscp::ProxyType::None, "invalid"},
-    };
-    for (const auto &[input, expected, name] : proxyTypeFromStorageCases) {
-        t.check(openscp::proxyTypeFromStorageValue(input) == expected,
-                std::string("proxyTypeFromStorageValue: ") + name);
-    }
-
     struct ProxyTypePortCase {
         openscp::ProxyType input;
         std::uint16_t expected;

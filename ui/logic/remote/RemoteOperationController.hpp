@@ -89,10 +89,6 @@ class RemoteOperationController final : public QObject {
     enum class Interrupt { Yes, No };
     bool cancel(JobId jobId, Interrupt interrupt = Interrupt::Yes);
     bool setPaused(JobId jobId, bool paused);
-    // Bulk cancellation returns the number of newly canceled jobs, including
-    // the matching active job once. Repeated calls do not interrupt it again.
-    int cancelGeneration(SessionGeneration generation);
-    int cancelAll();
 
     // Idempotent. Requests stop, interrupts active I/O, joins the lane, and
     // disconnects/destroys its client before returning.

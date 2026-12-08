@@ -632,8 +632,6 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         emit layoutChanged();
     }
 
-    const QVector<TransferTask> &tasks() const { return tasks_; }
-
     const TransferTask *taskById(quint64 taskId) const {
         const auto found = rowById_.constFind(taskId);
         return found == rowById_.cend() ? nullptr : &tasks_[found.value()];

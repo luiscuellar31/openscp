@@ -77,7 +77,6 @@ class RemoteOperationController::Impl {
     };
 
     struct JobRegistration {
-        SessionGeneration generation = 0;
         std::shared_ptr<std::atomic_bool> canceled;
         std::shared_ptr<std::atomic_bool> paused;
     };
@@ -140,7 +139,7 @@ class RemoteOperationController::Impl {
             desiredGeneration_.load(std::memory_order_relaxed);
         auto canceled = std::make_shared<std::atomic_bool>(false);
         auto paused = std::make_shared<std::atomic_bool>(false);
-        jobs_.emplace(id, JobRegistration{generation, canceled, paused});
+        jobs_.emplace(id, JobRegistration{canceled, paused});
         Job job{JobKey{id, generation, kind}, std::move(request),
                 std::move(canceled), std::move(paused)};
         if (kind == JobKind::HealthCheck) {
@@ -175,11 +174,8 @@ class RemoteOperationController::Impl {
         if (registration == jobs_.end())
             return false;
         registration->second.canceled->store(true, std::memory_order_relaxed);
-        if (activeJobId_ == jobId && activeCancel_) {
-            activeCancel_->store(true, std::memory_order_relaxed);
-            if (interruptActive)
-                interruptActiveLocked();
-        }
+        if (interruptActive && activeJobId_ == jobId)
+            interruptActiveLocked();
         wake_.notify_one();
         return true;
     }
@@ -194,51 +190,6 @@ class RemoteOperationController::Impl {
         registration->second.paused->store(paused, std::memory_order_relaxed);
         wake_.notify_all();
         return true;
-    }
-
-    int cancelGeneration(SessionGeneration generation) {
-        std::lock_guard lock(mutex_);
-        int canceledCount = 0;
-        // The active job shares its flag with jobs_. Observe its transition
-        // first so the registration loop cannot suppress the I/O interrupt.
-        if (activeGeneration_ == generation && activeCancel_ &&
-            !activeCancel_->exchange(true, std::memory_order_relaxed)) {
-            ++canceledCount;
-            interruptActiveLocked();
-        }
-        for (const auto &[id, registration] : jobs_) {
-            Q_UNUSED(id);
-            if (registration.generation != generation ||
-                registration.canceled->exchange(true,
-                                                std::memory_order_relaxed)) {
-                continue;
-            }
-            ++canceledCount;
-        }
-        wake_.notify_one();
-        return canceledCount;
-    }
-
-    int cancelAll() {
-        std::lock_guard lock(mutex_);
-        int canceledCount = 0;
-        // Interrupt before the shared flag is marked through jobs_. The loop
-        // then skips the active registration, counting it only once.
-        if (activeCancel_ &&
-            !activeCancel_->exchange(true, std::memory_order_relaxed)) {
-            ++canceledCount;
-            interruptActiveLocked();
-        }
-        for (const auto &[id, registration] : jobs_) {
-            Q_UNUSED(id);
-            if (registration.canceled->exchange(true,
-                                                std::memory_order_relaxed)) {
-                continue;
-            }
-            ++canceledCount;
-        }
-        wake_.notify_one();
-        return canceledCount;
     }
 
     void shutdown() {
@@ -295,7 +246,6 @@ class RemoteOperationController::Impl {
     openscp::RemoteClient *interruptTarget_ = nullptr;
     std::shared_ptr<std::atomic_bool> activeCancel_;
     JobId activeJobId_ = 0;
-    SessionGeneration activeGeneration_ = 0;
 
     std::jthread worker_;
 
@@ -492,7 +442,6 @@ class RemoteOperationController::Impl {
             interruptTarget_ = nullptr;
             activeCancel_.reset();
             activeJobId_ = 0;
-            activeGeneration_ = 0;
             jobs_.clear();
         }
         for (Command &command : abandoned) {
@@ -633,7 +582,6 @@ class RemoteOperationController::Impl {
             interruptTarget_ = client_.get();
             activeCancel_ = job.canceled;
             activeJobId_ = job.key.id;
-            activeGeneration_ = job.key.generation;
         }
         postStarted(job.key);
 
@@ -666,7 +614,6 @@ class RemoteOperationController::Impl {
             interruptTarget_ = nullptr;
             activeCancel_.reset();
             activeJobId_ = 0;
-            activeGeneration_ = 0;
         }
         populateRemoteError(summary);
         postCompletion(job.key, summary);
@@ -1604,14 +1551,6 @@ bool RemoteOperationController::cancel(JobId jobId, Interrupt interrupt) {
 
 bool RemoteOperationController::setPaused(JobId jobId, bool paused) {
     return impl_->setPaused(jobId, paused);
-}
-
-int RemoteOperationController::cancelGeneration(SessionGeneration generation) {
-    return impl_->cancelGeneration(generation);
-}
-
-int RemoteOperationController::cancelAll() {
-    return impl_->cancelAll();
 }
 
 void RemoteOperationController::shutdown() {

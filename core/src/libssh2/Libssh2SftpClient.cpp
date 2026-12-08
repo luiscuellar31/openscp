@@ -97,8 +97,6 @@ template <typename Container> class CleanseOnScopeExit {
 
     ~CleanseOnScopeExit() { triggerNow(); }
 
-    void dismiss() noexcept { active_ = false; }
-
     void triggerNow() noexcept {
         if (active_ && container_.capacity() > 0) {
             OPENSSL_cleanse(container_.data(),

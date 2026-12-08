@@ -132,10 +132,6 @@ inline constexpr FtpsMode normalizeFtpsMode(FtpsMode mode) {
     return isValidFtpsMode(mode) ? mode : FtpsMode::Auto;
 }
 
-inline ProxyType proxyTypeFromStorageValue(int raw) {
-    return normalizeProxyType(static_cast<ProxyType>(raw));
-}
-
 inline constexpr std::uint16_t defaultPortForProxyType(ProxyType type) {
     switch (type) {
     case ProxyType::Socks5:
