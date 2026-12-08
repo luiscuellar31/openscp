@@ -3,6 +3,7 @@
 #include "libssh2/Libssh2SftpClient.hpp"
 
 #include "../common/RemoteListingLimits.hpp"
+#include "common/AsciiText.hpp"
 #include "common/UniqueFile.hpp"
 #include "detail/HostKeyBlob.hpp"
 #include "detail/KnownHostsFile.hpp"
@@ -1011,16 +1012,15 @@ bool b64decode(const std::string &input, std::vector<unsigned char> &out) {
 bool parse_known_hosts_host_field(const std::string &line,
                                   std::size_t &hostStart,
                                   std::size_t &hostEnd) {
-    auto isSpace = [](unsigned char c) { return std::isspace(c) != 0; };
     std::size_t i = 0;
-    while (i < line.size() && isSpace(static_cast<unsigned char>(line[i])))
+    while (i < line.size() && ascii::isSpace(line[i]))
         ++i;
     if (i >= line.size() || line[i] == '#')
         return false;
 
     auto readFieldEnd = [&](std::size_t from) {
         std::size_t p = from;
-        while (p < line.size() && !isSpace(static_cast<unsigned char>(line[p])))
+        while (p < line.size() && !ascii::isSpace(line[p]))
             ++p;
         return p;
     };
@@ -1669,7 +1669,7 @@ std::string format_host_port_authority(const std::string &host,
 }
 
 std::string trim_ascii_whitespace(std::string value) {
-    auto notSpace = [](unsigned char ch) { return !std::isspace(ch); };
+    auto notSpace = [](char ch) { return !ascii::isSpace(ch); };
     value.erase(value.begin(),
                 std::find_if(value.begin(), value.end(), notSpace));
     value.erase(std::find_if(value.rbegin(), value.rend(), notSpace).base(),

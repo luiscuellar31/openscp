@@ -1,6 +1,7 @@
 // Shared internal helpers for libcurl-based backends (FTP/WebDAV).
 #include "CurlBackendCommon.hpp"
 
+#include "common/AsciiText.hpp"
 #include "common/UniqueFile.hpp"
 #include "openscp/RemotePath.hpp"
 #include "openscp/SafeLocalFile.hpp"
@@ -12,7 +13,6 @@
 #include <openssl/x509.h>
 
 #include <algorithm>
-#include <cctype>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -296,12 +296,11 @@ bool rejectInterrupted(const std::atomic<bool> *interrupted, std::string &err,
 }
 
 std::string trimAscii(std::string value) {
-    auto isWs = [](unsigned char c) { return std::isspace(c) != 0; };
     std::size_t first = 0;
     std::size_t last = value.size();
-    while (first < last && isWs(static_cast<unsigned char>(value[first])))
+    while (first < last && ascii::isSpace(value[first]))
         ++first;
-    while (last > first && isWs(static_cast<unsigned char>(value[last - 1])))
+    while (last > first && ascii::isSpace(value[last - 1]))
         --last;
     // Shift the retained content once, after scanning the bounds in O(L).
     value.resize(last);
@@ -310,10 +309,7 @@ std::string trimAscii(std::string value) {
 }
 
 std::string toLowerAscii(std::string value) {
-    std::transform(value.begin(), value.end(), value.begin(),
-                   [](unsigned char c) -> char {
-                       return static_cast<char>(std::tolower(c));
-                   });
+    std::transform(value.begin(), value.end(), value.begin(), ascii::toLower);
     return value;
 }
 
@@ -343,7 +339,7 @@ bool validateUrlHost(const std::string &host, const char *fieldLabel,
     }
 
     const auto forbiddenAuthorityCharacter = [](const unsigned char ch) {
-        return ch < 0x20 || ch == 0x7f || std::isspace(ch) != 0 || ch == '/' ||
+        return ch < 0x20 || ch == 0x7f || ch == ' ' || ch == '/' ||
                ch == '\\' || ch == '@' || ch == '?' || ch == '#';
     };
     if (std::any_of(host.begin(), host.end(), forbiddenAuthorityCharacter)) {
@@ -505,8 +501,8 @@ std::string encodeUrlPath(const std::string &path) {
     out.reserve(path.size());
     for (const char character : path) {
         const auto c = static_cast<unsigned char>(character);
-        const bool unreserved = std::isalnum(c) != 0 || c == '-' || c == '.' ||
-                                c == '_' || c == '~' || c == '/';
+        const bool unreserved = ascii::isAlphanumeric(character) || c == '-' ||
+                                c == '.' || c == '_' || c == '~' || c == '/';
         if (unreserved) {
             out.push_back(static_cast<char>(c));
         } else {

@@ -3,6 +3,8 @@
 #include "TestHarness.hpp"
 #include "common/UniqueFile.hpp"
 #include "curl/CurlBackendCommon.hpp"
+#include "curl/CurlListingParser.hpp"
+#include "libssh2/detail/Libssh2InputSafety.hpp"
 #include "openscp/RemotePath.hpp"
 #if OPENSCP_HAS_CURL_FTP
 #include "curl/CurlFtpClient.hpp"
@@ -37,6 +39,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <clocale>
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
@@ -179,6 +182,38 @@ OPENSCP_TEST(testHostValidation, test) {
     test.check(
         !validateUrlHost("example.test\r\nX-Test: injected", "Host", err),
         "control characters must be rejected in hosts");
+}
+
+// Qt sets the user's locale. In the UTF-8 one of macOS, <cctype> takes the
+// bytes of accented characters for letters and spaces: "é" went unencoded into
+// a URL, and names lost a final "à".
+OPENSCP_TEST(testAccentedNamesDoNotDependOnTheLocale, test) {
+    const std::string previous = std::setlocale(LC_CTYPE, nullptr);
+    for (const char *locale : {"C", "UTF-8", "C.UTF-8", "en_US.UTF-8"}) {
+        if (!std::setlocale(LC_CTYPE, locale))
+            continue;
+        const std::string in = std::string(" with the locale ") + locale;
+        test.check(openscp::curlcommon::encodeUrlPath("/caf\xc3\xa9 1.txt") ==
+                       "/caf%C3%A9%201.txt",
+                   "an accented name should be encoded in a URL" + in);
+        test.check(
+            openscp::curlcommon::trimAscii(" vol\xc3\xa0 ") == "vol\xc3\xa0" &&
+                openscp::curlcommon::toLowerAscii("\xc3\x89T") == "\xc3\x89t",
+            "only ASCII spaces and letters should change" + in);
+        std::string error;
+        test.checkWithError(openscp::curlcommon::validateUrlHost(
+                                "vol\xc3\xa0.example", "Host", error) &&
+                                openscp::libssh2detail::validateEndpointHost(
+                                    "vol\xc3\xa0.example", "Host", error),
+                            "an accented host should be accepted" + in + ": ",
+                            error);
+        std::vector<openscp::FileInfo> files;
+        (void)openscp::curlparser::parseFtpListListing(
+            "09-12-21  10:00AM                 5 vol\xc3\xa0\r\n", files);
+        test.check(files.size() == 1 && files.front().name == "vol\xc3\xa0",
+                   "a listed name should keep its last character" + in);
+    }
+    std::setlocale(LC_CTYPE, previous.c_str());
 }
 
 #ifdef _WIN32

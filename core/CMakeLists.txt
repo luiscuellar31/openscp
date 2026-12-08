@@ -23,6 +23,7 @@ set(OPENSCP_CORE_PUBLIC_HEADERS
 set(OPENSCP_CORE_SRCS
     src/ClientFactory.cpp
     src/common/KeyboardInteractive.cpp
+    src/common/AsciiText.hpp
     src/common/RemoteListingLimits.hpp
     src/common/RemotePath.cpp
     include/openscp/SafeLocalFile.hpp
