@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 #ifndef OPENSCP_HAS_CURL_FTP
 #define OPENSCP_HAS_CURL_FTP 1
@@ -323,22 +324,26 @@ inline ScpTransferMode scpTransferModeFromStorageName(const std::string &raw) {
                                     : ScpTransferMode::Auto;
 }
 
-// SFTP, FTP, WebDAV and SCP in Auto mode upload to "<destination>.part" and
-// rename it into place; classic SCP writes the destination itself.
-inline constexpr bool uploadsUsePartialFile(Protocol protocol,
-                                            ScpTransferMode scpMode) {
-    return protocol != Protocol::Scp || scpMode == ScpTransferMode::Auto;
+inline constexpr std::string_view kPartialSuffix = ".part";
+
+// What an unfinished upload adds to the name of its destination, until it is
+// renamed into place. Classic SCP writes the destination itself, so it has
+// none, and Nextcloud refuses names that end in ".part".
+inline constexpr std::string_view uploadPartialSuffix(Protocol protocol,
+                                                      ScpTransferMode scpMode) {
+    if (protocol == Protocol::Scp && scpMode == ScpTransferMode::ScpOnly)
+        return {};
+    return protocol == Protocol::WebDav ? ".openscp-part" : kPartialSuffix;
 }
 
-// The file an unfinished transfer writes, "<destination>.part". Most file
+// The file an unfinished transfer writes, "<destination><suffix>". Most file
 // systems and servers limit a name to 255 bytes, and Windows to 255 UTF-16
 // units, so a name with no room for the suffix keeps its first bytes and adds
 // a hash of the whole name, which keeps it apart from other long names and
 // makes it the same each time, for a resume to find.
-inline std::string partialPathFor(const std::string &destination) {
+inline std::string partialPathFor(const std::string &destination,
+                                  std::string_view suffix = kPartialSuffix) {
     constexpr std::size_t kMaximumNameBytes = 255;
-    constexpr char kSuffix[] = ".part";
-    constexpr std::size_t kSuffixBytes = sizeof(kSuffix) - 1;
 #ifdef _WIN32
     const std::size_t separator = destination.find_last_of("/\\");
 #else
@@ -346,8 +351,8 @@ inline std::string partialPathFor(const std::string &destination) {
 #endif
     const std::size_t nameStart =
         separator == std::string::npos ? 0 : separator + 1;
-    if (destination.size() - nameStart + kSuffixBytes <= kMaximumNameBytes)
-        return destination + kSuffix;
+    if (destination.size() - nameStart + suffix.size() <= kMaximumNameBytes)
+        return destination + std::string(suffix);
 
     std::uint64_t hash = 14695981039346656037ull; // 64-bit FNV-1a
     for (std::size_t index = nameStart; index < destination.size(); ++index) {
@@ -359,12 +364,13 @@ inline std::string partialPathFor(const std::string &destination) {
         hashText[digit] = "0123456789abcdef"[hash & 0xfu];
     // Bytes are counted, which never exceed UTF-16 units, and the cut falls
     // between UTF-8 characters.
-    std::size_t kept = kMaximumNameBytes - 1 - hashText.size() - kSuffixBytes;
+    std::size_t kept = kMaximumNameBytes - 1 - hashText.size() - suffix.size();
     while (kept > 0 &&
            (static_cast<unsigned char>(destination[nameStart + kept]) &
             0xc0u) == 0x80u)
         --kept;
-    return destination.substr(0, nameStart + kept) + '~' + hashText + kSuffix;
+    return destination.substr(0, nameStart + kept) + '~' + hashText +
+           std::string(suffix);
 }
 
 inline ProtocolCapabilities capabilitiesForProtocol(Protocol protocol) {

@@ -50,7 +50,8 @@ Unicode también se ejecutan en serie, incluso en volúmenes que los distinguen.
 Al eliminar una tarea con sus datos parciales, se conserva el `.part` mientras
 otra tarea de la cola pueda reanudarse desde él, y no se borra nada de las
 tareas terminadas ni de las subidas por SCP clásico, que escriben directamente
-en el destino.
+en el destino. Las subidas por WebDAV usan un archivo `.openscp-part`, porque
+Nextcloud rechaza los nombres que terminan en `.part`.
 
 Al mover un archivo local al servidor en macOS y Linux, OpenSCP completa la
 subida y conserva el origen local con una advertencia. El borrado automático no

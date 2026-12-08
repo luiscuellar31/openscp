@@ -48,7 +48,8 @@ names differing only in case or Unicode normalization also run sequentially,
 even on case-sensitive volumes. Removing a task with its partial data keeps the
 `.part` file while another task in the queue can still resume from it, and
 removes nothing for finished tasks or for classic SCP uploads, which write the
-destination directly.
+destination directly. WebDAV uploads use an `.openscp-part` file instead,
+because Nextcloud refuses names that end in `.part`.
 
 For a local move upload on macOS and Linux, OpenSCP uploads the file and
 preserves the local source with a warning. Automatic removal cannot safely

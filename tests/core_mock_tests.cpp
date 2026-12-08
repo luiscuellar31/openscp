@@ -2815,6 +2815,21 @@ OPENSCP_TEST(test_partial_names_fit_the_name_limit, t) {
                 widePartial.compare(0, 231, wide, 0, 231) == 0 &&
                 widePartial[231] == '~',
             "a long name should be cut between its characters");
+
+    using openscp::Protocol;
+    using openscp::ScpTransferMode;
+    using openscp::uploadPartialSuffix;
+    t.check(uploadPartialSuffix(Protocol::Scp, ScpTransferMode::ScpOnly) ==
+                    "" &&
+                uploadPartialSuffix(Protocol::Scp, ScpTransferMode::Auto) ==
+                    ".part",
+            "only classic SCP should upload without a partial file");
+    const std::string webDavPartial = openscp::partialPathFor(
+        tooLong, uploadPartialSuffix(Protocol::WebDav, ScpTransferMode::Auto));
+    t.check(webDavPartial.size() == 255 && !webDavPartial.ends_with(".part"),
+            "a WebDAV upload should fit in a name that Nextcloud accepts, "
+            "got: " +
+                webDavPartial);
 }
 
 OPENSCP_TEST(test_harness_names_the_failing_case, t) {

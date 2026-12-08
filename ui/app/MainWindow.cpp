@@ -1179,9 +1179,12 @@ void MainWindow::initializeRuntimeState() {
             [this](const RemoteOperationController::StatResult &result) {
                 if (!uploadStatJobs_.remove(result.result.job.id) ||
                     !rightIsRemote_ || !rightRemoteModel_ ||
-                    rightRemoteModel_->isLoading()) {
+                    rightRemoteModel_->isLoading() ||
+                    !sessionController_->options()) {
                     return;
                 }
+                const openscp::SessionOptions &options =
+                    *sessionController_->options();
                 const QString root = rightRemoteModel_->rootPath();
                 const QString name = result.path.section(QLatin1Char('/'), -1);
                 // The controller runs one job at a time, so a listing that
@@ -1195,7 +1198,10 @@ void MainWindow::initializeRuntimeState() {
                 // another case on a server that ignores case, and the
                 // permissions an FTP server without MLST leaves out of a stat.
                 const QString partialName =
-                    partialPathFor(result.path).section(QLatin1Char('/'), -1);
+                    partialPathFor(result.path, openscp::uploadPartialSuffix(
+                                                    options.protocol,
+                                                    options.scp_transfer_mode))
+                        .section(QLatin1Char('/'), -1);
                 if (result.result.outcome !=
                         RemoteOperationController::Outcome::Succeeded ||
                     !result.found || (result.info.mode & 07777u) == 0 ||

@@ -12,9 +12,9 @@
 #include "openscp/Protocol.hpp"
 #include "openscp/RemoteError.hpp"
 
+#include <QHash>
 #include <QObject>
 #include <QPair>
-#include <QSet>
 #include <QString>
 #include <QVector>
 
@@ -27,7 +27,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
-#include <thread>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -60,10 +60,11 @@ class TransferManager : public QObject {
         std::function<std::unique_ptr<openscp::RemoteClient>(std::stop_token,
                                                              std::string &)>;
 
-    // `uploadsUsePartialFiles` says whether the session's uploads go through
-    // "<destination>.part", which removing tasks with partial data cleans up.
-    void setConnectionFactory(ConnectionFactory openConnection,
-                              bool uploadsUsePartialFiles = true);
+    // `uploadPartialSuffix` is openscp::uploadPartialSuffix() for the session,
+    // which names the files that removing uploads with partial data cleans up.
+    void setConnectionFactory(
+        ConnectionFactory openConnection,
+        std::string_view uploadPartialSuffix = openscp::kPartialSuffix);
     // Pauses the session's active work until another session is set, waiting
     // for workers to stop, and closes their connections.
     void clearSession();
@@ -201,9 +202,9 @@ class TransferManager : public QObject {
     // The current session's server, recorded on Windows as the source of
     // each downloaded file. Read and written under mtx_.
     QString downloadOrigin_;
-    // Sessions of this run whose uploads write the destination directly, so
-    // a "<destination>.part" on their server is not an upload's.
-    QSet<QString> sessionsWithoutUploadPartials_;
+    // TransferTask::partialSuffix for the new uploads of each session of this
+    // run.
+    QHash<QString, QString> uploadPartialSuffixes_;
     quint64 sessionGeneration_ = 1;
 
     TransferQueueStore queueStore_;

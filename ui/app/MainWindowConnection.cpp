@@ -1289,8 +1289,8 @@ void MainWindow::applyLocalFileDurabilityPreference() {
     sessionController_->setOptions(options);
     transferMgr_->setConnectionFactory(
         sessionConnectionFactory(options),
-        openscp::uploadsUsePartialFile(options.protocol,
-                                       options.scp_transfer_mode));
+        openscp::uploadPartialSuffix(options.protocol,
+                                     options.scp_transfer_mode));
 }
 
 void MainWindow::finalizeConnection(
@@ -1588,8 +1588,8 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
             transferMgr_->setDownloadOrigin(openscpui::downloadOriginUrl(opt));
             transferMgr_->setConnectionFactory(
                 sessionConnectionFactory(opt),
-                openscp::uploadsUsePartialFile(opt.protocol,
-                                               opt.scp_transfer_mode));
+                openscp::uploadPartialSuffix(opt.protocol,
+                                             opt.scp_transfer_mode));
         }
         requestRemoteListing(rightPath_->path(), false, true);
         applyConnectedActions(true);
@@ -1613,8 +1613,7 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
         transferMgr_->setDownloadOrigin(openscpui::downloadOriginUrl(opt));
         transferMgr_->setConnectionFactory(
             sessionConnectionFactory(opt),
-            openscp::uploadsUsePartialFile(opt.protocol,
-                                           opt.scp_transfer_mode));
+            openscp::uploadPartialSuffix(opt.protocol, opt.scp_transfer_mode));
     }
     applyConnectedActions(false);
     finishConnectedUi();

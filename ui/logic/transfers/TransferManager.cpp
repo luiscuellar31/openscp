@@ -32,7 +32,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
-#include <limits>
+#include <thread>
 #include <tuple>
 #include <utility>
 
@@ -373,18 +373,24 @@ void TransferManager::setDownloadOrigin(const QString &originUrl) {
     downloadOrigin_ = originUrl;
 }
 
-void TransferManager::setConnectionFactory(ConnectionFactory openConnection,
-                                           bool uploadsUsePartialFiles) {
+void TransferManager::setConnectionFactory(
+    ConnectionFactory openConnection, std::string_view uploadPartialSuffix) {
     QVector<quint64> changed;
     {
         std::lock_guard<std::mutex> lock(mtx_);
         openConnection_ = std::move(openConnection);
         connectionStop_.request_stop();
         connectionStop_ = std::stop_source();
-        if (uploadsUsePartialFiles)
-            sessionsWithoutUploadPartials_.remove(currentSessionKey_);
-        else
-            sessionsWithoutUploadPartials_.insert(currentSessionKey_);
+        const QString suffix = QString::fromUtf8(
+            uploadPartialSuffix.data(),
+            static_cast<qsizetype>(uploadPartialSuffix.size()));
+        uploadPartialSuffixes_.insert(currentSessionKey_, suffix);
+        // The site may have changed protocol since they were queued.
+        for (auto &taskNode : queueStore_.nodes()) {
+            if (taskNode->type == TransferTask::Type::Upload &&
+                taskNode->sessionKey == currentSessionKey_)
+                taskNode->partialSuffix = suffix;
+        }
         ++sessionGeneration_;
         resetConnectionFailuresLocked();
         // Reconnecting to the same site keeps its session key, so its waiting
@@ -547,6 +553,11 @@ TransferManager::enqueueTasks(const QVector<TransferRequest> &requests) {
             task.waitsForBatch = options.waitForBatch;
             task.sessionKey = options.sessionKey.isEmpty() ? currentSessionKey_
                                                            : options.sessionKey;
+            if (task.type == TransferTask::Type::Upload) {
+                task.partialSuffix = uploadPartialSuffixes_.value(
+                    task.sessionKey,
+                    QString::fromLatin1(openscp::kPartialSuffix));
+            }
             initializeConnectionStatusLocked(task);
             task.queuedAtMs = queuedAt;
             conflictCoordinator_.ensureBatchPolicy(task.batchId,
@@ -639,7 +650,11 @@ void TransferManager::initializeConnectionStatusLocked(
 
 std::string TransferManager::destinationKey(const TransferTask &task,
                                             bool partial) const {
-    const QString path = partial ? partialPathFor(task.dst) : task.dst;
+    QString path = task.dst;
+    if (partial && task.type != TransferTask::Type::Upload)
+        path = partialPathFor(task.dst);
+    else if (partial && !task.partialSuffix.isEmpty())
+        path = partialPathFor(task.dst, task.partialSuffix.toStdString());
     if (task.type == TransferTask::Type::Upload ||
         task.type == TransferTask::Type::CreateRemoteDirectory ||
         task.type == TransferTask::Type::DeleteRemoteFile ||
@@ -1830,7 +1845,6 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
                                                taskNode->dst);
                 }
             }
-            sessionsWithoutUploadPartials = sessionsWithoutUploadPartials_;
         }
     }
     if (removed.empty())
@@ -1879,8 +1893,7 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
     for (const auto &taskNode : removed) {
         const TransferTask &task = *taskNode;
         if (task.type != TransferTask::Type::Upload ||
-            !mayHavePartialData(task) ||
-            sessionsWithoutUploadPartials.contains(task.sessionKey) ||
+            !mayHavePartialData(task) || task.partialSuffix.isEmpty() ||
             remotePartialsInUse.contains(task.sessionKey + QLatin1Char('\n') +
                                          task.dst)) {
             continue;
@@ -1889,11 +1902,12 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
         cleanup.batchId = task.batchId;
         cleanup.sessionKey = task.sessionKey;
         cleanup.conflictPolicy = Policy::Skip;
-        cleanups.push_back({TransferTask::Type::DeleteRemoteFile,
-                            {},
-                            partialPathFor(task.dst),
-                            cleanup,
-                            -1});
+        cleanups.push_back(
+            {TransferTask::Type::DeleteRemoteFile,
+             {},
+             partialPathFor(task.dst, task.partialSuffix.toStdString()),
+             cleanup,
+             -1});
     }
     enqueueTasks(cleanups);
 }
@@ -3355,8 +3369,9 @@ TransferManager::persistedSnapshot(bool onlyIfChanged) {
         fingerprint = qHashMulti(
             fingerprint, task.taskId, task.batchId, task.dependsOnTaskId,
             task.waitsForBatch, static_cast<int>(task.type), task.sessionKey,
-            task.src, task.dst, task.resumeHint, task.speedLimitKBps,
-            task.maxAttempts, static_cast<int>(task.operation),
+            task.src, task.dst, task.partialSuffix, task.resumeHint,
+            task.speedLimitKBps, task.maxAttempts,
+            static_cast<int>(task.operation),
             static_cast<int>(task.conflictPolicy), static_cast<int>(task.phase),
             task.commitUncertain, task.queuedAtMs);
     }

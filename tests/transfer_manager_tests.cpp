@@ -2800,6 +2800,7 @@ OPENSCP_TEST(testUploadReservationsIncludePartialAndKeepRemoteCase, test) {
     first.type = TransferTask::Type::Upload;
     first.src = root.filePath("source");
     first.dst = QStringLiteral("/remote/file");
+    first.partialSuffix = QStringLiteral(".part");
     TransferTask second = first;
     second.taskId = 2;
     second.dst += QStringLiteral(".part");
@@ -4952,7 +4953,7 @@ OPENSCP_TEST(testRemovingUploadKeepsPartialFilesItDoesNotOwn, test) {
 
     // Classic SCP writes the destination itself.
     manager.setSessionIdentity(QStringLiteral("scp-session"));
-    manager.setConnectionFactory({}, false);
+    manager.setConnectionFactory({}, "");
     batch.sessionKey = QStringLiteral("scp-session");
     const quint64 scpUpload = manager.enqueueUpload(
         QStringLiteral("/local/scp"), QStringLiteral("/remote/scp"), batch);
@@ -4960,6 +4961,66 @@ OPENSCP_TEST(testRemovingUploadKeepsPartialFilesItDoesNotOwn, test) {
     test.check(manager.tasksSnapshot().size() == 1,
                "an upload that never writes a partial file should not queue "
                "its cleanup");
+
+    // WebDAV has its own suffix, so a file called "report.part" is not one of
+    // its partial files.
+    manager.setSessionIdentity(QStringLiteral("webdav-session"));
+    manager.setConnectionFactory(
+        {}, openscp::uploadPartialSuffix(openscp::Protocol::WebDav, {}));
+    batch.sessionKey = QStringLiteral("webdav-session");
+    const quint64 webDavUpload = manager.enqueueUpload(
+        QStringLiteral("/local/report"), QStringLiteral("/report"), batch);
+    manager.removeTask(webDavUpload, true);
+    const auto withCleanup = manager.tasksSnapshot();
+    test.check(
+        withCleanup.size() == 2 &&
+            withCleanup.back().type == TransferTask::Type::DeleteRemoteFile &&
+            withCleanup.back().dst == QStringLiteral("/report.openscp-part"),
+        "the cleanup of a WebDAV upload should name its own partial "
+        "file");
+}
+
+OPENSCP_TEST(testRestoredUploadsKnowTheirPartialFiles, test) {
+    // They can be removed before their site connects, when the queue does not
+    // know its protocol: "/report.part" would be someone's file.
+    QTemporaryDir root;
+    const QString queuePath = root.filePath("transfer-queue-v1.json");
+    const std::array<std::pair<QString, std::string_view>, 3> sites{{
+        {QStringLiteral("webdav"), "webdav-suffix"},
+        {QStringLiteral("scp"), ""},
+        {QStringLiteral("sftp"), openscp::kPartialSuffix},
+    }};
+    {
+        TransferManager manager;
+        test.check(manager.enablePersistence(queuePath),
+                   "new persistence file should be accepted");
+        for (const auto &[site, suffix] : sites) {
+            manager.setSessionIdentity(site);
+            auto batch = testBatchOptions();
+            batch.sessionKey = site;
+            // Queued before the site connects, as the restored ones are.
+            manager.enqueueUpload(root.filePath("report"),
+                                  QStringLiteral("/report"), batch);
+            manager.setConnectionFactory({}, suffix);
+        }
+        manager.persistNow();
+    }
+
+    TransferManager restored;
+    test.check(restored.enablePersistence(queuePath),
+               "the saved uploads should restore");
+    QVector<quint64> uploads;
+    for (const auto &task : restored.tasksSnapshot())
+        uploads.push_back(task.taskId);
+    restored.removeTasks(uploads, true);
+    QStringList cleaned;
+    for (const auto &task : restored.tasksSnapshot())
+        cleaned.push_back(task.sessionKey + task.dst);
+    test.check(cleaned ==
+                   QStringList{QStringLiteral("webdav/reportwebdav-suffix"),
+                               QStringLiteral("sftp/report.part")},
+               "each upload should clean up the partial file its site makes: " +
+                   cleaned.join(QLatin1Char(' ')).toStdString());
 }
 
 struct RemoteLookupProbe {

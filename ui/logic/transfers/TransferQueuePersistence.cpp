@@ -114,6 +114,11 @@ std::optional<quint64> parseTaskId(const QJsonValue &value) {
                : std::nullopt;
 }
 
+// The suffix of a saved upload that names none.
+QString defaultPartialSuffix() {
+    return QString::fromLatin1(openscp::kPartialSuffix);
+}
+
 bool hasCurrentTaskFormat(const QJsonObject &object) {
     return object.value(QStringLiteral("id")).isString() &&
            object.value(QStringLiteral("batchId")).isString() &&
@@ -133,7 +138,9 @@ bool hasCurrentTaskFormat(const QJsonObject &object) {
            (!object.contains(QStringLiteral("dependsOnTaskId")) ||
             object.value(QStringLiteral("dependsOnTaskId")).isString()) &&
            (!object.contains(QStringLiteral("waitsForBatch")) ||
-            object.value(QStringLiteral("waitsForBatch")).isBool());
+            object.value(QStringLiteral("waitsForBatch")).isBool()) &&
+           (!object.contains(QStringLiteral("partialSuffix")) ||
+            object.value(QStringLiteral("partialSuffix")).isString());
 }
 
 QString typeName(TransferTask::Type type) {
@@ -229,6 +236,10 @@ std::optional<TransferTask> deserializeTask(const QJsonObject &object,
     task.sessionKey = object.value(QStringLiteral("sessionKey")).toString();
     task.src = object.value(QStringLiteral("source")).toString();
     task.dst = object.value(QStringLiteral("destination")).toString();
+    if (task.type == TransferTask::Type::Upload) {
+        task.partialSuffix = object.value(QStringLiteral("partialSuffix"))
+                                 .toString(defaultPartialSuffix());
+    }
     task.resumeHint = object.value(QStringLiteral("resumeHint")).toBool();
     task.speedLimitKBps = speedLimit;
     task.attempts = attempts;
@@ -273,6 +284,9 @@ QJsonObject serializeTask(const TransferTask &task) {
     object.insert(QStringLiteral("sessionKey"), task.sessionKey);
     object.insert(QStringLiteral("source"), task.src);
     object.insert(QStringLiteral("destination"), task.dst);
+    if (task.type == TransferTask::Type::Upload &&
+        task.partialSuffix != defaultPartialSuffix())
+        object.insert(QStringLiteral("partialSuffix"), task.partialSuffix);
     object.insert(QStringLiteral("resumeHint"), task.resumeHint);
     object.insert(QStringLiteral("speedLimitKBps"), task.speedLimitKBps);
     object.insert(QStringLiteral("attempts"), task.attempts);

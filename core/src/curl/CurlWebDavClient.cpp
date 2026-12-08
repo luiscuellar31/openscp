@@ -786,8 +786,9 @@ bool CurlWebDavClient::put(
     const auto &connection = operation.connection();
     const SessionOptions &opt = *connection.options;
 
-    const std::string remotePartial =
-        partialPathFor(normalizeRemotePath(remote));
+    const std::string remotePartial = partialPathFor(
+        normalizeRemotePath(remote),
+        uploadPartialSuffix(opt.protocol, opt.scp_transfer_mode));
     curlcommon::ActiveDestinationLease destinationLease(
         webDavDestinationKey(opt, remote));
     curlcommon::ActiveDestinationLease partialLease(

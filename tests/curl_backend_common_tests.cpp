@@ -1430,6 +1430,91 @@ OPENSCP_TEST(testWebDavDownloadsToANameAtTheLengthLimit, test) {
 }
 #endif
 
+// A WebDAV server that keeps the names of its files and, like Nextcloud,
+// refuses those that end in ".part" and sets a session cookie.
+struct FakeWebDavServer {
+    std::set<std::string> files;
+    std::vector<std::string> requests;
+
+    void serve(curl_socket_t socket) {
+        for (std::string request = readHttpRequest(socket); !request.empty();
+             request = readHttpRequest(socket)) {
+            requests.push_back(request);
+            sendReply(socket, answer(request));
+        }
+    }
+
+    private:
+    std::string answer(const std::string &request) {
+        const std::string noContent = "\r\nContent-Length: 0\r\n\r\n";
+        const std::size_t target = request.find(' ') + 1;
+        const std::string path =
+            request.substr(target, request.find(' ', target) - target);
+        if (request.starts_with("PUT ")) {
+            if (path.ends_with(".part"))
+                return "HTTP/1.1 400 Bad Request" + noContent;
+            files.insert(path);
+            return "HTTP/1.1 201 Created" + noContent;
+        }
+        if (request.starts_with("MOVE ")) {
+            const std::string field = "\r\nDestination: http://";
+            const std::size_t host = request.find(field) + field.size();
+            const std::size_t destination = request.find('/', host);
+            if (files.erase(path) == 0)
+                return "HTTP/1.1 404 Not Found" + noContent;
+            files.insert(request.substr(
+                destination, request.find("\r\n", destination) - destination));
+            return "HTTP/1.1 201 Created" + noContent;
+        }
+        if (path != "/" && !files.contains(path))
+            return "HTTP/1.1 404 Not Found" + noContent;
+        const std::string body =
+            "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\">"
+            "<d:response><d:href>" +
+            path + "</d:href><d:propstat><d:prop><d:resourcetype>" +
+            (path == "/" ? "<d:collection/>" : "") +
+            "</d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status>"
+            "</d:propstat></d:response></d:multistatus>";
+        return "HTTP/1.1 207 Multi-Status\r\n"
+               "Set-Cookie: session=1; Path=/\r\n"
+               "Content-Type: application/xml\r\nContent-Length: " +
+               std::to_string(body.size()) + "\r\n\r\n" + body;
+    }
+};
+
+openscp::SessionOptions plainWebDavOptions(std::uint16_t port) {
+    openscp::SessionOptions options;
+    options.protocol = openscp::Protocol::WebDav;
+    options.webdav_scheme = openscp::WebDavScheme::Http;
+    options.host = "127.0.0.1";
+    options.port = port;
+    options.username = "user";
+    options.password = "secret";
+    return options;
+}
+
+OPENSCP_TEST(testWebDavUploadsWhereNextcloudRefusesPartNames, test) {
+    openscp::testsupport::IntegrationTempDir directory;
+    const std::filesystem::path local = directory.path() / "report.pdf";
+    std::ofstream(local) << "report";
+    FakeWebDavServer webDav;
+    std::string error;
+    bool uploaded = false;
+    {
+        LoopbackServer server(
+            [&](curl_socket_t socket) { webDav.serve(socket); });
+        openscp::CurlWebDavClient client;
+        test.checkWithError(
+            client.connect(plainWebDavOptions(server.port()), error),
+            "the WebDAV client should connect: ", error);
+        uploaded =
+            client.put(local.string(), "/report.pdf", error, {}, {}, false);
+    }
+    test.checkWithError(uploaded && webDav.files ==
+                                        std::set<std::string>{"/report.pdf"},
+                        "the upload should end in its file alone: ", error);
+}
+
 OPENSCP_TEST(testVerifiedWebDavRefusesAnUntrustedCertificate, test) {
     // Without a CA file, curl checks the trusted roots of the system, which
     // on Windows come from its certificate store, not from OpenSSL.

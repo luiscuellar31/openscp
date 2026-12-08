@@ -127,7 +127,9 @@ applies those bits just before the rename; FTP and WebDAV leave permissions to
 the server.
 
 `partialPathFor` names the `.part` for every protocol and for the queue's
-reservations and cleanup. A name with no room for the suffix within 255 bytes
+reservations and cleanup. `uploadPartialSuffix` gives WebDAV uploads
+`.openscp-part` instead, because Nextcloud refuses names that end in `.part`,
+and none to classic SCP. A name with no room for the suffix within 255 bytes
 keeps its first bytes and a hash of the whole name instead, the same each
 time, so a resume finds it.
 
@@ -302,7 +304,9 @@ removed download it acquires the same reservations and leaves the file intact
 while another task, queued or running, can still use it. A removed upload
 queues its remote cleanup unless another upload of the session targets the
 same destination or the session uses classic SCP, which writes the
-destination directly. For a local upload move, it defers source
+destination directly. Each upload carries, and saves, its session's partial
+suffix, so one restored before its site connects names its own file. For a
+local upload move, it defers source
 cleanup while another queued task needs that path and reserves the source
 during cleanup. A runtime local-path index shares the reservation keys and
 tracks upload sources plus local destinations and download partial paths. It

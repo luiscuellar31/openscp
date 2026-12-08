@@ -227,6 +227,8 @@ inline void runManagedFilesContract(
     const std::string renamedPath = joinRemotePath(remoteDir, renamedName);
     const std::string canceledUploadPath =
         joinRemotePath(remoteDir, "canceled_upload_" + token + ".txt");
+    const std::string_view uploadSuffix =
+        uploadPartialSuffix(expectedProtocol, ScpTransferMode::Auto);
 
     std::string error;
     checkOperation(client.mkdir(remoteDir, error), "mkdir should succeed",
@@ -348,7 +350,8 @@ inline void runManagedFilesContract(
         error.clear();
         (void)client.removeFile(canceledUploadPath, error);
     }
-    const std::string canceledUploadPartial = canceledUploadPath + ".part";
+    const std::string canceledUploadPartial =
+        partialPathFor(canceledUploadPath, uploadSuffix);
     bool canceledPartialIsDirectory = false;
     error.clear();
     const bool canceledPartialExists =
@@ -373,7 +376,8 @@ inline void runManagedFilesContract(
                message("listing should include the renamed file"));
     test.check(std::none_of(listing.begin(), listing.end(),
                             [&](const openscp::FileInfo &file) {
-                                return file.name == uploadName + ".part";
+                                return file.name ==
+                                       partialPathFor(uploadName, uploadSuffix);
                             }),
                message("a successful upload should not leave a remote "
                        "partial file"));
