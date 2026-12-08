@@ -84,7 +84,7 @@ std::string buildWebDavUrl(const SessionOptions &opt,
                            bool collection = false) {
     const std::string host = curlcommon::normalizeHostAuthorityForUrl(opt.host);
     std::string serverPath =
-        curlcommon::webDavServerPath(opt.webdav_base_path, remotePath);
+        curlcommon::serverPathBelow(opt.webdav_base_path, remotePath);
     if (collection && serverPath.back() != '/')
         serverPath.push_back('/');
     const std::string path = curlcommon::encodeUrlPath(serverPath);
@@ -294,8 +294,8 @@ bool redirectsToCollectionUrl(CURL *curl, const SessionOptions &opt,
                CURLE_OK &&
            redirectUrl &&
            curlcommon::isWebDavCollectionRedirect(
-               redirectUrl, curlcommon::webDavServerPath(opt.webdav_base_path,
-                                                         request.remotePath));
+               redirectUrl, curlcommon::serverPathBelow(opt.webdav_base_path,
+                                                        request.remotePath));
 }
 
 bool performTextRequest(CURL *curl, const SessionOptions &opt,

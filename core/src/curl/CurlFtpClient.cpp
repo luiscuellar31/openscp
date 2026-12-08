@@ -639,7 +639,7 @@ FtpLookupResult lookupFtpEntry(CURL *curl, const SessionOptions &opt,
         capture.commandPrefix = "MLST ";
         if (!runFtpCommands(
                 curl, opt,
-                {"*MLST " + curlcommon::ftpCommandPath(commandRoot, target)},
+                {"*MLST " + curlcommon::serverPathBelow(commandRoot, target)},
                 interrupted, err, curlCode, responseCode, &capture)) {
             return FtpLookupResult::Failed;
         }
@@ -726,8 +726,8 @@ RemoteError ftpPathErrorFromResult(CURL *curl, const SessionOptions &opt,
 std::vector<std::string> ftpRenameCommands(const std::string &commandRoot,
                                            const std::string &from,
                                            const std::string &to) {
-    return {"RNFR " + curlcommon::ftpCommandPath(commandRoot, from),
-            "RNTO " + curlcommon::ftpCommandPath(commandRoot, to)};
+    return {"RNFR " + curlcommon::serverPathBelow(commandRoot, from),
+            "RNTO " + curlcommon::serverPathBelow(commandRoot, to)};
 }
 
 // Renames `from` to `to`, replacing a file there. A server that refuses RNTO
@@ -789,7 +789,7 @@ bool renameReplacingFile(CURL *curl, const SessionOptions &opt,
         // A file left aside is all that a failed DELE costs.
         (void)runFtpCommands(
             curl, opt,
-            {"DELE " + curlcommon::ftpCommandPath(commandRoot, aside)},
+            {"DELE " + curlcommon::serverPathBelow(commandRoot, aside)},
             uninterrupted, stepError, stepCode, stepResponse);
         return true;
     }
@@ -1282,7 +1282,7 @@ bool CurlFtpClient::mkdir(const std::string &remote_dir, std::string &err,
     long responseCode = 0;
     const bool ok = runFtpCommands(
         connection.session->get(), opt,
-        {"MKD " + curlcommon::ftpCommandPath(commandRoot, target)},
+        {"MKD " + curlcommon::serverPathBelow(commandRoot, target)},
         operation.interrupted(), err, rc, responseCode);
     if (!ok)
         setLastOperationError(ftpErrorFromResult(rc, responseCode, err, true));
@@ -1307,7 +1307,7 @@ bool CurlFtpClient::removeFile(const std::string &remote_path,
     long responseCode = 0;
     const bool ok = runFtpCommands(
         connection.session->get(), opt,
-        {"DELE " + curlcommon::ftpCommandPath(commandRoot, target)},
+        {"DELE " + curlcommon::serverPathBelow(commandRoot, target)},
         operation.interrupted(), err, rc, responseCode);
     if (!ok) {
         setLastOperationError(ftpPathErrorFromResult(
@@ -1335,7 +1335,7 @@ bool CurlFtpClient::removeDir(const std::string &remote_dir, std::string &err) {
     long responseCode = 0;
     const bool ok = runFtpCommands(
         connection.session->get(), opt,
-        {"RMD " + curlcommon::ftpCommandPath(commandRoot, target)},
+        {"RMD " + curlcommon::serverPathBelow(commandRoot, target)},
         operation.interrupted(), err, rc, responseCode);
     if (!ok) {
         setLastOperationError(ftpPathErrorFromResult(

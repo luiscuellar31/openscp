@@ -153,10 +153,10 @@ bool validateUrlHost(const std::string &host, const char *fieldLabel,
 std::string normalizeHostAuthorityForUrl(const std::string &host);
 bool validateRemotePath(const std::string &path, const char *backendLabel,
                         std::string &err);
-std::string ftpCommandPath(const std::string &loginRoot,
-                           const std::string &logicalPath);
-std::string webDavServerPath(std::string_view basePath,
-                             std::string_view logicalPath);
+// The path the server knows for a path the panel shows, which starts at the
+// login folder of FTP or the base path of WebDAV.
+std::string serverPathBelow(std::string_view root,
+                            std::string_view logicalPath);
 bool webDavLogicalPath(std::string_view basePath, std::string_view serverPath,
                        std::string &logicalPath);
 // True when `redirectUrl` names `serverPath` with a trailing slash added, the

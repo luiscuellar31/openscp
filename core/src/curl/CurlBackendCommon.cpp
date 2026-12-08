@@ -405,20 +405,9 @@ bool validateRemotePath(const std::string &path, const char *backendLabel,
     return true;
 }
 
-std::string ftpCommandPath(const std::string &loginRoot,
-                           const std::string &logicalPath) {
-    std::string root = normalizeRemotePath(loginRoot);
-    std::string logical = normalizeRemotePath(logicalPath);
-    if (root == "/")
-        return logical;
-    if (logical == "/")
-        return root;
-    return root + logical;
-}
-
-std::string webDavServerPath(std::string_view basePath,
-                             std::string_view logicalPath) {
-    std::string base = normalizeRemotePath(basePath);
+std::string serverPathBelow(std::string_view root,
+                            std::string_view logicalPath) {
+    std::string base = normalizeRemotePath(root);
     std::string logical = normalizeRemotePath(logicalPath);
     if (base == "/")
         return logical;

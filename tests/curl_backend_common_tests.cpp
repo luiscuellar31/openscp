@@ -288,18 +288,18 @@ OPENSCP_TEST(testCurlSlistKeepsEveryItemInOrder, test) {
 
 OPENSCP_TEST(testFtpCommandRoot, test) {
     using openscp::curlcommon::encodeFtpUrlPath;
-    using openscp::curlcommon::ftpCommandPath;
+    using openscp::curlcommon::serverPathBelow;
 
-    test.check(ftpCommandPath("/", "/workspace/file.txt") ==
+    test.check(serverPathBelow("/", "/workspace/file.txt") ==
                    "/workspace/file.txt",
                "FTP commands should preserve paths for a root login");
     test.check(
-        ftpCommandPath("/srv/ftp/alice", "/workspace/file.txt") ==
+        serverPathBelow("/srv/ftp/alice", "/workspace/file.txt") ==
             "/srv/ftp/alice/workspace/file.txt",
         "FTP commands should resolve logical paths below the login root");
-    test.check(ftpCommandPath("/srv/ftp/alice/", "/") == "/srv/ftp/alice",
+    test.check(serverPathBelow("/srv/ftp/alice/", "/") == "/srv/ftp/alice",
                "FTP logical root should resolve to the PWD login directory");
-    test.check(ftpCommandPath("srv\\ftp\\alice", "../release/./file") ==
+    test.check(serverPathBelow("srv\\ftp\\alice", "../release/./file") ==
                    "/srv/ftp/alice/release/file",
                "FTP PWD roots and relative paths should share canonical "
                "normalization");
@@ -325,19 +325,19 @@ OPENSCP_TEST(testRemotePathNormalization, test) {
 }
 
 OPENSCP_TEST(testWebDavPaths, test) {
+    using openscp::curlcommon::serverPathBelow;
     using openscp::curlcommon::webDavLogicalPath;
-    using openscp::curlcommon::webDavServerPath;
 
-    test.check(webDavServerPath("remote.php/dav/./files/alice/",
-                                "projects/../release") ==
+    test.check(serverPathBelow("remote.php/dav/./files/alice/",
+                               "projects/../release") ==
                    "/remote.php/dav/files/alice/release",
                "WebDAV bases and relative paths should compose canonically");
-    test.check(webDavServerPath("/", "/release") == "/release",
+    test.check(serverPathBelow("/", "/release") == "/release",
                "a root WebDAV base should preserve logical paths");
     const std::string copiedBase =
         openscp::webDavBasePathFromText("/files/john%40example.com");
     test.check(openscp::curlcommon::encodeUrlPath(
-                   webDavServerPath(copiedBase, "/notes.txt")) ==
+                   serverPathBelow(copiedBase, "/notes.txt")) ==
                    "/files/john%40example.com/notes.txt",
                "a base copied from a URL should be encoded only once");
     std::string copiedLogical;
