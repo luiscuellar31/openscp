@@ -118,18 +118,9 @@ class UniqueFile {
             (void)oldCloser(old);
     }
 
-    void swap(UniqueFile &other) noexcept {
-        std::swap(file_, other.file_);
-        std::swap(closer_, other.closer_);
-    }
-
     private:
     std::FILE *file_ = nullptr;
     CloseFunction closer_ = &std::fclose;
 };
-
-inline void swap(UniqueFile &left, UniqueFile &right) noexcept {
-    left.swap(right);
-}
 
 } // namespace openscp

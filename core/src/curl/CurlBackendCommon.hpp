@@ -32,7 +32,6 @@ class CurlEasySession final {
     CurlEasySession &operator=(const CurlEasySession &) = delete;
 
     [[nodiscard]] bool initialize(std::string &err);
-    void reset() noexcept;
     [[nodiscard]] CURL *get() const noexcept { return handle_; }
 
     private:

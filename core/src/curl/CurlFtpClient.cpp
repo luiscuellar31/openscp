@@ -8,13 +8,7 @@
 #include <curl/curl.h>
 
 #include <algorithm>
-#include <cctype>
-#include <cerrno>
 #include <cstdio>
-#include <cstdlib>
-#include <ctime>
-#include <limits>
-#include <mutex>
 #include <optional>
 #include <random>
 #include <sstream>
@@ -49,7 +43,6 @@ bool unsupportedFtpOperation(const char *what, std::string &err) {
 using curlcommon::ensureCurlInitialized;
 using curlcommon::parseUnsignedDec;
 using curlcommon::toLowerAscii;
-using curlcommon::trimAscii;
 
 bool normalizeFtpCommandRoot(const char *entryPath, std::string &root,
                              std::string &err) {
@@ -897,7 +890,6 @@ bool CurlFtpClient::connect(const SessionOptions &opt, std::string &err) {
         return false;
     }
     CURL *curl = newEasySession->get();
-    newEasySession->reset();
     if (!configureCommonCurlHandle(curl, normalized, err)) {
         setLastOperationError(RemoteErrorKind::InvalidRequest, err);
         return false;

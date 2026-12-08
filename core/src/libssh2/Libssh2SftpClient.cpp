@@ -81,8 +81,6 @@ extern char **environ;
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
-#include <sys/types.h>
-#include <unistd.h>
 #endif
 
 namespace openscp {
@@ -460,11 +458,6 @@ bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
     for (unsigned char byte : nonce) {
         backup.push_back(hex[byte >> 4]);
         backup.push_back(hex[byte & 0x0f]);
-    }
-    if (backup.size() > std::numeric_limits<unsigned>::max()) {
-        if (why)
-            *why = "Remote replacement backup path is too long";
-        return false;
     }
 
     LIBSSH2_SFTP_ATTRIBUTES attrs{};
@@ -979,34 +972,12 @@ bool persist_text_atomic(const std::string &path, const std::string &content,
 // Simple Base64 encoder appending directly to output string
 void b64encode_append(const unsigned char *data, std::size_t len,
                       std::string &out) {
-    static constexpr char kTable[] =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    out.reserve(out.size() + ((len + 2) / 3) * 4);
-    std::size_t i = 0;
-    while (i + 3 <= len) {
-        const unsigned int v = (static_cast<unsigned int>(data[i]) << 16U) |
-                               (static_cast<unsigned int>(data[i + 1]) << 8U) |
-                               static_cast<unsigned int>(data[i + 2]);
-        out.push_back(kTable[(v >> 18) & 0x3F]);
-        out.push_back(kTable[(v >> 12) & 0x3F]);
-        out.push_back(kTable[(v >> 6) & 0x3F]);
-        out.push_back(kTable[v & 0x3F]);
-        i += 3;
-    }
-    if (i + 1 == len) {
-        const unsigned int v = static_cast<unsigned int>(data[i]) << 16U;
-        out.push_back(kTable[(v >> 18) & 0x3F]);
-        out.push_back(kTable[(v >> 12) & 0x3F]);
-        out.push_back('=');
-        out.push_back('=');
-    } else if (i + 2 == len) {
-        const unsigned int v = (static_cast<unsigned int>(data[i]) << 16U) |
-                               (static_cast<unsigned int>(data[i + 1]) << 8U);
-        out.push_back(kTable[(v >> 18) & 0x3F]);
-        out.push_back(kTable[(v >> 12) & 0x3F]);
-        out.push_back(kTable[(v >> 6) & 0x3F]);
-        out.push_back('=');
-    }
+    const std::size_t start = out.size();
+    out.resize(start + 4 * ((len + 2) / 3) + 1);
+    const int written =
+        EVP_EncodeBlock(reinterpret_cast<unsigned char *>(out.data()) + start,
+                        data, static_cast<int>(len));
+    out.resize(start + static_cast<std::size_t>(written));
 }
 
 // Simple Base64 encoder (standard, with '=' padding)
@@ -1059,17 +1030,6 @@ bool parse_known_hosts_host_field(const std::string &line,
     if (hostStart >= hostEnd)
         return false;
 
-    if (line[hostStart] == '@') {
-        i = hostEnd;
-        while (i < line.size() && isSpace(static_cast<unsigned char>(line[i])))
-            ++i;
-        if (i >= line.size())
-            return false;
-        hostStart = i;
-        hostEnd = readFieldEnd(i);
-        if (hostStart >= hostEnd)
-            return false;
-    }
     return true;
 }
 
@@ -1480,28 +1440,16 @@ void disable_nagle(SocketHandle s) {
     set_int_socket_option(s, IPPROTO_TCP, TCP_NODELAY, 1);
 }
 
-bool set_socket_timeout_ms(SocketHandle sock, int timeoutMs) {
-    if (sock == kInvalidSocket)
-        return false;
-    if (timeoutMs < 0)
-        timeoutMs = 0;
+void set_socket_timeout_ms(SocketHandle sock, int timeoutMs) {
 #ifdef _WIN32
-    DWORD tvMs = static_cast<DWORD>(timeoutMs);
-    const int r1 =
-        ::setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO,
-                     reinterpret_cast<const char *>(&tvMs), sizeof(tvMs));
-    const int r2 =
-        ::setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO,
-                     reinterpret_cast<const char *>(&tvMs), sizeof(tvMs));
-    return r1 == 0 && r2 == 0;
+    const DWORD value = static_cast<DWORD>(timeoutMs);
 #else
-    struct timeval tv {};
-    tv.tv_sec = timeoutMs / 1000;
-    tv.tv_usec = (timeoutMs % 1000) * 1000;
-    const int r1 = ::setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    const int r2 = ::setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-    return r1 == 0 && r2 == 0;
+    const timeval value{timeoutMs / 1000, (timeoutMs % 1000) * 1000};
 #endif
+    for (const int option : {SO_RCVTIMEO, SO_SNDTIMEO})
+        (void)::setsockopt(sock, SOL_SOCKET, option,
+                           reinterpret_cast<const char *>(&value),
+                           sizeof(value));
 }
 
 bool socket_send_all(SocketHandle sock, const unsigned char *data,
@@ -2403,7 +2351,7 @@ bool Libssh2SftpClient::tcpConnect(const SessionOptions &opt,
 
     if (useProxy) {
         constexpr int kProxyHandshakeTimeoutMs = 20000;
-        (void)set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
+        set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
         bool ok = false;
         if (opt.proxy_type == ProxyType::Socks5) {
             ok = establish_socks5_tunnel(socketFd, opt, err);
@@ -2415,7 +2363,7 @@ bool Libssh2SftpClient::tcpConnect(const SessionOptions &opt,
                 // credentials go over a new one.
                 if (!reconnectToProxy(opt, socketFd, err))
                     return false;
-                (void)set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
+                set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
                 outcome =
                     establish_http_connect_tunnel(socketFd, opt, true, err);
             }
@@ -2423,7 +2371,7 @@ bool Libssh2SftpClient::tcpConnect(const SessionOptions &opt,
         } else {
             err = "Unsupported proxy type.";
         }
-        (void)set_socket_timeout_ms(socketFd, 0);
+        set_socket_timeout_ms(socketFd, 0);
         if (!ok) {
             return false;
         }
@@ -2623,27 +2571,19 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
             return false;
         case LIBSSH2_HOSTKEY_TYPE_ECDSA_256:
             algDisplay = "ecdsa-sha2-nistp256";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ECDSA_256
             alg = LIBSSH2_KNOWNHOST_KEY_ECDSA_256;
-#endif
             break;
         case LIBSSH2_HOSTKEY_TYPE_ECDSA_384:
             algDisplay = "ecdsa-sha2-nistp384";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ECDSA_384
             alg = LIBSSH2_KNOWNHOST_KEY_ECDSA_384;
-#endif
             break;
         case LIBSSH2_HOSTKEY_TYPE_ECDSA_521:
             algDisplay = "ecdsa-sha2-nistp521";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ECDSA_521
             alg = LIBSSH2_KNOWNHOST_KEY_ECDSA_521;
-#endif
             break;
         case LIBSSH2_HOSTKEY_TYPE_ED25519:
             algDisplay = "ssh-ed25519";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ED25519
             alg = LIBSSH2_KNOWNHOST_KEY_ED25519;
-#endif
             break;
         default:
             alg = 0;
@@ -2694,34 +2634,9 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                        openscp::KnownHostsPolicy::AcceptNew &&
                    check == LIBSSH2_KNOWNHOST_CHECK_NOTFOUND) {
             // TOFU: for unknown hosts ask the user for confirmation.
-            std::string algName;
-            switch (keytype) {
-            case LIBSSH2_HOSTKEY_TYPE_RSA:
-                algName = "RSA";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_DSS:
-                algName = "DSA";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ECDSA_256:
-                algName = "ECDSA-256";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ECDSA_384:
-                algName = "ECDSA-384";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ECDSA_521:
-                algName = "ECDSA-521";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ED25519:
-                algName = "ED25519";
-                break;
-            default:
-                algName = "DESCONOCIDO";
-                break;
-            }
             // Obtain SHA256 fingerprint if available (Base64 by default);
             // optional hex for compat
             std::string fpStr;
-#ifdef LIBSSH2_HOSTKEY_HASH_SHA256
             const unsigned char *h = reinterpret_cast<const unsigned char *>(
                 libssh2_hostkey_hash(session_, LIBSSH2_HOSTKEY_HASH_SHA256));
             if (h) {
@@ -2748,23 +2663,6 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                     fpStr = std::string("SHA256:") + fpB64;
                 }
             }
-#else
-            const unsigned char *h = reinterpret_cast<const unsigned char *>(
-                libssh2_hostkey_hash(session_, LIBSSH2_HOSTKEY_HASH_SHA1));
-            if (h) {
-                std::ostringstream oss;
-                oss << "SHA1:";
-                for (int i = 0; i < 20; ++i) {
-                    if (i)
-                        oss << ':';
-                    char b[4];
-                    std::snprintf(b, sizeof(b), "%02X",
-                                  static_cast<unsigned>(h[i]));
-                    oss << b;
-                }
-                fpStr = oss.str();
-            }
-#endif
             // The key size as ssh-keygen -l shows it.
             int keyBits = 0;
             switch (keytype) {
@@ -2791,12 +2689,7 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
             std::ostringstream algWithBits;
             algWithBits << algDisplay << " (" << keyBits << "-bit)";
 
-            bool canSaveInitial =
-                !khPath.empty() && ((alg != 0)
-#ifdef LIBSSH2_HOSTKEY_TYPE_ED25519
-                                    || (keytype == LIBSSH2_HOSTKEY_TYPE_ED25519)
-#endif
-                                   );
+            const bool canSaveInitial = !khPath.empty() && alg != 0;
             bool confirmed = false;
             if (opt.hostkey_confirm_cb) {
                 confirmed = opt.hostkey_confirm_cb(opt.host, opt.port,
@@ -3480,12 +3373,9 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
         return false;
 
     std::string path = remote_path.empty() ? "/" : remote_path;
-    if (rejectOversizedPath(path, err))
-        return false;
-
-    LIBSSH2_SFTP_HANDLE *dir = libssh2_sftp_open_ex(
+    const libssh2detail::UniqueSftpHandle dir(libssh2_sftp_open_ex(
         sftp_, path.c_str(), static_cast<unsigned int>(path.size()), 0, 0,
-        LIBSSH2_SFTP_OPENDIR);
+        LIBSSH2_SFTP_OPENDIR));
     if (!dir) {
         err = "sftp_opendir failed for: " + path;
         return false;
@@ -3495,17 +3385,16 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
     RemoteListingBudget listingBudget;
 
     char filename[1024];
-    char longentry[1024];
     LIBSSH2_SFTP_ATTRIBUTES attrs;
 
     while (true) {
         memset(&attrs, 0, sizeof(attrs));
-        int rc = libssh2_sftp_readdir_ex(dir, filename, sizeof(filename),
-                                         longentry, sizeof(longentry), &attrs);
+        // Without the "ls -l" line: a long one would fail the whole listing.
+        int rc =
+            libssh2_sftp_readdir(dir.get(), filename, sizeof(filename), &attrs);
         if (rc > 0) {
             if (static_cast<std::size_t>(rc) > sizeof(filename)) {
                 err = "SFTP directory entry name exceeds buffer limit.";
-                (void)libssh2_sftp_closedir(dir);
                 out.clear();
                 setLastOperationError(RemoteErrorKind::Protocol, err);
                 return false;
@@ -3513,7 +3402,6 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
             const std::size_t nameLen = static_cast<std::size_t>(rc);
             if (std::memchr(filename, '\0', nameLen) != nullptr) {
                 err = "SFTP directory entry name contains embedded null byte.";
-                (void)libssh2_sftp_closedir(dir);
                 out.clear();
                 setLastOperationError(RemoteErrorKind::Protocol, err);
                 return false;
@@ -3541,7 +3429,6 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
                 continue;
             if (!listingBudget.tryConsume(fi.name.size())) {
                 err = "SFTP directory listing exceeded the safety limit.";
-                (void)libssh2_sftp_closedir(dir);
                 out.clear();
                 setLastOperationError(RemoteErrorKind::Protocol, err);
                 return false;
@@ -3552,13 +3439,11 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
             break;
         } else {
             err = "sftp_readdir_ex failed";
-            (void)libssh2_sftp_closedir(dir);
             out.clear();
             return false;
         }
     }
 
-    (void)libssh2_sftp_closedir(dir);
     return true;
 }
 
@@ -3653,7 +3538,7 @@ bool Libssh2SftpClient::get(
     if (resume) {
         std::uint64_t partSize = 0;
         std::string sizeErr;
-        if (get_local_file_size(localPart, partSize, &sizeErr)) {
+        if (libssh2detail::getLocalFileSize(localPart, partSize, &sizeErr)) {
             offset = static_cast<std::size_t>(partSize);
         }
         if (offset > 0 && hasTotal && offset > total) {
@@ -3859,7 +3744,7 @@ bool Libssh2SftpClient::put(
     // Local size
     std::uint64_t localSize = 0;
     std::string sizeErr;
-    if (!get_local_file_size(local, localSize, &sizeErr)) {
+    if (!libssh2detail::getLocalFileSize(local, localSize, &sizeErr)) {
         err = sizeErr.empty() ? "Could not determine local file size" : sizeErr;
         setLastOperationError(RemoteErrorKind::LocalIo, err, errno);
         return false;
@@ -3946,7 +3831,8 @@ bool Libssh2SftpClient::put(
         libssh2_sftp_seek64(wh.get(),
                             static_cast<libssh2_uint64_t>(startOffset));
         std::string seekErr;
-        if (!seek_local_file(localFile.get(), startOffset, &seekErr)) {
+        if (!libssh2detail::seekLocalFile(localFile.get(), startOffset,
+                                          &seekErr)) {
             const int nativeError = errno;
             err = seekErr.empty() ? "Could not seek local file" : seekErr;
             localFile.reset();
@@ -4260,8 +4146,6 @@ bool Libssh2SftpClient::mkdir(const std::string &remote_dir, std::string &err,
     auto structuredErrorScope = beginStructuredOperation(err, true);
     if (!ensure_sftp_ready(connected_, sftp_, err))
         return false;
-    if (rejectOversizedPath(remote_dir, err))
-        return false;
     int rc = libssh2_sftp_mkdir_ex(sftp_, remote_dir.c_str(),
                                    static_cast<unsigned int>(remote_dir.size()),
                                    mode);
@@ -4292,8 +4176,6 @@ bool Libssh2SftpClient::removeDir(const std::string &remote_dir,
     auto structuredErrorScope = beginStructuredOperation(err, true);
     if (!ensure_sftp_ready(connected_, sftp_, err))
         return false;
-    if (rejectOversizedPath(remote_dir, err))
-        return false;
     int rc =
         libssh2_sftp_rmdir_ex(sftp_, remote_dir.c_str(),
                               static_cast<unsigned int>(remote_dir.size()));
@@ -4301,15 +4183,6 @@ bool Libssh2SftpClient::removeDir(const std::string &remote_dir,
         err = "sftp_rmdir failed (directory not empty?)";
         return false;
     }
-    return true;
-}
-
-bool Libssh2SftpClient::rejectOversizedPath(const std::string &path,
-                                            std::string &err) {
-    if (path.size() <= std::numeric_limits<unsigned int>::max())
-        return false;
-    err = "Remote directory path exceeds the libssh2 size limit";
-    setLastOperationError(RemoteErrorKind::InvalidRequest, err);
     return true;
 }
 

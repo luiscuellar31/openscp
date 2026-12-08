@@ -30,9 +30,6 @@ class Libssh2SftpClient : public RemoteClient {
     ~Libssh2SftpClient() override;
 
     Protocol protocol() const override { return Protocol::Sftp; }
-    ProtocolCapabilities capabilities() const override {
-        return capabilitiesForProtocol(Protocol::Sftp);
-    }
 
     bool connect(const SessionOptions &opt, std::string &err) override;
     // Internal entry point used by protocol adapters (e.g. SCP) that need a

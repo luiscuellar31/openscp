@@ -151,11 +151,6 @@ bool CurlEasySession::initialize(std::string &err) {
     return true;
 }
 
-void CurlEasySession::reset() noexcept {
-    if (handle_)
-        curl_easy_reset(handle_);
-}
-
 CurlClientState::Operation::Operation(CurlClientState &owner)
     : owner_(&owner), lock_(owner.operationMutex_) {
 }

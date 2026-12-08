@@ -20,9 +20,6 @@ class CurlFtpClient : public RemoteClient {
     ~CurlFtpClient() override;
 
     Protocol protocol() const override { return protocol_; }
-    ProtocolCapabilities capabilities() const override {
-        return capabilitiesForProtocol(protocol_);
-    }
 
     bool connect(const SessionOptions &opt, std::string &err) override;
     void disconnect() override;

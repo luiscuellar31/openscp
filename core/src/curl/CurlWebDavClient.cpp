@@ -9,14 +9,8 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cerrno>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <limits>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -52,7 +46,6 @@ SessionOptions defaultWebDavOptions() {
 }
 
 using curlcommon::ensureCurlInitialized;
-using curlcommon::parseUnsignedDec;
 using curlcommon::toLowerAscii;
 using curlcommon::trimAscii;
 
@@ -907,18 +900,12 @@ bool CurlWebDavClient::put(
 
 bool CurlWebDavClient::exists(const std::string &remote_path, bool &isDir,
                               std::string &err) {
-    err.clear();
+    isDir = false;
     FileInfo info{};
-    const bool ok = stat(remote_path, info, err);
-    if (ok) {
-        isDir = info.is_dir;
-        return true;
-    }
-    if (err.empty()) {
-        isDir = false;
+    if (!stat(remote_path, info, err))
         return false;
-    }
-    return false;
+    isDir = info.is_dir;
+    return true;
 }
 
 bool CurlWebDavClient::stat(const std::string &remote_path, FileInfo &info,

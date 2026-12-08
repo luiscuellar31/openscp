@@ -20,9 +20,6 @@ class CurlWebDavClient : public RemoteClient {
     ~CurlWebDavClient() override;
 
     Protocol protocol() const override { return Protocol::WebDav; }
-    ProtocolCapabilities capabilities() const override {
-        return capabilitiesForProtocol(Protocol::WebDav);
-    }
 
     bool connect(const SessionOptions &opt, std::string &err) override;
     void disconnect() override;

@@ -1730,7 +1730,7 @@ OPENSCP_TEST(testCurlTransportPolicy, test) {
     };
 
     for (const AllowedCase &allowed : allowedCases) {
-        session.reset();
+        curl_easy_reset(session.get());
         error.clear();
         const bool protocolConfigured = configureAllowedProtocol(
             session.get(), allowed.scheme, "test", error);
@@ -1768,7 +1768,7 @@ OPENSCP_TEST(testCurlTransportPolicy, test) {
                    "the selected URL scheme should reach socket setup");
     }
 
-    session.reset();
+    curl_easy_reset(session.get());
     error.clear();
     const bool restricted = configureAllowedProtocol(
         session.get(), CurlUrlScheme::Https, "test", error);
