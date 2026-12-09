@@ -1236,14 +1236,21 @@ bool CurlFtpClient::stat(const std::string &remote_path, FileInfo &info,
     const std::string target = normalizeRemotePath(remote_path);
     const auto &connection = operation.connection();
     const SessionOptions &opt = *connection.options;
+    CURLcode rc = CURLE_OK;
+    long responseCode = 0;
     if (target == "/") {
+        // The root needs no lookup, but a health check asks for it to learn
+        // whether the server still answers.
+        if (!runFtpCommands(connection.session->get(), opt, {"PWD"},
+                            operation.interrupted(), err, rc, responseCode)) {
+            setLastOperationError(ftpErrorFromResult(rc, responseCode, err));
+            return false;
+        }
         info.name = "/";
         info.is_dir = true;
         info.mode = 0040000u;
         return true;
     }
-    CURLcode rc = CURLE_OK;
-    long responseCode = 0;
     switch (lookupFtpEntry(connection.session->get(), opt,
                            connection.commandRoot, target,
                            operation.interrupted(), mlstRejected_,

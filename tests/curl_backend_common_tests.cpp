@@ -38,6 +38,7 @@
 #include <openssl/x509v3.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <clocale>
@@ -1860,6 +1861,52 @@ OPENSCP_TEST(testFtpInterruptStopsLaterOperationsUntilCleared, test) {
                "an interrupt should stop the operations that follow it");
     test.check(thirdRan && created == std::vector<std::string>{"/third"},
                "operations should run again once the interrupt is cleared");
+}
+
+OPENSCP_TEST(testFtpAsksTheServerForTheRootAndClosesWithoutWaiting, test) {
+    // The health check of a session at "/" never asked the server, and
+    // closing a connection whose server had gone silent took half a minute.
+    std::vector<std::string> commands;
+    bool rootFound = false;
+    std::string error;
+    std::chrono::steady_clock::duration closing{};
+    {
+        std::atomic<bool> closed{false};
+        LoopbackServer server([&](curl_socket_t socket) {
+            sendReply(socket, "220 test\r\n");
+            for (std::string line = readPlainLine(socket); !line.empty();
+                 line = readPlainLine(socket)) {
+                commands.push_back(line);
+                if (line == "QUIT")
+                    break;
+                sendReply(socket, line.starts_with("USER ") ? "331 password\r\n"
+                                  : line == "PWD" ? "257 \"/\" is here\r\n"
+                                                  : "230 done\r\n");
+            }
+            while (!closed.load())
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        });
+        openscp::SessionOptions options;
+        options.protocol = openscp::Protocol::Ftp;
+        options.host = "127.0.0.1";
+        options.port = server.port();
+        options.username = "user";
+        options.password = "secret";
+        openscp::CurlFtpClient client(openscp::Protocol::Ftp);
+        test.checkWithError(client.connect(options, error),
+                            "the FTP server should accept the login: ", error);
+        openscp::FileInfo root;
+        rootFound = client.stat("/", root, error) && root.is_dir;
+        const auto start = std::chrono::steady_clock::now();
+        client.disconnect();
+        closing = std::chrono::steady_clock::now() - start;
+        closed.store(true);
+    }
+    test.checkWithError(rootFound && commands.size() > 1 &&
+                            commands[commands.size() - 2] == "PWD",
+                        "asking for the root should reach the server: ", error);
+    test.check(closing < std::chrono::seconds(5) && commands.back() == "QUIT",
+               "closing should not wait for a silent server");
 }
 
 OPENSCP_TEST(testFtpReplacesAFileWhereRntoRefusesTo, test) {
