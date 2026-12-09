@@ -1515,6 +1515,29 @@ OPENSCP_TEST(testWebDavUploadsWhereNextcloudRefusesPartNames, test) {
                         "the upload should end in its file alone: ", error);
 }
 
+OPENSCP_TEST(testWebDavMovesNameTheirHostInLowerCase, test) {
+    // nginx refuses a Destination whose host has capital letters.
+    FakeWebDavServer webDav;
+    webDav.files.insert("/old");
+    std::string error;
+    bool renamed = false;
+    {
+        LoopbackServer server(
+            [&](curl_socket_t socket) { webDav.serve(socket); });
+        openscp::SessionOptions options = plainWebDavOptions(server.port());
+        options.host = "LocalHost";
+        openscp::CurlWebDavClient client;
+        test.checkWithError(client.connect(options, error),
+                            "the WebDAV client should connect: ", error);
+        renamed = client.rename("/old", "/new", error, false);
+    }
+    test.checkWithError(
+        renamed && webDav.requests.back().find(
+                       "Destination: http://localhost:") != std::string::npos,
+        "the Destination of a rename should have its host in lower case: ",
+        error);
+}
+
 OPENSCP_TEST(testVerifiedWebDavRefusesAnUntrustedCertificate, test) {
     // Without a CA file, curl checks the trusted roots of the system, which
     // on Windows come from its certificate store, not from OpenSSL.

@@ -82,7 +82,11 @@ std::string normalizeRemoteDirPath(std::string path) {
 std::string buildWebDavUrl(const SessionOptions &opt,
                            const std::string &remotePath,
                            bool collection = false) {
-    const std::string host = curlcommon::normalizeHostAuthorityForUrl(opt.host);
+    // nginx compares the host of a Destination header in lower case. The zone
+    // of an IPv6 address, after its '%', keeps its case.
+    const std::string host = curlcommon::normalizeHostAuthorityForUrl(
+        opt.host.find('%') == std::string::npos ? toLowerAscii(opt.host)
+                                                : opt.host);
     std::string serverPath =
         curlcommon::serverPathBelow(opt.webdav_base_path, remotePath);
     if (collection && serverPath.back() != '/')
