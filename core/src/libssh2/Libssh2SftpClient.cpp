@@ -2428,7 +2428,6 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
 
     // Prefer modern algorithms (host keys, ciphers, MACs) and avoid DSA where
     // possible
-#ifdef LIBSSH2_METHOD_HOSTKEY
     // Host keys: ensure no ssh-dss, avoid ssh-rsa(SHA-1); prefer modern with
     // safe fallbacks, after the types known_hosts records for this host.
     const std::string hostKeyPreference =
@@ -2436,32 +2435,26 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
             recorded_host_key_types(khLines, opt.host, opt.port));
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_HOSTKEY,
                                       hostKeyPreference.c_str());
-#endif
-#ifdef LIBSSH2_METHOD_KEX
     (void)libssh2_session_method_pref(
         session_, LIBSSH2_METHOD_KEX,
-        "curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha256");
-#endif
+        "curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,"
+        "ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group16-sha512,"
+        "diffie-hellman-group-exchange-sha256,diffie-hellman-group18-sha512,"
+        "diffie-hellman-group14-sha256");
     // The preferred AEAD depends on whether this CPU accelerates AES-GCM.
     static const char *const cipherPreference =
         libssh2detail::sshCipherPreference(
             libssh2detail::cpuHasAesGcmInstructions());
-#ifdef LIBSSH2_METHOD_CRYPT_CS
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_CRYPT_CS,
                                       cipherPreference);
-#endif
-#ifdef LIBSSH2_METHOD_CRYPT_SC
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_CRYPT_SC,
                                       cipherPreference);
-#endif
-#ifdef LIBSSH2_METHOD_MAC_CS
+    // Without the "-etm" MACs: libssh2 up to 1.11.1 has a heap overflow in
+    // them (CVE-2026-66035), and the ciphers preferred above need no MAC.
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_MAC_CS,
                                       "hmac-sha2-512,hmac-sha2-256");
-#endif
-#ifdef LIBSSH2_METHOD_MAC_SC
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_MAC_SC,
                                       "hmac-sha2-512,hmac-sha2-256");
-#endif
 
     // Every libssh2 call on the session blocks for at most 20 seconds.
     // libssh2 puts the socket in non-blocking mode and waits in poll(), so
