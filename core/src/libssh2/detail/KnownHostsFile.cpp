@@ -2,6 +2,7 @@
 
 #include "common/UniqueFile.hpp"
 
+#include <libssh2.h>
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
 #include <openssl/rand.h>
@@ -10,6 +11,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <sstream>
 
 #ifndef _WIN32
@@ -25,6 +27,20 @@
 
 namespace openscp::libssh2detail {
 namespace {
+
+struct HostKeyAlgorithm {
+    const char *name;
+    // The key type known_hosts records for keys of this algorithm.
+    const char *keyType;
+};
+constexpr HostKeyAlgorithm kHostKeyAlgorithms[] = {
+    {"ssh-ed25519", "ssh-ed25519"},
+    {"ecdsa-sha2-nistp256", "ecdsa-sha2-nistp256"},
+    {"rsa-sha2-512", "ssh-rsa"},
+    {"rsa-sha2-256", "ssh-rsa"},
+    {"ecdsa-sha2-nistp384", "ecdsa-sha2-nistp384"},
+    {"ecdsa-sha2-nistp521", "ecdsa-sha2-nistp521"},
+};
 
 std::string base64(const unsigned char *data, std::size_t length) {
     std::string out(4 * ((length + 2) / 3) + 1, '\0');
@@ -99,26 +115,13 @@ std::string knownHostsLine(const std::string &hostToken,
 
 std::string
 hostKeyAlgorithmPreference(const std::vector<std::string> &recordedKeyTypes) {
-    struct Algorithm {
-        const char *name;
-        // The key type known_hosts records for keys of this algorithm.
-        const char *keyType;
-    };
-    static constexpr Algorithm kAlgorithms[] = {
-        {"ssh-ed25519", "ssh-ed25519"},
-        {"ecdsa-sha2-nistp256", "ecdsa-sha2-nistp256"},
-        {"rsa-sha2-512", "ssh-rsa"},
-        {"rsa-sha2-256", "ssh-rsa"},
-        {"ecdsa-sha2-nistp384", "ecdsa-sha2-nistp384"},
-        {"ecdsa-sha2-nistp521", "ecdsa-sha2-nistp521"},
-    };
-    const auto recorded = [&recordedKeyTypes](const Algorithm &algorithm) {
+    const auto recorded = [&](const HostKeyAlgorithm &algorithm) {
         return std::find(recordedKeyTypes.begin(), recordedKeyTypes.end(),
                          algorithm.keyType) != recordedKeyTypes.end();
     };
     std::string preference;
     for (const bool recordedPass : {true, false}) {
-        for (const Algorithm &algorithm : kAlgorithms) {
+        for (const HostKeyAlgorithm &algorithm : kHostKeyAlgorithms) {
             if (recorded(algorithm) != recordedPass)
                 continue;
             if (!preference.empty())
@@ -127,6 +130,18 @@ hostKeyAlgorithmPreference(const std::vector<std::string> &recordedKeyTypes) {
         }
     }
     return preference;
+}
+
+bool isRequestedHostKeyType(const std::string &keyType) {
+    // libssh2 has no rsa-sha2 algorithms before 1.11, so it cannot ask for the
+    // RSA key of a server that also has another one.
+    if (keyType == "ssh-rsa" && !libssh2_version(0x010b00))
+        return false;
+    return std::any_of(std::begin(kHostKeyAlgorithms),
+                       std::end(kHostKeyAlgorithms),
+                       [&keyType](const HostKeyAlgorithm &algorithm) {
+                           return algorithm.keyType == keyType;
+                       });
 }
 
 bool hostKeyRevoked(const std::vector<std::string> &lines,

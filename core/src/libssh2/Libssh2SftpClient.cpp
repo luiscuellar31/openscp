@@ -1089,16 +1089,27 @@ bool line_matches_site_host(const std::string &line,
     return false;
 }
 
-// The names known_hosts gives `host` and `port`: "host" or "[host]:port". A
-// site may keep an IPv6 address in brackets, which these names never have.
+// The names known_hosts gives `host` and `port`: "host" or "[host]:port", the
+// one to save first. A site may keep an IPv6 address in brackets, which these
+// names never have.
 std::vector<std::string> known_hosts_tokens(const std::string &siteHost,
                                             std::uint16_t port) {
-    const std::string host = libssh2detail::withoutIpv6Brackets(siteHost);
-    if (port == 22) {
-        // Support this uncommon notation if present in existing files.
-        return {host, "[" + host + "]:22"};
-    }
-    return {"[" + host + "]:" + std::to_string(port)};
+    const std::string typed = libssh2detail::withoutIpv6Brackets(siteHost);
+    std::string lower = typed;
+    std::transform(lower.begin(), lower.end(), lower.begin(), ascii::toLower);
+    std::vector<std::string> tokens;
+    const auto addName = [&](const std::string &host) {
+        if (port == 22)
+            tokens.push_back(host);
+        // "[host]:22" is uncommon, but existing files may have it.
+        tokens.push_back("[" + host + "]:" + std::to_string(port));
+    };
+    // OpenSSH saves and looks up names in lower case. OpenSCP used to save
+    // them as they were typed.
+    addName(lower);
+    if (typed != lower)
+        addName(typed);
+    return tokens;
 }
 
 // Whether `line` records a key of the site's own. Lines with a marker,
@@ -2430,9 +2441,10 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
     // possible
     // Host keys: ensure no ssh-dss, avoid ssh-rsa(SHA-1); prefer modern with
     // safe fallbacks, after the types known_hosts records for this host.
+    const std::vector<std::string> recordedKeyTypes =
+        recorded_host_key_types(khLines, opt.host, opt.port);
     const std::string hostKeyPreference =
-        libssh2detail::hostKeyAlgorithmPreference(
-            recorded_host_key_types(khLines, opt.host, opt.port));
+        libssh2detail::hostKeyAlgorithmPreference(recordedKeyTypes);
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_HOSTKEY,
                                       hostKeyPreference.c_str());
     (void)libssh2_session_method_pref(
@@ -2608,6 +2620,14 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
             if (tokenCheck != LIBSSH2_KNOWNHOST_CHECK_NOTFOUND)
                 check = tokenCheck;
         }
+        // The server is asked for the recorded types first, so when it only
+        // has another one its key changed, as OpenSSH reports it. It is not
+        // a new host.
+        if (check == LIBSSH2_KNOWNHOST_CHECK_NOTFOUND &&
+            std::any_of(recordedKeyTypes.begin(), recordedKeyTypes.end(),
+                        libssh2detail::isRequestedHostKeyType)) {
+            check = LIBSSH2_KNOWNHOST_CHECK_MISMATCH;
+        }
 
         if (check == LIBSSH2_KNOWNHOST_CHECK_MATCH) {
             libssh2_knownhost_free(nh);
@@ -2723,16 +2743,10 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                     else if (*ev == '0')
                         preferHashed = true;
                 }
-                // host string with port when non-default
-                std::string hostForKnown = opt.host;
-                if (opt.port != 22)
-                    hostForKnown = std::string("[") + opt.host +
-                                   "]:" + std::to_string(opt.port);
-
                 // Only the new line is appended: the rest of the file keeps
                 // its comments, its lines and its permissions.
                 const std::string line = libssh2detail::knownHostsLine(
-                    hostForKnown, algDisplay,
+                    known_hosts_tokens(opt.host, opt.port).front(), algDisplay,
                     reinterpret_cast<const unsigned char *>(hostkey), keylen,
                     preferHashed);
                 std::string persistErr = "could not hash the host name";

@@ -32,6 +32,11 @@ next one starts, alternating IPv6 and IPv4, and all attempts share a 20-second
 limit. Name resolution uses the system resolver and may take longer
 independently of that TCP limit.
 
+A server whose host key changed is refused, also when it now offers only a key
+of another type than the saved one. If you know why it changed, remove the saved
+key with `ssh-keygen -R server`, or `ssh-keygen -R '[server]:port'` for a port
+other than 22, and connect again to check the new fingerprint.
+
 ## Transfers
 
 Local downloads reject symbolic links in user-writable destination parent

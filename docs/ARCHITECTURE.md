@@ -199,6 +199,11 @@ The libcurl backends end a transfer that moves nothing for a minute. An upload
 that has sent everything waits longer for the reply, in proportion to its size,
 because some servers copy or scan the file before they answer.
 
+`known_hosts` is read and written as OpenSSH does: names are saved and looked up
+in lower case, the server is asked first for the key types already recorded, and
+one that then only offers a key of another type is refused as changed instead of
+being offered as a new host.
+
 SSH interruption and the initial disconnect shutdown hold the state mutex
 through the socket syscall, preventing a concurrent disconnect from closing
 and reusing the descriptor. Disconnect releases that mutex before waiting for

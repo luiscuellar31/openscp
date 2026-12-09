@@ -993,6 +993,9 @@ OPENSCP_TEST(test_host_key_preference_starts_with_recorded_types, t) {
                 "rsa-sha2-512,rsa-sha2-256,ssh-ed25519,ecdsa-sha2-nistp256,"
                 "ecdsa-sha2-nistp384,ecdsa-sha2-nistp521",
             "a host known by its RSA key should be asked for RSA first");
+    t.check(detail::isRequestedHostKeyType("ssh-ed25519") &&
+                !detail::isRequestedHostKeyType("ssh-dss"),
+            "only the types asked for should count as known keys");
     t.check(detail::hostKeyAlgorithmPreference({"ecdsa-sha2-nistp384",
                                                 "sk-ssh-ed25519@openssh.com",
                                                 "ecdsa-sha2-nistp256"}) ==
@@ -3323,6 +3326,25 @@ OPENSCP_TEST(test_known_hosts_entries_of_a_bracketed_ipv6_site, t) {
         "only the key of that port should go");
     std::error_code ec;
     fs::remove(khPath, ec);
+    fs::remove_all(khPath.parent_path(), ec);
+}
+
+// OpenSSH saves host names in lower case and OpenSCP used to save them as
+// typed. A name not found passes for a new host, whose key may be another one.
+OPENSCP_TEST(test_known_hosts_entries_match_any_case_of_the_site, t) {
+    const std::string key =
+        "AAAAC3NzaC1lZDI1NTE5AAAAILZlz+tnMZZGpyX4/qwU9iIfMHkUqPnwGwGZRuQQ3v1d";
+    const fs::path khPath = makeTempFilePath("openscp-knownhosts-case");
+    {
+        std::ofstream out(khPath, std::ios::binary | std::ios::trunc);
+        out << "openssh.example ssh-ed25519 " << key << "\n"
+            << "[Typed.Example]:2222 ssh-ed25519 " << key << "\n";
+    }
+    t.check(openscp::HasKnownHostEntry(khPath.string(), "OpenSSH.example", 22),
+            "a name saved by OpenSSH should be found");
+    t.check(openscp::HasKnownHostEntry(khPath.string(), "Typed.Example", 2222),
+            "a name saved as typed should be found");
+    std::error_code ec;
     fs::remove_all(khPath.parent_path(), ec);
 }
 

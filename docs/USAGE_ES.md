@@ -33,6 +33,11 @@ direcciones resueltas como hace Happy Eyeballs: si una no ha respondido en
 todos los intentos comparten un límite de 20 segundos. La resolución de nombres
 usa el sistema y puede tardar más, independientemente de ese límite TCP.
 
+Se rechaza un servidor cuya clave cambió, también cuando ahora solo ofrece una
+clave de otro tipo que la guardada. Si sabes por qué cambió, borra la clave
+guardada con `ssh-keygen -R servidor`, o `ssh-keygen -R '[servidor]:puerto'` si
+el puerto no es el 22, y conéctate de nuevo para comprobar la nueva huella.
+
 ## Transferencias
 
 Las descargas locales rechazan los enlaces simbólicos en las carpetas

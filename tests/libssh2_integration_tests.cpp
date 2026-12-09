@@ -376,10 +376,13 @@ int main() {
     }
 
     // Regression: TOFU must reject known_hosts mismatches (changed keys),
-    // without allowing callback-based override.
+    // without allowing callback-based override. That includes a server that
+    // no longer has a key of the recorded type.
     const fs::path tofuMismatchKnownHosts =
         localTmpRoot / "known_hosts_tofu_mismatch";
-    {
+    for (const char *recordedType : {"ssh-ed25519", "ecdsa-sha2-nistp521"}) {
+        if (t.failures != 0)
+            break;
         std::ofstream khOut(tofuMismatchKnownHosts,
                             std::ios::binary | std::ios::trunc);
         if (!khOut.is_open()) {
@@ -390,10 +393,9 @@ int main() {
         // libssh2_knownhost_readfile() stopped at a line it could not
         // parse, so the changed key after it looked like a new host.
         khOut << "broken line here\n"
-              << knownHostsHostToken(*host, port) << " ssh-ed25519 "
+              << knownHostsHostToken(*host, port) << " " << recordedType << " "
               << kFakeEd25519Key << "\n";
-    }
-    if (t.failures == 0) {
+        khOut.close();
         openscp::Libssh2SftpClient mismatchClient;
         openscp::SessionOptions mismatchOpt = opt;
         mismatchOpt.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
