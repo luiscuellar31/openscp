@@ -244,7 +244,8 @@ roots and honor the Disallowed store; libcurl still checks the host name. On
 Linux, `configureTlsPolicy` hands libcurl the first system CA bundle it finds,
 because libcurl's built-in path belongs to the distribution that built it: the
 AppImage's points where Debian and Ubuntu keep nothing. A chosen CA file is the
-only one trusted on every platform.
+only one trusted on Linux and Windows; the libcurl of macOS still trusts the
+system's roots beside it.
 
 FTPS and HTTPS WebDAV connections that skip certificate verification pin the
 server's TLS public key. Before the control connection, the connection worker
