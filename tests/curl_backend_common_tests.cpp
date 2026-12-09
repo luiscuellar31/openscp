@@ -1513,6 +1513,15 @@ OPENSCP_TEST(testWebDavUploadsWhereNextcloudRefusesPartNames, test) {
     test.checkWithError(uploaded && webDav.files ==
                                         std::set<std::string>{"/report.pdf"},
                         "the upload should end in its file alone: ", error);
+    // Without its cookie, Nextcloud checks the password on every request.
+    test.check(webDav.requests.size() > 1 &&
+                   std::all_of(webDav.requests.begin() + 1,
+                               webDav.requests.end(),
+                               [](const std::string &request) {
+                                   return request.find("Cookie: session=1") !=
+                                          std::string::npos;
+                               }),
+               "the requests after the first should carry the server's cookie");
 }
 
 OPENSCP_TEST(testWebDavMovesNameTheirHostInLowerCase, test) {

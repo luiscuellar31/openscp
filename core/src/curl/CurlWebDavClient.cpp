@@ -132,6 +132,13 @@ bool configureCommonCurlHandle(CURL *curl, const SessionOptions &opt,
     if (!curlcommon::configureBaseCurlHandle(curl, "WebDAV", true, std::nullopt,
                                              err))
         return false;
+    // Keeps the server's cookies in memory for as long as the handle lives.
+    // Nextcloud checks the password again, which can take a second, on every
+    // request without its session cookie.
+    if (curl_easy_setopt(curl, CURLOPT_COOKIEFILE, "") != CURLE_OK) {
+        err = "Could not configure WebDAV cookies.";
+        return false;
+    }
     const WebDavScheme webDavScheme = normalizeWebDavScheme(opt.webdav_scheme);
     const curlcommon::CurlUrlScheme urlScheme =
         webDavScheme == WebDavScheme::Https ? curlcommon::CurlUrlScheme::Https
