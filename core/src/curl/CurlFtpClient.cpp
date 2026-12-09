@@ -1175,6 +1175,11 @@ bool CurlFtpClient::put(const std::string &local, const std::string &remote,
                        // its last level if that went away since.
                        curl_easy_setopt(handle, CURLOPT_FTP_CREATE_MISSING_DIRS,
                                         CURLFTP_CREATE_DIR_RETRY) == CURLE_OK &&
+                       curl_easy_setopt(
+                           handle, CURLOPT_FTP_RESPONSE_TIMEOUT,
+                           static_cast<long>(
+                               curlcommon::uploadReplyLimit(fileSize)
+                                   .count())) == CURLE_OK &&
                        followReplyCode(handle, replyCode);
             },
             [&](CURLcode code, long, const std::string &message) {

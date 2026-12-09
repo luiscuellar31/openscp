@@ -194,6 +194,11 @@ call early by shutting the socket down. That timeout also covers each blocking
 SFTP write, so an upload passes
 about two seconds of data per write at the rate it has reached, from 32 KiB up
 to its 2 MiB buffer.
+
+The libcurl backends end a transfer that moves nothing for a minute. An upload
+that has sent everything waits longer for the reply, in proportion to its size,
+because some servers copy or scan the file before they answer.
+
 SSH interruption and the initial disconnect shutdown hold the state mutex
 through the socket syscall, preventing a concurrent disconnect from closing
 and reusing the descriptor. Disconnect releases that mutex before waiting for

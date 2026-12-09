@@ -232,8 +232,13 @@ bool performTextRequestOnce(CURL *curl, const SessionOptions &opt,
         interrupted,
         false};
     curlcommon::BoundedStringSink responseSink{&response.body};
+    const std::chrono::seconds replyLimit = request.method == "PROPFIND"
+                                                ? curlcommon::kStallLimit
+                                                : curlcommon::kChangeReplyLimit;
     const bool configured =
         (curl_easy_setopt(curl, CURLOPT_URL, url.c_str()) == CURLE_OK) &&
+        (curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME,
+                          static_cast<long>(replyLimit.count())) == CURLE_OK) &&
         (curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST,
                           request.method.c_str()) == CURLE_OK) &&
         (curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION,
@@ -825,11 +830,16 @@ bool CurlWebDavClient::put(
             [&](CURL *curl, std::FILE *file, curl_off_t fileSize,
                 curlcommon::TransferProgressContext &progressContext,
                 std::string &configurationError) {
+                progressContext.replyLimit =
+                    curlcommon::uploadReplyLimit(fileSize);
                 return configureCommonCurlHandle(curl, opt, basicAuthPinned_,
                                                  configurationError) &&
                        curlcommon::configureFileUpload(curl, file, fileSize,
                                                        progressContext,
                                                        configurationError) &&
+                       // The progress context keeps the time instead.
+                       curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 0L) ==
+                           CURLE_OK &&
                        curl_easy_setopt(curl, CURLOPT_URL, uploadUrl.c_str()) ==
                            CURLE_OK &&
                        curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "PUT") ==

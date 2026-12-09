@@ -688,7 +688,8 @@ bool configureBaseCurlHandle(CURL *curl, const char *backendLabel,
     if (curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L) != CURLE_OK ||
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 15L) != CURLE_OK ||
         curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L) != CURLE_OK ||
-        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 60L) != CURLE_OK) {
+        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME,
+                         static_cast<long>(kStallLimit.count())) != CURLE_OK) {
         err = std::string("Could not configure ") + backendLabel +
               " client timeouts.";
         return false;
@@ -1190,6 +1191,10 @@ performCurlTransfer(CURL *curl, TransferProgressContext &progressContext,
         result.curlCode = CURLE_ABORTED_BY_CALLBACK;
         return result;
     }
+    if (progressContext.timedOut) {
+        result.curlCode = CURLE_OPERATION_TIMEDOUT;
+        detail.clear();
+    }
     if (result.curlCode != CURLE_OK) {
         result.failure = CurlTransferFailure::Transport;
         err = std::string(operationLabel) +
@@ -1383,6 +1388,17 @@ int transferProgressCallback(void *userdata, curl_off_t dltotal,
             return 1;
         if (!ctx->payloadComplete && ctx->shouldCancel && ctx->shouldCancel())
             return 1;
+        if (ctx->replyLimit.count() > 0) {
+            const auto now = std::chrono::steady_clock::now();
+            if (doneRaw != ctx->lastDone) {
+                ctx->lastDone = doneRaw;
+                ctx->lastAdvance = now;
+            } else if (now - ctx->lastAdvance >=
+                       (ctx->payloadComplete ? ctx->replyLimit : kStallLimit)) {
+                ctx->timedOut = true;
+                return 1;
+            }
+        }
         if (!ctx->progressCb)
             return 0;
 
@@ -1390,7 +1406,10 @@ int transferProgressCallback(void *userdata, curl_off_t dltotal,
             totalRaw > 0 ? static_cast<std::size_t>(totalRaw) : 0u;
         const std::size_t done =
             doneRaw > 0 ? static_cast<std::size_t>(doneRaw) : 0u;
+        const auto callStart = std::chrono::steady_clock::now();
         ctx->progressCb(done, total);
+        // The speed limit waits inside that call, while nothing can advance.
+        ctx->lastAdvance += std::chrono::steady_clock::now() - callStart;
         // A progress callback can itself publish the state that makes
         // shouldCancel() true. Abort incomplete payloads immediately; completed
         // payloads finish their response so callers can retain the remote/local

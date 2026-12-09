@@ -39,6 +39,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <clocale>
 #include <csignal>
 #include <cstdint>
@@ -554,6 +555,30 @@ OPENSCP_TEST(testProgressCallbackContainsExceptions, test) {
                    "an exception from a transfer callback should stop the "
                    "transfer without leaving the callback");
     }
+}
+
+OPENSCP_TEST(testUploadLimitsLeaveOutTheWaitOfASpeedLimit, test) {
+    // The queue's speed limit waits inside the progress callback, for more
+    // than a minute at a few KB/s.
+    openscp::curlcommon::TransferProgressContext context;
+    context.progressCb = [](std::size_t, std::size_t) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    };
+    context.preferUploadCounters = true;
+    context.replyLimit = openscp::curlcommon::kStallLimit;
+    context.lastDone = 5;
+    context.lastAdvance = std::chrono::steady_clock::now() -
+                          openscp::curlcommon::kStallLimit +
+                          std::chrono::milliseconds(100);
+    const auto report = [&context] {
+        return openscp::curlcommon::transferProgressCallback(&context, 0, 0, 10,
+                                                             5);
+    };
+    test.check(report() == 0 && report() == 0 && !context.timedOut,
+               "the wait of a speed limit should not count as a stall");
+    context.lastAdvance -= openscp::curlcommon::kStallLimit;
+    test.check(report() == 1 && context.timedOut,
+               "an upload that does not advance should still end");
 }
 
 OPENSCP_TEST(testCurlFailuresNameTheirCause, test) {
@@ -1545,6 +1570,67 @@ OPENSCP_TEST(testWebDavMovesNameTheirHostInLowerCase, test) {
                        "Destination: http://localhost:") != std::string::npos,
         "the Destination of a rename should have its host in lower case: ",
         error);
+}
+
+OPENSCP_TEST(testUploadsWaitForTheServerToStoreThem, test) {
+    // A server that took more than a minute to store an upload it already had
+    // was given up on, and sent the whole file again, three times.
+    using namespace std::chrono_literals;
+    using openscp::curlcommon::kStallLimit;
+    using openscp::curlcommon::TransferProgressContext;
+    using openscp::curlcommon::uploadReplyLimit;
+    test.check(uploadReplyLimit(1000) == kStallLimit &&
+                   uploadReplyLimit(2'000'000'000) == kStallLimit + 6min &&
+                   uploadReplyLimit(20'000'000'000'000) == 24h,
+               "the wait for the answer should grow with the file, up to a "
+               "day");
+
+    const auto gaveUp = [](curl_off_t sent, std::chrono::seconds quiet) {
+        TransferProgressContext context;
+        context.preferUploadCounters = true;
+        context.replyLimit = 5min;
+        context.lastDone = sent;
+        context.lastAdvance = std::chrono::steady_clock::now() - quiet;
+        const bool aborted = openscp::curlcommon::transferProgressCallback(
+                                 &context, 0, 0, 100, sent) != 0;
+        return aborted && context.timedOut;
+    };
+    test.check(!gaveUp(50, kStallLimit - 5s) && gaveUp(50, kStallLimit),
+               "an upload with bytes left should stop after a minute without "
+               "sending any");
+    test.check(!gaveUp(100, 5min - 5s) && gaveUp(100, 5min),
+               "an upload sent whole should wait for its answer longer");
+
+    openscp::testsupport::IntegrationTempDir directory;
+    const std::filesystem::path local = directory.path() / "slow.bin";
+    std::ofstream(local) << "slow";
+    std::string error;
+    openscp::RemoteError failure;
+    bool uploaded = true;
+    {
+        // Reads the request and never answers.
+        LoopbackServer server([](curl_socket_t socket) {
+            while (!readHttpRequest(socket).empty()) {
+            }
+        });
+        openscp::curlcommon::CurlEasySession session;
+        test.check(session.initialize(error), "a CURL handle should start");
+        const std::string url =
+            "http://127.0.0.1:" + std::to_string(server.port()) + "/slow.bin";
+        uploaded = openscp::curlcommon::uploadFromLocalFile(
+            session.get(), local.string(), {}, {}, nullptr, "WebDAV upload",
+            [&](CURL *curl, std::FILE *file, curl_off_t size,
+                TransferProgressContext &context, std::string &setupError) {
+                context.replyLimit = 1s;
+                return openscp::curlcommon::configureFileUpload(
+                           curl, file, size, context, setupError) &&
+                       curl_easy_setopt(curl, CURLOPT_URL, url.c_str()) ==
+                           CURLE_OK;
+            },
+            {}, {}, failure, error);
+    }
+    test.check(!uploaded && failure.kind == openscp::RemoteErrorKind::Timeout,
+               "an answer that never comes should be a timeout, got: " + error);
 }
 
 OPENSCP_TEST(testVerifiedWebDavRefusesAnUntrustedCertificate, test) {

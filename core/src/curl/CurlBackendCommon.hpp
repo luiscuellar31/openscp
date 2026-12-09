@@ -6,7 +6,9 @@
 
 #include <curl/curl.h>
 
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -256,6 +258,21 @@ bool refusedResponse(const BoundedStringSink &sink, const std::string &response,
                      CURLcode &code, std::string &err);
 int seekFileCallback(void *userdata, curl_off_t offset, int origin);
 
+// A transfer gives up after this long without moving a byte.
+inline constexpr std::chrono::seconds kStallLimit{60};
+// How long a server may take to answer a request that changes something, once
+// it has the whole request: moving or deleting a large folder can take minutes.
+inline constexpr std::chrono::seconds kChangeReplyLimit{600};
+// As for an upload, which some servers copy or scan before they answer.
+// Nextcloud's own client also waits 3 minutes for each GB. A day at most:
+// libcurl refuses a limit over 24.
+[[nodiscard]] constexpr std::chrono::seconds
+uploadReplyLimit(curl_off_t fileSize) {
+    const std::chrono::seconds limit =
+        kStallLimit + std::chrono::seconds(fileSize * 180 / 1'000'000'000);
+    return std::min<std::chrono::seconds>(limit, std::chrono::hours{24});
+}
+
 struct TransferProgressContext {
     std::function<void(std::size_t, std::size_t)> progressCb;
     std::function<bool()> shouldCancel;
@@ -266,6 +283,13 @@ struct TransferProgressContext {
     // failed write, since libcurl makes more calls before it returns.
     std::FILE *downloadFile = nullptr;
     int writeError = 0;
+    // An upload with a replyLimit gives up, setting timedOut, after that long
+    // without an answer once its bytes are sent, or after kStallLimit before
+    // that. libcurl has a single limit for both.
+    std::chrono::seconds replyLimit{0};
+    curl_off_t lastDone = -1;
+    std::chrono::steady_clock::time_point lastAdvance{};
+    bool timedOut = false;
 };
 
 // Writes a download to downloadFile; userdata is the TransferProgressContext.
