@@ -436,8 +436,9 @@ bool is_regular_remote_file(LIBSSH2_SFTP *sftp, const std::string &path) {
 // Older libssh2 releases cannot send posix-rename@openssh.com. Move the old
 // regular file aside before the v3 rename, and restore it if that rename fails.
 // This fallback is not atomic, but never deletes the old file first.
-bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
-                               const std::string &to, std::string *why,
+bool rename_remote_with_backup(LIBSSH2_SESSION *session, LIBSSH2_SFTP *sftp,
+                               const std::string &from, const std::string &to,
+                               std::string *why,
                                const std::function<void()> &holdInterrupts) {
     std::array<unsigned char, 12> nonce{};
     if (RAND_bytes(nonce.data(), static_cast<int>(nonce.size())) != 1) {
@@ -456,8 +457,8 @@ bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
     const int backupStat = libssh2_sftp_stat_ex(
         sftp, backup.c_str(), static_cast<unsigned>(backup.size()),
         LIBSSH2_SFTP_LSTAT, &attrs);
-    if (backupStat == 0 ||
-        libssh2_sftp_last_error(sftp) != LIBSSH2_FX_NO_SUCH_FILE) {
+    if (backupStat == 0 || libssh2detail::lastSftpError(session, sftp) !=
+                               LIBSSH2_FX_NO_SUCH_FILE) {
         if (why)
             *why = "Could not reserve a remote replacement backup path";
         return false;
@@ -470,13 +471,15 @@ bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
     const int backupRc = rename_sftp_v3(sftp, to, backup);
     if (backupRc != 0) {
         describe_rename_failure("backup", backupRc,
-                                libssh2_sftp_last_error(sftp), why);
+                                libssh2detail::lastSftpError(session, sftp),
+                                why);
         return false;
     }
 
     const int replaceRc = rename_sftp_v3(sftp, from, to);
     if (replaceRc != 0) {
-        const unsigned long replaceErr = libssh2_sftp_last_error(sftp);
+        const unsigned long replaceErr =
+            libssh2detail::lastSftpError(session, sftp);
         const int restoreRc = rename_sftp_v3(sftp, backup, to);
         describe_rename_failure("replace", replaceRc, replaceErr, why);
         if (restoreRc != 0) {
@@ -501,8 +504,9 @@ bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
 // other flag sets only repeats the same request. A v3 RENAME refuses an
 // existing destination on OpenSSH. Prefer the atomic posix-rename@openssh.com
 // extension when available; otherwise use a backup and v3 rename.
-bool rename_remote(LIBSSH2_SFTP *sftp, const std::string &from,
-                   const std::string &to, bool overwrite, std::string *why,
+bool rename_remote(LIBSSH2_SESSION *session, LIBSSH2_SFTP *sftp,
+                   const std::string &from, const std::string &to,
+                   bool overwrite, std::string *why,
                    const std::function<void()> &holdInterrupts) {
     if (!sftp) {
         if (why)
@@ -516,7 +520,8 @@ bool rename_remote(LIBSSH2_SFTP *sftp, const std::string &from,
             sftp, from.c_str(), from.size(), to.c_str(), to.size());
         if (rc == 0)
             return true;
-        const unsigned long sftpErr = libssh2_sftp_last_error(sftp);
+        const unsigned long sftpErr =
+            libssh2detail::lastSftpError(session, sftp);
         // libssh2 returns LIBSSH2_FX_OP_UNSUPPORTED itself when the server did
         // not advertise the extension.
         const bool unsupported =
@@ -537,13 +542,14 @@ bool rename_remote(LIBSSH2_SFTP *sftp, const std::string &from,
         static_cast<unsigned>(to.size()), flags);
     if (rc == 0)
         return true;
-    const unsigned long sftpErr = libssh2_sftp_last_error(sftp);
+    const unsigned long sftpErr = libssh2detail::lastSftpError(session, sftp);
     if (overwrite && from != to &&
         (sftpErr == LIBSSH2_FX_FAILURE ||
          sftpErr == LIBSSH2_FX_FILE_ALREADY_EXISTS) &&
         is_regular_remote_file(sftp, from) &&
         is_regular_remote_file(sftp, to)) {
-        return rename_remote_with_backup(sftp, from, to, why, holdInterrupts);
+        return rename_remote_with_backup(session, sftp, from, to, why,
+                                         holdInterrupts);
     }
     describe_rename_failure("rename", rc, sftpErr, why);
     return false;
@@ -3900,7 +3906,7 @@ bool Libssh2SftpClient::put(
 
     std::string rnErr;
     InterruptHold hold(*this);
-    if (!rename_remote(sftp_, remotePart, remote, true, &rnErr,
+    if (!rename_remote(session_, sftp_, remotePart, remote, true, &rnErr,
                        [&hold] { hold.engage(); })) {
         err =
             std::string("Could not finalize upload (.part -> destination): ") +
@@ -3932,7 +3938,7 @@ bool Libssh2SftpClient::exists(const std::string &remote_path, bool &isDir,
         return true; // exists
     }
 
-    unsigned long sftp_err = libssh2_sftp_last_error(sftp_);
+    unsigned long sftp_err = libssh2detail::lastSftpError(session_, sftp_);
     if (sftp_err == LIBSSH2_FX_NO_SUCH_FILE ||
         sftp_err == LIBSSH2_FX_NO_SUCH_PATH) {
         err.clear();
@@ -3956,7 +3962,7 @@ bool Libssh2SftpClient::stat(const std::string &remote_path, FileInfo &info,
                                   static_cast<unsigned>(remote_path.size()),
                                   LIBSSH2_SFTP_STAT, &st);
     if (rc != 0) {
-        unsigned long sftp_err = libssh2_sftp_last_error(sftp_);
+        unsigned long sftp_err = libssh2detail::lastSftpError(session_, sftp_);
         if (sftp_err == LIBSSH2_FX_NO_SUCH_FILE ||
             sftp_err == LIBSSH2_FX_NO_SUCH_PATH) {
             err.clear();
@@ -4121,7 +4127,7 @@ bool Libssh2SftpClient::rename(const std::string &from, const std::string &to,
     if (!ensure_sftp_ready(connected_, sftp_, err))
         return false;
     InterruptHold hold(*this);
-    if (!rename_remote(sftp_, from, to, overwrite, &err,
+    if (!rename_remote(session_, sftp_, from, to, overwrite, &err,
                        [&hold] { hold.engage(); })) {
         if (err.empty())
             err = "sftp_rename_ex failed";
