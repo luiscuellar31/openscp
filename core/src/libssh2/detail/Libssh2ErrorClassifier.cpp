@@ -65,9 +65,8 @@ std::optional<RemoteError> classifyMessage(const std::string &message,
     } else if (containsAny(lower, {"host key", "hostkey", "known_hosts",
                                    "fingerprint", "unknown host"})) {
         error.kind = RemoteErrorKind::Certificate;
-    } else if (containsAny(lower,
-                           {"authentication", "password", "publickey",
-                            "private key", "sin credenciales", "credential"})) {
+    } else if (containsAny(lower, {"authentication", "password", "publickey",
+                                   "private key", "credential"})) {
         error.kind = RemoteErrorKind::Authentication;
     } else if (containsAny(lower, {"permission denied", "write protect",
                                    "access denied"})) {

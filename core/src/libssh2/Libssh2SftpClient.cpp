@@ -2572,7 +2572,7 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
         case LIBSSH2_HOSTKEY_TYPE_DSS:
             // Reject DSA host keys as too weak
             libssh2_knownhost_free(nh);
-            err = "Host key DSA no permitido";
+            err = "DSA host keys are not allowed";
             return false;
         case LIBSSH2_HOSTKEY_TYPE_ECDSA_256:
             algDisplay = "ecdsa-sha2-nistp256";
@@ -3030,9 +3030,12 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                 session_, opt.username.c_str(),
                 static_cast<unsigned>(opt.username.size()));
             authlist = methods ? std::string(methods) : std::string();
-            const bool authed = tryAgentAuth();
+            // Some servers ask for nothing: the request for their methods is
+            // already the login.
+            const bool authed =
+                libssh2_userauth_authenticated(session_) != 0 || tryAgentAuth();
             if (!authed) {
-                err = "Sin credenciales: clave/agent/password no disponibles";
+                err = "No credentials: no key, agent or password is available";
                 return false;
             }
         }
