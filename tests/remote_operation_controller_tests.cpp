@@ -311,28 +311,19 @@ makeConnectedClient(const std::shared_ptr<FakeState> &state) {
 OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
     RemoteOperationController controller;
     const auto state = std::make_shared<FakeState>();
-    int readySignals = 0;
     int finishedSignals = 0;
     int successfulSignals = 0;
-    qsizetype searchMatches = 0;
+    qsizetype traversedEntries = 0;
     bool checksumDelivered = false;
     bool checksumProgressDelivered = false;
     bool callbacksOnUiThread = true;
     const QThread *uiThread = QThread::currentThread();
 
     QObject::connect(
-        &controller, &RemoteOperationController::sessionChanged, &controller,
-        [&](const RemoteOperationController::SessionState &session) {
-            callbacksOnUiThread &= QThread::currentThread() == uiThread;
-            if (session.available)
-                ++readySignals;
-        });
-    QObject::connect(
         &controller, &RemoteOperationController::entriesBatchReady, &controller,
         [&](const RemoteOperationController::EntryBatch &batch) {
             callbacksOnUiThread &= QThread::currentThread() == uiThread;
-            if (batch.job.kind == RemoteOperationController::JobKind::Search)
-                searchMatches += batch.entries.size();
+            traversedEntries += batch.entries.size();
         });
     QObject::connect(
         &controller, &RemoteOperationController::checksumCompleted, &controller,
@@ -368,15 +359,10 @@ OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
         });
 
     controller.installSession(makeConnectedClient(state));
-    test.check(waitUntil([&] { return readySignals == 1; }),
-               "installed sessions should become ready asynchronously");
-
     controller.submit(RemoteOperationController::ListRequest{"/", true});
     controller.submit(RemoteOperationController::StatRequest{"/alpha.txt"});
     controller.submit(
         RemoteOperationController::MkdirRequest{"/created", 0755});
-    controller.submit(
-        RemoteOperationController::MkdirRequest{"/parent/child", 0755, true});
     controller.submit(
         RemoteOperationController::CreateFileRequest{"/empty.txt", true});
     controller.submit(RemoteOperationController::RenameRequest{
@@ -391,11 +377,6 @@ OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
         RemoteOperationController::ChmodRequest{"/alpha.txt", 0600, false, {}});
     controller.submit(
         RemoteOperationController::HealthCheckRequest{"/alpha.txt"});
-    RemoteOperationController::SearchRequest search;
-    search.rootPath = "/";
-    search.query = ".txt";
-    search.traversal.batchSize = 1;
-    controller.submit(search);
     RemoteOperationController::TraverseRequest traversal;
     traversal.rootPath = "/";
     traversal.traversal.batchSize = 2;
@@ -403,12 +384,12 @@ OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
     controller.submit(
         RemoteOperationController::ChecksumRequest{"/checksum.bin", "SHA-256"});
 
-    test.check(waitUntil([&] { return finishedSignals == 13; }),
+    test.check(waitUntil([&] { return finishedSignals == 11; }),
                "every typed request should deliver a completion");
-    test.check(successfulSignals == 13,
+    test.check(successfulSignals == 11,
                "all successful fake operations should report success");
-    test.check(searchMatches == 2,
-               "recursive search should stream both matching files");
+    test.check(traversedEntries == 3,
+               "a traversal should stream every entry, the last ones too");
     test.check(state->maximumActiveCalls.load() == 1,
                "remote calls should execute on one serialized lane");
     test.check(callbacksOnUiThread,
@@ -667,14 +648,9 @@ OPENSCP_TEST(testCancellationAndGenerationReplacement, test) {
     bool slowStarted = false;
     bool slowCanceled = false;
     bool queuedSuperseded = false;
-    int readySignals = 0;
+    RemoteOperationController::JobId nextJob = 0;
+    bool nextSucceeded = false;
 
-    QObject::connect(
-        &controller, &RemoteOperationController::sessionChanged, &controller,
-        [&](const RemoteOperationController::SessionState &session) {
-            if (session.available)
-                ++readySignals;
-        });
     QObject::connect(&controller, &RemoteOperationController::jobStarted,
                      &controller,
                      [&](const RemoteOperationController::JobKey &job) {
@@ -693,12 +669,13 @@ OPENSCP_TEST(testCancellationAndGenerationReplacement, test) {
                     completion.result.outcome ==
                     RemoteOperationController::Outcome::Superseded;
             }
+            if (completion.result.job.id == nextJob) {
+                nextSucceeded = completion.result.outcome ==
+                                RemoteOperationController::Outcome::Succeeded;
+            }
         });
 
     controller.installSession(makeConnectedClient(firstState));
-    test.check(waitUntil([&] { return readySignals == 1; }),
-               "first session should be installed");
-
     slowJob = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
     queuedJob =
@@ -707,12 +684,14 @@ OPENSCP_TEST(testCancellationAndGenerationReplacement, test) {
                "slow request should start on the worker");
 
     controller.installSession(makeConnectedClient(secondState));
+    nextJob =
+        controller.submit(RemoteOperationController::StatRequest{"/next"});
     waitUntil(
-        [&] { return slowCanceled && queuedSuperseded && readySignals == 2; });
+        [&] { return slowCanceled && queuedSuperseded && nextSucceeded; });
     test.check(slowCanceled, "session replacement should cancel active work");
     test.check(queuedSuperseded,
                "session replacement should supersede queued work");
-    test.check(readySignals == 2, "replacement session should become ready");
+    test.check(nextSucceeded, "replacement session should run new work");
     test.check(firstState->interrupted.load(),
                "replacing a session should interrupt active network I/O");
     test.check(firstState->destructorThread == firstState->workerThread,
@@ -887,26 +866,22 @@ OPENSCP_TEST(testDiscoverySummaryCountersAndConfinement, test) {
     RemoteOperationController controller;
     const auto state = std::make_shared<FakeState>();
     std::optional<RemoteOperationController::Completion> traversalCompletion;
-    std::optional<RemoteOperationController::Completion> searchCompletion;
     QVector<QString> emittedPaths;
     RemoteOperationController::JobId traversalJob = 0;
-    RemoteOperationController::JobId searchJob = 0;
 
-    QObject::connect(
-        &controller, &RemoteOperationController::entriesBatchReady, &controller,
-        [&](const RemoteOperationController::EntryBatch &batch) {
-            if (batch.job.id != traversalJob && batch.job.id != searchJob)
-                return;
-            for (const auto &entry : batch.entries)
-                emittedPaths.push_back(entry.relativePath);
-        });
+    QObject::connect(&controller, &RemoteOperationController::entriesBatchReady,
+                     &controller,
+                     [&](const RemoteOperationController::EntryBatch &batch) {
+                         if (batch.job.id != traversalJob)
+                             return;
+                         for (const auto &entry : batch.entries)
+                             emittedPaths.push_back(entry.relativePath);
+                     });
     QObject::connect(
         &controller, &RemoteOperationController::jobFinished, &controller,
         [&](const RemoteOperationController::Completion &completion) {
             if (completion.result.job.id == traversalJob)
                 traversalCompletion = completion;
-            if (completion.result.job.id == searchJob)
-                searchCompletion = completion;
         });
 
     controller.installSession(makeConnectedClient(state));
@@ -917,43 +892,26 @@ OPENSCP_TEST(testDiscoverySummaryCountersAndConfinement, test) {
     traversal.traversal.skipSymlinks = true;
     traversalJob = controller.submit(traversal);
 
-    RemoteOperationController::SearchRequest search;
-    search.rootPath = QStringLiteral("/summary");
-    search.query = QStringLiteral("unknown");
-    search.traversal.maxDepth = 1;
-    search.traversal.skipSymlinks = true;
-    searchJob = controller.submit(search);
-
-    test.check(
-        waitUntil([&] { return traversalCompletion && searchCompletion; }),
-        "traverse and search should report discovery summaries");
-
-    const auto checkSummary =
-        [&](const std::optional<RemoteOperationController::Completion>
-                &completion,
-            quint64 expectedMatches, const char *context) {
-            test.check(completion.has_value(), context);
-            if (!completion)
-                return;
-            test.check(completion->result.outcome ==
-                           RemoteOperationController::Outcome::Succeeded,
-                       "counter fixture discovery should succeed");
-            test.check(completion->visitedEntries == 3,
-                       "discovery should count valid visible entries");
-            test.check(completion->matchedEntries == expectedMatches,
-                       "discovery should preserve match counts");
-            test.check(completion->skippedSymlinks == 1,
-                       "discovery should count skipped symbolic links");
-            test.check(completion->depthLimits == 1,
-                       "discovery should count directories capped by depth");
-            test.check(completion->invalidNames == 2,
-                       "discovery should count unsafe remote names");
-            test.check(completion->unknownSizes == 1,
-                       "discovery should count files with unknown sizes");
-        };
-    checkSummary(traversalCompletion, 2,
-                 "traversal completion should be available");
-    checkSummary(searchCompletion, 1, "search completion should be available");
+    waitUntil([&] { return traversalCompletion.has_value(); });
+    test.check(traversalCompletion.has_value(),
+               "a traversal should report its summary");
+    if (!traversalCompletion)
+        return;
+    test.check(traversalCompletion->result.outcome ==
+                   RemoteOperationController::Outcome::Succeeded,
+               "counter fixture discovery should succeed");
+    test.check(traversalCompletion->visitedEntries == 3,
+               "discovery should count valid visible entries");
+    test.check(emittedPaths.size() == 2,
+               "discovery should stream the entries it does not skip");
+    test.check(traversalCompletion->skippedSymlinks == 1,
+               "discovery should count skipped symbolic links");
+    test.check(traversalCompletion->depthLimits == 1,
+               "discovery should count directories capped by depth");
+    test.check(traversalCompletion->invalidNames == 2,
+               "discovery should count unsafe remote names");
+    test.check(traversalCompletion->unknownSizes == 1,
+               "discovery should count files with unknown sizes");
 
     test.check(
         std::none_of(emittedPaths.cbegin(), emittedPaths.cend(),
@@ -999,13 +957,12 @@ OPENSCP_TEST(testLongScansListOnExtraConnections, test) {
         completion.reset();
         RemoteOperationController::TraverseRequest traversal;
         traversal.rootPath = QStringLiteral("/wide");
-        traversal.includeDirectories = true;
         job = controller.submit(traversal);
         return waitUntil([&] { return completion.has_value(); },
                          std::chrono::seconds(10)) &&
                completion->result.outcome ==
                    RemoteOperationController::Outcome::Succeeded &&
-               completion->matchedEntries == 40;
+               completion->visitedEntries == 40;
     };
 
     test.check(scanWide(), "a long scan should report the whole tree");

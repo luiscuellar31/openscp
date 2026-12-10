@@ -22,9 +22,9 @@ Verwenden Sie ein offizielles Paket, um vollständige Lizenzinformationen zu erh
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="199"/>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="210"/>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="219"/>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="227"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="212"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="221"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="229"/>
         <source>Credits</source>
         <translation>Danksagungen</translation>
     </message>
@@ -34,67 +34,67 @@ Verwenden Sie ein offizielles Paket, um vollständige Lizenzinformationen zu erh
         <translation>Danksagungen…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="254"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="256"/>
         <source>Open Licenses Folder</source>
         <translation>Lizenzordner öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="258"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="260"/>
         <source>License files are not available in this installation.</source>
         <translation>Lizenzdateien sind in dieser Installation nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="260"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="262"/>
         <source>Open the folder that contains third-party licenses.</source>
         <translation>Den Ordner mit den Drittanbieterlizenzen öffnen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="271"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="273"/>
         <source>Open location</source>
         <translation>Speicherort öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="277"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="279"/>
         <source>Licenses folder not found</source>
         <translation>Lizenzordner nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="278"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="280"/>
         <source>No license files were found in this installation.</source>
         <translation>In dieser Installation wurden keine Lizenzdateien gefunden.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="294"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="296"/>
         <source>Copy diagnostics</source>
         <translation>Diagnosedaten kopieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="296"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="299"/>
         <source>Copy version and environment details for support.</source>
         <translation>Versions- und Umgebungsinformationen für den Support kopieren.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="299"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="302"/>
         <source>Diagnostics unavailable</source>
         <translation>Diagnosedaten nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="300"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="303"/>
         <source>Could not access the system clipboard.</source>
         <translation>Auf die Zwischenablage des Systems konnte nicht zugegriffen werden.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="305"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="308"/>
         <source>Diagnostics copied</source>
         <translation>Diagnosedaten kopiert</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="306"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="309"/>
         <source>Diagnostic information was copied to your clipboard.</source>
         <translation>Die Diagnoseinformationen wurden in die Zwischenablage kopiert.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="312"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="315"/>
         <source>Report an issue</source>
         <translation>Problem melden</translation>
     </message>
@@ -852,9 +852,9 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="477"/>
         <location filename="../ui/app/MainWindow.cpp" line="563"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2243"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2244"/>
         <location filename="../ui/app/MainWindow.cpp" line="2252"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2253"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2261"/>
         <source>Add current path to favorites</source>
         <translation>Aktuellen Pfad zu Favoriten hinzufügen</translation>
     </message>
@@ -867,10 +867,11 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="491"/>
         <location filename="../ui/app/MainWindow.cpp" line="630"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="295"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="300"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="354"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="359"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="187"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="302"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="307"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="361"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="366"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="402"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="407"/>
         <source>Copy</source>
@@ -879,8 +880,9 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="497"/>
         <location filename="../ui/app/MainWindow.cpp" line="633"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="379"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="414"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="187"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="386"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="421"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="448"/>
         <source>Move</source>
         <translation>Verschieben</translation>
@@ -888,7 +890,7 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="503"/>
         <location filename="../ui/app/MainWindow.cpp" line="611"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="430"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="437"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="643"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="228"/>
         <source>Delete</source>
@@ -907,7 +909,7 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="519"/>
         <location filename="../ui/app/MainWindow.cpp" line="605"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="622"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="629"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="560"/>
         <source>New folder</source>
         <translation>Neuer Ordner</translation>
@@ -915,8 +917,8 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="521"/>
         <location filename="../ui/app/MainWindow.cpp" line="608"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="560"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="584"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="567"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="591"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="606"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="617"/>
         <source>Rename</source>
@@ -925,7 +927,7 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="524"/>
         <location filename="../ui/app/MainWindow.cpp" line="614"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="634"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="641"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="580"/>
         <source>New file</source>
         <translation>Neue Datei</translation>
@@ -936,7 +938,7 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="580"/>
-        <location filename="../ui/app/MainWindow.cpp" line="849"/>
+        <location filename="../ui/app/MainWindow.cpp" line="852"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="297"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="322"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="337"/>
@@ -968,69 +970,69 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
         <translation>Elemente zum Herunterladen auswählen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="763"/>
+        <location filename="../ui/app/MainWindow.cpp" line="766"/>
         <source>&amp;Connect</source>
         <translation>&amp;Verbinden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="768"/>
+        <location filename="../ui/app/MainWindow.cpp" line="771"/>
         <source>&amp;Disconnect</source>
         <translation>&amp;Trennen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="786"/>
+        <location filename="../ui/app/MainWindow.cpp" line="789"/>
         <source>Connect</source>
         <translation>Verbinden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="787"/>
+        <location filename="../ui/app/MainWindow.cpp" line="790"/>
         <source>Disconnect</source>
         <translation>Trennen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="788"/>
+        <location filename="../ui/app/MainWindow.cpp" line="791"/>
         <source>Sa&amp;ved sites</source>
         <translation>&amp;Gespeicherte Verbindungen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="824"/>
+        <location filename="../ui/app/MainWindow.cpp" line="827"/>
         <source>&amp;Transfers</source>
         <translation>&amp;Übertragungen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="820"/>
+        <location filename="../ui/app/MainWindow.cpp" line="823"/>
         <source>S&amp;ync</source>
         <translation>&amp;Synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="835"/>
+        <location filename="../ui/app/MainWindow.cpp" line="838"/>
         <source>&amp;History</source>
         <translation>Verl&amp;auf</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="840"/>
+        <location filename="../ui/app/MainWindow.cpp" line="843"/>
         <source>&amp;Favorites</source>
         <translation>&amp;Favoriten</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="847"/>
+        <location filename="../ui/app/MainWindow.cpp" line="850"/>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1449"/>
         <source>Saved sites</source>
         <translation>Gespeicherte Verbindungen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="850"/>
-        <location filename="../ui/app/MainWindow.cpp" line="918"/>
+        <location filename="../ui/app/MainWindow.cpp" line="853"/>
+        <location filename="../ui/app/MainWindow.cpp" line="921"/>
         <source>Transfers</source>
         <translation>Übertragungen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="851"/>
+        <location filename="../ui/app/MainWindow.cpp" line="854"/>
         <source>Sync</source>
         <translation>Synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="822"/>
+        <location filename="../ui/app/MainWindow.cpp" line="825"/>
         <source>Compare and synchronize the current folders</source>
         <translation>Aktuelle Ordner vergleichen und synchronisieren</translation>
     </message>
@@ -1050,19 +1052,19 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
         <translation>&amp;Rechten Ordner öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="852"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2463"/>
+        <location filename="../ui/app/MainWindow.cpp" line="855"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2472"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="853"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2283"/>
+        <location filename="../ui/app/MainWindow.cpp" line="856"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2292"/>
         <source>Favorites</source>
         <translation>Favoriten</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="868"/>
+        <location filename="../ui/app/MainWindow.cpp" line="871"/>
         <source>Full screen</source>
         <translation>Vollbild</translation>
     </message>
@@ -1071,7 +1073,7 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
         <translation type="vanished">Über OpenSCP</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="883"/>
+        <location filename="../ui/app/MainWindow.cpp" line="886"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
@@ -1100,38 +1102,38 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
         <translation type="vanished">Fehler melden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="956"/>
+        <location filename="../ui/app/MainWindow.cpp" line="959"/>
         <source>&amp;OpenSCP</source>
         <translation>&amp;OpenSCP</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="957"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1023"/>
+        <location filename="../ui/app/MainWindow.cpp" line="960"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1026"/>
         <source>&amp;About OpenSCP</source>
         <translation>&amp;Über OpenSCP</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="960"/>
+        <location filename="../ui/app/MainWindow.cpp" line="963"/>
         <source>&amp;Settings…</source>
         <translation>&amp;Einstellungen…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="978"/>
+        <location filename="../ui/app/MainWindow.cpp" line="981"/>
         <source>&amp;Quit</source>
         <translation>&amp;Beenden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="984"/>
+        <location filename="../ui/app/MainWindow.cpp" line="987"/>
         <source>&amp;File</source>
         <translation>&amp;Datei</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1005"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1008"/>
         <source>&amp;Help</source>
         <translation>&amp;Hilfe</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1030"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1033"/>
         <source>&amp;Report a bug</source>
         <translation>&amp;Fehler melden</translation>
     </message>
@@ -1144,27 +1146,27 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
         <translation type="vanished">OpenSCP – lokal/lokal (für Remote-Verbindung auf Verbinden klicken)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1118"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1121"/>
         <source>periodic</source>
         <translation>regelmäßig</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1120"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1123"/>
         <source>resume (%1s)</source>
         <translation>Fortsetzen (%1 s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1126"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1129"/>
         <source>Remote session validated (%1)</source>
         <translation>Remote-Sitzung überprüft (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1139"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1142"/>
         <source>Connection lost</source>
         <translation>Verbindung verloren</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1140"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1143"/>
         <source>The remote session no longer responds (%1).
 OpenSCP will disconnect to avoid inconsistent operations.
 %2</source>
@@ -1173,47 +1175,47 @@ OpenSCP trennt die Verbindung, um inkonsistente Vorgänge zu vermeiden.
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1144"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1340"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1147"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1349"/>
         <source>Transport error.</source>
         <translation>Transportfehler.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1231"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1240"/>
         <source>Remote folder unavailable. The session remains connected; use Refresh to retry.</source>
         <translation>Der Remote-Ordner ist nicht verfügbar. Die Sitzung bleibt verbunden; versuchen Sie es mit Aktualisieren erneut.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1234"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1243"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="77"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="151"/>
         <source>Remote error</source>
         <translation>Remote-Fehler</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1235"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1244"/>
         <source>Could not open the remote folder.
 %1</source>
         <translation>Der Remote-Ordner konnte nicht geöffnet werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1332"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1341"/>
         <source>Transfer queue</source>
         <translation>Übertragungswarteschlange</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1337"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1346"/>
         <source>Transfers are waiting: no connection to the server could be opened (%1). Resume them once it is reachable.</source>
         <translation>Die Übertragungen warten: Es konnte keine Verbindung zum Server geöffnet werden (%1). Setzen Sie sie fort, sobald er erreichbar ist.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1429"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1438"/>
         <source>Warning: unencrypted secrets storage active (fallback)</source>
         <translation>Warnung: Unverschlüsselte Anmeldedatenspeicherung aktiv (Rückgriffmodus)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1435"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1444"/>
         <source>You are using unencrypted credentials storage enabled via environment variable. Disable OPENSCP_ENABLE_INSECURE_FALLBACK to hide this warning.</source>
         <translation>Sie verwenden eine unverschlüsselte Anmeldedatenspeicherung, die über eine Umgebungsvariable aktiviert wurde. Deaktivieren Sie OPENSCP_ENABLE_INSECURE_FALLBACK, um diese Warnung auszublenden.</translation>
     </message>
@@ -1254,27 +1256,27 @@ OpenSCP trennt die Verbindung, um inkonsistente Vorgänge zu vermeiden.
         <translation type="vanished">Sitzung: --:--:--</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="896"/>
+        <location filename="../ui/app/MainWindow.cpp" line="899"/>
         <source>More actions</source>
         <translation>Weitere Aktionen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="919"/>
+        <location filename="../ui/app/MainWindow.cpp" line="922"/>
         <source>Transfers (%1)</source>
         <translation>Übertragungen (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1517"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1526"/>
         <source>UNSAFE</source>
         <translation>UNSICHER</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1524"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1533"/>
         <source>Protocol and time connected</source>
         <translation>Protokoll und Verbindungsdauer</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1573"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1582"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n Element</numerusform>
@@ -1282,7 +1284,7 @@ OpenSCP trennt die Verbindung, um inkonsistente Vorgänge zu vermeiden.
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1577"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1586"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n ausgewählt</numerusform>
@@ -1290,17 +1292,17 @@ OpenSCP trennt die Verbindung, um inkonsistente Vorgänge zu vermeiden.
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1595"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1604"/>
         <source>Unknown</source>
         <translation>Unbekannt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1697"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1706"/>
         <source>Local copies running</source>
         <translation>Lokale Kopien laufen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1698"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1707"/>
         <source>Local copies or moves are still running. Stop them and quit?
 
 What they did not finish stays as it was.</source>
@@ -1309,17 +1311,17 @@ What they did not finish stays as it was.</source>
 Was noch nicht fertig ist, bleibt unverändert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1758"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1767"/>
         <source>Window layout restored to defaults</source>
         <translation>Fensterlayout auf Standardwerte zurückgesetzt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1924"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1933"/>
         <source>Downloaded: </source>
         <translation>Heruntergeladen: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1954"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1963"/>
         <source>This protocol works in transfer-only mode.
 Uploads use the remote folder path above.
 Downloads require entering a remote file path.</source>
@@ -1328,54 +1330,54 @@ Uploads verwenden den Remote-Ordnerpfad oben.
 Für Downloads muss ein Remote-Dateipfad eingegeben werden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2153"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2213"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2691"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2162"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2222"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2700"/>
         <source>Favorite added</source>
         <translation>Favorit hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2172"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2213"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2423"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2691"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2181"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2222"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2432"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2700"/>
         <source>Favorite removed</source>
         <translation>Favorit entfernt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2194"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2230"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2232"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2354"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2384"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2203"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2239"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2241"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2363"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2393"/>
         <source>Connect to a remote server to use remote favorites</source>
         <translation>Stellen Sie eine Remote-Verbindung her, um Remote-Favoriten zu verwenden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2251"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2260"/>
         <source>Remove current path from favorites</source>
         <translation>Aktuellen Pfad aus Favoriten entfernen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2295"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="572"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="597"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="612"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2304"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="579"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="604"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="619"/>
         <source>Local</source>
         <translation>Lokal</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2296"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="281"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="287"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="371"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2305"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="288"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="294"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="378"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="302"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="351"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="418"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="465"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="495"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="130"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="613"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="612"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="347"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="74"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="144"/>
@@ -1384,87 +1386,87 @@ Für Downloads muss ein Remote-Dateipfad eingegeben werden.</translation>
         <translation>Remote</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2302"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2480"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2311"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2489"/>
         <source>Open selected</source>
         <translation>Auswahl öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2303"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2558"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2312"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2567"/>
         <source>Remove from favorites</source>
         <translation>Aus Favoriten entfernen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2306"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2431"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2315"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2440"/>
         <source>Clear favorites</source>
         <translation>Favoriten löschen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2348"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2367"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2357"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2376"/>
         <source>No favorites</source>
         <translation>Keine Favoriten</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2432"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2441"/>
         <source>Remove all favorites in this section?</source>
         <translation>Alle Favoriten in diesem Abschnitt entfernen?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2474"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2483"/>
         <source>Recent local paths</source>
         <translation>Letzte lokale Pfade</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2475"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2484"/>
         <source>Recent remote paths</source>
         <translation>Letzte Remote-Pfade</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2476"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2485"/>
         <source>Recent servers</source>
         <translation>Letzte Server</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2481"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2538"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2551"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2559"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2490"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2547"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2560"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2568"/>
         <source>Add to favorites</source>
         <translation>Zu Favoriten hinzufügen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2484"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2696"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2493"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2705"/>
         <source>Clear history</source>
         <translation>Verlauf löschen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2584"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2596"/>
-        <location filename="../ui/app/MainWindow.cpp" line="2614"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2593"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2605"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2623"/>
         <source>No recent history</source>
         <translation>Kein Verlauf vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2645"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2654"/>
         <source>Connect to a remote server to open remote path history.</source>
         <translation>Stellen Sie eine Remote-Verbindung her, um den Remote-Pfadverlauf zu öffnen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2656"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2665"/>
         <source>Disconnect the current remote session before opening another server.</source>
         <translation>Trennen Sie die aktuelle Remote-Sitzung, bevor Sie einen anderen Server öffnen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2697"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2706"/>
         <source>Remove all recent paths and servers from history?</source>
         <translation>Alle letzten Pfade und Server aus dem Verlauf entfernen?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="2702"/>
+        <location filename="../ui/app/MainWindow.cpp" line="2711"/>
         <source>History cleared</source>
         <translation>Verlauf gelöscht</translation>
     </message>
@@ -1764,14 +1766,14 @@ Vertrauen und in known_hosts speichern?</translation>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="907"/>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1038"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="62"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="63"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="39"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="181"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="220"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="669"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="668"/>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="167"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="363"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="482"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="481"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="224"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="375"/>
         <source>Cancel</source>
@@ -2081,12 +2083,12 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation>Kopiert: %1  |  Fehlgeschlagen: %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="114"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="120"/>
         <source>Select left folder</source>
         <translation>Linken Ordner auswählen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="122"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="128"/>
         <source>Select right folder</source>
         <translation>Rechten Ordner auswählen</translation>
     </message>
@@ -2095,14 +2097,14 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation type="vanished">Links: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="140"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="156"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="146"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="162"/>
         <source>Invalid path</source>
         <translation>Ungültiger Pfad</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="141"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="157"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="147"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="163"/>
         <source>Folder does not exist.</source>
         <translation>Ordner ist nicht vorhanden.</translation>
     </message>
@@ -2111,17 +2113,17 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation type="vanished">Rechts: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="173"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="179"/>
         <source>Moving selected items...</source>
         <translation>Ausgewählte Elemente werden verschoben...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="174"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="180"/>
         <source>Copying selected items...</source>
         <translation>Ausgewählte Elemente werden kopiert...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="420"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="427"/>
         <source>Move the selected items to the other panel?
 Items on another volume will be copied and then removed.</source>
         <translation>Ausgewählte Elemente in den anderen Bereich verschieben?
@@ -2133,64 +2135,64 @@ Elemente auf einem anderen Datenträger werden kopiert und anschließend entfern
         <translation>Quelle konnte nicht gelöscht werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="266"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="273"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="279"/>
         <source>Last error: </source>
         <translation>Letzter Fehler: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="282"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="288"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="372"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="289"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="295"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="379"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="302"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="351"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="418"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="465"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="495"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="130"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="613"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="612"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="348"/>
         <source>No active remote session.</source>
         <translation>Keine aktive Remote-Sitzung.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="295"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="354"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="302"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="361"/>
         <source>No selection available.</source>
         <translation>Keine Auswahl verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="301"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="360"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="380"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="415"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="431"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="308"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="367"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="387"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="422"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="438"/>
         <source>No entries selected in the left panel.</source>
         <translation>Im linken Bereich sind keine Einträge ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="815"/>
-        <location filename="../ui/app/MainWindow.cpp" line="848"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="330"/>
+        <location filename="../ui/app/MainWindow.cpp" line="818"/>
+        <location filename="../ui/app/MainWindow.cpp" line="851"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="337"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="489"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="529"/>
         <source>Upload</source>
         <translation>Hochladen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="331"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="338"/>
         <source>Transfer-only mode currently supports uploading files only.</source>
         <translation>Der reine Übertragungsmodus unterstützt derzeit nur das Hochladen von Dateien.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="335"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="342"/>
         <source>Preparing uploads; folders skipped in transfer-only mode: %1</source>
         <translation>Uploads werden vorbereitet; im reinen Übertragungsmodus übersprungene Ordner: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="347"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="408"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="354"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="415"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="313"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="396"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="454"/>
@@ -2198,20 +2200,20 @@ Elemente auf einem anderen Datenträger werden kopiert und anschließend entfern
         <translation>Ungültiges Ziel</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="348"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="409"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="355"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="416"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="314"/>
         <source>Destination folder does not exist.</source>
         <translation>Zielordner ist nicht vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="383"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="419"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="390"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="426"/>
         <source>Confirm move</source>
         <translation>Verschieben bestätigen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="384"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="391"/>
         <source>This will upload to the server and delete the local source.
 Continue?</source>
         <translation>Dadurch wird die Datei auf den Server hochgeladen und die lokale Quelle gelöscht.
@@ -2224,87 +2226,87 @@ Continue?</source>
 Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="434"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="441"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="660"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="199"/>
         <source>Confirm delete</source>
         <translation>Löschen bestätigen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="435"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="442"/>
         <source>This will permanently delete the selected items in the left panel.
 Continue?</source>
         <translation>Dadurch werden die ausgewählten Elemente im linken Bereich endgültig gelöscht.
 Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="475"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="482"/>
         <source>Deleted: %1  |  Failed: %2</source>
         <translation>Gelöscht: %1  |  Fehlgeschlagen: %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="506"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="513"/>
         <source>Open location</source>
         <translation>Speicherort öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="528"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="535"/>
         <source>Opening preference</source>
         <translation>Öffnungsoption</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="529"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="536"/>
         <source>How do you want to open this file?</source>
         <translation>Wie möchten Sie diese Datei öffnen?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="530"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="537"/>
         <source>Open file</source>
         <translation>Datei öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="532"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="539"/>
         <source>Show folder</source>
         <translation>Ordner anzeigen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="585"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="592"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="607"/>
         <source>Select exactly one item.</source>
         <translation>Wählen Sie genau ein Element aus.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="560"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="567"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="617"/>
         <source>New name:</source>
         <translation>Neuer Name:</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="572"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="579"/>
         <source>Could not rename.</source>
         <translation>Umbenennen fehlgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="622"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="634"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="629"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="641"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="560"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="580"/>
         <source>Name:</source>
         <translation>Name:</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="597"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="604"/>
         <source>Could not create folder.</source>
         <translation>Ordner konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="604"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="611"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="159"/>
         <source>File exists</source>
         <translation>Datei ist bereits vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="605"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="612"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="160"/>
         <source>«%1» already exists.
 Overwrite?</source>
@@ -2312,24 +2314,24 @@ Overwrite?</source>
 Überschreiben?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="612"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="619"/>
         <source>Could not create file.</source>
         <translation>Datei konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="641"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="648"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="594"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="116"/>
         <source>File created: </source>
         <translation>Datei erstellt: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="658"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="665"/>
         <source>Copy to right panel</source>
         <translation>In den rechten Bereich kopieren</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="661"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="668"/>
         <source>Move to right panel</source>
         <translation>In den rechten Bereich verschieben</translation>
     </message>
@@ -2502,7 +2504,7 @@ Overwrite?</source>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="552"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="617"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="616"/>
         <source>Nothing to upload.</source>
         <translation>Keine Dateien zum Hochladen.</translation>
     </message>
@@ -2759,7 +2761,7 @@ Ohne dieses Limit weiter scannen?</translation>
         <translation>Erreichte Tiefenlimits: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="262"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="269"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="274"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="72"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="275"/>
@@ -2815,7 +2817,7 @@ Mit der Vorbereitung dieses Stapels fortfahren?</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="535"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="949"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="948"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n Ordner</numerusform>
@@ -2831,59 +2833,59 @@ Mit der Vorbereitung dieses Stapels fortfahren?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="668"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="667"/>
         <source>Preparing local upload queue…</source>
         <translation>Lokale Uploadwarteschlange wird vorbereitet…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="670"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="669"/>
         <source>Preparing move</source>
         <translation>Verschieben wird vorbereitet</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="671"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="670"/>
         <source>Preparing upload</source>
         <translation>Upload wird vorbereitet</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="694"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="693"/>
         <source>symlinks skipped: %1</source>
         <translation>übersprungene symbolische Links: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="697"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="696"/>
         <source>depth limits: %1</source>
         <translation>Tiefenlimits: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="701"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="700"/>
         <source>inaccessible: %1</source>
         <translation>nicht zugänglich: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="704"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="703"/>
         <source>invalid names: %1</source>
         <translation>ungültige Namen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="707"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="706"/>
         <source>unknown sizes: %1</source>
         <translation>unbekannte Größen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="897"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="896"/>
         <source>Scanning local items: %1
 %2</source>
         <translation>Lokale Elemente werden gescannt: %1
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="912"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="911"/>
         <source>Large upload</source>
         <translation>Großer Upload</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="913"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="912"/>
         <source>This upload contains more than 100,000 items or 100 GiB of known data.
 
 Discovered so far: %1 items, %2.
@@ -2894,7 +2896,7 @@ Bisher gefunden: %1 Elemente, %2.
 Mit der Vorbereitung fortfahren?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="947"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="946"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n Upload</numerusform>
@@ -2902,17 +2904,17 @@ Mit der Vorbereitung fortfahren?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="952"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="951"/>
         <source>Queued: %1, %2 (DND)</source>
         <translation>Eingereiht: %1, %2 (DND)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="953"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="952"/>
         <source>Queued: %1, %2 (move)</source>
         <translation>Eingereiht: %1, %2 (Verschieben)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="954"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="953"/>
         <source>Queued: %1, %2</source>
         <translation>Eingereiht: %1, %2</translation>
     </message>
@@ -2929,22 +2931,22 @@ Mit der Vorbereitung fortfahren?</translation>
         <translation type="vanished">Eingereiht: %1 Uploads, %2 Ordner</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="979"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="978"/>
         <source>Upload preparation canceled.</source>
         <translation>Uploadvorbereitung abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1038"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1037"/>
         <source>Files that exist only inside another application, such as e-mail attachments, cannot be dropped here. Save them to a folder first.</source>
         <translation>Dateien, die nur in einer anderen Anwendung existieren, etwa E-Mail-Anhänge, können hier nicht abgelegt werden. Speichern Sie sie zuerst in einem Ordner.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1074"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1073"/>
         <source>Drop ignored: remote-origin drag cannot be dropped back into the same remote panel</source>
         <translation>Ablegen ignoriert: Ein vom Remote-Bereich gezogenes Element kann nicht wieder im selben Remote-Bereich abgelegt werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1083"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1082"/>
         <source>Remote directory is read-only; cannot upload here</source>
         <translation>Das Remote-Verzeichnis ist schreibgeschützt; hier kann nichts hochgeladen werden</translation>
     </message>
@@ -3279,35 +3281,35 @@ Treffer: %2</translation>
     </message>
     <message>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="360"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="479"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="478"/>
         <source>Searching recursively in %1...</source>
         <translation>%1 wird rekursiv durchsucht...</translation>
     </message>
     <message>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="402"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="519"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="518"/>
         <source>Scanning %1
 Visited: %2  |  Matches: %3</source>
         <translation>%1 wird gescannt
 Durchsucht: %2  |  Treffer: %3</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="464"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="463"/>
         <source>Invalid folder</source>
         <translation>Ungültiger Ordner</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="465"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="464"/>
         <source>The current folder does not exist.</source>
         <translation>Der aktuelle Ordner ist nicht vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="559"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="558"/>
         <source>Large search</source>
         <translation>Große Suche</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="560"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="559"/>
         <source>The search has reached %1 items.
 Continue?</source>
         <translation>Die Suche hat %1 Elemente erreicht.
@@ -3565,7 +3567,7 @@ Aktualisiert: %2  |  Fehlgeschlagen: %3</translation>
         <translation>Das Update konnte nicht installiert werden. Ihre aktuelle Version ist weiterhin verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/main.cpp" line="86"/>
+        <location filename="../ui/app/main.cpp" line="95"/>
         <source>OpenSCP is already running, but it did not respond. Wait for it to finish starting or closing, then try again.</source>
         <translation>OpenSCP läuft bereits, hat aber nicht geantwortet. Warten Sie, bis es fertig gestartet oder beendet ist, und versuchen Sie es dann erneut.</translation>
     </message>
@@ -3830,150 +3832,149 @@ Aktualisiert: %2  |  Fehlgeschlagen: %3</translation>
 <context>
     <name>RemoteOperationController</name>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="586"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="511"/>
         <source>Remote session was replaced</source>
         <translation>Remote-Sitzung wurde ersetzt</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="596"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="521"/>
         <source>No active remote session</source>
         <translation>Keine aktive Remote-Sitzung</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="610"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="688"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="695"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="746"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="933"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="958"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1103"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1252"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1342"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1495"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="535"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="611"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="618"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="669"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="818"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="843"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="974"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1122"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1212"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1354"/>
         <source>Operation canceled</source>
         <translation>Vorgang abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="620"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="929"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="545"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="814"/>
         <source>Remote session is not connected</source>
         <translation>Remote-Sitzung ist nicht verbunden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="650"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="574"/>
         <source>Remote operation failed: %1</source>
         <translation>Remote-Vorgang fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="657"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="581"/>
         <source>Remote operation failed unexpectedly</source>
         <translation>Remote-Vorgang ist unerwartet fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="690"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="613"/>
         <source>Could not list remote path</source>
         <translation>Remote-Pfad konnte nicht aufgelistet werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="788"/>
         <source>A non-directory item blocks %1</source>
-        <translation>Ein Element, das kein Verzeichnis ist, blockiert %1</translation>
+        <translation type="vanished">Ein Element, das kein Verzeichnis ist, blockiert %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="812"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="697"/>
         <source>Could not create remote directory</source>
         <translation>Remote-Verzeichnis konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="829"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="714"/>
         <source>Remote item already exists</source>
         <translation>Remote-Element ist bereits vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="841"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="726"/>
         <source>Could not create temporary file</source>
         <translation>Temporäre Datei konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="856"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="741"/>
         <source>Could not create remote file</source>
         <translation>Remote-Datei konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="873"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="758"/>
         <source>Could not rename remote item</source>
         <translation>Remote-Element konnte nicht umbenannt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="892"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="777"/>
         <source>Could not delete remote item</source>
         <translation>Remote-Element konnte nicht gelöscht werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="911"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1283"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="796"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1153"/>
         <source>Could not change remote permissions</source>
         <translation>Remote-Berechtigungen konnten nicht geändert werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="964"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="849"/>
         <source>Remote health check failed</source>
         <translation>Zustandsprüfung der Remote-Verbindung fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1010"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="881"/>
         <source>Remote checksums are not supported by this protocol</source>
         <translation>Remote-Prüfsummen werden von diesem Protokoll nicht unterstützt</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1050"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="921"/>
         <source>Checksum calculation canceled</source>
         <translation>Prüfsummenberechnung abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1055"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="926"/>
         <source>Could not calculate remote checksum</source>
         <translation>Remote-Prüfsumme konnte nicht berechnet werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1172"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1042"/>
         <source>Could not delete remote file</source>
         <translation>Remote-Datei konnte nicht gelöscht werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1193"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1063"/>
         <source>An unsafe remote name was skipped during recursive deletion</source>
         <translation>Ein unsicherer Remote-Name wurde beim rekursiven Löschen übersprungen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1205"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1075"/>
         <source>Maximum traversal depth reached while deleting %1</source>
         <translation>Maximale Durchsuchtiefe beim Löschen von %1 erreicht</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1219"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1089"/>
         <source>Could not enumerate remote directory before deletion</source>
         <translation>Remote-Verzeichnis konnte vor dem Löschen nicht aufgelistet werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1238"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1108"/>
         <source>Could not delete remote directory</source>
         <translation>Remote-Verzeichnis konnte nicht gelöscht werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1314"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1184"/>
         <source>An unsafe remote name was skipped while changing permissions</source>
         <translation>Ein unsicherer Remote-Name wurde beim Ändern der Berechtigungen übersprungen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1323"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1193"/>
         <source>Maximum traversal depth reached while changing permissions</source>
         <translation>Maximale Durchsuchtiefe beim Ändern der Berechtigungen erreicht</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1332"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1437"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1504"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1202"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1307"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1363"/>
         <source>Could not enumerate remote directory</source>
         <translation>Remote-Verzeichnis konnte nicht aufgelistet werden</translation>
     </message>
@@ -4940,12 +4941,12 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         <translation>Der aktuelle lokale Ordner ist nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="702"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="701"/>
         <source>Could not start the remote scan.</source>
         <translation>Der Remote-Scan konnte nicht gestartet werden.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="959"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="958"/>
         <source>%n symbolic links were skipped.</source>
         <translation>
             <numerusform>%n symbolischer Link wurde übersprungen.</numerusform>
@@ -4953,7 +4954,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="964"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="963"/>
         <source>%n folders reached the maximum depth of %1.</source>
         <translation>
             <numerusform>%n Ordner hat die maximale Tiefe von %1 erreicht.</numerusform>
@@ -4961,7 +4962,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="970"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="969"/>
         <source>%n folders could not be read.</source>
         <translation>
             <numerusform>%n Ordner konnte nicht gelesen werden.</numerusform>
@@ -4969,7 +4970,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="975"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="974"/>
         <source>%n entries with unsafe names were skipped.</source>
         <translation>
             <numerusform>%n Eintrag mit unsicherem Namen wurde übersprungen.</numerusform>
@@ -4977,7 +4978,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="980"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="979"/>
         <source>%n files have an unknown size.</source>
         <translation>
             <numerusform>%n Datei hat eine unbekannte Größe.</numerusform>
@@ -5125,199 +5126,199 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         <translation>Eine Spiegellöschung mit eingehenden Elementen wurde ausgelassen: </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="46"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="48"/>
         <source>Keep</source>
         <translation>Beibehalten</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="48"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="50"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="50"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="52"/>
         <source>Create folder</source>
         <translation>Ordner erstellen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="52"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="54"/>
         <source>Delete file</source>
         <translation>Datei löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="54"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="56"/>
         <source>Delete folder</source>
         <translation>Ordner löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="56"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="58"/>
         <source>Conflict</source>
         <translation>Konflikt</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="58"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="60"/>
         <source>Unknown</source>
         <translation>Unbekannt</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="66"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="68"/>
         <source>File</source>
         <translation>Datei</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="68"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="70"/>
         <source>Folder</source>
         <translation>Ordner</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="70"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="72"/>
         <source>Symbolic link</source>
         <translation>Symbolischer Link</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="72"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="74"/>
         <source>Other</source>
         <translation>Sonstiges</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="84"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="96"/>
         <source>unknown size</source>
         <translation>unbekannte Größe</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="92"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="103"/>
         <source>unknown date</source>
         <translation>unbekanntes Datum</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="96"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="107"/>
         <source>unreliable metadata</source>
         <translation>unzuverlässige Metadaten</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="99"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="110"/>
         <source>checksum available</source>
         <translation>Prüfsumme verfügbar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="165"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="314"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="176"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="325"/>
         <source>Source</source>
         <translation>Quelle</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="167"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="315"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="178"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="326"/>
         <source>Destination</source>
         <translation>Ziel</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="189"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="200"/>
         <source>Relative path</source>
         <translation>Relativer Pfad</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="191"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="202"/>
         <source>Source metadata</source>
         <translation>Quellmetadaten</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="193"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="204"/>
         <source>Destination metadata</source>
         <translation>Zielmetadaten</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="196"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="207"/>
         <source>Action</source>
         <translation>Aktion</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="198"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="209"/>
         <source>Reason</source>
         <translation>Grund</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="297"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="308"/>
         <source>Compare and synchronize directories</source>
         <translation>Verzeichnisse vergleichen und synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="302"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="313"/>
         <source>Direction</source>
         <translation>Richtung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="305"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="316"/>
         <source>Local → Remote</source>
         <translation>Lokal → Remote</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="307"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="318"/>
         <source>Remote → Local</source>
         <translation>Remote → Lokal</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="309"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="320"/>
         <source>Copy direction</source>
         <translation>Kopierrichtung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="318"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="329"/>
         <source>Filters</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="324"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="335"/>
         <source>Save preset…</source>
         <translation>Voreinstellung speichern…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="325"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="336"/>
         <source>Delete preset</source>
         <translation>Voreinstellung löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="329"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="340"/>
         <source>Preset</source>
         <translation>Voreinstellung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="332"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="343"/>
         <source>For example: **/*.cpp; assets/**</source>
         <translation>Zum Beispiel: **/*.cpp; assets/**</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="334"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="345"/>
         <source>Semicolon-separated glob patterns. *, ? and ** are supported.</source>
         <translation>Durch Semikolons getrennte Glob-Muster. *, ? und ** werden unterstützt.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="335"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="346"/>
         <source>Include</source>
         <translation>Einschließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="340"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="351"/>
         <source>One glob per line, or separate patterns with semicolons</source>
         <translation>Ein Glob-Muster pro Zeile oder Muster durch Semikolons trennen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="342"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="353"/>
         <source>Matching files, folders, and their descendants are omitted.</source>
         <translation>Übereinstimmende Dateien, Ordner und deren Unterelemente werden ausgelassen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="343"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="354"/>
         <source>Exclude</source>
         <translation>Ausschließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="349"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="360"/>
         <source>Include hidden files</source>
         <translation>Versteckte Dateien einschließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="350"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="361"/>
         <source>Mirror destination</source>
         <translation>Ziel spiegeln</translation>
     </message>
@@ -5326,68 +5327,68 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         <translation type="vanished">Ziel spiegeln (Löschungen zusätzlicher Elemente in der Vorschau anzeigen)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="352"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="363"/>
         <source>Destination-only items are kept unless mirror is enabled. Executing mirror deletions always requires confirmation.</source>
         <translation>Elemente, die nur im Ziel vorhanden sind, bleiben erhalten, sofern die Spiegelung nicht aktiviert ist. Das Ausführen von Spiegellöschungen erfordert immer eine Bestätigung.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="357"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="368"/>
         <source>Deletes items that exist only in the destination, after you confirm.</source>
         <translation>Löscht Elemente, die nur im Ziel vorhanden sind, nach Ihrer Bestätigung.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="373"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="405"/>
         <source>Select all changes</source>
         <translation>Alle Änderungen auswählen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="374"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="406"/>
         <source>Select none</source>
         <translation>Auswahl aufheben</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="375"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="504"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="407"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="536"/>
         <source>Compare checksums…</source>
         <translation>Prüfsummen vergleichen…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="378"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="410"/>
         <source>Calculate checksums on demand for selected files.</source>
         <translation>Prüfsummen für ausgewählte Dateien bei Bedarf berechnen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="416"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="448"/>
         <source>Synchronize</source>
         <translation>Synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="503"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="535"/>
         <source>Calculating checksums…</source>
         <translation>Prüfsummen werden berechnet…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="599"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="631"/>
         <source>Comparing folders…</source>
         <translation>Ordner werden verglichen…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="618"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="650"/>
         <source>(current local folder)</source>
         <translation>(aktueller lokaler Ordner)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="620"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="652"/>
         <source>(current remote folder)</source>
         <translation>(aktueller Remote-Ordner)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="664"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="696"/>
         <source> + unknown sizes</source>
         <translation> + unbekannte Größen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="666"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="698"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n Datei</numerusform>
@@ -5395,7 +5396,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="667"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="699"/>
         <source>%n selected operations</source>
         <translation>
             <numerusform>%n ausgewählter Vorgang</numerusform>
@@ -5403,7 +5404,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="668"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="700"/>
         <source>%n conflicts</source>
         <translation>
             <numerusform>%n Konflikt</numerusform>
@@ -5411,7 +5412,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="669"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="701"/>
         <source>%n unknown</source>
         <translation>
             <numerusform>%n unbekannt</numerusform>
@@ -5419,7 +5420,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="879"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="911"/>
         <source>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</source>
         <translation>
             <numerusform>Durch die Spiegelung wird %n in der Vorschau angezeigtes Zielelement endgültig gelöscht. Gelöschte zusätzliche Elemente werden nicht durch Kopien gesichert.</numerusform>
@@ -5431,42 +5432,42 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         <translation type="vanished">%1 Dateien · %2 · %3 ausgewählte Vorgänge · %4 Konflikte · %5 unbekannt</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="700"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="732"/>
         <source>Custom</source>
         <translation>Benutzerdefiniert</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="725"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="757"/>
         <source>Save filter preset</source>
         <translation>Filtervoreinstellung speichern</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="725"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="757"/>
         <source>Preset name</source>
         <translation>Name der Voreinstellung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="770"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="802"/>
         <source>Delete filter preset</source>
         <translation>Filtervoreinstellung löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="771"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="803"/>
         <source>Delete the preset “%1”?</source>
         <translation>Voreinstellung „%1“ löschen?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="871"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="903"/>
         <source>Nothing to synchronize</source>
         <translation>Nichts zu synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="872"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="904"/>
         <source>Select at least one proposed change before continuing.</source>
         <translation>Wählen Sie vor dem Fortfahren mindestens eine vorgeschlagene Änderung aus.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="878"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="910"/>
         <source>Confirm mirror deletions</source>
         <translation>Spiegellöschungen bestätigen</translation>
     </message>
@@ -5475,7 +5476,7 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         <translation type="vanished">Durch die Spiegelung werden %1 in der Vorschau angezeigte Zielelemente endgültig gelöscht. Gelöschte zusätzliche Elemente werden nicht durch Kopien gesichert.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="884"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="916"/>
         <source>Execute mirror</source>
         <translation>Spiegelung ausführen</translation>
     </message>
@@ -5503,32 +5504,32 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         <translation>Die Integritätsprüfung ist erforderlich, konnte aber nicht abgeschlossen werden. Die Übertragung ist fehlgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="949"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="964"/>
         <source>Skipped because a prerequisite task did not complete successfully.</source>
         <translation>Übersprungen, weil eine erforderliche vorherige Aufgabe nicht erfolgreich abgeschlossen wurde.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1280"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1295"/>
         <source>Transfer queue paused or disconnected</source>
         <translation>Übertragungswarteschlange pausiert oder getrennt</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1297"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1312"/>
         <source>Waiting for a connection to the server</source>
         <translation>Warten auf eine Verbindung zum Server</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1308"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1323"/>
         <source>No transfer connection is available</source>
         <translation>Es ist keine Übertragungsverbindung verfügbar</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2190"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2204"/>
         <source>Conflict</source>
         <translation>Konflikt</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2192"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2206"/>
         <source>«%1» already exists.
 Source: %2
 Destination: %3</source>
@@ -5537,93 +5538,93 @@ Quelle: %2
 Ziel: %3</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2197"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2211"/>
         <source>Overwrite</source>
         <translation>Überschreiben</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2201"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2215"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2206"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2220"/>
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2212"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2226"/>
         <source>Copy if newer</source>
         <translation>Kopieren, wenn neuer</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2217"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2231"/>
         <source>Skip</source>
         <translation>Überspringen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2220"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2234"/>
         <source>Apply this decision to remaining conflicts</source>
         <translation>Diese Entscheidung auf verbleibende Konflikte anwenden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2322"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2336"/>
         <source>Could not reserve renamed destination</source>
         <translation>Umbenanntes Ziel konnte nicht reserviert werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2337"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2351"/>
         <source>Could not find an available destination name</source>
         <translation>Es wurde kein verfügbarer Zielname gefunden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2430"/>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2464"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2444"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2478"/>
         <source>Remote path component is not a directory: %1</source>
         <translation>Remote-Pfadkomponente ist kein Verzeichnis: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2481"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2495"/>
         <source>Could not create local destination directory</source>
         <translation>Lokales Zielverzeichnis konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2493"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2507"/>
         <source>The folder «%1» would merge with a folder whose name differs only in letter case, which this disk treats as the same name.</source>
         <translation>Der Ordner »%1« würde mit einem Ordner zusammenfallen, dessen Name sich nur in der Groß-/Kleinschreibung unterscheidet; dieses Laufwerk behandelt beide Namen gleich.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2879"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2893"/>
         <source>The source cleanup result is uncertain. Refresh both locations and reconcile the item manually before retrying.</source>
         <translation>Das Ergebnis der Quellenbereinigung ist ungewiss. Aktualisieren Sie beide Speicherorte und gleichen Sie das Element manuell ab, bevor Sie es erneut versuchen.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2946"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2960"/>
         <source>The server may have committed this operation, but its final result could not be confirmed. Refresh the destination and reconcile it manually; OpenSCP will not retry automatically.</source>
         <translation>Der Server hat diesen Vorgang möglicherweise ausgeführt, das Endergebnis konnte jedoch nicht bestätigt werden. Aktualisieren Sie das Ziel und gleichen Sie es manuell ab; OpenSCP versucht den Vorgang nicht automatisch erneut.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2973"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2987"/>
         <source>Transfer failed</source>
         <translation>Übertragung fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3002"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3016"/>
         <source>Temporary failure. Retrying automatically…</source>
         <translation>Temporärer Fehler. Automatischer neuer Versuch…</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3026"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3040"/>
         <source>Transfer failed after all retry attempts</source>
         <translation>Übertragung nach allen Versuchen fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3270"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3284"/>
         <source>The transfer queue storage directory is unavailable.</source>
         <translation>Das Speicherverzeichnis der Übertragungswarteschlange ist nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3315"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3329"/>
         <source>The saved transfer queue was not restored because the current queue is not empty.</source>
         <translation>Die gespeicherte Übertragungswarteschlange wurde nicht wiederhergestellt, weil die aktuelle Warteschlange nicht leer ist.</translation>
     </message>
@@ -5673,40 +5674,40 @@ Ziel: %3</translation>
         <translation>Die Übertragung ist abgeschlossen, aber die Remote-Quelle konnte nicht entfernt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="256"/>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="331"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="267"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="345"/>
         <source>The saved transfer queue is corrupt and was preserved without changes.</source>
         <translation>Die gespeicherte Übertragungswarteschlange ist beschädigt und wurde unverändert beibehalten.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="301"/>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="319"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="315"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="333"/>
         <source>The saved transfer queue could not be read: %1</source>
         <translation>Die gespeicherte Übertragungswarteschlange konnte nicht gelesen werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="343"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="357"/>
         <source>The saved transfer queue uses a newer format and was preserved without changes.</source>
         <translation>Die gespeicherte Übertragungswarteschlange verwendet ein neueres Format und wurde unverändert beibehalten.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="412"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="426"/>
         <source>The transfer queue is too large to be saved, and its previous copy could not be removed: %1</source>
         <translation>Die Übertragungswarteschlange ist zu groß zum Speichern, und ihre vorherige Kopie konnte nicht entfernt werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="418"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="432"/>
         <source>The transfer queue is too large to be saved, so it will not be restored after a restart.</source>
         <translation>Die Übertragungswarteschlange ist zu groß zum Speichern und wird daher nach einem Neustart nicht wiederhergestellt.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="458"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="472"/>
         <source>The transfer queue storage directory could not be created.</source>
         <translation>Der Speicherordner der Übertragungswarteschlange konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="472"/>
-        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="484"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="486"/>
+        <location filename="../ui/logic/transfers/TransferQueuePersistence.cpp" line="498"/>
         <source>The transfer queue could not be saved: %1</source>
         <translation>Die Übertragungswarteschlange konnte nicht gespeichert werden: %1</translation>
     </message>
@@ -5730,7 +5731,7 @@ Ziel: %3</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="78"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1214"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1212"/>
         <source>Completed</source>
         <translation>Abgeschlossen</translation>
     </message>
@@ -5861,37 +5862,37 @@ Ziel: %3</translation>
         <translation>Remote-Ordner löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="862"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="860"/>
         <source>Transfer queue</source>
         <translation>Übertragungswarteschlange</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="874"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="872"/>
         <source>Show:</source>
         <translation>Anzeigen:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1597"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1595"/>
         <source>All (%1)</source>
         <translation>Alle (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1599"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1597"/>
         <source>Active (%1)</source>
         <translation>Aktiv (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1602"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1600"/>
         <source>Errors (%1)</source>
         <translation>Fehler (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1604"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1602"/>
         <source>Completed (%1)</source>
         <translation>Abgeschlossen (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1606"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1604"/>
         <source>Canceled (%1)</source>
         <translation>Abgebrochen (%1)</translation>
     </message>
@@ -5900,7 +5901,7 @@ Ziel: %3</translation>
         <translation type="vanished">Alle</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="886"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="884"/>
         <source>Show all transfers</source>
         <translation>Alle Übertragungen anzeigen</translation>
     </message>
@@ -5909,7 +5910,7 @@ Ziel: %3</translation>
         <translation type="vanished">Aktiv</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="888"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="886"/>
         <source>Show active transfers</source>
         <translation>Aktive Übertragungen anzeigen</translation>
     </message>
@@ -5918,84 +5919,84 @@ Ziel: %3</translation>
         <translation type="vanished">Fehler</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="890"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="888"/>
         <source>Show transfers with errors or warnings</source>
         <translation>Übertragungen mit Fehlern oder Warnungen anzeigen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="892"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="890"/>
         <source>Show completed transfers</source>
         <translation>Abgeschlossene Übertragungen anzeigen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="894"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="892"/>
         <source>Show canceled transfers</source>
         <translation>Abgebrochene Übertragungen anzeigen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="918"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="916"/>
         <source>Transfers</source>
         <translation>Übertragungen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="920"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="918"/>
         <source>Transfer queue. Select one or more rows to manage them.</source>
         <translation>Übertragungswarteschlange. Wählen Sie eine oder mehrere Zeilen aus, um sie zu verwalten.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1042"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1040"/>
         <source>Selected transfers</source>
         <translation>Ausgewählte Übertragungen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1047"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1045"/>
         <source>Selected:</source>
         <translation>Ausgewählt:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1048"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1085"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1046"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1083"/>
         <source>Pause</source>
         <translation>Pausieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1049"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1086"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1047"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1084"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1050"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1048"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1051"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1049"/>
         <source>Limit…</source>
         <translation>Limit…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1054"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1052"/>
         <source>Pause the selected transfers</source>
         <translation>Ausgewählte Übertragungen pausieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1055"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1053"/>
         <source>Resume the selected transfers</source>
         <translation>Ausgewählte Übertragungen fortsetzen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1056"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1054"/>
         <source>Cancel the selected transfers</source>
         <translation>Ausgewählte Übertragungen abbrechen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1058"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1056"/>
         <source>Set a speed limit for the selected transfers</source>
         <translation>Geschwindigkeitslimit für die ausgewählten Übertragungen festlegen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1011"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1009"/>
         <source>Transfer summary</source>
         <translation>Übertragungsübersicht</translation>
     </message>
@@ -6008,12 +6009,12 @@ Ziel: %3</translation>
         <translation type="vanished">Aktiv: 0</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1022"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1020"/>
         <source>Running: 0</source>
         <translation>Läuft: 0</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1024"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1022"/>
         <source>Paused: 0</source>
         <translation>Pausiert: 0</translation>
     </message>
@@ -6030,20 +6031,20 @@ Ziel: %3</translation>
         <translation type="vanished">Abgebrochen: 0</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1025"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1612"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1023"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1610"/>
         <source>Parallel: %1</source>
         <translation>Parallel: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1027"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1617"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1025"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1615"/>
         <source>Global limit: off</source>
         <translation>Globales Limit: aus</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1074"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1081"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1072"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1079"/>
         <source>Transfer queue actions</source>
         <translation>Aktionen der Übertragungswarteschlange</translation>
     </message>
@@ -6052,12 +6053,12 @@ Ziel: %3</translation>
         <translation type="vanished">Warteschlange:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1087"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1085"/>
         <source>Retry</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1088"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1086"/>
         <source>Cancel all</source>
         <translation>Alle abbrechen</translation>
     </message>
@@ -6066,32 +6067,32 @@ Ziel: %3</translation>
         <translation type="vanished">Leeren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1093"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1091"/>
         <source>Options…</source>
         <translation>Optionen…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1108"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1106"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1098"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1096"/>
         <source>Pause all queued and running transfers</source>
         <translation>Alle eingereihten und laufenden Übertragungen pausieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1100"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1098"/>
         <source>Resume the paused queue and paused tasks</source>
         <translation>Pausierte Warteschlange und pausierte Aufgaben fortsetzen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1104"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1102"/>
         <source>Cancel all queued, running, and paused transfers</source>
         <translation>Alle eingereihten, laufenden und pausierten Übertragungen abbrechen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1102"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1100"/>
         <source>Retry transfers with Error or Canceled status</source>
         <translation>Übertragungen mit dem Status Fehler oder Abgebrochen erneut versuchen</translation>
     </message>
@@ -6104,97 +6105,97 @@ Ziel: %3</translation>
         <translation type="vanished">Übertragungen entfernen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1106"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1104"/>
         <source>Configure speed limits and automatic cleanup</source>
         <translation>Geschwindigkeitslimits und automatische Bereinigung konfigurieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1110"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1108"/>
         <source>Close the transfer queue</source>
         <translation>Übertragungswarteschlange schließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1090"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1088"/>
         <source>Clear completed</source>
         <translation>Abgeschlossene löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1079"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1077"/>
         <source>Queue</source>
         <translation>Warteschlange</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1091"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1089"/>
         <source>Clear failed/canceled</source>
         <translation>Fehlgeschlagene/abgebrochene entfernen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1180"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1178"/>
         <source>Queue options</source>
         <translation>Warteschlangenoptionen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1199"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1197"/>
         <source>Global speed limit</source>
         <translation>Globales Geschwindigkeitslimit</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1200"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1198"/>
         <source>Apply limit</source>
         <translation>Limit anwenden</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1203"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1201"/>
         <source>Apply the global speed limit to the transfer queue</source>
         <translation>Globales Geschwindigkeitslimit auf die Übertragungswarteschlange anwenden</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1206"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1204"/>
         <source>Global speed limit:</source>
         <translation>Globales Geschwindigkeitslimit:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1211"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1209"/>
         <source>Off</source>
         <translation>Aus</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1216"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1214"/>
         <source>Failed/Canceled</source>
         <translation>Fehlgeschlagen/Abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1219"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1217"/>
         <source>All finished</source>
         <translation>Alle beendet</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1220"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1218"/>
         <source>Automatic queue cleanup</source>
         <translation>Automatische Warteschlangenbereinigung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1221"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1219"/>
         <source>Automatic cleanup:</source>
         <translation>Automatische Bereinigung:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1227"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1225"/>
         <source> min</source>
         <translation> Min.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1228"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1226"/>
         <source>Automatic cleanup delay</source>
         <translation>Verzögerung der automatischen Bereinigung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1229"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1227"/>
         <source>Cleanup delay:</source>
         <translation>Bereinigungsverzögerung:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1439"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1437"/>
         <source>Limit for %n tasks</source>
         <translation>
             <numerusform>Limit für %n Aufgabe</numerusform>
@@ -6206,25 +6207,25 @@ Ziel: %3</translation>
         <translation type="vanished">Limit für Aufgabe(n)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1440"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1438"/>
         <source>KB/s (0 = no limit)</source>
         <translation>KB/s (0 = kein Limit)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1500"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1718"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1498"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1716"/>
         <source>Show folder</source>
         <translation>Ordner anzeigen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1557"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1555"/>
         <source>No transfers in the queue
 Transfers will appear here when they start.</source>
         <translation>Keine Übertragungen in der Warteschlange
 Übertragungen werden hier angezeigt, sobald sie starten.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1559"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1557"/>
         <source>No transfers match this filter</source>
         <translation>Keine Übertragungen entsprechen diesem Filter</translation>
     </message>
@@ -6237,12 +6238,12 @@ Transfers will appear here when they start.</source>
         <translation type="vanished">Aktiv: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1608"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1606"/>
         <source>Running: %1</source>
         <translation>Läuft: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1610"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1608"/>
         <source>Paused: %1</source>
         <translation>Pausiert: %1</translation>
     </message>
@@ -6259,57 +6260,57 @@ Transfers will appear here when they start.</source>
         <translation type="vanished">Abgebrochen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1616"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1614"/>
         <source>Global limit: %1 KB/s</source>
         <translation>Globales Limit: %1 KB/s</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1712"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1710"/>
         <source>Pause selected</source>
         <translation>Auswahl pausieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1713"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1711"/>
         <source>Resume selected</source>
         <translation>Auswahl fortsetzen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1714"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1712"/>
         <source>Limit selected</source>
         <translation>Limit für Auswahl</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1715"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1713"/>
         <source>Cancel selected</source>
         <translation>Auswahl abbrechen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1716"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1714"/>
         <source>Retry selected</source>
         <translation>Auswahl erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1719"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1717"/>
         <source>Copy source path</source>
         <translation>Quellpfad kopieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1720"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1718"/>
         <source>Copy destination path</source>
         <translation>Zielpfad kopieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1722"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1720"/>
         <source>Clear finished</source>
         <translation>Beendete löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1723"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1721"/>
         <source>Remove selected tasks</source>
         <translation>Ausgewählte Aufgaben entfernen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1725"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1723"/>
         <source>Remove tasks and partial data</source>
         <translation>Aufgaben und Teildaten entfernen</translation>
     </message>
@@ -6430,37 +6431,37 @@ Transfers will appear here when they start.</source>
 <context>
     <name>openscpui::PathNavigationBar</name>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="75"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="149"/>
         <source>Current folder path</source>
         <translation>Aktueller Ordnerpfad</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="77"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="151"/>
         <source>Click the current path or press %1 to open a directory.</source>
         <translation>Klicken Sie auf den aktuellen Pfad oder drücken Sie %1, um ein Verzeichnis zu öffnen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="276"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="350"/>
         <source>Use Left and Right to choose a path segment, then press Enter or Space to activate it.</source>
         <translation>Wählen Sie mit Pfeil nach links und Pfeil nach rechts ein Pfadsegment aus. Drücken Sie dann Eingabe oder Leertaste, um es zu aktivieren.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="288"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="362"/>
         <source>Open directory…</source>
         <translation>Verzeichnis öffnen…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="288"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="362"/>
         <source>Open %1</source>
         <translation>%1 öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="292"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="366"/>
         <source>Current folder %1. Press Enter or Space to open path entry.</source>
         <translation>Aktueller Ordner %1. Drücken Sie Eingabe oder Leertaste, um die Pfadeingabe zu öffnen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="295"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="369"/>
         <source>Path segment %1. Press Enter or Space to navigate to it.</source>
         <translation>Pfadsegment %1. Drücken Sie Eingabe oder Leertaste, um dorthin zu navigieren.</translation>
     </message>

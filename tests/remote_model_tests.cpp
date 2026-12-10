@@ -36,14 +36,11 @@ OPENSCP_TEST(testLoadingAndReplacement, test) {
     RemoteModel model;
     int loadSignals = 0;
     QString loadedPath;
-    QObject::connect(
-        &model, &RemoteModel::rootPathLoaded,
-        [&](const QString &path, bool ok, const QString &error) {
-            ++loadSignals;
-            loadedPath = path;
-            test.check(ok && error.isEmpty(),
-                       "successful data replacement should report success");
-        });
+    QObject::connect(&model, &RemoteModel::rootPathLoaded,
+                     [&](const QString &path) {
+                         ++loadSignals;
+                         loadedPath = path;
+                     });
 
     model.setLoading(QStringLiteral("//incoming/./nightly"));
     test.check(model.isLoading() && model.rowCount() == 1,
@@ -231,7 +228,7 @@ OPENSCP_TEST(testAnUploadedEntryTakesItsPlaceWithoutAListing, test) {
                "a hidden entry should stay out while hidden entries do");
 }
 
-OPENSCP_TEST(testLargeListingsReusePrecomputedDisplayData, test) {
+OPENSCP_TEST(testLargeListingsShowTheirData, test) {
     RemoteModel model;
     std::vector<openscp::FileInfo> entries;
     entries.reserve(10'000);
@@ -252,7 +249,7 @@ OPENSCP_TEST(testLargeListingsReusePrecomputedDisplayData, test) {
         test.check(
             model.data(model.index(row, 3), Qt::DisplayRole).toString() ==
                 QStringLiteral("-rw-r-----"),
-            "large listings should reuse precomputed permissions");
+            "large listings should show their permissions");
     }
 }
 

@@ -1176,7 +1176,6 @@ void DragAwareTreeView::startRemoteDragAsync(RemoteModel *remoteModel) {
         ++enumStats_.totalDirs;
         RemoteOperationController::TraverseRequest request;
         request.rootPath = remotePath;
-        request.includeDirectories = true;
         request.traversal.includeHidden = remoteModel->showHidden();
         request.traversal.skipSymlinks = true;
         request.traversal.maxDepth = maxDepth;

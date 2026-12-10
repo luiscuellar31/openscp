@@ -19,7 +19,6 @@ class RemoteTreeWalker {
 
     enum class Control {
         Continue,
-        SkipChildren,
         Abort,
     };
 
@@ -67,7 +66,6 @@ class RemoteTreeWalker {
         bool completed = false;
         bool canceled = false;
         bool aborted = false;
-        bool rootListed = false;
         Statistics statistics;
     };
 

@@ -19,11 +19,10 @@ OPENSCP_TEST(testIndependentCapabilities, test) {
     openscp::ProtocolCapabilities capabilities;
     capabilities.can_mkdir = true;
     capabilities.can_rename = true;
-    capabilities.can_set_permissions = true;
     const auto result =
         openscpui::RemoteActionController::availability(capabilities);
     test.check(result.canMutate && result.canCreateDirectory &&
-                   result.canRename && result.canSetPermissions,
+                   result.canRename,
                "supported mutations should be exposed independently");
     test.check(!result.canUpload && !result.canCreateFile &&
                    !result.canDelete && !result.canMoveToLocal,

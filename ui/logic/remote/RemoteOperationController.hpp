@@ -30,10 +30,8 @@ class RemoteOperationController final : public QObject {
     using DeleteRequest = openscp::remote_operation::DeleteRequest;
     using ChmodRequest = openscp::remote_operation::ChmodRequest;
     using HealthCheckRequest = openscp::remote_operation::HealthCheckRequest;
-    using SearchRequest = openscp::remote_operation::SearchRequest;
     using TraverseRequest = openscp::remote_operation::TraverseRequest;
     using ChecksumRequest = openscp::remote_operation::ChecksumRequest;
-    using SessionState = openscp::remote_operation::SessionState;
     using Progress = openscp::remote_operation::Progress;
     using ListResult = openscp::remote_operation::ListResult;
     using StatResult = openscp::remote_operation::StatResult;
@@ -77,7 +75,6 @@ class RemoteOperationController final : public QObject {
     JobId submit(const DeleteRequest &request);
     JobId submit(const ChmodRequest &request);
     JobId submit(const HealthCheckRequest &request);
-    JobId submit(const SearchRequest &request);
     JobId submit(const TraverseRequest &request);
     JobId submit(const ChecksumRequest &request);
 
@@ -95,7 +92,6 @@ class RemoteOperationController final : public QObject {
     void shutdown();
 
     signals:
-    void sessionChanged(const RemoteOperationController::SessionState &state);
     void jobStarted(const RemoteOperationController::JobKey &job);
     void jobProgress(const RemoteOperationController::Progress &progress);
     void listCompleted(const RemoteOperationController::ListResult &result);

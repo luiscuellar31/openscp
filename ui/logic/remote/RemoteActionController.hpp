@@ -38,7 +38,6 @@ class RemoteActionController final : public QObject {
         bool canRename = false;
         bool canDelete = false;
         bool canMoveToLocal = false;
-        bool canSetPermissions = false;
     };
 
     struct Context {

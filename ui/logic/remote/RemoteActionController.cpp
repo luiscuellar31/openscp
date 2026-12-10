@@ -489,7 +489,6 @@ RemoteActionController::Availability RemoteActionController::availability(
     result.canDelete = capabilities.can_delete;
     result.canMoveToLocal =
         capabilities.can_download && capabilities.can_delete;
-    result.canSetPermissions = capabilities.can_set_permissions;
     result.canMutate = result.canUpload || result.canCreateDirectory ||
                        result.canDelete || result.canRename;
     return result;

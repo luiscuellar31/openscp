@@ -148,7 +148,7 @@ void RemoteModel::setEntries(const QString &path,
     items_ = std::move(nextItems);
     currentPath_ = normalizeRemotePath(path);
     endResetModel();
-    emit rootPathLoaded(currentPath_, true, QString());
+    emit rootPathLoaded(currentPath_);
 }
 
 void RemoteModel::upsertEntry(const openscp::FileInfo &info) {

@@ -78,7 +78,7 @@
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="535"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="949"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="948"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -94,7 +94,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="947"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="946"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>
@@ -118,7 +118,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1573"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1582"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -126,7 +126,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1577"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1586"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -137,7 +137,7 @@
 <context>
     <name>SyncCoordinator</name>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="959"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="958"/>
         <source>%n symbolic links were skipped.</source>
         <translation>
             <numerusform>%n symbolic link was skipped.</numerusform>
@@ -145,7 +145,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="964"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="963"/>
         <source>%n folders reached the maximum depth of %1.</source>
         <translation>
             <numerusform>%n folder reached the maximum depth of %1.</numerusform>
@@ -153,7 +153,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="970"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="969"/>
         <source>%n folders could not be read.</source>
         <translation>
             <numerusform>%n folder could not be read.</numerusform>
@@ -161,7 +161,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="975"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="974"/>
         <source>%n entries with unsafe names were skipped.</source>
         <translation>
             <numerusform>%n entry with an unsafe name was skipped.</numerusform>
@@ -169,7 +169,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="980"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="979"/>
         <source>%n files have an unknown size.</source>
         <translation>
             <numerusform>%n file has an unknown size.</numerusform>
@@ -180,7 +180,7 @@
 <context>
     <name>SyncDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="666"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="698"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -188,7 +188,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="667"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="699"/>
         <source>%n selected operations</source>
         <translation>
             <numerusform>%n selected operation</numerusform>
@@ -196,7 +196,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="668"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="700"/>
         <source>%n conflicts</source>
         <translation>
             <numerusform>%n conflict</numerusform>
@@ -204,7 +204,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="669"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="701"/>
         <source>%n unknown</source>
         <translation>
             <numerusform>%n unknown</numerusform>
@@ -212,7 +212,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="879"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="911"/>
         <source>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</source>
         <translation>
             <numerusform>Mirror will permanently delete %n destination item shown in the preview. Copies do not protect deleted extras.</numerusform>
@@ -223,7 +223,7 @@
 <context>
     <name>TransferQueueDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1439"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1437"/>
         <source>Limit for %n tasks</source>
         <translation>
             <numerusform>Limit for %n task</numerusform>

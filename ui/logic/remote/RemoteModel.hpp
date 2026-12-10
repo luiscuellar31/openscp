@@ -58,7 +58,7 @@ class RemoteModel : public QAbstractTableModel {
     void setIcons(IconFor iconFor) { iconFor_ = std::move(iconFor); }
 
     signals:
-    void rootPathLoaded(const QString &path, bool loadOk, const QString &error);
+    void rootPathLoaded(const QString &path);
 
     private:
     QString currentPath_;

@@ -5,7 +5,6 @@
 #include "logic/remote/RemoteTreeWalker.hpp"
 
 #include <QCoreApplication>
-#include <QFileInfo>
 #include <QMetaObject>
 #include <QTemporaryFile>
 
@@ -26,7 +25,7 @@
 
 namespace {
 
-// Extra connections a long scan or search may open to list directories.
+// Extra connections a long scan may open to list directories.
 constexpr int kExtraListingConnections = 3;
 
 int safeBatchSize(int requested) {
@@ -58,8 +57,7 @@ class RemoteOperationController::Impl {
     using Request =
         std::variant<ListRequest, StatRequest, MkdirRequest, CreateFileRequest,
                      RenameRequest, DeleteRequest, ChmodRequest,
-                     HealthCheckRequest, SearchRequest, TraverseRequest,
-                     ChecksumRequest>;
+                     HealthCheckRequest, TraverseRequest, ChecksumRequest>;
 
     struct Job {
         JobKey key;
@@ -89,7 +87,6 @@ class RemoteOperationController::Impl {
         openscp::RemoteError remoteError;
         bool partial = false;
         quint64 visitedEntries = 0;
-        quint64 matchedEntries = 0;
         quint64 affectedEntries = 0;
         quint64 failedEntries = 0;
         quint64 skippedSymlinks = 0;
@@ -330,29 +327,20 @@ class RemoteOperationController::Impl {
     void postCompletion(const JobKey &job, const RunSummary &summary) {
         const Completion completion{
             makeHeader(job, summary), summary.visitedEntries,
-            summary.matchedEntries,   summary.affectedEntries,
-            summary.failedEntries,    summary.skippedSymlinks,
-            summary.depthLimits,      summary.invalidNames,
-            summary.unknownSizes,     summary.unscannedPaths,
+            summary.affectedEntries,  summary.failedEntries,
+            summary.skippedSymlinks,  summary.depthLimits,
+            summary.invalidNames,     summary.unknownSizes,
+            summary.unscannedPaths,
         };
         postToUi([completion](RemoteOperationController *controller) {
             emit controller->jobFinished(completion);
         });
     }
 
-    void postSessionState(SessionGeneration generation, bool available,
-                          openscp::Protocol protocol,
-                          openscp::ProtocolCapabilities capabilities) {
-        const SessionState state{generation, available, protocol, capabilities};
-        postToUi([state](RemoteOperationController *controller) {
-            emit controller->sessionChanged(state);
-        });
-    }
-
     void publishEmptyTypedResult(const Job &job, const RunSummary &summary) {
         const ResultHeader header = makeHeader(job.key, summary);
         std::visit(
-            [this, &job, &header, &summary](const auto &request) {
+            [this, &header, &summary](const auto &request) {
                 using T = std::decay_t<decltype(request)>;
                 if constexpr (std::is_same_v<T, ListRequest>) {
                     const ListResult result{
@@ -382,13 +370,7 @@ class RemoteOperationController::Impl {
                     postToUi([result](RemoteOperationController *controller) {
                         emit controller->checksumCompleted(result);
                     });
-                } else if constexpr (std::is_same_v<T, SearchRequest> ||
-                                     std::is_same_v<T, TraverseRequest>) {
-                    const EntryBatch batch{job.key, {}, true};
-                    postToUi([batch](RemoteOperationController *controller) {
-                        emit controller->entriesBatchReady(batch);
-                    });
-                } else {
+                } else if constexpr (!std::is_same_v<T, TraverseRequest>) {
                     QString source;
                     if constexpr (std::is_same_v<T, RenameRequest>) {
                         source = normalizeRemotePath(request.from);
@@ -502,10 +484,6 @@ class RemoteOperationController::Impl {
         openConnection_ = std::move(install.openConnection);
         extraConnectionsFailed_ = std::make_shared<std::atomic_bool>(false);
         const bool available = client_ && client_->isConnected();
-        const openscp::Protocol protocol =
-            client_ ? client_->protocol() : openscp::Protocol::Sftp;
-        const openscp::ProtocolCapabilities capabilities =
-            client_ ? client_->capabilities() : openscp::ProtocolCapabilities{};
 
         bool stillDesired = false;
         {
@@ -518,8 +496,6 @@ class RemoteOperationController::Impl {
             if (stillDesired) {
                 installedGeneration_ = install.generation;
                 requestedSession_.store(available, std::memory_order_relaxed);
-                postSessionState(installedGeneration_, available, protocol,
-                                 capabilities);
             }
         }
         if (!stillDesired)
@@ -714,46 +690,8 @@ class RemoteOperationController::Impl {
                        std::stop_token stopToken) {
         const QString path = normalizeRemotePath(request.path);
         std::string rawError;
-        bool ok = true;
-        if (!request.recursive) {
-            ok = client_->mkdir(path.toStdString(), rawError, request.mode);
-        } else {
-            QString current = QStringLiteral("/");
-            const QStringList parts =
-                path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
-            for (const QString &part : parts) {
-                if (canceled(job, stopToken)) {
-                    ok = false;
-                    break;
-                }
-                current = joinRemotePath(current, part);
-                bool isDirectory = false;
-                std::string existsError;
-                if (client_->exists(current.toStdString(), isDirectory,
-                                    existsError)) {
-                    if (!isDirectory) {
-                        rawError = QCoreApplication::translate(
-                                       "RemoteOperationController",
-                                       "A non-directory item blocks %1")
-                                       .arg(current)
-                                       .toStdString();
-                        ok = false;
-                        break;
-                    }
-                    continue;
-                }
-                if (!existsError.empty()) {
-                    rawError = std::move(existsError);
-                    ok = false;
-                    break;
-                }
-                if (!client_->mkdir(current.toStdString(), rawError,
-                                    request.mode)) {
-                    ok = false;
-                    break;
-                }
-            }
-        }
+        const bool ok =
+            client_->mkdir(path.toStdString(), rawError, request.mode);
         RunSummary summary = mutationSummary(
             job, stopToken, ok, rawError,
             QCoreApplication::translate("RemoteOperationController",
@@ -922,20 +860,6 @@ class RemoteOperationController::Impl {
         return summary;
     }
 
-    RunSummary execute(const Job &job, const SearchRequest &request,
-                       std::stop_token stopToken) {
-        return executeDiscovery(job, request.rootPath, request.traversal,
-                                request.includeDirectories, request.query,
-                                request.caseSensitivity, true, stopToken);
-    }
-
-    RunSummary execute(const Job &job, const TraverseRequest &request,
-                       std::stop_token stopToken) {
-        return executeDiscovery(job, request.rootPath, request.traversal,
-                                request.includeDirectories, {},
-                                Qt::CaseInsensitive, false, stopToken);
-    }
-
     RunSummary execute(const Job &job, const ChecksumRequest &request,
                        std::stop_token stopToken) {
         RunSummary summary;
@@ -1081,8 +1005,7 @@ class RemoteOperationController::Impl {
             return;
         lastProgress = now;
         postProgress(Progress{job.key, path, summary.visitedEntries,
-                              summary.matchedEntries, summary.affectedEntries,
-                              summary.failedEntries});
+                              summary.affectedEntries, summary.failedEntries});
     }
 
     RunSummary executeRecursiveDelete(const Job &job,
@@ -1322,24 +1245,23 @@ class RemoteOperationController::Impl {
             };
     }
 
-    RunSummary executeDiscovery(const Job &job, const QString &requestedRoot,
-                                const TraversalOptions &options,
-                                bool includeDirectories, const QString &query,
-                                Qt::CaseSensitivity caseSensitivity,
-                                bool searchMode, std::stop_token stopToken) {
+    RunSummary execute(const Job &job, const TraverseRequest &request,
+                       std::stop_token stopToken) {
         RunSummary summary;
         summary.outcome = Outcome::Succeeded;
-        const QString root = normalizeRemotePath(requestedRoot);
-        const int batchSize = safeBatchSize(options.batchSize);
+        const QString root = normalizeRemotePath(request.rootPath);
+        const int batchSize = safeBatchSize(request.traversal.batchSize);
         QVector<RemoteEntry> batch;
         batch.reserve(batchSize);
         bool rootListed = false;
         auto lastProgress = std::chrono::steady_clock::now();
 
-        auto flushBatch = [this, &job, &batch](bool finalBatch) {
+        auto flushBatch = [this, &job, &batch] {
+            if (batch.isEmpty())
+                return;
             QVector<RemoteEntry> entries;
             entries.swap(batch);
-            EntryBatch payload{job.key, std::move(entries), finalBatch};
+            EntryBatch payload{job.key, std::move(entries)};
             postToUi([payload](RemoteOperationController *controller) {
                 emit controller->entriesBatchReady(payload);
             });
@@ -1351,13 +1273,14 @@ class RemoteOperationController::Impl {
                 return;
             }
             lastProgress = now;
-            postProgress(Progress{
-                job.key, path, summary.visitedEntries, summary.matchedEntries,
-                summary.affectedEntries, summary.failedEntries});
+            postProgress(Progress{job.key, path, summary.visitedEntries,
+                                  summary.affectedEntries,
+                                  summary.failedEntries});
         };
 
         RemoteTreeWalker walker(*client_);
-        RemoteTreeWalker::Options walkerOptions = walkerOptionsFrom(options);
+        RemoteTreeWalker::Options walkerOptions =
+            walkerOptionsFrom(request.traversal);
         // A fixed pool size; make it a setting if servers that limit
         // connections per user need fewer.
         walkerOptions.openListingConnection = listingConnectionFactory();
@@ -1411,29 +1334,18 @@ class RemoteOperationController::Impl {
                 summary.unscannedPaths.push_back(entry.relativePath);
                 return RemoteTreeWalker::Control::Continue;
             };
-        callbacks.onEntry =
-            [&summary, &batch, &flushBatch, batchSize, includeDirectories,
-             searchMode, &query,
-             caseSensitivity](const RemoteTreeWalker::Entry &entry) {
-                ++summary.visitedEntries;
-                if (!entry.info.is_dir && !entry.info.has_size)
-                    ++summary.unknownSizes;
-                const bool matches =
-                    !searchMode || QFileInfo(entry.path)
-                                       .fileName()
-                                       .contains(query, caseSensitivity);
-                const bool emitEntry =
-                    matches && (includeDirectories || !entry.info.is_dir);
-                if (emitEntry) {
-                    ++summary.matchedEntries;
-                    batch.push_back(RemoteEntry{entry.path, entry.relativePath,
-                                                entry.info, entry.depth,
-                                                entry.isSymlink});
-                    if (batch.size() >= batchSize)
-                        flushBatch(false);
-                }
-                return RemoteTreeWalker::Control::Continue;
-            };
+        callbacks.onEntry = [&summary, &batch, &flushBatch,
+                             batchSize](const RemoteTreeWalker::Entry &entry) {
+            ++summary.visitedEntries;
+            if (!entry.info.is_dir && !entry.info.has_size)
+                ++summary.unknownSizes;
+            batch.push_back(RemoteEntry{entry.path, entry.relativePath,
+                                        entry.info, entry.depth,
+                                        entry.isSymlink});
+            if (batch.size() >= batchSize)
+                flushBatch();
+            return RemoteTreeWalker::Control::Continue;
+        };
 
         const RemoteTreeWalker::Result walkResult =
             walker.walk(root, walkerOptions, callbacks);
@@ -1454,7 +1366,7 @@ class RemoteOperationController::Impl {
         }
         if (summary.failedEntries > 0 && rootListed)
             summary.partial = true;
-        flushBatch(true);
+        flushBatch();
         maybePostProgress(root, true);
         return summary;
     }
@@ -1528,11 +1440,6 @@ RemoteOperationController::submit(const ChmodRequest &request) {
 RemoteOperationController::JobId
 RemoteOperationController::submit(const HealthCheckRequest &request) {
     return impl_->enqueue(request, JobKind::HealthCheck);
-}
-
-RemoteOperationController::JobId
-RemoteOperationController::submit(const SearchRequest &request) {
-    return impl_->enqueue(request, JobKind::Search);
 }
 
 RemoteOperationController::JobId

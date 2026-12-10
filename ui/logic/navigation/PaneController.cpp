@@ -448,7 +448,6 @@ void PaneController::search(const SearchContext &context) {
 
         RemoteOperationController::TraverseRequest traversal;
         traversal.rootPath = state->basePath;
-        traversal.includeDirectories = true;
         traversal.traversal.includeHidden = context.includeHidden;
         traversal.traversal.skipSymlinks = true;
         traversal.traversal.maxDepth = 32;

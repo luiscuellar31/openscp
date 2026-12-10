@@ -98,13 +98,10 @@ bool visitEntries(
             continue;
         }
 
-        const Control entryControl = invokeCallback(callbacks.onEntry, entry);
-        if (shouldAbort(entryControl, result))
+        if (shouldAbort(invokeCallback(callbacks.onEntry, entry), result))
             return false;
-        if (!info.is_dir || entry.isSymlink ||
-            entryControl == Control::SkipChildren) {
+        if (!info.is_dir || entry.isSymlink)
             continue;
-        }
 
         const bool depthReached =
             options.depthPolicy == RemoteTreeWalker::DepthPolicy::IncludeLimit
@@ -170,12 +167,11 @@ RemoteTreeWalker::walkSerial(Entry root, const Options &options,
             continue;
         }
 
-        const Control enterControl =
-            invokeCallback(callbacks.onEnterDirectory, frame.directory);
-        if (shouldAbort(enterControl, result))
+        if (shouldAbort(
+                invokeCallback(callbacks.onEnterDirectory, frame.directory),
+                result)) {
             return result;
-        if (enterControl == Control::SkipChildren)
-            continue;
+        }
 
         std::vector<openscp::FileInfo> entries;
         std::string listError;
@@ -191,8 +187,6 @@ RemoteTreeWalker::walkSerial(Entry root, const Options &options,
         }
 
         ++result.statistics.directoriesListed;
-        if (frame.directory.isRoot)
-            result.rootListed = true;
         if (shouldAbort(
                 invokeCallback(callbacks.onDirectoryListed, frame.directory),
                 result)) {
@@ -374,8 +368,6 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
         }
 
         ++result.statistics.directoriesListed;
-        if (listing->directory.isRoot)
-            result.rootListed = true;
         if (shouldAbort(
                 invokeCallback(callbacks.onDirectoryListed, listing->directory),
                 result)) {

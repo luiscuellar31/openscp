@@ -691,7 +691,6 @@ void SyncCoordinator::start(const QString &localRoot,
 
     RemoteOperationController::TraverseRequest request;
     request.rootPath = state->remoteRoot;
-    request.includeDirectories = true;
     request.traversal.includeHidden = true;
     request.traversal.skipSymlinks = true;
     request.traversal.maxDepth = kMaximumDepth;

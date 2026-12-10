@@ -584,7 +584,6 @@ void MainWindow::runRemoteDownloadPrescan(
             state->topRemoteDirectories.push_back(seed.remotePath);
         RemoteOperationController::TraverseRequest request;
         request.rootPath = seed.remotePath;
-        request.includeDirectories = true;
         request.traversal.includeHidden = true;
         request.traversal.skipSymlinks = true;
         request.traversal.maxDepth = 32;

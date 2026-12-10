@@ -1542,11 +1542,8 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
         followPanelModel(rightRemoteModel_);
         rightRemoteModel_->setShowHidden(prefShowHidden_);
         connect(rightRemoteModel_, &RemoteModel::rootPathLoaded, this,
-                [this](const QString &path, bool loadOk, const QString &error) {
-                    Q_UNUSED(error);
+                [this](const QString &path) {
                     if (!rightRemoteModel_)
-                        return;
-                    if (!loadOk)
                         return;
                     rightPath_->setPath(path);
                     addRecentRemotePath(path);
