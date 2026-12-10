@@ -1,5 +1,7 @@
 #pragma once
 
+#include "openscp/RemoteError.hpp"
+
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -26,7 +28,8 @@ class SessionHealthMonitor final : public QObject {
         std::function<QString()> periodicReason;
         std::function<QString(qint64)> resumeReason;
         std::function<void(const ProbeContext &)> probeSucceeded;
-        std::function<void(const ProbeContext &, const QString &)> probeFailed;
+        std::function<void(const ProbeContext &, const openscp::RemoteError &)>
+            probeFailed;
     };
 
     explicit SessionHealthMonitor(QObject *parent = nullptr);
@@ -43,7 +46,7 @@ class SessionHealthMonitor final : public QObject {
     [[nodiscard]] bool requestProbe(const QString &reason, bool force,
                                     qint64 nowMs = -1);
     [[nodiscard]] bool completeProbe(quint64 jobId, ProbeOutcome outcome,
-                                     const QString &error = {},
+                                     const openscp::RemoteError &error = {},
                                      qint64 nowMs = -1);
     void handleApplicationState(Qt::ApplicationState state, qint64 nowMs = -1);
 

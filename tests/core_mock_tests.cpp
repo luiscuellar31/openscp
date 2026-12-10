@@ -78,6 +78,14 @@ struct Libssh2SftpClientTestAccess {
         client.connected_.store(true);
     }
 
+    // Ends an operation of `client` with a failure of `kind`.
+    static void failOperation(Libssh2SftpClient &client, RemoteErrorKind kind) {
+        std::string error;
+        auto scope = client.beginStructuredOperation(error);
+        error = "remote stat failed";
+        client.setLastOperationError(kind, error);
+    }
+
     // Runs `during` while `client` holds off interrupts, as a replacement
     // does once it moves the old destination aside.
     static void holdInterrupts(Libssh2SftpClient &client,
@@ -221,6 +229,28 @@ OPENSCP_TEST(test_interrupt_waits_for_a_replaced_file_to_be_back_in_place, t) {
     t.check(peerSeesShutdown(1000) && !client.isConnected(),
             "the interrupt must take effect once the file is back in place");
     ::close(pair[1]);
+}
+
+OPENSCP_TEST(test_a_timed_out_connection_is_not_used_again, t) {
+    // libssh2 keeps waiting for the answer it gave up on, so the next folder
+    // showed the files of the slow one.
+    using Kind = openscp::RemoteErrorKind;
+    for (const Kind kind :
+         {Kind::Timeout, Kind::Connection, Kind::NotFound, Kind::RemoteIo}) {
+        int pair[2] = {-1, -1};
+        t.check(::socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0,
+                "timeout fixture should create a local transport");
+        if (pair[0] < 0)
+            return;
+        openscp::Libssh2SftpClient client;
+        openscp::Libssh2SftpClientTestAccess::attachSocket(client, pair[0]);
+        openscp::Libssh2SftpClientTestAccess::failOperation(client, kind);
+        const bool lost = kind == Kind::Timeout || kind == Kind::Connection;
+        t.check(client.isConnected() != lost,
+                "only a lost connection should end the session, and it always "
+                "should");
+        ::close(pair[1]);
+    }
 }
 
 OPENSCP_TEST(test_tcp_wait_deadline_and_cancellation, t) {

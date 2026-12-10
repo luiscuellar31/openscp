@@ -193,7 +193,16 @@ puts the socket in non-blocking mode and waits in `poll()`, so no call returns
 call early by shutting the socket down. That timeout also covers each blocking
 SFTP write, so an upload passes
 about two seconds of data per write at the rate it has reached, from 32 KiB up
-to its 2 MiB buffer.
+to its 2 MiB buffer. A request that times out ends the session: libssh2 would
+take its late answer for the answer to the next request.
+
+When an interrupt, a timeout or the server ends the control connection,
+`RemoteOperationController` opens it again before the next job, and once in the
+middle of a job that changes nothing. If that fails it emits `sessionLost`, and
+the main window disconnects and says why; if the user stays connected, for the
+transfers under way, `keepSession` lets the next job try once more. The
+connection factories take a stop token, so clearing the session does not wait
+for a server that does not answer.
 
 The libcurl backends end a transfer that moves nothing for a minute. An upload
 that has sent everything waits longer for the reply, in proportion to its size,

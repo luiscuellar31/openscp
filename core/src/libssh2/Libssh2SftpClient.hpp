@@ -5,9 +5,12 @@
 #include "openscp/KnownHostsUtils.hpp"
 #include "openscp/RemoteClient.hpp"
 
+#include <array>
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,11 +21,12 @@ struct _LIBSSH2_SFTP_HANDLE;
 
 namespace openscp {
 
-#ifdef _WIN32
 namespace libssh2detail {
+using Sha256Digest = std::array<unsigned char, 32>;
+#ifdef _WIN32
 class SshJumpTunnel;
-}
 #endif
+} // namespace libssh2detail
 
 class Libssh2SftpClient : public RemoteClient {
     public:
@@ -132,7 +136,23 @@ class Libssh2SftpClient : public RemoteClient {
                                                   bool mutation = false);
     RemoteError classifyStructuredFailure(const std::string &message,
                                           bool mutation) const;
-    bool rejectOversizedPath(const std::string &path, std::string &err);
+
+    // Ends the session if its last request timed out. libssh2 still expects
+    // that answer, and would take it for the answer to the next request, so
+    // even an operation that can go on without the answer must stop.
+    bool endSessionIfTimedOut();
+
+    // Hashes `length` bytes from `offset`, or the whole file without a
+    // `length`; only the whole file reports a total.
+    bool hashRemoteFile(
+        const std::string &remote, std::uint64_t offset,
+        std::optional<std::uint64_t> length, libssh2detail::Sha256Digest &out,
+        std::string &why, const std::function<bool()> *shouldCancel,
+        const std::function<void(std::size_t, std::size_t)> &progress = {});
+    bool verifyFinalIntegrity(const std::string &localPath,
+                              const std::string &remotePath,
+                              const char *transferKind, std::string &err,
+                              const std::function<bool()> *shouldCancel);
 
     // Atomic because interrupt() clears it from another thread.
     std::atomic_bool connected_{false};

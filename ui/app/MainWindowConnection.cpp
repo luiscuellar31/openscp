@@ -247,17 +247,10 @@ void refreshOpenSiteManagerWidget(QPointer<QWidget> siteManager) {
 // Opens the session's later connections: transfer workers, listing helpers,
 // and a reopened control connection. The options carry no interactive
 // callbacks, so those connections never prompt.
-// Reopens the control connection for RemoteOperationController.
-auto controlConnectionFactory(openscp::SessionOptions options) {
-    return [options = std::move(options)](std::string &error) {
-        return openscp::CreateConnectedClient(options, error);
-    };
-}
-
 auto sessionConnectionFactory(openscp::SessionOptions options) {
     return [options = std::move(options)](std::stop_token stop,
                                           std::string &error) {
-        // The manager stops a worker's handshake when the session goes away.
+        // Stops a handshake that nobody waits for any more.
         openscp::SessionOptions workerOptions = options;
         workerOptions.connection_stop_token = std::move(stop);
         return openscp::CreateConnectedClient(workerOptions, error);
@@ -275,43 +268,6 @@ openscp::LocalFileDurability configuredLocalFileDurability() {
 }
 
 } // namespace
-
-bool MainWindow::isLikelyRemoteTransportError(const QString &rawError) const {
-    const QString lower = rawError.trimmed().toLower();
-    if (lower.isEmpty())
-        return false;
-
-    // Permission/auth/path problems should not trigger reconnect logic.
-    if (lower.contains("permission denied") || lower.contains("read-only") ||
-        lower.contains("no such file") || lower.contains("not found") ||
-        lower.contains("auth fail") || lower.contains("authentication failed"))
-        return false;
-
-    static const QStringList markers = {
-        QStringLiteral("socket send"),
-        QStringLiteral("socket recv"),
-        QStringLiteral("socket error"),
-        QStringLiteral("session disconnected"),
-        QStringLiteral("channel closed"),
-        QStringLiteral("connection lost"),
-        QStringLiteral("connection reset"),
-        QStringLiteral("connection aborted"),
-        QStringLiteral("broken pipe"),
-        QStringLiteral("transport endpoint is not connected"),
-        QStringLiteral("end of file"),
-        QStringLiteral("timeout"),
-        QStringLiteral("timed out"),
-        QStringLiteral("rc=-7"),  // LIBSSH2_ERROR_SOCKET_SEND
-        QStringLiteral("rc=-34"), // LIBSSH2_ERROR_SOCKET_RECV
-        QStringLiteral("rc=-37"), // LIBSSH2_ERROR_CHANNEL_CLOSED
-        QStringLiteral("rc=-13"), // LIBSSH2_ERROR_SOCKET_DISCONNECT
-    };
-    for (const QString &marker : markers) {
-        if (lower.contains(marker))
-            return true;
-    }
-    return false;
-}
 
 void MainWindow::openConnectDialogWithPreset(
     const std::optional<openscp::SessionOptions> &preset) {
@@ -1357,7 +1313,7 @@ void MainWindow::finalizeConnection(
     if (remoteOps_) {
         if (controlGuard) {
             remoteOps_->installSession(std::move(controlGuard),
-                                       controlConnectionFactory(uiOpt));
+                                       sessionConnectionFactory(uiOpt));
         } else {
             remoteOps_->clearSession();
         }

@@ -228,6 +228,7 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
         std::deque<Listing> completed;
         std::size_t inFlight = 0;
         bool stopping = false;
+        std::stop_source connecting;
         std::vector<openscp::RemoteClient *> connectedHelpers;
     };
 
@@ -241,7 +242,8 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
     const auto helperLoop = [&shared, &options] {
         std::string connectError;
         std::unique_ptr<openscp::RemoteClient> client =
-            options.openListingConnection(connectError);
+            options.openListingConnection(shared.connecting.get_token(),
+                                          connectError);
         if (!client)
             return;
         {
@@ -271,10 +273,13 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
             listing.ok = client->list(listing.directory.path.toStdString(),
                                       listing.entries, listing.error);
             const bool connectionLost = !listing.ok && !client->isConnected();
+            // A folder that runs out of time does so on any connection.
+            const bool timedOut = client->lastOperationError().kind ==
+                                  openscp::RemoteErrorKind::Timeout;
             {
                 std::lock_guard lock(shared.mutex);
                 --shared.inFlight;
-                if (connectionLost) {
+                if (connectionLost && !timedOut) {
                     // Not the directory's fault: give it back for another
                     // connection to list.
                     shared.pending.push_front(std::move(listing.directory));
@@ -303,6 +308,7 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
             {
                 std::lock_guard lock(shared.mutex);
                 shared.stopping = true;
+                (void)shared.connecting.request_stop();
                 for (openscp::RemoteClient *client : shared.connectedHelpers)
                     client->interrupt();
             }

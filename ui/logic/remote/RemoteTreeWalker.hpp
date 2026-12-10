@@ -8,14 +8,16 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <stop_token>
 #include <string>
 
 class RemoteTreeWalker {
     public:
     // Opens another connection to the walked session, or returns null with
-    // an error. Called from helper threads.
+    // an error. Called from helper threads, and stopped when the walk ends.
     using ConnectionFactory =
-        std::function<std::unique_ptr<openscp::RemoteClient>(std::string &)>;
+        std::function<std::unique_ptr<openscp::RemoteClient>(std::stop_token,
+                                                             std::string &)>;
 
     enum class Control {
         Continue,

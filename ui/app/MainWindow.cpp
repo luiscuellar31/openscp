@@ -1132,10 +1132,13 @@ void MainWindow::initializeRuntimeState() {
         };
     healthCallbacks.probeFailed =
         [this](const openscpui::SessionHealthMonitor::ProbeContext &context,
-               const QString &error) {
+               const openscp::RemoteError &error) {
+            // A dropped connection is opened again, or sessionLost says that
+            // it could not be; a server that never answers ends the session.
             if (!rightIsRemote_ || !sessionController_->hasSession() ||
                 sessionController_->isDisconnecting() ||
-                !isLikelyRemoteTransportError(error)) {
+                !remoteOps_->hasRequestedSession() ||
+                error.kind != openscp::RemoteErrorKind::Timeout) {
                 return;
             }
             UiAlerts::warning(
@@ -1144,7 +1147,8 @@ void MainWindow::initializeRuntimeState() {
                    "OpenSCP will disconnect to avoid inconsistent "
                    "operations.\n%2")
                     .arg(context.reason,
-                         shortRemoteError(error, tr("Transport error."))));
+                         shortRemoteError(QString::fromStdString(error.message),
+                                          tr("Transport error."))));
             disconnectRemote();
         };
     sessionHealthMonitor_.setCallbacks(std::move(healthCallbacks));
@@ -1226,7 +1230,8 @@ void MainWindow::initializeRuntimeState() {
             if (result.result.outcome !=
                 RemoteOperationController::Outcome::Succeeded) {
                 remoteRefreshPending_ = false;
-                if (activeRemoteListIsInitial_ &&
+                const bool sessionLost = !remoteOps_->hasRequestedSession();
+                if (!sessionLost && activeRemoteListIsInitial_ &&
                     !initialRemoteFallbackAttempted_ &&
                     requestedRemotePath_ != QStringLiteral("/")) {
                     initialRemoteFallbackAttempted_ = true;
@@ -1236,6 +1241,9 @@ void MainWindow::initializeRuntimeState() {
                 rightRemoteModel_->clearLoading();
                 openscpui::enableRestoringFocus(
                     rightView_, std::exchange(remoteViewHadFocus_, false));
+                // The user is told once, by the handler of sessionLost.
+                if (sessionLost)
+                    return;
                 statusBar()->showMessage(
                     tr("Remote folder unavailable. The session remains "
                        "connected; use Refresh to retry."),
@@ -1310,6 +1318,20 @@ void MainWindow::initializeRuntimeState() {
             if (std::exchange(remoteRefreshPending_, false))
                 requestRemoteListing(requestedRemotePath_, true);
         });
+    connect(remoteOps_, &RemoteOperationController::sessionLost, this,
+            [this](const QString &reason) {
+                if (!rightIsRemote_ || !sessionController_->hasSession() ||
+                    sessionController_->isDisconnecting())
+                    return;
+                UiAlerts::warning(
+                    this, tr("Connection lost"),
+                    tr("The connection to the server was lost and could not be "
+                       "opened again.\n%1")
+                        .arg(shortRemoteError(reason, tr("Transport error."))));
+                // Whoever stays, for the transfers, gets another try.
+                if (!disconnectRemote() && sessionController_->hasSession())
+                    remoteOps_->keepSession();
+            });
     connect(remoteOps_, &RemoteOperationController::healthCheckCompleted, this,
             [this](const RemoteOperationController::HealthResult &result) {
                 using HealthOutcome =
@@ -1330,7 +1352,7 @@ void MainWindow::initializeRuntimeState() {
                     break;
                 }
                 (void)sessionHealthMonitor_.completeProbe(
-                    result.result.job.id, outcome, result.result.error);
+                    result.result.job.id, outcome, result.result.remoteError);
             });
 
     // Transfer queue

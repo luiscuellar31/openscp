@@ -101,7 +101,8 @@ bool SessionHealthMonitor::requestProbe(const QString &reason, bool force,
 }
 
 bool SessionHealthMonitor::completeProbe(quint64 jobId, ProbeOutcome outcome,
-                                         const QString &error, qint64 nowMs) {
+                                         const openscp::RemoteError &error,
+                                         qint64 nowMs) {
     if (jobId == 0 || jobId != activeProbe_.jobId)
         return false;
 

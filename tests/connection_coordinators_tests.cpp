@@ -175,7 +175,7 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
     QVector<QString> submittedPaths;
     QVector<quint64> canceledJobs;
     QVector<openscpui::SessionHealthMonitor::ProbeContext> successes;
-    QVector<QString> failures;
+    QVector<openscp::RemoteErrorKind> failures;
 
     openscpui::SessionHealthMonitor::Callbacks callbacks;
     callbacks.canProbe = [] { return true; };
@@ -194,10 +194,13 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
     callbacks.probeSucceeded = [&](const auto &context) {
         successes.push_back(context);
     };
-    callbacks.probeFailed = [&](const auto &, const QString &error) {
-        failures.push_back(error);
+    callbacks.probeFailed = [&](const auto &,
+                                const openscp::RemoteError &error) {
+        failures.push_back(error.kind);
     };
     monitor.setCallbacks(std::move(callbacks));
+    openscp::RemoteError timedOut;
+    timedOut.kind = openscp::RemoteErrorKind::Timeout;
     monitor.setInterval(1);
     test.check(monitor.interval() == 60'000,
                "health intervals should enforce a safe minimum");
@@ -213,7 +216,7 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
                "overlapping health probes should be rejected");
     test.check(!monitor.completeProbe(
                    999, openscpui::SessionHealthMonitor::ProbeOutcome::Failed,
-                   QStringLiteral("stale"), 30'002),
+                   timedOut, 30'002),
                "stale probe completions should be ignored");
     test.check(monitor.completeProbe(
                    1, openscpui::SessionHealthMonitor::ProbeOutcome::Succeeded,
@@ -225,9 +228,10 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
                "idle sessions should permit a later periodic probe");
     test.check(monitor.completeProbe(
                    2, openscpui::SessionHealthMonitor::ProbeOutcome::Failed,
-                   QStringLiteral("connection reset"), 100'004) &&
+                   timedOut, 100'004) &&
                    failures ==
-                       QVector<QString>{QStringLiteral("connection reset")},
+                       QVector<openscp::RemoteErrorKind>{
+                           openscp::RemoteErrorKind::Timeout},
                "failed probes should report their transport error once");
 
     test.check(

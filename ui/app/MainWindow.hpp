@@ -366,7 +366,6 @@ class MainWindow : public QMainWindow {
     bool restoreRightHeaderState(bool remoteMode);
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                 const QVector<quint64> &removedIds);
-    bool isLikelyRemoteTransportError(const QString &rawError) const;
     QString preferredLocalHomePath() const;
 
     // Capability-derived mutation state. Actual path permissions are checked by

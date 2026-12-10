@@ -161,8 +161,6 @@ struct MutationResult {
 
 struct HealthResult {
     ResultHeader result;
-    bool connected = false;
-    bool roundTripSucceeded = false;
 };
 
 struct ChecksumResult {

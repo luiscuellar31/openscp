@@ -214,6 +214,10 @@ class RemoteOperationController::Impl {
         return desiredGeneration_.load(std::memory_order_relaxed);
     }
 
+    void keepSession() {
+        requestedSession_.store(true, std::memory_order_relaxed);
+    }
+
     bool hasRequestedSession() const {
         return requestedSession_.load(std::memory_order_relaxed);
     }
@@ -241,7 +245,8 @@ class RemoteOperationController::Impl {
     // The following active-operation fields are guarded by mutex_. A backend's
     // interrupt() is explicitly allowed to run concurrently with its operation.
     openscp::RemoteClient *interruptTarget_ = nullptr;
-    std::shared_ptr<std::atomic_bool> activeCancel_;
+    // Stops the active job's attempt to open its connection again.
+    std::stop_source reopening_;
     JobId activeJobId_ = 0;
 
     std::jthread worker_;
@@ -257,6 +262,7 @@ class RemoteOperationController::Impl {
     }
 
     void interruptActiveLocked() {
+        (void)reopening_.request_stop();
         if (interruptTarget_)
             interruptTarget_->interrupt();
     }
@@ -355,7 +361,7 @@ class RemoteOperationController::Impl {
                         emit controller->statCompleted(result);
                     });
                 } else if constexpr (std::is_same_v<T, HealthCheckRequest>) {
-                    const HealthResult result{header, false, false};
+                    const HealthResult result{header};
                     postToUi([result](RemoteOperationController *controller) {
                         emit controller->healthCheckCompleted(result);
                     });
@@ -411,6 +417,7 @@ class RemoteOperationController::Impl {
             processJob(std::move(job), stopToken);
             {
                 std::lock_guard lock(mutex_);
+                activeJobId_ = 0;
                 jobs_.erase(completedJobId);
             }
         }
@@ -422,8 +429,6 @@ class RemoteOperationController::Impl {
             std::lock_guard lock(mutex_);
             abandoned.swap(commands_);
             interruptTarget_ = nullptr;
-            activeCancel_.reset();
-            activeJobId_ = 0;
             jobs_.clear();
         }
         for (Command &command : abandoned) {
@@ -448,21 +453,55 @@ class RemoteOperationController::Impl {
         installedGeneration_ = 0;
     }
 
-    // A backend may drop its connection to honor interrupt(), as SFTP does.
-    // The next job then runs on a new connection instead of failing until the
-    // session is replaced. If it cannot be opened, the client is dropped so
-    // later jobs fail without each one making the server see another login.
+    // A backend may drop its connection to honor interrupt(), as SFTP does,
+    // or because the server went away. The job then runs on a new connection
+    // instead of failing until the session is replaced. If it cannot be
+    // opened, the session is lost: later jobs fail without each one making
+    // the server see another login.
     void reopenControlConnection() {
-        client_->disconnect();
-        std::unique_ptr<openscp::RemoteClient> reopened;
-        if (openConnection_) {
-            std::string error;
-            reopened = openConnection_(error);
+        std::stop_token stop;
+        {
+            std::lock_guard lock(mutex_);
+            interruptTarget_ = nullptr;
+            stop = reopening_.get_token();
         }
-        if (reopened && reopened->isConnected())
+        if (client_)
+            client_->disconnect();
+        std::unique_ptr<openscp::RemoteClient> reopened;
+        std::string error;
+        if (openConnection_)
+            reopened = openConnection_(stop, error);
+        if (reopened && reopened->isConnected()) {
             client_ = std::move(reopened);
-        else
-            client_.reset();
+            return;
+        }
+        {
+            std::lock_guard lock(mutex_);
+            // A canceled attempt says nothing about the server.
+            if (stop.stop_requested())
+                return;
+            requestedSession_.store(false, std::memory_order_relaxed);
+        }
+        client_.reset();
+        postToUi([generation = installedGeneration_,
+                  reason = QString::fromStdString(error)](
+                     RemoteOperationController *controller) {
+            if (controller->currentGeneration() == generation)
+                emit controller->sessionLost(reason);
+        });
+    }
+
+    // For a job that changes nothing and can run again when it finds that its
+    // connection is gone, as after the computer slept.
+    bool reopenedAfterLoss(const Job &job, std::stop_token stopToken) {
+        if (canceled(job, stopToken) || client_->isConnected())
+            return false;
+        reopenControlConnection();
+        if (!client_ || !client_->isConnected())
+            return false;
+        std::lock_guard lock(mutex_);
+        interruptTarget_ = client_.get();
+        return !canceled(job, stopToken);
     }
 
     void processInstall(InstallSessionCommand install) {
@@ -525,9 +564,18 @@ class RemoteOperationController::Impl {
             postCompletion(job.key, summary);
             return;
         }
+        {
+            std::lock_guard lock(mutex_);
+            activeJobId_ = job.key.id;
+            reopening_ = {};
+        }
+        // A lost session has no client left, and is opened again only once the
+        // user keeps it.
+        const bool reopen =
+            client_ ? !client_->isConnected() : hasRequestedSession();
         // The cancellation check below also covers a cancel or session
         // replacement requested while the connection was being reopened.
-        if (!canceled(job, stopToken) && client_ && !client_->isConnected())
+        if (reopen && !canceled(job, stopToken))
             reopenControlConnection();
         if (canceled(job, stopToken)) {
             RunSummary summary;
@@ -556,8 +604,6 @@ class RemoteOperationController::Impl {
             // this job reaches it once it is the interrupt target.
             client_->clearInterrupt();
             interruptTarget_ = client_.get();
-            activeCancel_ = job.canceled;
-            activeJobId_ = job.key.id;
         }
         postStarted(job.key);
 
@@ -588,8 +634,6 @@ class RemoteOperationController::Impl {
         {
             std::lock_guard lock(mutex_);
             interruptTarget_ = nullptr;
-            activeCancel_.reset();
-            activeJobId_ = 0;
         }
         populateRemoteError(summary);
         postCompletion(job.key, summary);
@@ -601,7 +645,13 @@ class RemoteOperationController::Impl {
         const QString path = normalizeRemotePath(request.path);
         std::vector<openscp::FileInfo> rawEntries;
         std::string rawError;
-        const bool ok = client_->list(path.toStdString(), rawEntries, rawError);
+        bool ok = client_->list(path.toStdString(), rawEntries, rawError);
+        // A folder that ran out of time would only make the user wait twice.
+        if (!ok &&
+            client_->lastOperationError().kind !=
+                openscp::RemoteErrorKind::Timeout &&
+            reopenedAfterLoss(job, stopToken))
+            ok = client_->list(path.toStdString(), rawEntries, rawError);
         if (!ok) {
             summary.outcome =
                 canceled(job, stopToken) ? Outcome::Canceled : Outcome::Failed;
@@ -620,7 +670,9 @@ class RemoteOperationController::Impl {
         } else {
             summary.outcome = Outcome::Succeeded;
         }
-        populateRemoteError(summary, openscp::RemoteErrorKind::RemoteIo);
+        populateRemoteError(summary,
+                            client_ ? openscp::RemoteErrorKind::RemoteIo
+                                    : openscp::RemoteErrorKind::Connection);
 
         QVector<RemoteEntry> entries;
         if (summary.outcome == Outcome::Succeeded) {
@@ -807,9 +859,7 @@ class RemoteOperationController::Impl {
     RunSummary execute(const Job &job, const HealthCheckRequest &request,
                        std::stop_token stopToken) {
         RunSummary summary;
-        const bool connected = client_->isConnected();
-        bool roundTripSucceeded = false;
-        if (!connected) {
+        if (!client_->isConnected()) {
             summary.outcome = Outcome::Failed;
             summary.error = QCoreApplication::translate(
                 "RemoteOperationController", "Remote session is not connected");
@@ -818,23 +868,25 @@ class RemoteOperationController::Impl {
             summary.error = QCoreApplication::translate(
                 "RemoteOperationController", "Operation canceled");
         } else {
-            const QString path = normalizeRemotePath(request.path);
+            const std::string path =
+                normalizeRemotePath(request.path).toStdString();
             std::string rawError;
-            const openscp::ProtocolCapabilities capabilities =
-                client_->capabilities();
-            if (capabilities.can_stat) {
-                openscp::FileInfo ignored;
-                roundTripSucceeded =
-                    client_->stat(path.toStdString(), ignored, rawError);
-            } else if (capabilities.can_list) {
-                std::vector<openscp::FileInfo> ignored;
-                roundTripSucceeded =
-                    client_->list(path.toStdString(), ignored, rawError);
-            } else {
+            const auto roundTrip = [this, &path, &rawError] {
+                const openscp::ProtocolCapabilities capabilities =
+                    client_->capabilities();
+                if (capabilities.can_stat) {
+                    openscp::FileInfo ignored;
+                    return client_->stat(path, ignored, rawError);
+                }
+                if (capabilities.can_list) {
+                    std::vector<openscp::FileInfo> ignored;
+                    return client_->list(path, ignored, rawError);
+                }
                 // Some transfer-only protocols expose no harmless round trip.
-                roundTripSucceeded = client_->isConnected();
-            }
-            if (roundTripSucceeded) {
+                return client_->isConnected();
+            };
+            if (roundTrip() ||
+                (reopenedAfterLoss(job, stopToken) && roundTrip())) {
                 summary.outcome = Outcome::Succeeded;
             } else if (canceled(job, stopToken)) {
                 summary.outcome = Outcome::Canceled;
@@ -852,8 +904,7 @@ class RemoteOperationController::Impl {
         }
         populateRemoteError(summary, openscp::RemoteErrorKind::Connection);
 
-        const HealthResult result{makeHeader(job.key, summary), connected,
-                                  roundTripSucceeded};
+        const HealthResult result{makeHeader(job.key, summary)};
         postToUi([result](RemoteOperationController *controller) {
             emit controller->healthCheckCompleted(result);
         });
@@ -1233,12 +1284,15 @@ class RemoteOperationController::Impl {
             return {};
         return
             [open = openConnection_, failed = extraConnectionsFailed_](
+                std::stop_token stop,
                 std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
                 if (failed->load())
                     return nullptr;
-                std::unique_ptr<openscp::RemoteClient> client = open(error);
+                std::unique_ptr<openscp::RemoteClient> client =
+                    open(stop, error);
                 if (!client || !client->isConnected()) {
-                    failed->store(true);
+                    if (!stop.stop_requested())
+                        failed->store(true);
                     return nullptr;
                 }
                 return client;
@@ -1302,12 +1356,12 @@ class RemoteOperationController::Impl {
                                     const std::string &listError) {
             ++summary.failedEntries;
             summary.unscannedPaths.push_back(entry.relativePath);
-            summary.partial = rootListed;
             summary.error = operationError(
                 listError, QCoreApplication::translate(
                                "RemoteOperationController",
                                "Could not enumerate remote directory"));
-            if (!rootListed) {
+            // Without the connection, every other folder would fail too.
+            if (!rootListed || !client_->isConnected()) {
                 summary.outcome = canceled(job, stopToken) ? Outcome::Canceled
                                                            : Outcome::Failed;
                 return RemoteTreeWalker::Control::Abort;
@@ -1364,7 +1418,7 @@ class RemoteOperationController::Impl {
                     "RemoteOperationController",
                     "Could not enumerate remote directory");
         }
-        if (summary.failedEntries > 0 && rootListed)
+        if (summary.failedEntries > 0 && summary.outcome == Outcome::Succeeded)
             summary.partial = true;
         flushBatch();
         maybePostProgress(root, true);
@@ -1396,6 +1450,10 @@ RemoteOperationController::clearSession() {
 RemoteOperationController::SessionGeneration
 RemoteOperationController::currentGeneration() const {
     return impl_->currentGeneration();
+}
+
+void RemoteOperationController::keepSession() {
+    impl_->keepSession();
 }
 
 bool RemoteOperationController::hasRequestedSession() const {

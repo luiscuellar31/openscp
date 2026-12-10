@@ -19,6 +19,7 @@
 #include <mutex>
 #include <optional>
 #include <set>
+#include <stop_token>
 #include <string>
 #include <thread>
 #include <vector>
@@ -42,6 +43,10 @@ struct FakeState {
     std::atomic_bool interruptDropsConnection{false};
     // Lets a /slow listing finish without an interrupt.
     std::atomic_bool releaseSlow{false};
+    // The next listing or stat of this path loses the connection.
+    std::string connectionLostAt;
+    openscp::RemoteErrorKind connectionLossKind =
+        openscp::RemoteErrorKind::Connection;
 };
 
 class ActiveCall {
@@ -108,6 +113,8 @@ class ControllerFakeClient final : public openscp::RemoteClient {
     bool list(const std::string &remotePath,
               std::vector<openscp::FileInfo> &out, std::string &err) override {
         ActiveCall call(state_, "list:" + remotePath);
+        if (losesConnection(remotePath, err))
+            return false;
         if (remotePath == "/slow") {
             std::unique_lock lock(state_->mutex);
             state_->wake.wait_for(lock, std::chrono::seconds(2), [this] {
@@ -212,6 +219,8 @@ class ControllerFakeClient final : public openscp::RemoteClient {
     bool stat(const std::string &path, openscp::FileInfo &info,
               std::string &err) override {
         ActiveCall call(state_, "stat:" + path);
+        if (losesConnection(path, err))
+            return false;
         info = {"stat.txt", false, 5, true, 40, 0100644u, 1, 1};
         err.clear();
         return true;
@@ -293,6 +302,17 @@ class ControllerFakeClient final : public openscp::RemoteClient {
     }
 
     private:
+    bool losesConnection(const std::string &path, std::string &err) {
+        std::lock_guard lock(state_->mutex);
+        if (path != state_->connectionLostAt)
+            return false;
+        state_->connectionLostAt.clear();
+        connected_.store(false);
+        err = "Connection lost";
+        setLastOperationError(state_->connectionLossKind, err);
+        return true;
+    }
+
     std::shared_ptr<FakeState> state_;
     std::atomic_bool connected_{false};
 };
@@ -306,6 +326,23 @@ makeConnectedClient(const std::shared_ptr<FakeState> &state) {
     if (!client->connect(options, error))
         return nullptr;
     return client;
+}
+
+template <typename Request>
+std::optional<RemoteOperationController::Completion>
+completionOf(RemoteOperationController &controller, const Request &request) {
+    std::optional<RemoteOperationController::Completion> completion;
+    RemoteOperationController::JobId job = 0;
+    const QMetaObject::Connection connection = QObject::connect(
+        &controller, &RemoteOperationController::jobFinished, &controller,
+        [&](const RemoteOperationController::Completion &finished) {
+            if (finished.result.job.id == job)
+                completion = finished;
+        });
+    job = controller.submit(request);
+    waitUntil([&] { return completion.has_value(); });
+    QObject::disconnect(connection);
+    return completion;
 }
 
 OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
@@ -943,16 +980,16 @@ OPENSCP_TEST(testLongScansListOnExtraConnections, test) {
                 completion = finished;
         });
 
-    controller.installSession(
-        makeConnectedClient(state),
-        [&](std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
-            ++opened;
-            if (refuseConnections.load()) {
-                error = "Too many connections";
-                return nullptr;
-            }
-            return makeConnectedClient(state);
-        });
+    controller.installSession(makeConnectedClient(state),
+                              [&](std::stop_token, std::string &error)
+                                  -> std::unique_ptr<openscp::RemoteClient> {
+                                  ++opened;
+                                  if (refuseConnections.load()) {
+                                      error = "Too many connections";
+                                      return nullptr;
+                                  }
+                                  return makeConnectedClient(state);
+                              });
     const auto scanWide = [&] {
         completion.reset();
         RemoteOperationController::TraverseRequest traversal;
@@ -1004,12 +1041,12 @@ OPENSCP_TEST(testCanceledJobDroppingConnectionIsReopened, test) {
                              slowResult = result;
                      });
 
-    controller.installSession(
-        makeConnectedClient(state),
-        [&](std::string &) -> std::unique_ptr<openscp::RemoteClient> {
-            ++opened;
-            return makeConnectedClient(state);
-        });
+    controller.installSession(makeConnectedClient(state),
+                              [&](std::stop_token, std::string &)
+                                  -> std::unique_ptr<openscp::RemoteClient> {
+                                  ++opened;
+                                  return makeConnectedClient(state);
+                              });
     const auto listRoot = [&] {
         std::optional<RemoteOperationController::ListResult> root;
         const RemoteOperationController::JobId job = controller.submit(
@@ -1073,12 +1110,12 @@ OPENSCP_TEST(testReplacedListingKeepsTheConnection, test) {
                          if (result.result.job.id == nextJob)
                              nextResult = result;
                      });
-    controller.installSession(
-        makeConnectedClient(state),
-        [&](std::string &) -> std::unique_ptr<openscp::RemoteClient> {
-            ++opened;
-            return makeConnectedClient(state);
-        });
+    controller.installSession(makeConnectedClient(state),
+                              [&](std::stop_token, std::string &)
+                                  -> std::unique_ptr<openscp::RemoteClient> {
+                                  ++opened;
+                                  return makeConnectedClient(state);
+                              });
 
     slowJob = controller.submit(
         RemoteOperationController::ListRequest{"/slow", true});
@@ -1138,7 +1175,11 @@ OPENSCP_TEST(testRefusedReopenIsNotRetried, test) {
     RemoteOperationController::JobId slowJob = 0;
     bool slowStarted = false;
     bool slowFinished = false;
+    QStringList lostReasons;
 
+    QObject::connect(
+        &controller, &RemoteOperationController::sessionLost, &controller,
+        [&](const QString &reason) { lostReasons.push_back(reason); });
     QObject::connect(&controller, &RemoteOperationController::jobStarted,
                      &controller,
                      [&](const RemoteOperationController::JobKey &job) {
@@ -1154,7 +1195,8 @@ OPENSCP_TEST(testRefusedReopenIsNotRetried, test) {
 
     controller.installSession(
         makeConnectedClient(state),
-        [&](std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
+        [&](std::stop_token,
+            std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
             ++opened;
             error = "Authentication requires user interaction";
             return nullptr;
@@ -1192,6 +1234,197 @@ OPENSCP_TEST(testRefusedReopenIsNotRetried, test) {
                "later jobs should keep failing as disconnected");
     test.check(opened.load() == 1,
                "a refused reopen must not be retried for every job");
+    test.check(lostReasons ==
+                       QStringList{QStringLiteral(
+                           "Authentication requires user interaction")} &&
+                   !controller.hasRequestedSession(),
+               "a session that cannot be reopened should be reported once");
+}
+
+OPENSCP_TEST(testAKeptSessionIsOpenedAgain, test) {
+    // The user can stay connected after a loss, for the transfers, which have
+    // connections of their own.
+    using Outcome = RemoteOperationController::Outcome;
+    RemoteOperationController controller;
+    const auto state = std::make_shared<FakeState>();
+    std::atomic_bool answers{false};
+    std::atomic_int opened{0};
+    int lostSessions = 0;
+    QObject::connect(&controller, &RemoteOperationController::sessionLost,
+                     &controller, [&](const QString &) { ++lostSessions; });
+    controller.installSession(makeConnectedClient(state),
+                              [&](std::stop_token, std::string &error)
+                                  -> std::unique_ptr<openscp::RemoteClient> {
+                                  ++opened;
+                                  if (answers.load())
+                                      return makeConnectedClient(state);
+                                  error = "Network is unreachable";
+                                  return nullptr;
+                              });
+    const RemoteOperationController::ListRequest listing{"/", true};
+    const auto listingEndsWith = [&](Outcome outcome) {
+        const auto completion = completionOf(controller, listing);
+        return completion && completion->result.outcome == outcome;
+    };
+
+    {
+        std::lock_guard lock(state->mutex);
+        state->connectionLostAt = "/";
+    }
+    test.check(listingEndsWith(Outcome::Failed) && lostSessions == 1,
+               "a connection that cannot be opened again should end the "
+               "session");
+    controller.keepSession();
+    test.check(listingEndsWith(Outcome::Failed) && opened.load() == 2 &&
+                   lostSessions == 2,
+               "a kept session should try once more, and say so if it fails");
+    test.check(listingEndsWith(Outcome::Failed) && opened.load() == 2,
+               "it should not try again for every job");
+    answers.store(true);
+    controller.keepSession();
+    test.check(listingEndsWith(Outcome::Succeeded) && opened.load() == 3 &&
+                   lostSessions == 2 && controller.hasRequestedSession(),
+               "a kept session should work once its server answers");
+}
+
+OPENSCP_TEST(testLostConnectionIsOpenedAgain, test) {
+    using Outcome = RemoteOperationController::Outcome;
+    RemoteOperationController controller;
+    const auto state = std::make_shared<FakeState>();
+    std::atomic_int opened{0};
+    int lostSessions = 0;
+    QObject::connect(&controller, &RemoteOperationController::sessionLost,
+                     &controller, [&](const QString &) { ++lostSessions; });
+    controller.installSession(makeConnectedClient(state),
+                              [&](std::stop_token, std::string &)
+                                  -> std::unique_ptr<openscp::RemoteClient> {
+                                  ++opened;
+                                  return makeConnectedClient(state);
+                              });
+    const auto loseConnectionAt = [&](const std::string &path,
+                                      openscp::RemoteErrorKind kind) {
+        std::lock_guard lock(state->mutex);
+        state->connectionLostAt = path;
+        state->connectionLossKind = kind;
+    };
+    const RemoteOperationController::ListRequest listing{"/", true};
+
+    loseConnectionAt("/", openscp::RemoteErrorKind::Connection);
+    auto completion = completionOf(controller, listing);
+    test.check(completion && completion->result.outcome == Outcome::Succeeded &&
+                   opened.load() == 1,
+               "a listing on a dropped connection should run again on a new "
+               "one");
+
+    loseConnectionAt("/", openscp::RemoteErrorKind::Timeout);
+    completion = completionOf(controller, listing);
+    test.check(completion && completion->result.outcome == Outcome::Failed &&
+                   completion->result.remoteError.kind ==
+                       openscp::RemoteErrorKind::Timeout &&
+                   opened.load() == 1,
+               "a listing that ran out of time should fail without waiting "
+               "again");
+    completion = completionOf(controller, listing);
+    test.check(completion && completion->result.outcome == Outcome::Succeeded &&
+                   opened.load() == 2,
+               "the job after a timeout should run on a new connection");
+
+    loseConnectionAt("/alpha.txt", openscp::RemoteErrorKind::Timeout);
+    completion = completionOf(
+        controller,
+        RemoteOperationController::HealthCheckRequest{"/alpha.txt"});
+    test.check(completion && completion->result.outcome == Outcome::Succeeded &&
+                   opened.load() == 3,
+               "a health probe should open a dead connection again");
+    test.check(lostSessions == 0 && controller.hasRequestedSession(),
+               "a reopened session is not lost");
+}
+
+OPENSCP_TEST(testScanFailsWithoutItsConnection, test) {
+    // The folders it did not read must not look like empty ones.
+    RemoteOperationController controller;
+    const auto state = std::make_shared<FakeState>();
+    controller.installSession(makeConnectedClient(state));
+    state->connectionLostAt = "/docs";
+    RemoteOperationController::TraverseRequest traversal;
+    traversal.rootPath = QStringLiteral("/");
+    const auto completion = completionOf(controller, traversal);
+    test.check(completion &&
+                   completion->result.outcome ==
+                       RemoteOperationController::Outcome::Failed &&
+                   !completion->result.partial,
+               "a scan that loses its connection should fail as a whole");
+}
+
+OPENSCP_TEST(testReopeningCanBeStopped, test) {
+    using Outcome = RemoteOperationController::Outcome;
+    RemoteOperationController controller;
+    const auto state = std::make_shared<FakeState>();
+    std::atomic_bool connecting{false};
+    std::atomic_bool answers{false};
+    int lostSessions = 0;
+    QObject::connect(&controller, &RemoteOperationController::sessionLost,
+                     &controller, [&](const QString &) { ++lostSessions; });
+    controller.installSession(
+        makeConnectedClient(state),
+        [&](std::stop_token stop,
+            std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
+            if (answers.load())
+                return makeConnectedClient(state);
+            connecting.store(true);
+            std::condition_variable_any wake;
+            std::unique_lock lock(state->mutex);
+            wake.wait_for(lock, stop, std::chrono::seconds(10),
+                          [] { return false; });
+            error = "Canceled";
+            return nullptr;
+        });
+    const RemoteOperationController::StatRequest stat{"/alpha.txt"};
+    // Leaves the connection closed for the next job.
+    const auto loseConnection = [&] {
+        {
+            std::lock_guard lock(state->mutex);
+            state->connectionLostAt = "/alpha.txt";
+        }
+        (void)completionOf(controller, stat);
+    };
+
+    std::optional<Outcome> canceledOutcome;
+    RemoteOperationController::JobId job = 0;
+    QObject::connect(
+        &controller, &RemoteOperationController::jobFinished, &controller,
+        [&](const RemoteOperationController::Completion &completion) {
+            if (completion.result.job.id == job)
+                canceledOutcome = completion.result.outcome;
+        });
+    loseConnection();
+    job = controller.submit(stat);
+    test.check(waitUntil([&] { return connecting.load(); }),
+               "the job should open the connection again");
+    QElapsedTimer elapsed;
+    elapsed.start();
+    test.check(controller.cancel(job), "cancel should find the waiting job");
+    test.check(waitUntil([&] { return canceledOutcome.has_value(); }) &&
+                   canceledOutcome == Outcome::Canceled &&
+                   elapsed.elapsed() < 3000,
+               "canceling a job should stop opening its connection");
+
+    answers.store(true);
+    const auto completion = completionOf(controller, stat);
+    test.check(completion && completion->result.outcome == Outcome::Succeeded &&
+                   lostSessions == 0,
+               "a canceled attempt should not end the session");
+
+    answers.store(false);
+    connecting.store(false);
+    loseConnection();
+    controller.submit(stat);
+    test.check(waitUntil([&] { return connecting.load(); }),
+               "the last job should open the connection again");
+    elapsed.start();
+    controller.shutdown();
+    test.check(elapsed.elapsed() < 3000,
+               "shutting down should not wait for a server that is gone");
 }
 
 } // namespace
