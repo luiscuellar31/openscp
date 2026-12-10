@@ -480,14 +480,14 @@ bool rename_remote_with_backup(LIBSSH2_SESSION *session, LIBSSH2_SFTP *sftp,
     if (replaceRc != 0) {
         const unsigned long replaceErr =
             libssh2detail::lastSftpError(session, sftp);
-        const int restoreRc = rename_sftp_v3(sftp, backup, to);
+        // After a timeout, libssh2 would take the late answer to that rename
+        // for the answer to this one.
+        const bool restored = replaceRc != LIBSSH2_ERROR_TIMEOUT &&
+                              rename_sftp_v3(sftp, backup, to) == 0;
         describe_rename_failure("replace", replaceRc, replaceErr, why);
-        if (restoreRc != 0) {
-            if (why)
-                *why += " [old destination remains at " + backup + "]";
-        } else if (why) {
-            *why += " [old destination restored]";
-        }
+        if (why)
+            *why += restored ? " [old destination restored]"
+                             : " [old destination remains at " + backup + "]";
         return false;
     }
 
