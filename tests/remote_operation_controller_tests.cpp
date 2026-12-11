@@ -14,6 +14,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -32,6 +33,7 @@ struct FakeState {
     std::mutex mutex;
     std::condition_variable wake;
     std::vector<std::string> calls;
+    std::map<std::string, std::uint32_t> chmodModes;
     std::thread::id workerThread;
     std::thread::id disconnectThread;
     std::thread::id destructorThread;
@@ -158,6 +160,12 @@ class ControllerFakeClient final : public openscp::RemoteClient {
                 {"../escape.txt", false, 1, true, 0, 0100644u, 1, 1},
                 {"nested/escape.txt", false, 1, true, 0, 0100644u, 1, 1},
             };
+        } else if (remotePath == "/shared") {
+            out = {
+                {"notes.txt", false, 1, true, 0, 0100644u, 1, 1},
+                {"tool", false, 1, true, 0, 0104755u, 1, 1},
+                {"sub", true, 0, false, 0, 0040755u, 1, 1},
+            };
         } else if (remotePath == "/summary/deep") {
             out = {
                 {"must-not-be-listed.txt", false, 1, true, 0, 0100644u, 1, 1},
@@ -226,9 +234,13 @@ class ControllerFakeClient final : public openscp::RemoteClient {
         return true;
     }
 
-    bool chmod(const std::string &path, std::uint32_t,
+    bool chmod(const std::string &path, std::uint32_t mode,
                std::string &err) override {
         ActiveCall call(state_, "chmod:" + path);
+        {
+            std::lock_guard lock(state_->mutex);
+            state_->chmodModes[path] = mode & 07777u;
+        }
         err.clear();
         return true;
     }
@@ -593,6 +605,35 @@ OPENSCP_TEST(testRecursiveMutationsThrottleTheirProgress, test) {
                "500 entries should not post one progress event each: " +
                    std::to_string(progressEvents[deleteJob]) + " and " +
                    std::to_string(progressEvents[chmodJob]));
+}
+
+OPENSCP_TEST(testRecursiveChmodKeepsSpecialBitsWhereTheyWere, test) {
+    // A folder with the set-group-ID bit gave it to every file inside, which
+    // then ran with the group of the file.
+    RemoteOperationController controller;
+    const auto state = std::make_shared<FakeState>();
+    bool finished = false;
+    QObject::connect(&controller, &RemoteOperationController::jobFinished,
+                     &controller,
+                     [&](const RemoteOperationController::Completion &) {
+                         finished = true;
+                     });
+    controller.installSession(makeConnectedClient(state));
+    RemoteOperationController::ChmodRequest request;
+    request.path = QStringLiteral("/shared");
+    request.mode = 0042775;
+    request.recursive = true;
+    (void)controller.submit(request);
+    test.check(waitUntil([&] { return finished; }),
+               "the recursive change should finish");
+    std::lock_guard lock(state->mutex);
+    const std::map<std::string, std::uint32_t> expected{
+        {"/shared", 02775u},
+        {"/shared/notes.txt", 0775u},
+        {"/shared/tool", 04775u},
+        {"/shared/sub", 0775u}};
+    test.check(state->chmodModes == expected,
+               "every entry should keep only its own special bits");
 }
 
 OPENSCP_TEST(testRecursiveMutationsRejectUnsafeNames, test) {

@@ -1190,9 +1190,14 @@ class RemoteOperationController::Impl {
 
         const auto applyMode = [this, &job, &request, &summary, &lastProgress](
                                    const RemoteTreeWalker::Entry &entry) {
+            // The request has the special bits of the root; everything inside
+            // keeps its own.
+            const std::uint32_t mode =
+                entry.isRoot
+                    ? request.mode
+                    : (entry.info.mode & ~0777u) | (request.mode & 0777u);
             std::string chmodError;
-            if (!client_->chmod(entry.path.toStdString(), request.mode,
-                                chmodError)) {
+            if (!client_->chmod(entry.path.toStdString(), mode, chmodError)) {
                 ++summary.failedEntries;
                 summary.error = operationError(
                     chmodError, QCoreApplication::translate(
