@@ -58,6 +58,10 @@ tareas terminadas ni de las subidas por SCP clásico, que escriben directamente
 en el destino. Las subidas por WebDAV usan un archivo `.openscp-part`, porque
 Nextcloud rechaza los nombres que terminan en `.part`.
 
+Las subidas por SFTP conservan la fecha del archivo local, y un archivo que
+reemplaza a otro conserva los permisos que ese tenía en el servidor. Los
+servidores FTP y WebDAV deciden ambas cosas por su cuenta.
+
 Al mover un archivo local al servidor en macOS y Linux, OpenSCP completa la
 subida y conserva el origen local con una advertencia. El borrado automático no
 puede excluir que otro proceso sustituya el origen después de comprobarlo.

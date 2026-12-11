@@ -56,6 +56,10 @@ removes nothing for finished tasks or for classic SCP uploads, which write the
 destination directly. WebDAV uploads use an `.openscp-part` file instead,
 because Nextcloud refuses names that end in `.part`.
 
+SFTP uploads keep the date of the local file, and a file that replaces another
+keeps the permissions that one had on the server. FTP and WebDAV servers set
+both themselves.
+
 For a local move upload on macOS and Linux, OpenSCP uploads the file and
 preserves the local source with a warning. Automatic removal cannot safely
 exclude another process replacing the source after verification. Review the

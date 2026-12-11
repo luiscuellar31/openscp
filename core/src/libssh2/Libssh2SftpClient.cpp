@@ -3741,9 +3741,21 @@ bool Libssh2SftpClient::put(
     }
 
     // The .part stays private while it is written; the local file's own
-    // permissions are applied just before it replaces the destination.
-    const std::uint32_t permissions =
+    // permissions and date are applied just before it replaces the
+    // destination.
+    LIBSSH2_SFTP_ATTRIBUTES finalAttributes{};
+    finalAttributes.flags = LIBSSH2_SFTP_ATTR_PERMISSIONS;
+    finalAttributes.permissions =
         localfiles::uploadPermissions(localFile.get());
+    // SFTP dates are seconds in 32 bits.
+    LocalFileStatus localStatus{};
+    if (localFileStatus(localFile.get(), localStatus) &&
+        std::in_range<std::uint32_t>(localStatus.st_mtime)) {
+        finalAttributes.flags |= LIBSSH2_SFTP_ATTR_ACMODTIME;
+        finalAttributes.mtime =
+            static_cast<unsigned long>(localStatus.st_mtime);
+        finalAttributes.atime = finalAttributes.mtime;
+    }
     unsigned long flags = LIBSSH2_FXF_WRITE | LIBSSH2_FXF_CREAT |
                           ((startOffset > 0) ? 0 : LIBSSH2_FXF_TRUNC);
     libssh2detail::UniqueSftpHandle wh(libssh2_sftp_open_ex(
@@ -3901,14 +3913,39 @@ bool Libssh2SftpClient::put(
     if (fail_if_transfer_canceled(&shouldCancel, err))
         return false;
 
-    // A server that refuses this leaves the file private, which is safer
+    // A file that replaces another keeps its permissions, as in downloads.
+    LIBSSH2_SFTP_ATTRIBUTES replaced{};
+    if (libssh2_sftp_stat_ex(sftp_, remote.c_str(),
+                             static_cast<unsigned>(remote.size()),
+                             LIBSSH2_SFTP_LSTAT, &replaced) != 0) {
+        if (endSessionIfTimedOut()) {
+            err = kNoAnswer;
+            return false;
+        }
+    } else if ((replaced.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0 &&
+               (replaced.permissions & LIBSSH2_SFTP_S_IFMT) ==
+                   LIBSSH2_SFTP_S_IFREG) {
+        finalAttributes.permissions = replaced.permissions & 0777u;
+    }
+
+    // Both go in one request, or each on its own when the server refuses
+    // that. One that takes neither leaves the file private, which is safer
     // than failing an upload that otherwise succeeded.
-    LIBSSH2_SFTP_ATTRIBUTES mode{};
-    mode.flags = LIBSSH2_SFTP_ATTR_PERMISSIONS;
-    mode.permissions = permissions;
-    (void)libssh2_sftp_stat_ex(sftp_, remotePart.c_str(),
-                               static_cast<unsigned>(remotePart.size()),
-                               LIBSSH2_SFTP_SETSTAT, &mode);
+    const unsigned long both = finalAttributes.flags;
+    for (const unsigned long attributes :
+         {both, both & LIBSSH2_SFTP_ATTR_PERMISSIONS,
+          both & LIBSSH2_SFTP_ATTR_ACMODTIME}) {
+        finalAttributes.flags = attributes;
+        if (libssh2_sftp_stat_ex(sftp_, remotePart.c_str(),
+                                 static_cast<unsigned>(remotePart.size()),
+                                 LIBSSH2_SFTP_SETSTAT, &finalAttributes) == 0) {
+            if (attributes == both)
+                break;
+        } else if (endSessionIfTimedOut()) {
+            err = kNoAnswer;
+            return false;
+        }
+    }
 
     std::string rnErr;
     InterruptHold hold(*this);

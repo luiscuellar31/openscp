@@ -2428,9 +2428,10 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
             }();
             // One stat of the parent usually settles it; the path is walked
             // from the root, creating what is missing, only when it is not
-            // there.
-            bool parentExists = false;
-            if (caps.can_mkdir && !parent.isEmpty() &&
+            // there. The root always is, and so is the folder of a file that
+            // was just found.
+            bool parentExists = exists || parent == QStringLiteral("/");
+            if (caps.can_mkdir && !parentExists && !parent.isEmpty() &&
                 parent != QStringLiteral(".") && !parentCreatedByDependency) {
                 openscp::FileInfo parentInfo{};
                 std::string parentError;

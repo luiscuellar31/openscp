@@ -5,6 +5,7 @@
 #include "TestHarness.hpp"
 #include "common/UniqueFile.hpp"
 #include "libssh2/Libssh2SftpClient.hpp"
+#include "openscp/SafeLocalFile.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -893,6 +894,36 @@ int main() {
         (void)client.removeFile(remotePrivate, err);
     }
 #endif
+    if (t.failures == 0) {
+        // With the time of the upload as its date, a synchronization took
+        // every file it had uploaded for a newer one on the server.
+        constexpr std::int64_t kLocalDate = 1'750'000'000;
+        const fs::path localDated = localTmpRoot / "dated.txt";
+        const std::string remoteDated =
+            joinRemotePath(remoteSuiteDir, "dated.txt");
+        openscp::FileInfo uploaded{};
+        err.clear();
+        t.checkWithError(writeFile(localDated, "dated") &&
+                             openscp::localfiles::setLocalModificationTime(
+                                 localDated.string(), kLocalDate, err) &&
+                             client.put(localDated.string(), remoteDated, err,
+                                        {}, {}, false) &&
+                             client.stat(remoteDated, uploaded, err) &&
+                             uploaded.mtime == kLocalDate,
+                         "an upload should keep the local date: ", err);
+        // Updating a private file from a readable local copy left it readable
+        // by every user of the server.
+        err.clear();
+        t.checkWithError(client.chmod(remoteDated, 0600, err) &&
+                             client.put(localDated.string(), remoteDated, err,
+                                        {}, {}, false) &&
+                             client.stat(remoteDated, uploaded, err) &&
+                             (uploaded.mode & 0777u) == 0600u,
+                         "an upload should keep the permissions of the file "
+                         "it replaces: ",
+                         err);
+        (void)client.removeFile(remoteDated, err);
+    }
     if (t.failures == 0) {
         std::vector<openscp::FileInfo> entries;
         err.clear();

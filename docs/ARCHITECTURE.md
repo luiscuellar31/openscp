@@ -121,10 +121,12 @@ its server lacks posix-rename: there `interrupt()` would shut the connection
 down, so while the file is aside it only notes the interrupt and shuts down
 once the replacement ends.
 
-SFTP and SCP uploads give the remote file the local file's permission bits,
-as OpenSSH's sftp and scp do. SFTP writes the `.part` with mode 0600 and
-applies those bits just before the rename; FTP and WebDAV leave permissions to
-the server.
+SFTP uploads give the remote file the date of the local one, so a later
+synchronization does not take it for a newer file, and the permission bits of
+the file it replaces or, for a new file, those of the local one. SFTP writes the
+`.part` with mode 0600 and applies both just before the rename. Classic SCP
+sends the local bits, which the server applies to new files only. FTP and
+WebDAV leave permissions and dates to the server.
 
 `partialPathFor` names the `.part` for every protocol and for the queue's
 reservations and cleanup. `uploadPartialSuffix` gives WebDAV uploads
