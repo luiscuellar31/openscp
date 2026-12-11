@@ -147,10 +147,13 @@ Libssh2ScpClient::StructuredErrorScope::StructuredErrorScope(
 }
 
 Libssh2ScpClient::StructuredErrorScope::~StructuredErrorScope() {
-    if (error_.empty() || owner_.lastOperationError())
-        return;
-    owner_.setLastOperationError(
-        owner_.classifyStructuredFailure(error_, mutation_));
+    if (!error_.empty() && !owner_.lastOperationError())
+        owner_.setLastOperationError(
+            owner_.classifyStructuredFailure(error_, mutation_));
+    // As for SFTP, libssh2 would take a late answer for the next one.
+    const RemoteErrorKind kind = owner_.lastOperationError().kind;
+    if (kind == RemoteErrorKind::Timeout || kind == RemoteErrorKind::Connection)
+        owner_.interrupt();
 }
 
 Libssh2ScpClient::StructuredErrorScope
@@ -246,6 +249,10 @@ bool Libssh2ScpClient::get(
     if (!channel) {
         std::string scpErr = "Could not open remote file for SCP download";
         appendSessionErrorDetail(session, scpErr);
+        // The next download would go on with this one, and save this file
+        // under its name.
+        if (libssh2_session_last_errno(session) == LIBSSH2_ERROR_TIMEOUT)
+            scpUnavailable_ = true;
         return fallBackToSftp(std::move(scpErr));
     }
     // libssh2 hands over the channel without a file header when the command
@@ -481,11 +488,12 @@ bool Libssh2ScpClient::put(
             }
             const ssize_t wr = libssh2_channel_write(channel, ptr, remaining);
             if (wr < 0) {
-                localFileOwner.reset();
-                closeScpChannel(channel, false);
+                // Closing the channel replaces the session's error.
                 err = "SCP write failed";
                 appendSessionErrorDetail(session, err);
-                err += " (SFTP fallback is disabled by the selected SCP mode)";
+                localFileOwner.reset();
+                closeScpChannel(channel, false);
+                err += kNoSftpFallback;
                 return false;
             }
             ptr += wr;

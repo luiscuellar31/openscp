@@ -196,7 +196,8 @@ call early by shutting the socket down. That timeout also covers each blocking
 SFTP write, so an upload passes
 about two seconds of data per write at the rate it has reached, from 32 KiB up
 to its 2 MiB buffer. A request that times out ends the session: libssh2 would
-take its late answer for the answer to the next request.
+take its late answer for the answer to the next request. An SCP download that
+may fall back to SFTP does so instead, and that connection uses SCP no more.
 
 When an interrupt, a timeout or the server ends the control connection,
 `RemoteOperationController` opens it again before the next job, and once in the
