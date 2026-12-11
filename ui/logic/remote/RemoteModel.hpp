@@ -70,9 +70,6 @@ class RemoteModel : public QAbstractTableModel {
         bool hasSize;
         quint64 mtime;
         quint32 mode;
-        quint32 uid;
-        quint32 gid;
-        QString permissions;
     };
     std::vector<Item> items_;
     QLocale locale_;

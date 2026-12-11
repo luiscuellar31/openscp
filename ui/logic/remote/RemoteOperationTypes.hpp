@@ -11,6 +11,7 @@
 #include <QtGlobal>
 
 #include <cstdint>
+#include <vector>
 
 namespace openscp::remote_operation {
 Q_NAMESPACE
@@ -142,7 +143,7 @@ struct Progress {
 struct ListResult {
     ResultHeader result;
     QString path;
-    QVector<RemoteEntry> entries;
+    std::vector<FileInfo> entries;
 };
 
 struct StatResult {

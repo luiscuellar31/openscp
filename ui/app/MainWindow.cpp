@@ -1254,10 +1254,6 @@ void MainWindow::initializeRuntimeState() {
                 return;
             }
 
-            std::vector<openscp::FileInfo> entries;
-            entries.reserve(static_cast<std::size_t>(result.entries.size()));
-            for (const auto &entry : result.entries)
-                entries.push_back(entry.info);
             // The view stayed usable during a refresh, so keep the selection
             // and scroll position it has now.
             QSet<QString> selectedNames;
@@ -1273,7 +1269,7 @@ void MainWindow::initializeRuntimeState() {
                 if (rightView_->verticalScrollBar())
                     scrollValue = rightView_->verticalScrollBar()->value();
             }
-            rightRemoteModel_->setEntries(result.path, entries);
+            rightRemoteModel_->setEntries(result.path, result.entries);
             if (statusBar()->currentMessage() == remoteListingMessage_)
                 statusBar()->clearMessage();
             openscpui::enableRestoringFocus(

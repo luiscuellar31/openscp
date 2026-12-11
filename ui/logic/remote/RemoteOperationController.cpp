@@ -674,23 +674,17 @@ class RemoteOperationController::Impl {
                             client_ ? openscp::RemoteErrorKind::RemoteIo
                                     : openscp::RemoteErrorKind::Connection);
 
-        QVector<RemoteEntry> entries;
+        std::vector<openscp::FileInfo> entries;
         if (summary.outcome == Outcome::Succeeded) {
-            entries.reserve(static_cast<qsizetype>(rawEntries.size()));
-            for (const auto &info : rawEntries) {
-                const auto decodedName = decodeRemoteEntryName(info.name);
-                if (!decodedName) {
+            entries.reserve(rawEntries.size());
+            for (openscp::FileInfo &info : rawEntries) {
+                if (!decodeRemoteEntryName(info.name)) {
                     ++summary.invalidNames;
                     continue;
                 }
-                const QString &name = *decodedName;
-                if (!request.includeHidden &&
-                    name.startsWith(QLatin1Char('.'))) {
+                if (!request.includeHidden && info.name.starts_with('.'))
                     continue;
-                }
-                entries.push_back(RemoteEntry{joinRemotePath(path, name), name,
-                                              info, 1,
-                                              isRemoteSymlink(info.mode)});
+                entries.push_back(std::move(info));
             }
             summary.visitedEntries = static_cast<quint64>(entries.size());
         }

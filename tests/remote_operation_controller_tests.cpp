@@ -507,8 +507,7 @@ OPENSCP_TEST(testListRejectsUnsafeNames, test) {
     test.check(waitUntil([&] { return listResult && completion; }),
                "unsafe-name list fixture should complete");
     test.check(listResult && listResult->entries.size() == 1 &&
-                   listResult->entries.front().relativePath ==
-                       QStringLiteral("safe.txt"),
+                   listResult->entries.front().name == "safe.txt",
                "normal listings must filter unsafe and invalid UTF-8 names");
     test.check(completion && completion->invalidNames == 4,
                "normal listings should report every rejected name");

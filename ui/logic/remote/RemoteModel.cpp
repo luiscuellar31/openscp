@@ -84,7 +84,7 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
             else
                 return QVariant();
         case 3:
-            return item.permissions;
+            return permissionText(item.isDir, item.isLink, item.mode);
         default:
             break;
         }
@@ -175,11 +175,8 @@ void RemoteModel::upsertEntry(const openscp::FileInfo &info) {
 RemoteModel::Item RemoteModel::itemFor(const QString &name,
                                        const openscp::FileInfo &info) {
     const bool isLink = (info.mode & 0120000u) == 0120000u;
-    return {name,          info.is_dir,
-            isLink,        info.size,
-            info.has_size, info.mtime,
-            info.mode,     info.uid,
-            info.gid,      permissionText(info.is_dir, isLink, info.mode)};
+    return {name,          info.is_dir, isLink,   info.size,
+            info.has_size, info.mtime,  info.mode};
 }
 
 bool RemoteModel::hasEntry(const QString &name,
