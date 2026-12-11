@@ -11,11 +11,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
-#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <limits>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -23,6 +21,9 @@ namespace openscp {
 namespace {
 
 constexpr std::size_t kScpChunkSize = 64 * 1024;
+constexpr char kNoScp[] = "The server does not support SCP";
+constexpr char kNoSftpFallback[] =
+    " (SFTP fallback is disabled by the selected SCP mode)";
 
 bool unsupportedScpOperation(const char *what, std::string &err) {
     err = std::string("SCP backend does not support ") + what + ".";
@@ -60,16 +61,14 @@ void appendSessionErrorDetail(_LIBSSH2_SESSION *session, std::string &msg) {
 }
 
 bool readScpByte(LIBSSH2_CHANNEL *channel, char &byte) {
-    while (true) {
-        const ssize_t n = libssh2_channel_read(channel, &byte, 1);
-        if (n == 1)
-            return true;
-        if (n < 0)
-            return false;
-        if (n == 0 && libssh2_channel_eof(channel))
-            return false;
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
+    // The session blocks, so reading nothing means that the channel ended.
+    // libssh2_channel_eof() denies it while unread error output is left.
+    return libssh2_channel_read(channel, &byte, 1) == 1;
+}
+
+bool channelEnded(LIBSSH2_CHANNEL *channel) {
+    (void)libssh2_channel_flush_stderr(channel);
+    return libssh2_channel_eof(channel) == 1;
 }
 
 // Reads an SCP status: 0, or 1 or 2 and a message line. remoteFailure tells
@@ -172,6 +171,7 @@ bool Libssh2ScpClient::connect(const SessionOptions &opt, std::string &err) {
     if (!delegate_.connectTransportOnly(opt, err))
         return false;
     transferMode_ = opt.scp_transfer_mode;
+    scpUnavailable_ = false;
     localFileDurability_ = opt.local_file_durability;
     return true;
 }
@@ -218,20 +218,13 @@ bool Libssh2ScpClient::get(
         return false;
     }
 
-    libssh2_struct_stat fileInfo{};
-    LIBSSH2_CHANNEL *channel =
-        libssh2_scp_recv2(session, remote.c_str(), &fileInfo);
-    if (!channel) {
-        std::string scpErr = "Could not open remote file for SCP download";
-        appendSessionErrorDetail(session, scpErr);
-        // SCP could be blocked by server policy/path rules; try SFTP fallback
-        // only when the selected mode allows it.
+    // SCP could be blocked by server policy or path rules, or missing; SFTP
+    // is tried only when the selected mode allows it.
+    const auto fallBackToSftp = [&](std::string scpErr) {
         if (!sftpFallbackEnabled()) {
-            scpErr += " (SFTP fallback is disabled by the selected SCP mode)";
-            err = std::move(scpErr);
+            err = std::move(scpErr) + kNoSftpFallback;
             return false;
         }
-
         std::string fallbackErr;
         if (transferViaSftpFallbackGet(remote, local, fallbackErr, progress,
                                        shouldCancel)) {
@@ -243,6 +236,27 @@ bool Libssh2ScpClient::get(
         }
         err = std::move(scpErr);
         return false;
+    };
+    if (scpUnavailable_)
+        return fallBackToSftp(kNoScp);
+
+    libssh2_struct_stat fileInfo{};
+    LIBSSH2_CHANNEL *channel =
+        libssh2_scp_recv2(session, remote.c_str(), &fileInfo);
+    if (!channel) {
+        std::string scpErr = "Could not open remote file for SCP download";
+        appendSessionErrorDetail(session, scpErr);
+        return fallBackToSftp(std::move(scpErr));
+    }
+    // libssh2 hands over the channel without a file header when the command
+    // only wrote an error, as a shell that does not find scp. It then stays
+    // half-way through this download and would use the freed channel for the
+    // next one, so this connection asks for no more.
+    if (fileInfo.st_size == 0 && fileInfo.st_mode == 0 &&
+        fileInfo.st_mtime == 0) {
+        closeScpChannel(channel, false);
+        scpUnavailable_ = true;
+        return fallBackToSftp(kNoScp);
     }
 
     if (fileInfo.st_size < 0 || static_cast<std::uintmax_t>(fileInfo.st_size) >
@@ -290,31 +304,10 @@ bool Libssh2ScpClient::get(
             appendSessionErrorDetail(session, scpErr);
             localFileOwner.reset();
             closeScpChannel(channel, false);
-            // Retry through SFTP only when SCP mode is "Auto".
-            if (!sftpFallbackEnabled()) {
-                scpErr +=
-                    " (SFTP fallback is disabled by the selected SCP mode)";
-                err = std::move(scpErr);
-                return false;
-            }
-            std::string fallbackErr;
-            if (transferViaSftpFallbackGet(remote, local, fallbackErr, progress,
-                                           shouldCancel)) {
-                return true;
-            }
-            if (!fallbackErr.empty()) {
-                scpErr += " | SFTP fallback failed: ";
-                scpErr += fallbackErr;
-            }
-            err = std::move(scpErr);
-            return false;
+            return fallBackToSftp(std::move(scpErr));
         }
-        if (n == 0) {
-            if (libssh2_channel_eof(channel))
-                break;
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            continue;
-        }
+        if (n == 0)
+            break; // The channel ended early, as readScpByte() explains.
 
         if (std::fwrite(buffer.data(), 1, static_cast<size_t>(n), localFile) !=
             static_cast<size_t>(n)) {
@@ -435,15 +428,26 @@ bool Libssh2ScpClient::put(
         return false;
     }
 
+    // Only SCP-only mode gets here, so a failure has no SFTP fallback.
+    if (scpUnavailable_) {
+        err = std::string(kNoScp) + kNoSftpFallback;
+        return false;
+    }
     LIBSSH2_CHANNEL *channel = libssh2_scp_send64(
         session, remote.c_str(),
         static_cast<int>(localfiles::uploadPermissions(localFile)),
         static_cast<libssh2_int64_t>(total), 0, 0);
-    // Only SCP-only mode gets here, so a failure has no SFTP fallback.
     if (!channel) {
         err = "Could not open remote file for SCP upload";
         appendSessionErrorDetail(session, err);
-        err += " (SFTP fallback is disabled by the selected SCP mode)";
+        err += kNoSftpFallback;
+        return false;
+    }
+    // As in a download, libssh2 is left half-way through this upload.
+    if (channelEnded(channel)) {
+        closeScpChannel(channel, false);
+        scpUnavailable_ = true;
+        err = std::string(kNoScp) + kNoSftpFallback;
         return false;
     }
 

@@ -98,6 +98,8 @@ class Libssh2ScpClient : public RemoteClient {
     // Only these session options outlive connect(): the fallback reuses the
     // delegate's authenticated session, so no credentials are kept here.
     ScpTransferMode transferMode_ = ScpTransferMode::Auto;
+    // Set once this connection cannot ask libssh2 for another SCP transfer.
+    bool scpUnavailable_ = false;
     LocalFileDurability localFileDurability_ =
         LocalFileDurability::FileAndDirectory;
 };
