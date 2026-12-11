@@ -38,6 +38,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -1582,6 +1583,37 @@ OPENSCP_TEST(test_safe_local_parent_symlinks, t) {
             "publishing a partial file must reject a swapped parent symlink");
     fs::remove_all(base, ec);
 }
+
+#ifndef _WIN32
+// Where /home may be entered but not listed, no download below it worked.
+OPENSCP_TEST(test_safe_local_paths_cross_folders_without_list_permission, t) {
+    const fs::path base = makeTempFilePath("unlisted-folder").parent_path();
+    const fs::path unlisted = base / "unlisted";
+    std::error_code ec;
+    fs::create_directories(unlisted / "inside", ec);
+    fs::permissions(unlisted, fs::perms::owner_write | fs::perms::owner_exec,
+                    ec);
+    t.check(!ec, "folder without list permission should be created");
+    std::string error;
+    t.checkWithError(openscp::localfiles::ensureLocalDirectories(
+                         (unlisted / "inside" / "created").string(), error),
+                     "a folder below one without list permission should be "
+                     "reachable: ",
+                     error);
+    // It said that the folder was missing, not that it could not be created.
+    fs::permissions(unlisted, fs::perms::owner_read | fs::perms::owner_exec,
+                    ec);
+    if (::geteuid() != 0) {
+        const bool created = openscp::localfiles::ensureLocalDirectories(
+            (unlisted / "new" / "child").string(), error);
+        t.check(!created &&
+                    error.find(std::strerror(EACCES)) != std::string::npos,
+                "a folder that takes no new ones should say so: " + error);
+    }
+    fs::permissions(unlisted, fs::perms::owner_all, ec);
+    fs::remove_all(base, ec);
+}
+#endif
 
 OPENSCP_TEST(test_protocol_helpers, t) {
     struct ProtocolFromStorageCase {

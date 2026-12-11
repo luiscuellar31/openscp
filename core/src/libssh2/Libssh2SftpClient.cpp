@@ -3881,11 +3881,17 @@ bool Libssh2SftpClient::put(
         // does with a checksum it cannot compute.
         localfiles::LocalFileIdentity sourceAfter{};
         if (sourceIdentified &&
-            localfiles::localFileIdentity(local, sourceAfter, identityError) &&
-            sourceAfter != sourceBefore) {
-            err = "Final integrity check failed (upload): the local file "
-                  "changed during transfer";
-            return false;
+            localfiles::localFileIdentity(local, sourceAfter, identityError)) {
+            // The changed time also moves with the permissions and the
+            // extended attributes, as when macOS notes that a file was
+            // opened. The contents are still the ones sent.
+            sourceAfter.changedSeconds = sourceBefore.changedSeconds;
+            sourceAfter.changedNanoseconds = sourceBefore.changedNanoseconds;
+            if (sourceAfter != sourceBefore) {
+                err = "Final integrity check failed (upload): the local file "
+                      "changed during transfer";
+                return false;
+            }
         }
     } else if (!verifyFinalIntegrity(local, remotePart, "upload", err,
                                      &shouldCancel)) {

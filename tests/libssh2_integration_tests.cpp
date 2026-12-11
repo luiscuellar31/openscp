@@ -1102,6 +1102,31 @@ int main() {
         }
     }
     if (t.failures == 0) {
+        // macOS changes the attributes of a file that another program opens,
+        // which failed the upload of a large one once it was complete.
+        const fs::path localTouched = localTmpRoot / "optional-touched.txt";
+        const std::string remoteTouched =
+            joinRemotePath(remoteSuiteDir, "optional-touched.txt");
+        t.check(writeFile(localTouched, payload),
+                "upload source should be writable");
+        std::error_code permissionsError;
+        err.clear();
+        t.checkWithError(
+            optionalClient.put(
+                localTouched.string(), remoteTouched, err,
+                [&](std::size_t, std::size_t) {
+                    fs::permissions(localTouched,
+                                    fs::perms::owner_read |
+                                        fs::perms::owner_write |
+                                        fs::perms::group_read,
+                                    permissionsError);
+                },
+                {}, false) &&
+                !permissionsError &&
+                optionalClient.removeFile(remoteTouched, err),
+            "an upload should ignore a change of attributes: ", err);
+    }
+    if (t.failures == 0) {
         const fs::path localChanging = localTmpRoot / "optional-changing.txt";
         t.check(writeFile(localChanging, payload),
                 "changing upload source should be writable");
