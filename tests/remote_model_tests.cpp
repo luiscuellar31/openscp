@@ -145,6 +145,21 @@ QStringList namesInRowOrder(const RemoteModel &model) {
     return names;
 }
 
+OPENSCP_TEST(testNamesSortAsInTheLocalPanel, test) {
+    RemoteModel model;
+    model.setEntries(QStringLiteral("/"),
+                     {entry("photo10.jpg", false, 1, true, 0, 0100644),
+                      entry("Photo1.jpg", false, 1, true, 0, 0100644),
+                      entry("photo2.jpg", false, 1, true, 0, 0100644),
+                      entry("album", false, 1, true, 0, 0100644)});
+    test.check(namesInRowOrder(model) ==
+                   QStringList{QStringLiteral("album"),
+                               QStringLiteral("Photo1.jpg"),
+                               QStringLiteral("photo2.jpg"),
+                               QStringLiteral("photo10.jpg")},
+               "names should sort by their numbers and whatever their case");
+}
+
 OPENSCP_TEST(testSortingKeepsSelectionOnItsEntries, test) {
     RemoteModel model;
     model.setEntries(QStringLiteral("/"),

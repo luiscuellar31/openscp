@@ -4,6 +4,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/TimeUtils.hpp"
 
+#include <QCollator>
 #include <QMimeData>
 #include <QVariant>
 
@@ -190,7 +191,20 @@ bool RemoteModel::hasEntry(const QString &name,
 std::vector<std::size_t> RemoteModel::sortedRows(const std::vector<Item> &items,
                                                  int column,
                                                  Qt::SortOrder order) const {
-    auto ascendingLess = [column](const Item &leftItem, const Item &rightItem) {
+    // As Qt sorts the names of the local panel: file2 goes before file10.
+    QCollator collator;
+    collator.setNumericMode(true);
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    // The C locale would put every capital letter first.
+    if (collator.locale() == QLocale::c())
+        collator.setLocale(QLocale(QLocale::English));
+    std::vector<QCollatorSortKey> nameKeys;
+    nameKeys.reserve(items.size());
+    for (const Item &item : items)
+        nameKeys.push_back(collator.sortKey(item.name));
+    const auto ascendingLess = [&](std::size_t left, std::size_t right) {
+        const Item &leftItem = items[left];
+        const Item &rightItem = items[right];
         switch (column) {
         case 1:
             if (leftItem.size != rightItem.size)
@@ -207,8 +221,7 @@ std::vector<std::size_t> RemoteModel::sortedRows(const std::vector<Item> &items,
         default:
             break;
         }
-        const int byName = QString::compare(leftItem.name, rightItem.name,
-                                            Qt::CaseInsensitive);
+        const int byName = nameKeys[left].compare(nameKeys[right]);
         if (byName != 0)
             return byName < 0;
         return leftItem.name < rightItem.name;
@@ -217,13 +230,11 @@ std::vector<std::size_t> RemoteModel::sortedRows(const std::vector<Item> &items,
     std::vector<std::size_t> rows(items.size());
     std::iota(rows.begin(), rows.end(), std::size_t{0});
     std::stable_sort(rows.begin(), rows.end(),
-                     [&](std::size_t leftRow, std::size_t rightRow) {
-                         const Item &leftItem = items[leftRow];
-                         const Item &rightItem = items[rightRow];
-                         if (leftItem.isDir != rightItem.isDir)
-                             return leftItem.isDir;
-                         return asc ? ascendingLess(leftItem, rightItem)
-                                    : ascendingLess(rightItem, leftItem);
+                     [&](std::size_t left, std::size_t right) {
+                         if (items[left].isDir != items[right].isDir)
+                             return items[left].isDir;
+                         return asc ? ascendingLess(left, right)
+                                    : ascendingLess(right, left);
                      });
     return rows;
 }
