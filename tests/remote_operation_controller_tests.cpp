@@ -15,6 +15,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -34,6 +35,7 @@ struct FakeState {
     std::condition_variable wake;
     std::vector<std::string> calls;
     std::map<std::string, std::uint32_t> chmodModes;
+    std::filesystem::perms uploadedPermissions = std::filesystem::perms::none;
     std::thread::id workerThread;
     std::thread::id disconnectThread;
     std::thread::id destructorThread;
@@ -208,10 +210,15 @@ class ControllerFakeClient final : public openscp::RemoteClient {
         return false;
     }
 
-    bool put(const std::string &, const std::string &remotePath,
+    bool put(const std::string &localPath, const std::string &remotePath,
              std::string &err, std::function<void(std::size_t, std::size_t)>,
              std::function<bool()>, bool) override {
         ActiveCall call(state_, "put:" + remotePath);
+        {
+            std::lock_guard lock(state_->mutex);
+            state_->uploadedPermissions =
+                std::filesystem::status(localPath).permissions();
+        }
         err.clear();
         return true;
     }
@@ -635,6 +642,31 @@ OPENSCP_TEST(testRecursiveChmodKeepsSpecialBitsWhereTheyWere, test) {
     test.check(state->chmodModes == expected,
                "every entry should keep only its own special bits");
 }
+
+#ifndef Q_OS_WIN
+OPENSCP_TEST(testNewRemoteFilesAreReadableByOthers, test) {
+    // Uploads keep the permissions of the local file, and the one behind "New
+    // file" was a private temporary file.
+    RemoteOperationController controller;
+    const auto state = std::make_shared<FakeState>();
+    bool finished = false;
+    QObject::connect(&controller, &RemoteOperationController::jobFinished,
+                     &controller,
+                     [&](const RemoteOperationController::Completion &) {
+                         finished = true;
+                     });
+    controller.installSession(makeConnectedClient(state));
+    RemoteOperationController::CreateFileRequest request;
+    request.path = QStringLiteral("/new.txt");
+    request.overwrite = true;
+    (void)controller.submit(request);
+    test.check(waitUntil([&] { return finished; }), "the file should be made");
+    std::lock_guard lock(state->mutex);
+    test.check(state->uploadedPermissions ==
+                   static_cast<std::filesystem::perms>(0644),
+               "a new remote file should have the usual permissions");
+}
+#endif
 
 OPENSCP_TEST(testRecursiveMutationsRejectUnsafeNames, test) {
     RemoteOperationController controller;

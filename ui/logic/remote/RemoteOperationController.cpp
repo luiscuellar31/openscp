@@ -777,6 +777,10 @@ class RemoteOperationController::Impl {
         if (ok && canceled(job, stopToken))
             ok = false;
         if (ok) {
+            // The upload keeps these, and a temporary file is private.
+            emptyFile.setPermissions(
+                QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                QFileDevice::ReadGroup | QFileDevice::ReadOther);
             emptyFile.close();
             ok = client_->put(emptyFile.fileName().toStdString(),
                               path.toStdString(), rawError);
