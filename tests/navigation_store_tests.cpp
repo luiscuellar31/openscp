@@ -66,6 +66,11 @@ OPENSCP_TEST(testRecentHistory, test) {
                "the newest path should appear first");
     test.check(store.recentRemotePaths(QStringLiteral("server-b")).isEmpty(),
                "history should be isolated by connection scope");
+    const QString spaced = QStringLiteral("/ends in a space ");
+    store.addRecentRemotePath(QStringLiteral("server-a"), spaced);
+    test.check(store.recentRemotePaths(QStringLiteral("server-a")).first() ==
+                   spaced,
+               "a recent folder should keep the spaces of its name");
 
     store.clearAllHistory();
     test.check(store.recentRemotePaths(QStringLiteral("server-a")).isEmpty(),

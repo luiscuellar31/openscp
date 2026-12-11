@@ -12,6 +12,7 @@
 #include "widgets/dialogs/SettingsDialog.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
+#include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 
 #include <QAccessible>
@@ -168,6 +169,28 @@ OPENSCP_TEST(testPathSegmentToolTipShowsFolderNamesAsText, test) {
     test.check(over.x() >= 0 && shown == QStringLiteral("Open /<b>a"),
                "the tooltip should show the folder's name as text: " +
                    shown.toStdString());
+}
+
+OPENSCP_TEST(testOpenPathKeepsTheSpacesOfListedFolders, test) {
+    const QString recent = QStringLiteral("/recent ");
+    const QString favorite = QStringLiteral("/favorite ");
+    openscpui::OpenPathDialog dialog(QStringLiteral("/"), {recent}, {favorite},
+                                     Qt::CaseSensitive, QIcon());
+    auto *path = dialog.findChild<QComboBox *>();
+    auto *list = dialog.findChild<QListWidget *>(
+        QStringLiteral("openPathFavoritesList"));
+    test.check(path && list && list->count() == 1, "the dialog has its lists");
+    if (!path || !list || list->count() != 1)
+        return;
+    path->setCurrentIndex(path->findText(recent));
+    test.check(dialog.selectedPath() == recent,
+               "a recent folder should open under its exact name");
+    list->setCurrentRow(0);
+    test.check(dialog.selectedPath() == favorite,
+               "a favorite should open under its exact name");
+    path->setEditText(QStringLiteral(" /typed "));
+    test.check(dialog.selectedPath() == QStringLiteral("/typed"),
+               "a typed path should lose the spaces around it");
 }
 
 // Draws the selected rows of a list as Windows 10 does: light, so that the

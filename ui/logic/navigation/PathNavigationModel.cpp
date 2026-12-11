@@ -31,7 +31,7 @@ QVector<PathSegment> buildRemoteSegments(const QString &path) {
 }
 
 QVector<PathSegment> buildLocalSegments(const QString &path) {
-    QString normalized = QDir::fromNativeSeparators(path.trimmed());
+    QString normalized = QDir::fromNativeSeparators(path);
     if (normalized.isEmpty())
         normalized = QDir::homePath();
     if (!QFileInfo(normalized).isAbsolute())

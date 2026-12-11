@@ -54,7 +54,7 @@ NavigationStore NavigationStore::forIniFile(const QString &filePath) {
 }
 
 QString NavigationStore::normalizeLocalPath(const QString &path) {
-    QString normalized = QDir::fromNativeSeparators(path.trimmed());
+    QString normalized = QDir::fromNativeSeparators(path);
     if (normalized.isEmpty())
         return {};
     normalized = QDir::cleanPath(normalized);
@@ -370,11 +370,8 @@ QString NavigationStore::favoritesKey(Location location,
 }
 
 void NavigationStore::prependRecent(QStringList &values, const QString &value) {
-    const QString trimmed = value.trimmed();
-    if (trimmed.isEmpty())
-        return;
-    values.removeAll(trimmed);
-    values.prepend(trimmed);
+    values.removeAll(value);
+    values.prepend(value);
     while (values.size() > kMaximumRecentEntries)
         values.removeLast();
 }

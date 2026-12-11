@@ -570,15 +570,15 @@ void MainWindow::persistActiveSitePaths() {
     if (leftView_ && leftModel_) {
         const QModelIndex rootIndex = leftView_->rootIndex();
         if (rootIndex.isValid())
-            localPath = leftModel_->filePath(rootIndex).trimmed();
+            localPath = leftModel_->filePath(rootIndex);
     }
     if (localPath.isEmpty() && leftPath_)
-        localPath = leftPath_->path().trimmed();
+        localPath = leftPath_->path();
     QString remotePath;
     if (rightRemoteModel_)
-        remotePath = rightRemoteModel_->rootPath().trimmed();
+        remotePath = rightRemoteModel_->rootPath();
     if (remotePath.isEmpty() && rightPath_)
-        remotePath = rightPath_->path().trimmed();
+        remotePath = rightPath_->path();
     if (remotePath.isEmpty())
         remotePath = QStringLiteral("/");
 
@@ -1326,8 +1326,7 @@ void MainWindow::finalizeConnection(
     }
     applyRemoteConnectedUI(uiOpt);
     if (rightIsRemote_ && activeSavedSiteContext_) {
-        const QString initialLocal =
-            activeSavedSiteContext_->initialLocalPath.trimmed();
+        const QString initialLocal = activeSavedSiteContext_->initialLocalPath;
         if (!initialLocal.isEmpty() && QDir(initialLocal).exists())
             setLeftRoot(initialLocal);
     } else {

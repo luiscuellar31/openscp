@@ -54,6 +54,13 @@ OPENSCP_TEST(testRemotePaths, test) {
     test.check(joinRemotePath(QStringLiteral("/base"),
                               QStringLiteral("../b")) == QStringLiteral("/b"),
                "joining should normalize traversal segments");
+    // Without its spaces, deleting "report " would delete "report".
+    test.check(
+        joinRemotePath(QStringLiteral("/base"), QStringLiteral("report ")) ==
+                QStringLiteral("/base/report ") &&
+            joinRemotePath(QStringLiteral("/base"), QStringLiteral(" ")) ==
+                QStringLiteral("/base/ "),
+        "spaces at the end of a name should be kept");
 }
 
 OPENSCP_TEST(testRemoteEntryNameSafety, test) {

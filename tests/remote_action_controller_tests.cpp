@@ -54,6 +54,12 @@ OPENSCP_TEST(testFolderDeletionRemovesLinks, test) {
         QStringLiteral("/srv"), {QStringLiteral("current"), false});
     test.check(file.path == QStringLiteral("/srv/current") && !file.recursive,
                "deleting a file or link should not walk a tree");
+
+    // Its parent's contents would be deleted instead.
+    const auto blank = RemoteActionController::deleteRequest(
+        QStringLiteral("/srv"), {QStringLiteral(" "), true});
+    test.check(blank.path == QStringLiteral("/srv/ "),
+               "deleting a folder named with a space should delete only it");
 }
 
 } // namespace

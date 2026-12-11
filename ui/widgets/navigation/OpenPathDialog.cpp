@@ -59,17 +59,16 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
     pathCombo_->setMaxVisibleItems(14);
     pathCombo_->addItem(currentPath);
     for (const QString &recentPath : recentPaths) {
-        const QString candidate = recentPath.trimmed();
-        bool alreadyAdded = candidate.isEmpty();
+        bool alreadyAdded = recentPath.isEmpty();
         for (int index = 0; !alreadyAdded && index < pathCombo_->count();
              ++index) {
             alreadyAdded = pathCombo_->itemText(index).compare(
-                               candidate, pathCaseSensitivity_) == 0;
+                               recentPath, pathCaseSensitivity_) == 0;
         }
         if (alreadyAdded) {
             continue;
         }
-        pathCombo_->addItem(candidate);
+        pathCombo_->addItem(recentPath);
     }
     pathCombo_->setCurrentText(currentPath);
     layout->addWidget(pathCombo_);
@@ -138,18 +137,22 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
 }
 
 QString OpenPathDialog::selectedPath() const {
-    return pathCombo_ ? pathCombo_->currentText().trimmed() : QString();
+    const QString text = pathCombo_->currentText();
+    // A folder's name may end in a space, so a path from the lists stays as it
+    // is. A typed or pasted one loses the spaces around it.
+    const bool listed =
+        pathCombo_->findText(text) >= 0 || text == selectedFavorite();
+    return listed ? text : text.trimmed();
 }
 
 void OpenPathDialog::setFavorites(const QStringList &favorites) {
     favoritesList_->clear();
     for (const QString &favorite : favorites) {
-        const QString path = favorite.trimmed();
-        if (path.isEmpty() || containsFavorite(path))
+        if (favorite.isEmpty() || containsFavorite(favorite))
             continue;
-        auto *item = new QListWidgetItem(path, favoritesList_);
-        item->setData(kFavoritePathRole, path);
-        item->setToolTip(path);
+        auto *item = new QListWidgetItem(favorite, favoritesList_);
+        item->setData(kFavoritePathRole, favorite);
+        item->setToolTip(favorite);
     }
     if (favoritesList_->count() == 0) {
         auto *emptyItem =
