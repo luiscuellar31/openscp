@@ -1284,29 +1284,6 @@ bool CurlFtpClient::chmod(const std::string &remote_path, std::uint32_t mode,
     return ok;
 }
 
-bool CurlFtpClient::chown(const std::string &remote_path, std::uint32_t uid,
-                          std::uint32_t gid, std::string &err) {
-    clearLastOperationError();
-    (void)remote_path;
-    (void)uid;
-    (void)gid;
-    const bool ok = unsupportedFtpOperation("chown", err);
-    setLastOperationError(RemoteErrorKind::Unsupported, err);
-    return ok;
-}
-
-bool CurlFtpClient::setTimes(const std::string &remote_path,
-                             std::uint64_t atime, std::uint64_t mtime,
-                             std::string &err) {
-    clearLastOperationError();
-    (void)remote_path;
-    (void)atime;
-    (void)mtime;
-    const bool ok = unsupportedFtpOperation("timestamp updates", err);
-    setLastOperationError(RemoteErrorKind::Unsupported, err);
-    return ok;
-}
-
 bool CurlFtpClient::mkdir(const std::string &remote_dir, std::string &err,
                           unsigned int mode) {
     clearLastOperationError();

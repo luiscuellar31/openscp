@@ -1013,29 +1013,6 @@ bool CurlWebDavClient::chmod(const std::string &remote_path, std::uint32_t mode,
     return ok;
 }
 
-bool CurlWebDavClient::chown(const std::string &remote_path, std::uint32_t uid,
-                             std::uint32_t gid, std::string &err) {
-    clearLastOperationError();
-    (void)remote_path;
-    (void)uid;
-    (void)gid;
-    const bool ok = unsupportedWebDavOperation("chown", err);
-    setLastOperationError(RemoteErrorKind::Unsupported, err);
-    return ok;
-}
-
-bool CurlWebDavClient::setTimes(const std::string &remote_path,
-                                std::uint64_t atime, std::uint64_t mtime,
-                                std::string &err) {
-    clearLastOperationError();
-    (void)remote_path;
-    (void)atime;
-    (void)mtime;
-    const bool ok = unsupportedWebDavOperation("timestamp updates", err);
-    setLastOperationError(RemoteErrorKind::Unsupported, err);
-    return ok;
-}
-
 bool CurlWebDavClient::mkdir(const std::string &remote_dir, std::string &err,
                              unsigned int mode) {
     clearLastOperationError();

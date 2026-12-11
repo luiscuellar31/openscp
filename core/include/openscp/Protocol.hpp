@@ -42,15 +42,12 @@ struct ProtocolCapabilities {
     bool can_resume_upload = false;
     bool can_read_metadata = false;
     bool can_set_permissions = false;
-    bool can_set_ownership = false;
-    bool can_set_timestamps = false;
     bool can_checksum = false;
 
     // Transport capabilities that are not represented by a filesystem action.
     bool supports_proxy = false;
     bool supports_jump_host = false;
     bool supports_known_hosts = false;
-    bool supports_transfer_integrity = false;
 };
 
 inline constexpr bool isValidKnownHostsPolicy(KnownHostsPolicy policy) {
@@ -403,12 +400,9 @@ inline ProtocolCapabilities capabilitiesForProtocol(Protocol protocol) {
         capabilities.can_resume_download = true;
         capabilities.can_resume_upload = true;
         capabilities.can_set_permissions = true;
-        capabilities.can_set_ownership = true;
-        capabilities.can_set_timestamps = true;
         capabilities.can_checksum = true;
         capabilities.supports_jump_host = true;
         capabilities.supports_known_hosts = true;
-        capabilities.supports_transfer_integrity = true;
         break;
     case Protocol::Scp:
         capabilities.implemented = true;

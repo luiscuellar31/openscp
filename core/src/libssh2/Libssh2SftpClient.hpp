@@ -69,12 +69,6 @@ class Libssh2SftpClient : public RemoteClient {
     bool chmod(const std::string &remote_path, std::uint32_t mode,
                std::string &err) override;
 
-    bool chown(const std::string &remote_path, std::uint32_t uid,
-               std::uint32_t gid, std::string &err) override;
-
-    bool setTimes(const std::string &remote_path, std::uint64_t atime,
-                  std::uint64_t mtime, std::string &err) override;
-
     bool mkdir(const std::string &remote_dir, std::string &err,
                unsigned int mode = 0755) override;
 

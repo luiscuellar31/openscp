@@ -846,17 +846,6 @@ int main() {
         t.check(st.size == payload.size(),
                 "remote file size should match payload size");
 
-        // Changing only the owner, to the one it already has, must not send
-        // group 0, which the server would refuse or apply.
-        constexpr auto kUnchanged = static_cast<std::uint32_t>(-1);
-        openscp::FileInfo owned{};
-        err.clear();
-        t.checkWithError(client.chown(remoteSrc, st.uid, kUnchanged, err) &&
-                             client.chown(remoteSrc, kUnchanged, st.gid, err) &&
-                             client.stat(remoteSrc, owned, err) &&
-                             owned.uid == st.uid && owned.gid == st.gid,
-                         "chown with an unchanged id should keep it: ", err);
-
         const std::uint32_t originalMode =
             (st.mode & 0777u) != 0 ? (st.mode & 0777u) : 0644u;
         openscp::FileInfo changed{};
@@ -1036,7 +1025,7 @@ int main() {
         joinRemotePath(remoteSuiteDir, "optional-source-changed.txt");
     const std::string remoteOptionalChanging =
         joinRemotePath(remoteSuiteDir, "optional-remote-changing.txt");
-    const auto hourAgo = static_cast<std::uint64_t>(
+    const auto hourAgo = static_cast<std::int64_t>(
         std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::system_clock::now().time_since_epoch())
             .count() -
@@ -1070,8 +1059,11 @@ int main() {
         // An older file uses the streamed check.
         err.clear();
         t.checkWithError(
-            optionalClient.setTimes(remoteOptional, hourAgo, hourAgo, err),
-            "optional setTimes should succeed: ", err);
+            openscp::localfiles::setLocalModificationTime(localSrc.string(),
+                                                          hourAgo, err) &&
+                optionalClient.put(localSrc.string(), remoteOptional, err, {},
+                                   {}, false),
+            "optional older-file put should succeed: ", err);
         err.clear();
         t.checkWithError(optionalClient.get(remoteOptional,
                                             localOptionalDst.string(), err, {},
@@ -1091,11 +1083,6 @@ int main() {
                                             remoteOptionalChanging, err, {}, {},
                                             false),
                          "optional changing-file put should succeed: ", err);
-        err.clear();
-        t.checkWithError(
-            optionalClient.setTimes(remoteOptionalChanging, hourAgo, hourAgo,
-                                    err),
-            "optional changing-file setTimes should succeed: ", err);
         const fs::path sharedRemote(remoteOptionalChanging);
         std::error_code sharedError;
         const bool remoteIsShared =

@@ -4058,67 +4058,6 @@ bool Libssh2SftpClient::chmod(const std::string &remote_path,
     return true;
 }
 
-bool Libssh2SftpClient::setTimes(const std::string &remote_path,
-                                 std::uint64_t atime, std::uint64_t mtime,
-                                 std::string &err) {
-    auto structuredErrorScope = beginStructuredOperation(err, true);
-    if (!ensure_sftp_ready(connected_, sftp_, err))
-        return false;
-    LIBSSH2_SFTP_ATTRIBUTES a{};
-    a.flags = LIBSSH2_SFTP_ATTR_ACMODTIME;
-    a.atime = static_cast<unsigned long>(atime);
-    a.mtime = static_cast<unsigned long>(mtime);
-    int rc = libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
-                                  static_cast<unsigned>(remote_path.size()),
-                                  LIBSSH2_SFTP_SETSTAT, &a);
-    if (rc != 0) {
-        err = "Remote setTimes failed";
-        return false;
-    }
-    return true;
-}
-
-bool Libssh2SftpClient::chown(const std::string &remote_path, std::uint32_t uid,
-                              std::uint32_t gid, std::string &err) {
-    auto structuredErrorScope = beginStructuredOperation(err, true);
-    if (!ensure_sftp_ready(connected_, sftp_, err))
-        return false;
-    constexpr auto kUnchanged = static_cast<std::uint32_t>(-1);
-    if (uid == kUnchanged && gid == kUnchanged) {
-        // Nothing requested to change.
-        err.clear();
-        return true;
-    }
-    // SFTP v3 sets the owner and the group together, so the one that must
-    // not change is read first; sending 0 for it would give it to root.
-    if (uid == kUnchanged || gid == kUnchanged) {
-        LIBSSH2_SFTP_ATTRIBUTES current{};
-        if (libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
-                                 static_cast<unsigned>(remote_path.size()),
-                                 LIBSSH2_SFTP_STAT, &current) != 0 ||
-            (current.flags & LIBSSH2_SFTP_ATTR_UIDGID) == 0) {
-            err = "Could not read the current owner and group for remote chown";
-            return false;
-        }
-        if (uid == kUnchanged)
-            uid = static_cast<std::uint32_t>(current.uid);
-        if (gid == kUnchanged)
-            gid = static_cast<std::uint32_t>(current.gid);
-    }
-    LIBSSH2_SFTP_ATTRIBUTES a{};
-    a.flags = LIBSSH2_SFTP_ATTR_UIDGID;
-    a.uid = uid;
-    a.gid = gid;
-    int rc = libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
-                                  static_cast<unsigned>(remote_path.size()),
-                                  LIBSSH2_SFTP_SETSTAT, &a);
-    if (rc != 0) {
-        err = "Remote chown failed";
-        return false;
-    }
-    return true;
-}
-
 bool Libssh2SftpClient::mkdir(const std::string &remote_dir, std::string &err,
                               unsigned int mode) {
     auto structuredErrorScope = beginStructuredOperation(err, true);

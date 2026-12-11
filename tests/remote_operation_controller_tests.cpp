@@ -233,18 +233,6 @@ class ControllerFakeClient final : public openscp::RemoteClient {
         return true;
     }
 
-    bool chown(const std::string &, std::uint32_t, std::uint32_t,
-               std::string &err) override {
-        err = "Not used";
-        return false;
-    }
-
-    bool setTimes(const std::string &, std::uint64_t, std::uint64_t,
-                  std::string &err) override {
-        err = "Not used";
-        return false;
-    }
-
     bool mkdir(const std::string &path, std::string &err,
                unsigned int) override {
         ActiveCall call(state_, "mkdir:" + path);

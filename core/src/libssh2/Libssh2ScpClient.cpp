@@ -561,25 +561,6 @@ bool Libssh2ScpClient::chmod(const std::string &remote_path, std::uint32_t mode,
     return unsupportedScpOperation("chmod", err);
 }
 
-bool Libssh2ScpClient::chown(const std::string &remote_path, std::uint32_t uid,
-                             std::uint32_t gid, std::string &err) {
-    auto structuredErrorScope = beginStructuredOperation(err, true);
-    (void)remote_path;
-    (void)uid;
-    (void)gid;
-    return unsupportedScpOperation("chown", err);
-}
-
-bool Libssh2ScpClient::setTimes(const std::string &remote_path,
-                                std::uint64_t atime, std::uint64_t mtime,
-                                std::string &err) {
-    auto structuredErrorScope = beginStructuredOperation(err, true);
-    (void)remote_path;
-    (void)atime;
-    (void)mtime;
-    return unsupportedScpOperation("timestamp updates", err);
-}
-
 bool Libssh2ScpClient::mkdir(const std::string &remote_dir, std::string &err,
                              unsigned int mode) {
     auto structuredErrorScope = beginStructuredOperation(err, true);

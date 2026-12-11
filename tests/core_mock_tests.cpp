@@ -1876,13 +1876,10 @@ OPENSCP_TEST(test_protocol_helpers, t) {
         .can_resume_upload = true,
         .can_read_metadata = true,
         .can_set_permissions = true,
-        .can_set_ownership = true,
-        .can_set_timestamps = true,
         .can_checksum = true,
         .supports_proxy = true,
         .supports_jump_host = true,
         .supports_known_hosts = true,
-        .supports_transfer_integrity = true,
     };
     const openscp::ProtocolCapabilities scpExpected{
         .implemented = true,
@@ -1945,10 +1942,6 @@ OPENSCP_TEST(test_protocol_helpers, t) {
                         &openscp::ProtocolCapabilities::can_read_metadata},
         CapabilityField{"can_set_permissions",
                         &openscp::ProtocolCapabilities::can_set_permissions},
-        CapabilityField{"can_set_ownership",
-                        &openscp::ProtocolCapabilities::can_set_ownership},
-        CapabilityField{"can_set_timestamps",
-                        &openscp::ProtocolCapabilities::can_set_timestamps},
         CapabilityField{"can_checksum",
                         &openscp::ProtocolCapabilities::can_checksum},
         CapabilityField{"supports_proxy",
@@ -1957,9 +1950,6 @@ OPENSCP_TEST(test_protocol_helpers, t) {
                         &openscp::ProtocolCapabilities::supports_jump_host},
         CapabilityField{"supports_known_hosts",
                         &openscp::ProtocolCapabilities::supports_known_hosts},
-        CapabilityField{
-            "supports_transfer_integrity",
-            &openscp::ProtocolCapabilities::supports_transfer_integrity},
     };
     for (const auto &testCase : capabilityCases) {
         const auto actual = openscp::capabilitiesForProtocol(testCase.input);
@@ -2428,14 +2418,13 @@ OPENSCP_TEST(test_mock_capabilities_match_implemented_operations, t) {
 
     t.check(caps.implemented && caps.can_list && caps.can_stat &&
                 caps.can_mkdir && caps.can_delete && caps.can_rename &&
-                caps.can_read_metadata && caps.can_set_permissions &&
-                caps.can_set_ownership && caps.can_set_timestamps,
+                caps.can_read_metadata && caps.can_set_permissions,
             "mock should advertise its in-memory filesystem operations");
     t.check(!caps.can_upload && !caps.can_download && !caps.can_resume_upload &&
                 !caps.can_resume_download && !caps.can_checksum,
             "mock should not advertise unimplemented transfer operations");
     t.check(!caps.supports_proxy && !caps.supports_jump_host &&
-                !caps.supports_known_hosts && !caps.supports_transfer_integrity,
+                !caps.supports_known_hosts,
             "mock should not advertise real transport features");
 }
 
@@ -2510,18 +2499,8 @@ OPENSCP_TEST(test_mock_filesystem_crud_and_metadata, t) {
             "stat should return configured file metadata");
 
     t.check(c.chmod("/workspace/report.txt", 0600, err) &&
-                c.chown("/workspace/report.txt", 1000, 1001, err) &&
-                c.setTimes("/workspace/report.txt", 200, 300, err),
-            "metadata mutations should succeed for existing entries");
-    t.check(c.stat("/workspace/report.txt", info, err) && info.mode == 0600 &&
-                info.uid == 1000 && info.gid == 1001 && info.mtime == 300,
-            "metadata mutations should persist in the mock filesystem");
-    constexpr auto kUnchanged = static_cast<std::uint32_t>(-1);
-    t.check(c.chown("/workspace/report.txt", 1002, kUnchanged, err) &&
-                c.chown("/workspace/report.txt", kUnchanged, 1003, err) &&
-                c.stat("/workspace/report.txt", info, err) &&
-                info.uid == 1002 && info.gid == 1003,
-            "chown with an unchanged id should keep that id");
+                c.stat("/workspace/report.txt", info, err) && info.mode == 0600,
+            "chmod should persist in the mock filesystem");
 
     t.check(c.mkdir("/workspace/archive", err, 0700),
             "mkdir should create a directory in the mock filesystem");
