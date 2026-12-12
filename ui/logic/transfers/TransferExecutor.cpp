@@ -257,8 +257,11 @@ bool TransferExecutor::run(
                                 error, progress, shouldCancel, resume)
             : remoteClient->get(task.src.toStdString(), task.dst.toStdString(),
                                 error, progress, shouldCancel, resume);
-    if (succeeded && task.type == TransferTask::Type::Download)
+    if (succeeded && task.type == TransferTask::Type::Download) {
+        if (callbacks.downloaded)
+            callbacks.downloaded();
         preserveDownloadModificationTime(task, remoteClient);
+    }
     return succeeded;
 }
 

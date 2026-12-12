@@ -2702,14 +2702,15 @@ bool TransferManager::runTransferAttempt(
         std::lock_guard<std::mutex> lock(mtx_);
         return downloadOrigin_;
     }();
+    callbacks.downloaded = [&origin, &task] {
+        openscpui::markDownloadedFile(task.dst, origin);
+    };
     const bool succeeded =
         TransferExecutor::run(task, workerClient, resume, err, callbacks);
     if (latest.unstored) {
         updateProgress(task.taskId, latest.done, latest.total,
                        latest.measuredKBps, latest.etaSeconds);
     }
-    if (succeeded && task.type == TransferTask::Type::Download)
-        openscpui::markDownloadedFile(task.dst, origin);
     return succeeded;
 }
 

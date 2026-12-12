@@ -17,6 +17,9 @@ class TransferExecutor final {
         std::function<bool()> shouldCancel;
         std::function<bool(quint64 bytes)> acquireGlobalBandwidth;
         std::function<int()> taskSpeedLimitKBps;
+        // Once a download has its name, before it gets its source's date,
+        // which any later write would replace.
+        std::function<void()> downloaded;
         std::function<void(std::size_t done, std::size_t total,
                            double measuredKBps, int etaSeconds,
                            bool publishNow)>

@@ -1223,6 +1223,9 @@ OPENSCP_TEST(testWindowsDownloadsCarryTheMarkOfTheWeb, test) {
                "a download from an internet server should carry its zone "
                "and origin: " +
                    mark);
+    test.check(QFileInfo(marked).lastModified().toSecsSinceEpoch() ==
+                   1600000000,
+               "a marked download should keep the date of its source");
     manager.shutdown();
 }
 

@@ -298,7 +298,8 @@ establishing a session.
 `TransferManager` is the entry point for the transfer queue. It coordinates
 worker connections, task state, retries, conflicts, path reservations,
 persistence, and notifications. On Windows it marks each completed download
-with the Mark of the Web through `markDownloadedFile`, recording the session's
+with the Mark of the Web through `markDownloadedFile`, before the file gets its
+source's date, which writing the mark would replace, recording the session's
 server, from `downloadOriginUrl`, and the security zone that Internet Options
 give it. `enqueueTasks` adds many tasks under one lock
 with one `tasksAdded` signal and one worker wake-up; a request can depend on an
