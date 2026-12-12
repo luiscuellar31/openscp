@@ -5689,7 +5689,6 @@ OPENSCP_TEST(testShutdownUnblocksConcurrentClearSessionWithoutRace, test) {
 
     // Concurrently invoke shutdown while clearSession is in flight
     manager->shutdown();
-    test.check(manager->isShuttingDown(), "manager should report shuttingDown");
 
     // Multiple calls to shutdown must be idempotent and safe
     manager->shutdown();
@@ -5712,7 +5711,7 @@ OPENSCP_TEST(testBandwidthLimiterExceptionSafetyAndCleanup, test) {
     bool exceptionCaught = false;
     try {
         [[maybe_unused]] const bool ignored =
-            limiter.acquire(1, 1024 * 1024, [](std::uint64_t) -> bool {
+            limiter.acquire(1024 * 1024, []() -> bool {
                 throw std::runtime_error("Simulated cancel callback exception");
             });
     } catch (const std::runtime_error &) {
@@ -5724,7 +5723,7 @@ OPENSCP_TEST(testBandwidthLimiterExceptionSafetyAndCleanup, test) {
 
     // 2. Cancellation via shouldCancel returning true cleans up waiter
     const bool acquiredCanceled =
-        limiter.acquire(2, 1024 * 1024, [](std::uint64_t) { return true; });
+        limiter.acquire(1024 * 1024, [] { return true; });
     test.check(!acquiredCanceled, "canceled task should return false");
     test.check(limiter.queuedWaiters() == 0,
                "canceled waiter should be cleaned up from queue");
@@ -5732,8 +5731,7 @@ OPENSCP_TEST(testBandwidthLimiterExceptionSafetyAndCleanup, test) {
     // 3. Dynamic limit disable unblocks queued waiters cleanly
     std::atomic<bool> workerFinished{false};
     std::thread worker([&] {
-        const bool ok =
-            limiter.acquire(3, 512 * 1024, [](std::uint64_t) { return false; });
+        const bool ok = limiter.acquire(512 * 1024, [] { return false; });
         workerFinished.store(ok);
     });
 
@@ -5758,11 +5756,9 @@ OPENSCP_TEST(testBandwidthLimiterConcurrentFifoFairness, test) {
     workers.reserve(kWorkerCount);
 
     for (int i = 0; i < kWorkerCount; ++i) {
-        workers.emplace_back([&, taskId = static_cast<std::uint64_t>(i) + 1] {
-            if (limiter.acquire(taskId, 4096,
-                                [](std::uint64_t) { return false; })) {
+        workers.emplace_back([&] {
+            if (limiter.acquire(4096, [] { return false; }))
                 completedWorkers.fetch_add(1);
-            }
         });
     }
 

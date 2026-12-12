@@ -71,7 +71,6 @@ class TransferManager : public QObject {
     // Signals worker threads to stop, wakes condition variables, and waits
     // for workers to join. Safe to call multiple times or during teardown.
     void shutdown();
-    bool isShuttingDown() const { return shuttingDown_.load(); }
     void setSessionIdentity(const QString &sessionKey);
     QString sessionIdentity() const;
     // The address of the current session's server, from downloadOriginUrl(),
@@ -412,7 +411,6 @@ class TransferManager : public QObject {
     void restartPersistenceTimer();
     void writeQueueSnapshot();
     bool restorePersistenceFile(QString &warning);
-    // The tasks the queue would save, or nullopt when it saves nothing.
     // The tasks to save. With `onlyIfChanged`, nothing when what would be
     // saved matches the last snapshot taken this way: most updates only
     // change a task's status or progress, which the file does not keep.

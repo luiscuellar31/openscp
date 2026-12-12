@@ -6,7 +6,6 @@
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/transfers/MarkOfTheWeb.hpp"
 #include "openscp/RemoteClient.hpp"
-#include "openscp/RuntimeLogging.hpp"
 #include "openscp/SafeLocalFile.hpp"
 
 #include <QAbstractButton>
@@ -14,7 +13,6 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QMessageBox>
@@ -30,7 +28,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <functional>
 #include <thread>
 #include <tuple>
@@ -2600,11 +2597,8 @@ bool TransferManager::runTransferAttempt(
     };
     TransferExecutor::Callbacks callbacks;
     callbacks.shouldCancel = stopRequested;
-    callbacks.acquireGlobalBandwidth = [this, stopRequested,
-                                        taskId = task.taskId](quint64 bytes) {
-        return bandwidthLimiter_.acquire(
-            taskId, bytes,
-            [&stopRequested](std::uint64_t) { return stopRequested(); });
+    callbacks.acquireGlobalBandwidth = [this, stopRequested](quint64 bytes) {
+        return bandwidthLimiter_.acquire(bytes, stopRequested);
     };
     callbacks.taskSpeedLimitKBps = [taskSignals] {
         return taskSignals->speedLimitKBps.load();

@@ -16,7 +16,6 @@
 #include <QButtonGroup>
 #include <QClipboard>
 #include <QComboBox>
-#include <QDateTime>
 #include <QDialogButtonBox>
 #include <QEasingCurve>
 #include <QFileInfo>
