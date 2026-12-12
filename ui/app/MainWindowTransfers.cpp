@@ -120,6 +120,14 @@ QRect centeredQueueRect(QWidget *dialog, QWidget *mainWindow) {
     return rect;
 }
 
+// Whether a finished task of a move leaves the server's folders in place: the
+// user stopped part of the move, or a folder was not created here.
+bool leavesRemoteFolders(const TransferTask &task) {
+    return task.status == TransferTask::Status::Canceled ||
+           (task.type == TransferTask::Type::CreateLocalDirectory &&
+            task.status != TransferTask::Status::Done);
+}
+
 } // namespace
 
 void MainWindow::runRemoteDownloadPrescan(
@@ -186,6 +194,9 @@ void MainWindow::runRemoteDownloadPrescan(
         bool canceled = false;
         bool scanReported = false;
         bool cleanupStarted = false;
+        // Set when a folder was not created here or the user stopped part of
+        // the move: the server's emptied folders then stay.
+        bool keepRemoteFolders = false;
         bool thresholdPrompted = false;
         bool thresholdPromptActive = false;
         bool backpressurePaused = false;
@@ -301,23 +312,29 @@ void MainWindow::runRemoteDownloadPrescan(
         QObject::disconnect(state->tasksAddedConnection);
         QObject::disconnect(state->tasksUpdatedConnection);
         QObject::disconnect(state->tasksRemovedConnection);
-        if (state->topRemoteDirectories.isEmpty()) {
-            if (rightIsRemote_ && rightRemoteModel_)
+        // The panel may show another folder by now, or another server.
+        if (transferMgr_->sessionIdentity() != state->batchOptions.sessionKey)
+            return;
+        const auto refreshSourceFolder = [this, state] {
+            if (rightIsRemote_ && rightRemoteModel_ &&
+                rightRemoteModel_->rootPath() == state->remoteBase)
                 requestRemoteListing(state->remoteBase, true);
+        };
+        if (state->topRemoteDirectories.isEmpty() || state->keepRemoteFolders) {
+            refreshSourceFolder();
             return;
         }
 
         state->cleanupConnection = connect(
             remoteOps_, &RemoteOperationController::mutationCompleted, this,
-            [this,
-             state](const RemoteOperationController::MutationResult &result) {
+            [state, refreshSourceFolder](
+                const RemoteOperationController::MutationResult &result) {
                 if (!state->cleanupPending.remove(result.result.job.id) ||
                     !state->cleanupPending.isEmpty()) {
                     return;
                 }
                 QObject::disconnect(state->cleanupConnection);
-                if (rightIsRemote_ && rightRemoteModel_)
-                    requestRemoteListing(state->remoteBase, true);
+                refreshSourceFolder();
             });
         for (const QString &remoteDirectory : state->topRemoteDirectories) {
             RemoteOperationController::DeleteRequest request;
@@ -334,8 +351,7 @@ void MainWindow::runRemoteDownloadPrescan(
         }
         if (state->cleanupPending.isEmpty()) {
             QObject::disconnect(state->cleanupConnection);
-            if (rightIsRemote_ && rightRemoteModel_)
-                requestRemoteListing(state->remoteBase, true);
+            refreshSourceFolder();
         }
     };
 
@@ -362,10 +378,13 @@ void MainWindow::runRemoteDownloadPrescan(
                         return;
                     const auto tasks = transferMgr_->tasksSnapshot(taskIds);
                     for (const auto &task : tasks) {
-                        if (task.batchId == state->batchOptions.batchId &&
-                            !isTerminalTransferStatus(task.status)) {
+                        if (task.batchId != state->batchOptions.batchId)
+                            continue;
+                        // A worker may have ended the task already.
+                        if (!isTerminalTransferStatus(task.status))
                             state->pendingTransferTasks.insert(task.taskId);
-                        }
+                        else if (leavesRemoteFolders(task))
+                            state->keepRemoteFolders = true;
                     }
                 });
     state->tasksUpdatedConnection =
@@ -384,12 +403,17 @@ void MainWindow::runRemoteDownloadPrescan(
                     QSet<quint64> observed;
                     for (const auto &task : tasks) {
                         observed.insert(task.taskId);
-                        if (isTerminalTransferStatus(task.status))
-                            state->pendingTransferTasks.remove(task.taskId);
+                        if (!isTerminalTransferStatus(task.status))
+                            continue;
+                        state->pendingTransferTasks.remove(task.taskId);
+                        if (leavesRemoteFolders(task))
+                            state->keepRemoteFolders = true;
                     }
                     for (const quint64 taskId : relevant) {
-                        if (!observed.contains(taskId))
+                        if (!observed.contains(taskId)) {
                             state->pendingTransferTasks.remove(taskId);
+                            state->keepRemoteFolders = true;
+                        }
                     }
                     (*resumeAfterBackpressure)();
                     (*finish)();
@@ -398,8 +422,10 @@ void MainWindow::runRemoteDownloadPrescan(
         connect(transferMgr_, &TransferManager::tasksRemoved, this,
                 [state, finish,
                  resumeAfterBackpressure](const QVector<quint64> &taskIds) {
-                    for (const quint64 taskId : taskIds)
-                        state->pendingTransferTasks.remove(taskId);
+                    for (const quint64 taskId : taskIds) {
+                        if (state->pendingTransferTasks.remove(taskId))
+                            state->keepRemoteFolders = true;
+                    }
                     (*resumeAfterBackpressure)();
                     (*finish)();
                 });
@@ -440,6 +466,8 @@ void MainWindow::runRemoteDownloadPrescan(
                 }
                 if (!valid) {
                     ++state->skippedInvalid;
+                    if (entry.info.is_dir)
+                        state->keepRemoteFolders = true;
                     continue;
                 }
 
