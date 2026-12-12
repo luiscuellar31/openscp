@@ -186,8 +186,7 @@ std::optional<TransferTask::Type> typeFromName(const QString &name) {
 }
 
 std::optional<TransferTask> deserializeTask(const QJsonObject &object,
-                                            quint64 taskId,
-                                            const QString &currentSessionKey) {
+                                            quint64 taskId) {
     const auto type =
         typeFromName(object.value(QStringLiteral("type")).toString());
     const auto operation =
@@ -253,11 +252,7 @@ std::optional<TransferTask> deserializeTask(const QJsonObject &object,
     task.commitUncertain =
         object.value(QStringLiteral("commitUncertain")).toBool();
     task.queuedAtMs = queuedAt;
-    task.restored = true;
-    task.status = !currentSessionKey.isEmpty() && !task.sessionKey.isEmpty() &&
-                          task.sessionKey != currentSessionKey
-                      ? Status::WaitingForConnection
-                      : Status::Paused;
+    task.status = Status::Paused;
     return task;
 }
 
@@ -304,8 +299,7 @@ QJsonObject serializeTask(const TransferTask &task) {
 } // namespace
 
 TransferQueuePersistence::LoadResult
-TransferQueuePersistence::load(const QString &path,
-                               const QString &currentSessionKey) {
+TransferQueuePersistence::load(const QString &path) {
     LoadResult result;
     QFile file(path);
     if (!file.exists())
@@ -388,7 +382,7 @@ TransferQueuePersistence::load(const QString &path,
             markCorrupt(result);
             return result;
         }
-        auto task = deserializeTask(object, *taskId, currentSessionKey);
+        auto task = deserializeTask(object, *taskId);
         if (!task) {
             markCorrupt(result);
             return result;

@@ -69,7 +69,6 @@ struct TransferTask {
     // Process-local proof for a completed upload. Restored cleanup fails
     // closed because filesystem identities can be reused after a restart.
     std::optional<openscp::localfiles::LocalFileIdentity> localSourceIdentity;
-    bool restored = false;
     bool commitUncertain = false;
     bool skippedByFailedDependency = false;
 

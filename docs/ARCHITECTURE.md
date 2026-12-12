@@ -355,21 +355,26 @@ for. Retrying a task walks the same indexes the
 other way: each task skipped for it comes back once none of its other
 prerequisites or batch tasks still fails, and a skipped task counts as a
 failure, not as completed work. Once a batch loses failed work that was removed,
-only retrying them directly brings back the tasks that wait for it. The indexes
-are runtime-only and do not change the persisted format.
+only retrying them directly brings back the tasks that wait for it. The folders
+that a retried file goes into come back with it if they were canceled or
+skipped. The indexes are runtime-only and do not change the persisted format.
 
 A worker that cannot open a connection returns its task to the queue without
 spending its attempts. If other workers are connected, the server is taken to
 accept fewer connections, and that worker stays idle until the session
-changes. If none is, three failures in a row stop dispatching: pending tasks
-of the session wait for a connection until they are resumed or the session
+changes; if every worker inside the parallel limit was refused, the first one
+that was not works in their place. If none is connected, three failures in a
+row stop dispatching: pending tasks of the session, and those added meanwhile,
+wait for a connection until they are resumed or retried or the session
 connects again, and the main window reports it. Disconnecting also leaves the
 session's queued and running work waiting; a new connection factory for the
 current session, which reconnecting to the same site sets without changing the
 session key, queues that work again. A transfer that had written part of its
 file continues it then, as after a failed reconnection or when the user retries
 it, unless that data failed its integrity check. Switching sessions leaves
-paused tasks paused. The connection factory gets a stop token of the manager's that
+paused tasks paused, and a restored queue starts paused. Pausing the queue
+pauses every task, also those added later, so resuming one starts no other.
+The connection factory gets a stop token of the manager's that
 clearing or replacing the session, or shutting down, requests, so a worker
 still connecting gives up instead of making them wait. The supporting classes
 have narrower jobs:

@@ -1315,13 +1315,24 @@ OPENSCP_TEST(testUnreachableServerStopsTheQueue, test) {
     test.check(probe->refused.load() <= 4 && notices.load() == 1,
                "the queue should stop connecting and report it once");
 
+    const quint64 late = manager.enqueueDownload(
+        QStringLiteral("/remote/outage-late"),
+        destination.filePath("outage-late"), testBatchOptions());
+    const auto added = manager.taskSnapshot(late);
+    test.check(added &&
+                   added->status == TransferTask::Status::WaitingForConnection,
+               "work added during the outage should wait with the rest");
     probe->allowed.store(1000);
+    manager.cancelTask(late);
+    manager.retryTask(late);
+    test.check(waitForStatus(manager, late, TransferTask::Status::Done),
+               "a retry should connect again");
     manager.resumeAll();
     // Twenty transfers through two workers can take longer than the usual
     // wait on a loaded machine.
     test.check(waitUntil(
                    [&] {
-                       return allTasksHaveStatus(manager, 20,
+                       return allTasksHaveStatus(manager, 21,
                                                  TransferTask::Status::Done);
                    },
                    std::chrono::seconds(30)),
@@ -1398,14 +1409,13 @@ OPENSCP_TEST(testFailedQueueSaveIsRetriedWithoutAChange, test) {
 
     test.check(QFile::remove(blocker) && QDir().mkpath(blocker),
                "the folder should become writable");
-    test.check(waitUntil(
-                   [&] {
-                       return TransferQueuePersistence::load(
-                                  path, QStringLiteral("test-session"))
-                                  .tasks.size() == 1;
-                   },
-                   std::chrono::milliseconds(10000)),
-               "the queue should be saved again without changing");
+    test.check(
+        waitUntil(
+            [&] {
+                return TransferQueuePersistence::load(path).tasks.size() == 1;
+            },
+            std::chrono::milliseconds(10000)),
+        "the queue should be saved again without changing");
 }
 
 OPENSCP_TEST(testStatusChangesAloneDoNotRewriteTheQueue, test) {
@@ -1422,9 +1432,7 @@ OPENSCP_TEST(testStatusChangesAloneDoNotRewriteTheQueue, test) {
             directory.filePath(QStringLiteral("file-%1").arg(index))));
     }
     const auto savedTasks = [&path] {
-        return TransferQueuePersistence::load(path,
-                                              QStringLiteral("test-session"))
-            .tasks.size();
+        return TransferQueuePersistence::load(path).tasks.size();
     };
     test.check(waitUntil([&] { return savedTasks() == 3; }),
                "the queue should be saved");
@@ -1470,16 +1478,15 @@ OPENSCP_TEST(testALargeQueueThatKeepsChangingIsSavedLessOften, test) {
              directory.filePath(QStringLiteral("file-%1").arg(index))});
     }
     manager.enqueueDownloads(downloads, testBatchOptions());
-    test.check(waitUntil(
-                   [&] {
-                       std::this_thread::sleep_for(
-                           std::chrono::milliseconds(100));
-                       return TransferQueuePersistence::load(
-                                  path, QStringLiteral("test-session"))
-                                  .tasks.size() == kTasks;
-                   },
-                   std::chrono::milliseconds(15000)),
-               "the queue should be saved");
+    test.check(
+        waitUntil(
+            [&] {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                return TransferQueuePersistence::load(path).tasks.size() ==
+                       kTasks;
+            },
+            std::chrono::milliseconds(15000)),
+        "the queue should be saved");
     const auto writtenAt = [&path] {
         std::error_code error;
         return std::filesystem::last_write_time(
@@ -1574,6 +1581,135 @@ OPENSCP_TEST(testWorkerOverTheConnectionLimitStaysIdle, test) {
     test.check(probe->opened.load() == 1 && probe->refused.load() <= 1 &&
                    notices.load() == 0,
                "the refused worker should stop connecting for the session");
+}
+
+struct PauseOnCheckProbe {
+    std::atomic_bool release{false};
+    std::function<void()> onCheck;
+};
+
+// Transfers until the probe releases it, and tells the test when a worker
+// checks its connection.
+class PauseOnCheckClient final : public DownloadMockClient {
+    public:
+    explicit PauseOnCheckClient(PauseOnCheckProbe &probe) : probe_(probe) {}
+
+    bool isConnected() const override {
+        probe_.onCheck();
+        return DownloadMockClient::isConnected();
+    }
+
+    bool get(const std::string &, const std::string &, std::string &err,
+             std::function<void(std::size_t, std::size_t)>,
+             std::function<bool()>, bool) override {
+        while (!probe_.release.load())
+            std::this_thread::sleep_for(2ms);
+        clearLastOperationError();
+        err.clear();
+        return true;
+    }
+
+    private:
+    PauseOnCheckProbe &probe_;
+};
+
+OPENSCP_TEST(testAPauseOutlastsAFailedConnection, test) {
+    // The pause comes once the refused worker no longer looks for one, while
+    // it checks whether another worker can take its task.
+    QTemporaryDir destination;
+    PauseOnCheckProbe probe;
+    std::atomic_int connections{0};
+    std::atomic_bool refused{false};
+    std::once_flag pausedOnce;
+    TransferManager manager;
+    manager.setMaxConcurrent(2);
+    probe.onCheck = [&] {
+        if (refused.load()) {
+            std::call_once(pausedOnce, [&] {
+                manager.pauseTask(manager.tasksSnapshot().back().taskId);
+            });
+        }
+    };
+    manager.setSessionIdentity(QStringLiteral("test-session"));
+    manager.setConnectionFactory(
+        [&](std::stop_token,
+            std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
+            if (++connections == 1)
+                return makeConnectedWorker<PauseOnCheckClient>(testOptions(),
+                                                               error, probe);
+            refused.store(true);
+            error = "Connection refused";
+            return nullptr;
+        });
+    const auto download = [&](const QString &name) {
+        return manager.enqueueDownload(QStringLiteral("/remote/") + name,
+                                       destination.filePath(name),
+                                       testBatchOptions());
+    };
+    const quint64 first = download(QStringLiteral("first"));
+    test.check(waitUntil([&] { return connections.load() == 1; }),
+               "the first worker should connect");
+    const quint64 paused = download(QStringLiteral("paused"));
+    test.check(waitForStatus(manager, paused, TransferTask::Status::Paused),
+               "the task of the refused worker should be paused");
+
+    probe.release.store(true);
+    const quint64 last = download(QStringLiteral("last"));
+    test.check(waitForStatus(manager, first, TransferTask::Status::Done) &&
+                   waitForStatus(manager, last, TransferTask::Status::Done),
+               "the connected worker should go on with the queue");
+    const auto task = manager.taskSnapshot(paused);
+    test.check(task && task->status == TransferTask::Status::Paused,
+               "a failed connection should leave the task paused");
+}
+
+OPENSCP_TEST(testLoweringTheLimitKeepsTheWorkerTheServerAccepted, test) {
+    // The server takes one connection, and it is not the first worker's: the
+    // only one that the lower limit used to let work.
+    auto probe = std::make_shared<ConcurrencyProbe>();
+    ConcurrentMockClient baseClient(probe);
+    TransferManager manager;
+    manager.setMaxConcurrent(1);
+    std::thread::id firstWorker;
+    manager.setSessionIdentity(QStringLiteral("test-session"));
+    manager.setConnectionFactory([&](std::stop_token, std::string &error) {
+        firstWorker = std::this_thread::get_id();
+        return baseClient.openConnection(testOptions(), error);
+    });
+    QTemporaryDir destination;
+    const auto download = [&](const QString &name) {
+        return manager.enqueueDownload(QStringLiteral("/remote/") + name,
+                                       destination.filePath(name),
+                                       testBatchOptions());
+    };
+    test.check(waitForStatus(manager, download(QStringLiteral("first")),
+                             TransferTask::Status::Done),
+               "the first worker should run the only task");
+
+    manager.setMaxConcurrent(2);
+    manager.setConnectionFactory(
+        [&](std::stop_token,
+            std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
+            if (std::this_thread::get_id() != firstWorker)
+                return baseClient.openConnection(testOptions(), error);
+            // Refused once the other worker is transferring.
+            while (probe->transfers.load() < 2)
+                std::this_thread::sleep_for(2ms);
+            error = "Connection refused";
+            return nullptr;
+        });
+    download(QStringLiteral("second"));
+    download(QStringLiteral("third"));
+    test.check(waitUntil([&] {
+                   return allTasksHaveStatus(manager, 3,
+                                             TransferTask::Status::Done);
+               }),
+               "the accepted worker should run both tasks");
+
+    manager.setMaxConcurrent(1);
+    test.check(waitForStatus(manager, download(QStringLiteral("fourth")),
+                             TransferTask::Status::Done),
+               "the accepted worker should go on under the lower limit");
 }
 
 struct LifecycleProbe {
@@ -2134,6 +2270,37 @@ OPENSCP_TEST(testSessionChangesKeepPausesAndShowWaiting, test) {
     test.check(status(paused) == TransferTask::Status::WaitingForConnection &&
                    updated.contains(paused),
                "resuming the queue should publish the same change");
+    manager.cancelTask(paused);
+    manager.retryTask(paused);
+    test.check(status(paused) == TransferTask::Status::WaitingForConnection,
+               "retrying it should show it waiting too");
+}
+
+OPENSCP_TEST(testResumingATaskOfAPausedQueueRunsOnlyThatOne, test) {
+    TransferManager manager;
+    manager.setSessionIdentity(QStringLiteral("test-session"));
+    QTemporaryDir destination;
+    const auto download = [&](const QString &name) {
+        return manager.enqueueDownload(QStringLiteral("/remote/") + name,
+                                       destination.filePath(name),
+                                       testBatchOptions());
+    };
+    const quint64 chosen = download(QStringLiteral("chosen"));
+    const quint64 other = download(QStringLiteral("other"));
+    manager.pauseAll();
+    const quint64 added = download(QStringLiteral("added"));
+    ConcurrentMockClient baseClient(std::make_shared<ConcurrencyProbe>());
+    configureManager(manager, baseClient, testOptions());
+
+    manager.resumeTask(chosen);
+    test.check(waitForStatus(manager, chosen, TransferTask::Status::Done),
+               "the resumed task should run");
+    const auto paused = [&](quint64 taskId) {
+        const auto task = manager.taskSnapshot(taskId);
+        return task && task->status == TransferTask::Status::Paused;
+    };
+    test.check(paused(other) && paused(added),
+               "the rest of the paused queue should stay paused");
 }
 
 OPENSCP_TEST(testPausingDoesNotSpendRetryAttempts, test) {
@@ -3064,8 +3231,7 @@ OPENSCP_TEST(testMoveDeleteSourcePhasePersistsWithoutRetransfer, test) {
     test.check(restored.enablePersistence(queuePath),
                "pending move cleanup should restore");
     const auto pending = restored.taskSnapshot(1);
-    test.check(pending && pending->restored &&
-                   pending->status == TransferTask::Status::Paused &&
+    test.check(pending && pending->status == TransferTask::Status::Paused &&
                    pending->phase == TransferPhase::DeleteSource,
                "restored move should remain paused in DeleteSource");
     restored.setMaxConcurrent(1);
@@ -3957,6 +4123,73 @@ OPENSCP_TEST(testRetryingPrerequisiteBringsBackSkippedDependents, test) {
     test.check(queued(first) && queued(sibling) && queued(second) &&
                    queued(third) && queued(waiter),
                "retrying every failure should bring back all skipped work");
+}
+
+OPENSCP_TEST(testRetryingAFileBringsBackItsCanceledFolders, test) {
+    // Without a connection factory nothing runs, so every task stays queued.
+    TransferManager manager;
+    manager.setSessionIdentity(QStringLiteral("test-session"));
+    QTemporaryDir root;
+    using Type = TransferTask::Type;
+    const auto batch = testBatchOptions();
+    const QVector<quint64> ids = manager.enqueueTasks(
+        {{Type::CreateLocalDirectory, {}, root.filePath("a"), batch, -1},
+         {Type::CreateLocalDirectory, {}, root.filePath("a/b"), batch, 0},
+         {Type::Download, QStringLiteral("/remote/a/b/retried"),
+          root.filePath("a/b/retried"), batch, 1},
+         {Type::Download, QStringLiteral("/remote/a/b/other"),
+          root.filePath("a/b/other"), batch, 1},
+         {Type::DeleteRemoteFile, {}, QStringLiteral("/first"), batch, -1},
+         {Type::DeleteRemoteFile, {}, QStringLiteral("/second"), batch, 4}});
+    const auto has = [&](int index, TransferTask::Status status) {
+        const auto task = manager.taskSnapshot(ids[index]);
+        return task && task->status == status;
+    };
+    manager.cancelAll();
+    manager.retryTask(ids[2]);
+    test.check(has(0, TransferTask::Status::Queued) &&
+                   has(1, TransferTask::Status::Queued) &&
+                   has(2, TransferTask::Status::Queued),
+               "a retried file should bring back the folders it goes into");
+    test.check(has(3, TransferTask::Status::Canceled),
+               "the other files of the folder should stay canceled");
+    manager.retryTask(ids[5]);
+    test.check(has(4, TransferTask::Status::Canceled),
+               "a retried deletion should not bring back another one");
+
+    // Canceling the outer folder skips what depends on it.
+    manager.cancelTask(ids[0]);
+    test.check(has(1, TransferTask::Status::Skipped) &&
+                   has(2, TransferTask::Status::Skipped),
+               "what goes into a canceled folder should be skipped");
+    manager.retryTask(ids[3]);
+    test.check(has(0, TransferTask::Status::Queued) &&
+                   has(1, TransferTask::Status::Queued) &&
+                   has(3, TransferTask::Status::Queued),
+               "a retried file should bring back a folder that was skipped");
+}
+
+OPENSCP_TEST(testRetryingAFileInACycleOfFoldersEnds, test) {
+    // Only a damaged queue file has folders that hold each other.
+    QTemporaryDir root;
+    TransferManager manager;
+    QVector<TransferTask> tasks;
+    for (quint64 id = 1; id <= 3; ++id) {
+        TransferTask task;
+        task.taskId = id;
+        task.batchId = 1;
+        task.dependsOnTaskId = id == 1 ? 2 : id - 1;
+        task.type = id == 3 ? TransferTask::Type::Download
+                            : TransferTask::Type::CreateLocalDirectory;
+        task.dst = root.filePath(QString::number(id));
+        task.status = TransferTask::Status::Canceled;
+        tasks.push_back(std::move(task));
+    }
+    TransferManagerTestAccess::restoreTasks(manager, std::move(tasks));
+    manager.retryTask(3);
+    const auto file = manager.taskSnapshot(3);
+    test.check(file && file->status == TransferTask::Status::Queued,
+               "retrying the file should end");
 }
 
 QVector<TransferTask> reverseDependencyChain(int size) {
@@ -5259,8 +5492,7 @@ TransferTask persistableTask(quint64 taskId, const QString &destination) {
 
 QStringList savedDestinations(const QString &path) {
     QStringList destinations;
-    const auto loaded =
-        TransferQueuePersistence::load(path, QStringLiteral("writer-session"));
+    const auto loaded = TransferQueuePersistence::load(path);
     for (const TransferTask &task : loaded.tasks)
         destinations.push_back(task.dst);
     return destinations;
@@ -5440,12 +5672,11 @@ OPENSCP_TEST(testOversizedQueueRemovesItsStaleFile, test) {
         TransferQueuePersistence::save(path, queueOverTheTaskLimit());
     test.check(!result.succeeded && !result.warning.isEmpty(),
                "a queue over the limit should not be saved");
-    test.check(
-        !QFileInfo::exists(path) &&
-            TransferQueuePersistence::load(path, QStringLiteral("session"))
-                    .status == TransferQueuePersistence::LoadStatus::NotFound,
-        "an unsaved queue should not leave its older copy to be "
-        "restored");
+    test.check(!QFileInfo::exists(path) &&
+                   TransferQueuePersistence::load(path).status ==
+                       TransferQueuePersistence::LoadStatus::NotFound,
+               "an unsaved queue should not leave its older copy to be "
+               "restored");
 }
 
 OPENSCP_TEST(testQueueWriterReportsAFailureOnce, test) {
@@ -5539,12 +5770,45 @@ OPENSCP_TEST(testPausedQueuePersistence, test) {
                "valid queue persistence should restore");
     const auto tasks = restored.tasksSnapshot();
     test.check(tasks.size() == 1 &&
-                   tasks.front().status == TransferTask::Status::Paused &&
-                   tasks.front().restored,
+                   tasks.front().status == TransferTask::Status::Paused,
                "restored work should always start paused");
     test.check(tasks.front().operation == TransferOperation::Move &&
                    tasks.front().phase == TransferPhase::Transfer,
                "persistent tasks should retain move phase metadata");
+}
+
+OPENSCP_TEST(testRestoredWorkRunsOnlyOnceResumed, test) {
+    QTemporaryDir root;
+    const QString queuePath = root.filePath("transfer-queue-v1.json");
+    {
+        TransferManager manager;
+        test.check(manager.enablePersistence(queuePath),
+                   "new persistence file should be accepted");
+        for (const char *name : {"resumed", "untouched"}) {
+            manager.enqueueDownload(QStringLiteral("/remote/") + name,
+                                    root.filePath(name), testBatchOptions());
+        }
+        manager.persistNow();
+    }
+
+    TransferManager restored;
+    test.check(restored.enablePersistence(queuePath),
+               "valid queue persistence should restore");
+    const auto tasks = restored.tasksSnapshot();
+    test.check(tasks.size() == 2, "both downloads should be restored");
+    if (tasks.size() != 2)
+        return;
+    // The user resumes one before connecting; connecting used to pause it
+    // again.
+    restored.resumeTask(tasks[0].taskId);
+    ConcurrentMockClient baseClient(std::make_shared<ConcurrencyProbe>());
+    configureManager(restored, baseClient, testOptions());
+    test.check(
+        waitForStatus(restored, tasks[0].taskId, TransferTask::Status::Done),
+        "the resumed download should run once its site connects");
+    const auto untouched = restored.taskSnapshot(tasks[1].taskId);
+    test.check(untouched && untouched->status == TransferTask::Status::Paused,
+               "connecting alone should not start restored work");
 }
 
 OPENSCP_TEST(testBatchWaitingPersistence, test) {

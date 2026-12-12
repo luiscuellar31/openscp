@@ -347,15 +347,10 @@ void TransferManager::wakeCurrentSessionLocked(QVector<quint64> &changed) {
              task.sessionKey != currentSessionKey_)) {
             continue;
         }
-        // Restored work never starts merely because a site connected. The
-        // rest drops the pause that clearSession used to stop it.
-        if (task.restored) {
-            setTaskStatusLocked(task, Status::Paused);
-        } else {
-            taskControls_.resume(task.taskId);
-            task.resumeHint = task.resumeHint || keepsPartialData(task);
-            setTaskStatusLocked(task, Status::Queued);
-        }
+        // Drops the pause that clearSession used to stop it.
+        taskControls_.resume(task.taskId);
+        task.resumeHint = task.resumeHint || keepsPartialData(task);
+        setTaskStatusLocked(task, Status::Queued);
         changed.push_back(task.taskId);
     }
 }
@@ -453,10 +448,12 @@ void TransferManager::clearSession() {
 
 void TransferManager::setMaxConcurrent(int maxConcurrent) {
     const int bounded = std::clamp(maxConcurrent, 1, kWorkerSlots);
-    if (maxConcurrent_.exchange(bounded) == bounded)
-        return;
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        if (maxConcurrent_.exchange(bounded) == bounded)
+            return;
+    }
     emit queueSettingsChanged();
-    schedulePersistence();
     workCv_.notify_all();
 }
 
@@ -466,7 +463,6 @@ void TransferManager::setGlobalSpeedLimitKBps(int kbps) {
         return;
     bandwidthLimiter_.setLimitKBps(bounded);
     emit queueSettingsChanged();
-    schedulePersistence();
 }
 
 TransferTask *TransferManager::taskForIdLocked(quint64 taskId) {
@@ -556,6 +552,9 @@ TransferManager::enqueueTasks(const QVector<TransferRequest> &requests) {
                     QString::fromLatin1(openscp::kPartialSuffix));
             }
             initializeConnectionStatusLocked(task);
+            // Resuming another task must not start this one.
+            if (paused_.load())
+                task.status = Status::Paused;
             task.queuedAtMs = queuedAt;
             conflictCoordinator_.ensureBatchPolicy(task.batchId,
                                                    options.conflictPolicy);
@@ -639,10 +638,10 @@ quint64 TransferManager::normalizedBatchIdLocked(quint64 requested) {
     return nextBatchId_++;
 }
 
-void TransferManager::initializeConnectionStatusLocked(
-    TransferTask &task) const {
-    if (!task.sessionKey.isEmpty() && task.sessionKey != currentSessionKey_) {
-        task.status = Status::WaitingForConnection;
+void TransferManager::initializeConnectionStatusLocked(TransferTask &task) {
+    if (connectionSuspended_ ||
+        (!task.sessionKey.isEmpty() && task.sessionKey != currentSessionKey_)) {
+        setTaskStatusLocked(task, Status::WaitingForConnection);
     }
 }
 
@@ -1191,12 +1190,27 @@ TransferManager::activeTaskIdsForSession(const QString &sessionKey) const {
 
 // Worker scheduling and cancellation
 
+bool TransferManager::slotMayWorkLocked(std::size_t slotIndex) const {
+    const auto refused = [this](std::size_t index) {
+        return workerSlots_[index]->parkedGeneration == sessionGeneration_;
+    };
+    if (refused(slotIndex))
+        return false;
+    if (slotIndex < static_cast<std::size_t>(maxConcurrent_.load()))
+        return true;
+    // When the server refused every slot inside the limit, the first one it
+    // did not refuse works in their place.
+    for (std::size_t index = 0; index < slotIndex; ++index) {
+        if (!refused(index))
+            return false;
+    }
+    return true;
+}
+
 std::optional<TransferTask>
 TransferManager::pickRunnableTaskLocked(std::size_t slotIndex) {
-    if (shuttingDown_.load() || paused_.load() ||
-        slotIndex >= static_cast<std::size_t>(maxConcurrent_.load()) ||
-        !openConnection_ || connectionSuspended_ ||
-        workerSlots_[slotIndex]->parkedGeneration == sessionGeneration_ ||
+    if (shuttingDown_.load() || paused_.load() || !openConnection_ ||
+        connectionSuspended_ || !slotMayWorkLocked(slotIndex) ||
         queueStore_.nodes().empty())
         return std::nullopt;
     const auto taskIndex = scheduler_.nextRunnable(
@@ -1378,7 +1392,9 @@ void TransferManager::handleWorkerConnectionFailure(WorkerSlot &slot,
     {
         std::lock_guard<std::mutex> lock(mtx_);
         TransferTask *storedTask = taskForIdLocked(taskId);
-        if (!storedTask)
+        // A pause, a cancel or a session change while connecting already
+        // decided what becomes of the task.
+        if (!storedTask || storedTask->status != Status::Running)
             return;
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         // An automatic retry reconnects after an earlier attempt of this run
@@ -1386,18 +1402,15 @@ void TransferManager::handleWorkerConnectionFailure(WorkerSlot &slot,
         const bool resume =
             storedTask->resumeHint || keepsPartialData(*storedTask);
         changed.push_back(taskId);
-        if (generation != sessionGeneration_) {
-            // A session change while connecting already decided the state
-            // of the task unless it left it running.
-            if (storedTask->status == Status::Running)
-                transitionToQueued(*storedTask, now, resume);
-        } else if (otherWorkerConnected && !connectionSuspended_) {
+        const bool sameSession = generation == sessionGeneration_;
+        if (sameSession && otherWorkerConnected && !connectionSuspended_) {
             // The server takes fewer connections than there are workers. Keep
             // this slot idle for the session; a connected one takes the task.
             slot.parkedGeneration = generation;
             transitionToQueued(*storedTask, now, resume);
-        } else if (!connectionSuspended_ &&
-                   ++consecutiveConnectionFailures_ < kConnectionFailureLimit) {
+        } else if (!sameSession ||
+                   (!connectionSuspended_ && ++consecutiveConnectionFailures_ <
+                                                 kConnectionFailureLimit)) {
             transitionToQueued(*storedTask, now, resume);
         } else {
             suspended = !connectionSuspended_;
@@ -1558,6 +1571,7 @@ void TransferManager::resetForRetry(TransferTask &task, qint64 nowMs) {
         task.bytesTotal = 0;
     }
     transitionToQueued(task, nowMs, task.resumeHint);
+    initializeConnectionStatusLocked(task);
 }
 
 void TransferManager::pauseAll() {
@@ -1569,7 +1583,8 @@ void TransferManager::pauseAll() {
             auto &task = *taskNode;
             if (task.status == Status::Queued ||
                 task.status == Status::Running ||
-                task.status == Status::RetryWaiting) {
+                task.status == Status::RetryWaiting ||
+                task.status == Status::WaitingForConnection) {
                 taskControls_.pause(task.taskId);
                 transitionToPaused(task);
                 changed.push_back(task.taskId);
@@ -1654,6 +1669,8 @@ void TransferManager::resumeTask(quint64 taskId) {
             task.status != Status::WaitingForConnection) {
             return;
         }
+        // Every other task of a paused queue is paused too, and stays so.
+        paused_.store(false);
         if (!task.sessionKey.isEmpty() &&
             task.sessionKey != currentSessionKey_) {
             changed = task.status != Status::WaitingForConnection;
@@ -1792,10 +1809,34 @@ void TransferManager::retryDependentsLocked(QVector<quint64> &retried,
     }
 }
 
+void TransferManager::retryFoldersLocked(const TransferTask &task,
+                                         QVector<quint64> &retried,
+                                         qint64 nowMs) {
+    // Folders canceled with their files would hold back the retried one. The
+    // walk ends at the first that did not fail, or at the size of the queue if
+    // its saved copy was damaged into a cycle.
+    std::vector<TransferTask *> folders;
+    TransferTask *folder = taskForIdLocked(task.dependsOnTaskId);
+    while (folder &&
+           (folder->type == TransferTask::Type::CreateLocalDirectory ||
+            folder->type == TransferTask::Type::CreateRemoteDirectory) &&
+           canRetry(*folder) && folders.size() < queueStore_.nodes().size()) {
+        folders.push_back(folder);
+        folder = taskForIdLocked(folder->dependsOnTaskId);
+    }
+    // One skipped for the folder that holds it can only follow it.
+    for (auto outermost = folders.rbegin(); outermost != folders.rend();
+         ++outermost) {
+        if (retryLocked(**outermost, nowMs))
+            retried.push_back((*outermost)->taskId);
+    }
+}
+
 void TransferManager::retryFailed() {
     QVector<quint64> changed;
     {
         std::lock_guard<std::mutex> lock(mtx_);
+        resetConnectionFailuresLocked();
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         for (auto &taskNode : queueStore_.nodes()) {
             if (!waitsForLostWorkLocked(*taskNode) &&
@@ -1815,8 +1856,10 @@ void TransferManager::retryTask(quint64 taskId) {
         std::lock_guard<std::mutex> lock(mtx_);
         TransferTask *task = taskForIdLocked(taskId);
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        resetConnectionFailuresLocked();
         if (task && retryLocked(*task, now)) {
             changed.push_back(taskId);
+            retryFoldersLocked(*task, changed, now);
             retryDependentsLocked(changed, now);
         }
     }
@@ -3335,7 +3378,7 @@ bool TransferManager::restorePersistenceFile(QString &warning) {
         std::lock_guard<std::mutex> lock(persistenceMutex_);
         path = persistencePath_;
     }
-    auto result = TransferQueuePersistence::load(path, sessionIdentity());
+    auto result = TransferQueuePersistence::load(path);
     if (result.shouldBlockWrites()) {
         std::lock_guard<std::mutex> lock(persistenceMutex_);
         persistenceBlocked_ = true;

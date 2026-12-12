@@ -295,7 +295,8 @@ class TransferManager : public QObject {
     TransferQueueStore::Nodes removeInactiveTasksLocked(
         const std::function<bool(const TransferTask &)> &shouldRemove);
     quint64 normalizedBatchIdLocked(quint64 requested);
-    void initializeConnectionStatusLocked(TransferTask &task) const;
+    // Leaves waiting a task that cannot run until its site connects.
+    void initializeConnectionStatusLocked(TransferTask &task);
     bool dependencyFailedLocked(const TransferTask &task) const;
     void skipForFailedDependencyLocked(TransferTask &task, qint64 now);
     // Skips the queued work that depends, directly or through other skipped
@@ -330,6 +331,7 @@ class TransferManager : public QObject {
     // A worker's task starts and ends running only through these two.
     void markTaskRunningLocked(TransferTask &task, qint64 nowMs);
     void releaseRunningTaskLocked(quint64 taskId);
+    bool slotMayWorkLocked(std::size_t slotIndex) const;
     std::optional<TransferTask> pickRunnableTaskLocked(std::size_t slotIndex);
     void workerLoop(std::size_t slotIndex, std::stop_token stopToken);
     // connectionFailed is set when no connection could be opened, as opposed
@@ -392,6 +394,8 @@ class TransferManager : public QObject {
     void transitionToDone(TransferTask &task, qint64 nowMs);
     void resetForRetry(TransferTask &task, qint64 nowMs);
     bool retryLocked(TransferTask &task, qint64 nowMs);
+    void retryFoldersLocked(const TransferTask &task, QVector<quint64> &retried,
+                            qint64 nowMs);
     void retryDependentsLocked(QVector<quint64> &retried, qint64 nowMs);
     void applyAutoClear();
     void removeInactiveTasks(
