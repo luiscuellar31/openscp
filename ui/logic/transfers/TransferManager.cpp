@@ -606,6 +606,9 @@ TransferQueueStore::Nodes TransferManager::removeInactiveTasksLocked(
     for (const auto &taskNode : removed) {
         const TransferTask &task = *taskNode;
         adjustBatchWorkLocked(task, false);
+        if (canRetry(task) && !task.waitsForBatch &&
+            batchWaitersById_.count(task.batchId) != 0)
+            batchWorkById_[task.batchId].lost = true;
         adjustDependencyIndexesLocked(task, false);
         adjustLocalPathUsersLocked(task, false);
         if (isTerminalTransferStatus(task.status) && terminalTaskCount_ > 0)
@@ -950,6 +953,12 @@ TransferManager::batchWorkLocked(quint64 batchId) const {
                                         : BatchWork::Succeeded;
 }
 
+bool TransferManager::waitsForLostWorkLocked(const TransferTask &task) const {
+    const auto batch = batchWorkById_.find(task.batchId);
+    return task.waitsForBatch && batch != batchWorkById_.end() &&
+           batch->second.lost;
+}
+
 void TransferManager::skipForFailedDependencyLocked(TransferTask &task,
                                                     qint64 now) {
     if (isTerminalTransferStatus(task.status))
@@ -968,10 +977,9 @@ void TransferManager::skipForFailedDependencyLocked(TransferTask &task,
 }
 
 QVector<quint64>
-TransferManager::skipDependentsOfFailedLocked(quint64 failedTaskId,
+TransferManager::skipDependentsOfFailedLocked(std::vector<quint64> failedTasks,
                                               qint64 now) {
     QVector<quint64> skipped;
-    std::vector<quint64> failedTasks{failedTaskId};
     std::unordered_set<quint64> visitedBatches;
     const auto skip = [&](quint64 taskId) {
         TransferTask *candidate = taskForIdLocked(taskId);
@@ -1684,7 +1692,7 @@ void TransferManager::cancelTask(quint64 taskId) {
             // An active task reaches finishWorkerTask(), which skips its
             // dependents once the worker stops.
             if (!active)
-                dependencySkipped = skipDependentsOfFailedLocked(taskId, now);
+                dependencySkipped = skipDependentsOfFailedLocked({taskId}, now);
             changed = true;
             removed = pruneTerminalHistoryLocked({taskId});
         }
@@ -1753,7 +1761,9 @@ bool TransferManager::retryLocked(TransferTask &task, qint64 nowMs) {
 void TransferManager::retryDependentsLocked(QVector<quint64> &retried,
                                             qint64 nowMs) {
     // The reverse of skipDependentsOfFailedLocked: a retried task brings back
-    // the tasks skipped for it whose other prerequisites have not failed.
+    // the tasks skipped for it whose other prerequisites have not failed. A
+    // mirror's deletions come back this way only if none of the copies they
+    // wait for has left the queue undone.
     std::unordered_set<quint64> visitedBatches;
     for (qsizetype offset = 0; offset < retried.size(); ++offset) {
         const TransferTask *task = taskForIdLocked(retried[offset]);
@@ -1774,6 +1784,7 @@ void TransferManager::retryDependentsLocked(QVector<quint64> &retried,
         for (quint64 candidateId : candidates) {
             TransferTask *candidate = taskForIdLocked(candidateId);
             if (candidate && skippedAfterFailure(*candidate) &&
+                (task->waitsForBatch || !waitsForLostWorkLocked(*candidate)) &&
                 retryLocked(*candidate, nowMs)) {
                 retried.push_back(candidateId);
             }
@@ -1787,7 +1798,8 @@ void TransferManager::retryFailed() {
         std::lock_guard<std::mutex> lock(mtx_);
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         for (auto &taskNode : queueStore_.nodes()) {
-            if (retryLocked(*taskNode, now))
+            if (!waitsForLostWorkLocked(*taskNode) &&
+                retryLocked(*taskNode, now))
                 changed.push_back(taskNode->taskId);
         }
         retryDependentsLocked(changed, now);
@@ -1826,9 +1838,22 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
     TransferQueueStore::Nodes removed;
     // Remote partial files that remaining uploads can still resume from.
     QSet<QString> remotePartialsInUse;
-    QSet<QString> sessionsWithoutUploadPartials;
+    QVector<quint64> skipped;
     {
         std::lock_guard<std::mutex> lock(mtx_);
+        // Work removed before it ended never happened, so what waits for it,
+        // such as a mirror's deletions, is skipped as when it is canceled.
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        std::vector<quint64> unfinished;
+        for (quint64 taskId : taskIds) {
+            TransferTask *task = taskForIdLocked(taskId);
+            if (!task || task->waitsForBatch || activeTaskIds_.count(taskId) ||
+                isTerminalTransferStatus(task->status))
+                continue;
+            transitionToCanceled(*task, now);
+            unfinished.push_back(taskId);
+        }
+        skipped = skipDependentsOfFailedLocked(std::move(unfinished), now);
         removed =
             removeInactiveTasksLocked([&selected](const TransferTask &task) {
                 return selected.contains(task.taskId);
@@ -1844,6 +1869,8 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
             }
         }
     }
+    if (!skipped.isEmpty())
+        publishUpdated(skipped);
     if (removed.empty())
         return;
 
@@ -3145,7 +3172,7 @@ void TransferManager::finishWorkerTask(quint64 taskId, qint64 precheckMs,
         if (finalStatus == Status::Error || finalStatus == Status::Canceled ||
             finalStatus == Status::Warning) {
             dependencySkipped = skipDependentsOfFailedLocked(
-                taskId, QDateTime::currentMSecsSinceEpoch());
+                {taskId}, QDateTime::currentMSecsSinceEpoch());
         }
         removed = pruneTerminalHistoryLocked();
     }

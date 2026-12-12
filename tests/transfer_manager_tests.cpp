@@ -123,7 +123,7 @@ struct TransferManagerTestAccess {
                                              quint64 taskId) {
         std::lock_guard<std::mutex> lock(manager.mtx_);
         manager.transitionToCanceled(*manager.taskForIdLocked(taskId), 1);
-        return manager.skipDependentsOfFailedLocked(taskId, 1);
+        return manager.skipDependentsOfFailedLocked({taskId}, 1);
     }
 
     static void markActive(TransferManager &manager, quint64 taskId) {
@@ -4332,6 +4332,99 @@ OPENSCP_TEST(testCancelingBatchWorkSkipsTasksWaitingForBatch, test) {
     manager.cancelTask(canceledWaiter);
     test.check(queued(keptWaiter),
                "tasks waiting for their batch should not wait for each other");
+}
+
+OPENSCP_TEST(testRemovingPendingBatchWorkSkipsTasksWaitingForBatch, test) {
+    // A mirror's deletions used to run once its copies left the queue.
+    TransferManager manager;
+    manager.setSessionIdentity(QStringLiteral("test-session"));
+    QTemporaryDir destination;
+    auto batch = testBatchOptions();
+    batch.batchId = manager.createBatch(batch);
+    const quint64 first = manager.enqueueDownload(
+        QStringLiteral("/remote/first"), destination.filePath("first"), batch);
+    const quint64 second =
+        manager.enqueueDownload(QStringLiteral("/remote/second"),
+                                destination.filePath("second"), batch);
+    batch.waitForBatch = true;
+    const quint64 firstDelete = manager.enqueueRemoteDelete(
+        QStringLiteral("/first-extra"), false, batch);
+    batch.dependsOnTaskId = firstDelete;
+    const quint64 secondDelete = manager.enqueueRemoteDelete(
+        QStringLiteral("/second-extra"), false, batch);
+    const auto has = [&](quint64 taskId, TransferTask::Status status) {
+        const auto task = manager.taskSnapshot(taskId);
+        return task && task->status == status;
+    };
+
+    manager.pauseTask(second);
+    QVector<quint64> updated;
+    QObject::connect(&manager, &TransferManager::tasksUpdated, &manager,
+                     [&](const QVector<quint64> &ids) { updated += ids; });
+    manager.removeTasks({first, second});
+    test.check(has(firstDelete, TransferTask::Status::Skipped) &&
+                   has(secondDelete, TransferTask::Status::Skipped) &&
+                   updated.contains(firstDelete) &&
+                   updated.contains(secondDelete),
+               "removing copies that did not run should skip the deletions "
+               "that wait for them");
+
+    manager.retryTask(firstDelete);
+    manager.removeTask(firstDelete);
+    manager.retryTask(secondDelete);
+    test.check(has(secondDelete, TransferTask::Status::Queued),
+               "removing one deletion should leave the next one to run");
+}
+
+OPENSCP_TEST(testRetryingCopiesKeepsDeletionsWithoutTheRemovedOnes, test) {
+    // A mirror deletes only once all it copies has arrived. A copy that left
+    // the queue undone used to be forgotten once another was retried.
+    const auto has = [](const TransferManager &manager, quint64 taskId,
+                        TransferTask::Status status) {
+        const auto task = manager.taskSnapshot(taskId);
+        return task && task->status == status;
+    };
+    QTemporaryDir destination;
+    for (const bool removedAfterFailing : {false, true}) {
+        // Without a connection factory nothing runs, so every task waits.
+        TransferManager manager;
+        manager.setSessionIdentity(QStringLiteral("test-session"));
+        auto batch = testBatchOptions();
+        batch.batchId = manager.createBatch(batch);
+        const quint64 removed =
+            manager.enqueueDownload(QStringLiteral("/remote/removed"),
+                                    destination.filePath("removed"), batch);
+        const quint64 retried =
+            manager.enqueueDownload(QStringLiteral("/remote/retried"),
+                                    destination.filePath("retried"), batch);
+        batch.waitForBatch = true;
+        const quint64 firstDelete = manager.enqueueRemoteDelete(
+            QStringLiteral("/first-extra"), false, batch);
+        batch.dependsOnTaskId = firstDelete;
+        const quint64 secondDelete = manager.enqueueRemoteDelete(
+            QStringLiteral("/second-extra"), false, batch);
+
+        manager.cancelTask(retried);
+        if (removedAfterFailing)
+            manager.cancelTask(removed);
+        manager.removeTask(removed);
+        manager.retryTask(retried);
+        manager.cancelTask(retried);
+        manager.retryFailed();
+        test.check(
+            has(manager, retried, TransferTask::Status::Queued) &&
+                has(manager, firstDelete, TransferTask::Status::Skipped) &&
+                has(manager, secondDelete, TransferTask::Status::Skipped),
+            "retrying a copy should not bring back the deletions while "
+            "another one is missing");
+
+        TransferManagerTestAccess::markDone(manager, retried);
+        manager.retryTask(firstDelete);
+        test.check(has(manager, firstDelete, TransferTask::Status::Queued) &&
+                       has(manager, secondDelete, TransferTask::Status::Queued),
+                   "a deletion retried by hand should run, with the ones that "
+                   "follow it");
+    }
 }
 
 OPENSCP_TEST(testBatchWaitersTrackRetryAndRemovedFailure, test) {

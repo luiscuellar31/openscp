@@ -210,6 +210,9 @@ class TransferManager : public QObject {
     struct BatchWorkState {
         std::size_t unfinished = 0;
         std::size_t failed = 0;
+        // Failed work left the queue while other tasks waited for it, so
+        // retrying the rest does not bring them back.
+        bool lost = false;
     };
     std::unordered_map<quint64, BatchWorkState> batchWorkById_;
     // Relationships are fixed at insertion and protected by mtx_. Keep
@@ -296,10 +299,10 @@ class TransferManager : public QObject {
     bool dependencyFailedLocked(const TransferTask &task) const;
     void skipForFailedDependencyLocked(TransferTask &task, qint64 now);
     // Skips the queued work that depends, directly or through other skipped
-    // tasks, on a task that did not complete successfully, including the
-    // tasks waiting for that task's batch.
-    QVector<quint64> skipDependentsOfFailedLocked(quint64 failedTaskId,
-                                                  qint64 now);
+    // tasks, on tasks that did not complete successfully, including the
+    // tasks waiting for their batches.
+    QVector<quint64>
+    skipDependentsOfFailedLocked(std::vector<quint64> failedTasks, qint64 now);
     enum class BatchWork { Unfinished, Failed, Succeeded };
     void adjustDependencyIndexesLocked(const TransferTask &task, bool add);
     void adjustBatchWorkLocked(const TransferTask &task, bool add);
@@ -308,6 +311,7 @@ class TransferManager : public QObject {
         std::optional<bool> skippedByFailedDependency = std::nullopt);
     // State of the batch's tasks that do not wait for the batch.
     BatchWork batchWorkLocked(quint64 batchId) const;
+    bool waitsForLostWorkLocked(const TransferTask &task) const;
     std::string destinationKey(const TransferTask &task,
                                bool partial = false) const;
     std::vector<std::string> destinationKeys(const TransferTask &task) const;
