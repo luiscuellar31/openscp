@@ -14,6 +14,7 @@
 #include <QIcon>
 #include <QImage>
 #include <QItemSelectionModel>
+#include <QMenu>
 #include <QPersistentModelIndex>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
@@ -139,6 +140,22 @@ OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {
                        status.data(Qt::ToolTipRole).toString())
                            .toPlainText() == reason,
                "a state should say why the task ended that way");
+
+    manager.removeTask(prerequisite);
+    const auto *queueMenu = dialog.findChild<QPushButton *>(
+        QStringLiteral("transferQueueMenuButton"));
+    QAction *clearFailed = nullptr;
+    for (QAction *action : queueMenu->menu()->actions()) {
+        if (action->text() == TransferQueueDialog::tr("Clear failed/canceled"))
+            clearFailed = action;
+    }
+    test.check(clearFailed && waitUntil([&] {
+                   return filterText(&dialog,
+                                     QStringLiteral("transferFilterAll")) ==
+                          TransferQueueDialog::tr("All (%1)").arg(1);
+               }) &&
+                   clearFailed->isEnabled(),
+               "a skipped task left alone should be possible to clear");
 }
 
 OPENSCP_TEST(testQueueTableFollowsRemovedTasks, test) {

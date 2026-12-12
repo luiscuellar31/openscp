@@ -1622,7 +1622,7 @@ void TransferQueueDialog::updateSummary() {
     const bool canResume = queuePaused || paused + waiting > 0;
     const bool canRetry = retryable > 0;
     const bool canClearDone = (done + skipped) > 0;
-    const bool canClearFailed = (error + warning + canceled) > 0;
+    const bool canClearFailed = (error + warning + canceled + failedSkips) > 0;
     const bool canCancelAll = active > 0;
     // This runs several times a second while transfers run: the selection is
     // read again only once it changes, and its tasks come from the table's
