@@ -514,45 +514,49 @@ class TransferTaskTableModel final : public QAbstractTableModel {
     const Counts &counts() const { return counts_; }
 
     void sync(const QVector<TransferTask> &incoming) {
-        if (tasks_.size() != incoming.size()) {
-            beginResetModel();
-            tasks_ = incoming;
-            endResetModel();
-            rebuildIndex();
+        const bool sameTasks = std::equal(
+            tasks_.cbegin(), tasks_.cend(), incoming.cbegin(), incoming.cend(),
+            [](const TransferTask &shown, const TransferTask &next) {
+                return shown.taskId == next.taskId;
+            });
+        if (sameTasks) {
+            upsert(incoming);
             return;
         }
-
-        bool orderChanged = false;
-        for (int rowIndex = 0; rowIndex < tasks_.size(); ++rowIndex) {
-            if (tasks_[rowIndex].taskId != incoming[rowIndex].taskId) {
-                orderChanged = true;
-                break;
-            }
-        }
-        if (orderChanged) {
-            beginResetModel();
-            tasks_ = incoming;
-            endResetModel();
-            rebuildIndex();
-            return;
-        }
-
-        for (int row = 0; row < tasks_.size(); ++row) {
-            updateRow(row, incoming[row]);
-        }
+        beginResetModel();
+        tasks_ = incoming;
         rebuildIndex();
+        endResetModel();
     }
 
     void upsert(const QVector<TransferTask> &incoming) {
         QVector<TransferTask> missing;
         missing.reserve(incoming.size());
+        // Neighboring rows are announced together: a filter takes about as long
+        // for one row as for all of them.
+        int firstChanged = -1;
+        int lastChanged = -1;
+        const auto announceChanged = [&] {
+            if (firstChanged >= 0)
+                notifyRowsChanged(firstChanged, lastChanged);
+            firstChanged = -1;
+        };
         for (const auto &task : incoming) {
             const auto found = rowById_.constFind(task.taskId);
-            if (found == rowById_.cend())
+            if (found == rowById_.cend()) {
                 missing.push_back(task);
-            else
-                updateRow(found.value(), task);
+                continue;
+            }
+            const int row = found.value();
+            if (!updateRow(row, task))
+                continue;
+            if (row != lastChanged + 1)
+                announceChanged();
+            if (firstChanged < 0)
+                firstChanged = row;
+            lastChanged = row;
         }
+        announceChanged();
         if (!missing.isEmpty()) {
             const int first = static_cast<int>(tasks_.size());
             const int last = first + static_cast<int>(missing.size()) - 1;
@@ -700,21 +704,22 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         }
     }
 
-    void updateRow(int row, const TransferTask &next) {
-        if (row < 0 || row >= tasks_.size())
-            return;
+    // Returns whether what the row shows changed.
+    bool updateRow(int row, const TransferTask &next) {
         const bool changed = differs(tasks_[row], next);
         countTask(tasks_[row], -1);
         countTask(next, 1);
         tasks_[row] = next;
-        if (changed) {
-            emit dataChanged(index(row, 0), index(row, ColCount - 1),
-                             {Qt::DisplayRole, Qt::DecorationRole,
-                              Qt::TextAlignmentRole, Qt::ToolTipRole,
-                              Qt::AccessibleDescriptionRole, StatusRole,
-                              TaskIdRole, ProgressRole, TypeRole, SourceRole,
-                              DestinationRole, SkippedAfterFailureRole});
-        }
+        return changed;
+    }
+
+    void notifyRowsChanged(int first, int last) {
+        emit dataChanged(index(first, 0), index(last, ColCount - 1),
+                         {Qt::DisplayRole, Qt::DecorationRole,
+                          Qt::TextAlignmentRole, Qt::ToolTipRole,
+                          Qt::AccessibleDescriptionRole, StatusRole, TaskIdRole,
+                          ProgressRole, TypeRole, SourceRole, DestinationRole,
+                          SkippedAfterFailureRole});
     }
 
     void rebuildIndex() {

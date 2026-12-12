@@ -158,6 +158,46 @@ OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {
                "a skipped task left alone should be possible to clear");
 }
 
+OPENSCP_TEST(testQueueWideChangesReachTheFilterTogether, test) {
+    // A filter takes about as long for one row as for all of them, so telling
+    // it row by row made canceling 10,000 tasks take seconds.
+    constexpr int kTasks = 60;
+    TransferManager manager;
+    TransferQueueDialog dialog(&manager);
+    TransferBatchOptions batch;
+    QVector<quint64> ids;
+    for (int row = 0; row < kTasks; ++row) {
+        ids.push_back(manager.enqueueRemoteDelete(
+            QStringLiteral("/queued-%1").arg(row), false, batch));
+    }
+    constexpr int kActiveFilter = 1;
+    QMetaObject::invokeMethod(&dialog, "onFilterChanged",
+                              Q_ARG(int, kActiveFilter));
+    const auto *table = dialog.findChild<QTableView *>();
+    const auto *shown =
+        qobject_cast<const QSortFilterProxyModel *>(table->model());
+    int announcements = 0;
+    QObject::connect(shown->sourceModel(), &QAbstractItemModel::dataChanged,
+                     &dialog, [&announcements] { ++announcements; });
+    // Leaves two groups of neighbors to change.
+    manager.pauseTask(ids[kTasks / 2]);
+    flushUiEvents();
+    announcements = 0;
+    manager.cancelAll();
+    flushUiEvents();
+    test.check(shown->rowCount() == 0 && announcements == 1,
+               "canceling the queue should tell the table once, not " +
+                   std::to_string(announcements) + " times");
+
+    announcements = 0;
+    manager.retryTask(ids[3]);
+    manager.retryTask(ids[4]);
+    flushUiEvents();
+    test.check(shown->rowCount() == 2 && announcements >= 1,
+               "tasks that change alone should still reach the table");
+    QMetaObject::invokeMethod(&dialog, "onFilterChanged", Q_ARG(int, 0));
+}
+
 OPENSCP_TEST(testQueueTableFollowsRemovedTasks, test) {
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
