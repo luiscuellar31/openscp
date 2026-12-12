@@ -6,6 +6,7 @@
 #include "logic/transfers/BandwidthLimiter.hpp"
 #include "logic/transfers/ConflictCoordinator.hpp"
 #include "logic/transfers/MarkOfTheWeb.hpp"
+#include "logic/transfers/SpeedMeter.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "logic/transfers/TransferQueuePersistence.hpp"
 #include "logic/transfers/TransferQueueWriter.hpp"
@@ -2590,6 +2591,47 @@ OPENSCP_TEST(testRemovingTheSpeedLimitEndsTheWaitUnderWay, test) {
     const auto elapsed = std::chrono::steady_clock::now() - started;
     test.check(succeeded && reads.load() > kLimitedReads && elapsed < 3s,
                "removing the limit should let the waiting task go on");
+}
+
+OPENSCP_TEST(testTheSpeedShownIsTheOneOfTheConnection, test) {
+    // Chunks of 64 KiB that arrive in bursts 50 ms apart, as from a connection
+    // that waits for the server between them: large bursts first, then smaller
+    // ones.
+    constexpr std::size_t kChunkBytes = 64 * 1024;
+    constexpr auto kBurstInterval = 50ms;
+    constexpr int kFastChunks = 8;
+    constexpr int kSlowChunks = 2;
+    constexpr double kSlowKBps = 64.0 * kSlowChunks / 0.05;
+    constexpr double kFastKBps = 64.0 * kFastChunks / 0.05;
+    std::chrono::steady_clock::time_point now{};
+    SpeedMeter meter(now);
+    std::size_t completed = 0;
+    double highest = 0;
+    double last = 0;
+    for (const int chunks : {kFastChunks, kSlowChunks}) {
+        for (int burst = 0; burst < 24; ++burst) {
+            now += kBurstInterval;
+            for (int chunk = 0; chunk < chunks; ++chunk) {
+                now += 1us;
+                last = meter.update(completed += kChunkBytes, now);
+                highest = std::max(highest, last);
+            }
+        }
+    }
+    test.check(
+        highest > kFastKBps / 2 && highest < kFastKBps * 1.1,
+        "no speed should come from a burst alone: " + std::to_string(highest) +
+            " KB/s of " + std::to_string(kFastKBps));
+    test.check(last > kSlowKBps / 2 && last < kFastKBps / 2,
+               "the speed should follow a connection that slows down: " +
+                   std::to_string(last) + " KB/s of " +
+                   std::to_string(kSlowKBps));
+
+    // What a resumed transfer already had is not part of its speed.
+    SpeedMeter resumed(now);
+    resumed.restart(completed, now);
+    test.check(resumed.update(completed + kChunkBytes, now + 1s) == 64.0,
+               "a resumed transfer should count only its new bytes");
 }
 
 class PartialProgressFailureClient final : public DownloadMockClient {

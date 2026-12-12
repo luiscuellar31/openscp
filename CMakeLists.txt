@@ -451,6 +451,7 @@ add_library(openscp_ui_logic STATIC
     ui/logic/transfers/ConflictCoordinator.hpp
     ui/logic/transfers/MarkOfTheWeb.hpp
     ui/logic/transfers/MarkOfTheWeb.cpp
+    ui/logic/transfers/SpeedMeter.hpp
     ui/logic/transfers/TransferExecutor.hpp
     ui/logic/transfers/TransferExecutor.cpp
     ui/logic/transfers/TransferManager.hpp

@@ -1,5 +1,6 @@
 #include "logic/transfers/TransferExecutor.hpp"
 
+#include "logic/transfers/SpeedMeter.hpp"
 #include "openscp/RemoteClient.hpp"
 #include "openscp/SafeLocalFile.hpp"
 
@@ -18,6 +19,10 @@ namespace {
 using Clock = std::chrono::steady_clock;
 constexpr double kBytesPerKiB = 1024.0;
 constexpr qint64 kUiProgressIntervalMs = 100;
+
+double secondsSince(Clock::time_point start) {
+    return std::chrono::duration<double>(Clock::now() - start).count();
+}
 
 // lupdate cannot see through this helper, so each message is marked with
 // QT_TRANSLATE_NOOP where it is written.
@@ -42,9 +47,8 @@ bool waitForTaskBandwidth(quint64 bytes,
     for (int limit = currentLimit(); limit > 0; limit = currentLimit()) {
         const double expectedSeconds =
             double(bytes) / (double(limit) * kBytesPerKiB);
-        const double elapsedSeconds =
-            std::chrono::duration<double>(Clock::now() - windowStart).count();
-        const double remainingSeconds = expectedSeconds - elapsedSeconds;
+        const double remainingSeconds =
+            expectedSeconds - secondsSince(windowStart);
         if (remainingSeconds <= 0.0005)
             break;
         if (shouldCancel())
@@ -186,19 +190,20 @@ bool TransferExecutor::run(
     // the speed limits must not wait for them again: the first report only
     // marks where this attempt starts.
     bool firstReportOfResume = resume;
-    auto previousTick = Clock::now();
-    auto taskWindowStart = previousTick;
+    auto taskWindowStart = Clock::now();
+    SpeedMeter speedMeter(taskWindowStart);
     qint64 lastNotificationMs = 0;
     const auto shouldCancel = [&callbacks] {
         return callbacks.shouldCancel && callbacks.shouldCancel();
     };
     const auto progress = [&callbacks, &previousBytes, &firstReportOfResume,
-                           &previousTick, &taskWindowStart, &lastNotificationMs,
+                           &speedMeter, &taskWindowStart, &lastNotificationMs,
                            &shouldCancel](std::size_t completedBytes,
                                           std::size_t totalBytes) {
         if (firstReportOfResume) {
             firstReportOfResume = false;
             previousBytes = completedBytes;
+            speedMeter.restart(completedBytes, Clock::now());
         }
         const quint64 delta = completedBytes >= previousBytes
                                   ? completedBytes - previousBytes
@@ -212,13 +217,8 @@ bool TransferExecutor::run(
             return;
         }
 
-        const auto now = Clock::now();
-        const double elapsedSeconds =
-            std::chrono::duration<double>(now - previousTick).count();
         const double speedKBps =
-            elapsedSeconds > 0.000001 && delta > 0
-                ? (double(delta) / kBytesPerKiB) / elapsedSeconds
-                : 0.0;
+            speedMeter.update(completedBytes, Clock::now());
         int etaSeconds = -1;
         if (totalBytes > completedBytes && speedKBps > 0) {
             etaSeconds =
@@ -239,7 +239,6 @@ bool TransferExecutor::run(
                                etaSeconds, publishNow);
         }
         previousBytes = completedBytes;
-        previousTick = Clock::now();
     };
 
     if (task.type == TransferTask::Type::Upload &&
