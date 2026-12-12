@@ -28,8 +28,10 @@ class TransferExecutor final {
         const std::shared_ptr<openscp::RemoteClient> &remoteClient, bool resume,
         std::string &error, const Callbacks &callbacks);
 
+    // afterEarlierRun: the transfer ended in another run, so the remote source
+    // may be another file by now.
     [[nodiscard]] static bool
     runPostAction(TransferTask &task,
                   const std::shared_ptr<openscp::RemoteClient> &remoteClient,
-                  std::string &error);
+                  bool afterEarlierRun, std::string &error);
 };

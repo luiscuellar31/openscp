@@ -68,7 +68,9 @@ the task to finish cleanup without uploading again. After a restart, cleanup
 requires manual review because the original file identity is no longer
 available. On Windows, OpenSCP removes the local source after the upload if it
 is unchanged: it holds the file open against changes while it checks and
-deletes it. Remote source cleanup for move downloads is unchanged.
+deletes it. A move download deletes the remote source as soon as it ends. If
+that has to be retried later, OpenSCP deletes the source only while its size
+and date still match the downloaded copy.
 
 ## Synchronization
 

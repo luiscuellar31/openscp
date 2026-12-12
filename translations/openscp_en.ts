@@ -4,7 +4,7 @@
 <context>
     <name>DragAwareTreeView</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="513"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="512"/>
         <source>You are about to prepare %Ln items%1. Continue?</source>
         <translation>
             <numerusform>You are about to prepare %Ln item%1. Continue?</numerusform>
@@ -12,7 +12,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="965"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="964"/>
         <source>%1 of %n staging operations failed. Files kept at:</source>
         <translation>
             <numerusform>%1 of %n staging operation failed. Files kept at:</numerusform>
@@ -33,8 +33,8 @@
     <message numerus="yes">
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="280"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="342"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="166"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="254"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="174"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="265"/>
         <source>Queued: %n downloads</source>
         <translation>
             <numerusform>Queued: %n download</numerusform>
@@ -69,7 +69,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="252"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="263"/>
         <source>Queued: %n downloads (move)</source>
         <translation>
             <numerusform>Queued: %n download (move)</numerusform>
@@ -77,8 +77,8 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="535"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="948"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="563"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="976"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -86,7 +86,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="537"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="565"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -94,7 +94,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="946"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="974"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>
@@ -118,7 +118,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1604"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1600"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -126,7 +126,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1608"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1604"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -223,7 +223,7 @@
 <context>
     <name>TransferQueueDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1437"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1436"/>
         <source>Limit for %n tasks</source>
         <translation>
             <numerusform>Limit for %n task</numerusform>

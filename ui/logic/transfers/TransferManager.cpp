@@ -2713,13 +2713,6 @@ bool TransferManager::runTransferAttempt(
     return succeeded;
 }
 
-bool TransferManager::runPostAction(
-    TransferTask &task,
-    const std::shared_ptr<openscp::RemoteClient> &workerClient,
-    std::string &err) {
-    return TransferExecutor::runPostAction(task, workerClient, err);
-}
-
 void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                                   std::stop_token stopToken) {
     const qint64 precheckStarted = QDateTime::currentMSecsSinceEpoch();
@@ -2937,7 +2930,8 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
         }
 
         if (!failed && task.phase == TransferPhase::DeleteSource) {
-            if (!runPostAction(task, client, error)) {
+            if (!TransferExecutor::runPostAction(task, client,
+                                                 transferStarted == 0, error)) {
                 operationError = client ? client->lastOperationError()
                                         : openscp::RemoteError{};
                 if (isTransportFailure(operationError, error))

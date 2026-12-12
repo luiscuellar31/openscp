@@ -3155,8 +3155,12 @@ authenticationFailureState(std::string remotePath) {
 }
 
 struct MovePhaseProbe {
+    std::atomic_bool sourceGone{false};
     std::atomic<int> downloads{0};
     std::atomic<int> sourceDeletes{0};
+    std::atomic<int> sourceChecks{0};
+    std::atomic<std::uint64_t> sourceSize{8};
+    std::atomic<std::uint64_t> sourceTime{1'700'000'000};
 };
 
 class MovePhaseMockClient final : public DownloadMockClient {
@@ -3164,10 +3168,24 @@ class MovePhaseMockClient final : public DownloadMockClient {
     explicit MovePhaseMockClient(std::shared_ptr<MovePhaseProbe> probe)
         : probe_(std::move(probe)) {}
 
-    bool get(const std::string &, const std::string &, std::string &err,
+    bool stat(const std::string &, openscp::FileInfo &info,
+              std::string &err) override {
+        probe_->sourceChecks.fetch_add(1);
+        clearLastOperationError();
+        err.clear();
+        if (probe_->sourceGone.load())
+            return false; // As SFTP answers, without an error.
+        info.size = probe_->sourceSize;
+        info.has_size = true;
+        info.mtime = probe_->sourceTime;
+        return true;
+    }
+
+    bool get(const std::string &, const std::string &local, std::string &err,
              std::function<void(std::size_t, std::size_t)> progress,
              std::function<bool()>, bool) override {
         probe_->downloads.fetch_add(1);
+        std::ofstream(local) << "8 bytes.";
         clearLastOperationError();
         if (progress)
             progress(8, 8);
@@ -3177,6 +3195,11 @@ class MovePhaseMockClient final : public DownloadMockClient {
 
     bool removeFile(const std::string &, std::string &err) override {
         const int attempt = probe_->sourceDeletes.fetch_add(1) + 1;
+        if (probe_->sourceGone.load()) {
+            err = "The remote path does not exist.";
+            setLastOperationError(openscp::RemoteErrorKind::NotFound, err);
+            return false;
+        }
         if (attempt == 1) {
             err = "Temporary source cleanup failure";
             setLastOperationError(openscp::RemoteErrorKind::RemoteIo, err, 0,
@@ -3236,11 +3259,57 @@ OPENSCP_TEST(testMoveDeleteSourcePhasePersistsWithoutRetransfer, test) {
                "restored move should remain paused in DeleteSource");
     restored.setMaxConcurrent(1);
     configureManager(restored, baseClient, testOptions());
-    restored.resumeTask(1);
-    test.check(waitForStatus(restored, 1, TransferTask::Status::Done),
+    const auto cleanUpEndsWith = [&](TransferTask::Status status) {
+        const int checks = probe->sourceChecks.load();
+        return waitUntil([&] {
+            // Refused until the worker of the last run lets go of the task.
+            if (probe->sourceChecks.load() == checks) {
+                restored.resumeTask(1);
+                restored.retryTask(1);
+                return false;
+            }
+            const auto task = restored.taskSnapshot(1);
+            return task && task->status == status;
+        });
+    };
+    // Someone may have put another file in its place since the download.
+    probe->sourceSize = 9;
+    test.check(cleanUpEndsWith(TransferTask::Status::Warning) &&
+                   probe->sourceDeletes.load() == 1,
+               "a source of another size should not be deleted");
+    probe->sourceSize = 8;
+    probe->sourceTime += 60;
+    test.check(cleanUpEndsWith(TransferTask::Status::Warning) &&
+                   probe->sourceDeletes.load() == 1,
+               "a source changed since the download should not be deleted");
+    probe->sourceTime -= 60;
+    test.check(cleanUpEndsWith(TransferTask::Status::Done),
                "retrying a restored move should complete source cleanup");
     test.check(probe->downloads.load() == 1 && probe->sourceDeletes.load() == 2,
                "DeleteSource retry must not repeat the completed transfer");
+}
+
+OPENSCP_TEST(testRetriedMoveEndsWhenItsSourceIsGone, test) {
+    QTemporaryDir root;
+    auto probe = std::make_shared<MovePhaseProbe>();
+    MovePhaseMockClient baseClient(probe);
+    TransferManager manager;
+    configureManager(manager, baseClient, testOptions());
+    auto batch = testBatchOptions();
+    batch.operation = TransferOperation::Move;
+    const quint64 id =
+        manager.enqueueDownload(QStringLiteral("/remote/move-source"),
+                                root.filePath("move-destination"), batch);
+    test.check(waitForStatus(manager, id, TransferTask::Status::Warning),
+               "a failed move cleanup should become a warning");
+    probe->sourceGone.store(true);
+    test.check(waitUntil([&] {
+                   // Refused until its worker lets go of the task.
+                   manager.retryTask(id);
+                   const auto task = manager.taskSnapshot(id);
+                   return task && task->status == TransferTask::Status::Done;
+               }),
+               "a move whose source someone else deleted should end");
 }
 
 QVector<TransferTask> localMoveCleanupTasks(int size, const QString &root,
@@ -3677,14 +3746,16 @@ OPENSCP_TEST(testMoveCleanupWithoutIdentityPreservesSource, test) {
     restored.phase = TransferPhase::DeleteSource;
     restored.postAction = TransferPostAction::DeleteSource;
     std::string error;
-    test.check(!TransferExecutor::runPostAction(restored, nullptr, error) &&
-                   error.find("restart") != std::string::npos &&
-                   QFileInfo::exists(source),
-               "cleanup without a process-local identity must fail closed");
-    test.check(QFile::remove(source) &&
-                   TransferExecutor::runPostAction(restored, nullptr, error) &&
-                   error.empty(),
-               "restored cleanup should finish only after manual removal");
+    test.check(
+        !TransferExecutor::runPostAction(restored, nullptr, true, error) &&
+            error.find("restart") != std::string::npos &&
+            QFileInfo::exists(source),
+        "cleanup without a process-local identity must fail closed");
+    test.check(
+        QFile::remove(source) &&
+            TransferExecutor::runPostAction(restored, nullptr, true, error) &&
+            error.empty(),
+        "restored cleanup should finish only after manual removal");
 }
 
 OPENSCP_TEST(testMoveCleanupWaitsForQueuedSourceReader, test) {

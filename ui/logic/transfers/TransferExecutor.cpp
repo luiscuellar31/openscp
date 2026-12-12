@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <cerrno>
@@ -153,6 +154,18 @@ void preserveDownloadModificationTime(
         ignoredError);
 }
 
+// A download keeps the size and the time of its source; FAT volumes keep the
+// time to two seconds.
+bool isDownloadOf(const QFileInfo &copy, const openscp::FileInfo &source) {
+    if (!copy.isFile() ||
+        (source.has_size &&
+         source.size != static_cast<std::uint64_t>(copy.size())))
+        return false;
+    const qint64 difference = copy.lastModified().toSecsSinceEpoch() -
+                              static_cast<qint64>(source.mtime);
+    return source.mtime == 0 || (difference >= -2 && difference <= 2);
+}
+
 } // namespace
 
 bool TransferExecutor::run(
@@ -252,7 +265,7 @@ bool TransferExecutor::run(
 bool TransferExecutor::runPostAction(
     TransferTask &task,
     const std::shared_ptr<openscp::RemoteClient> &remoteClient,
-    std::string &error) {
+    bool afterEarlierRun, std::string &error) {
     if (task.postAction != TransferPostAction::DeleteSource)
         return true;
     if (task.type == TransferTask::Type::Upload) {
@@ -300,6 +313,20 @@ bool TransferExecutor::runPostAction(
                     "removed")) +
                 ": " + error;
         return false;
+    }
+    if (remoteClient && afterEarlierRun) {
+        openscp::FileInfo source{};
+        if (remoteClient->stat(task.src.toStdString(), source, error)) {
+            if (!isDownloadOf(QFileInfo(task.dst), source)) {
+                error = translatedError(QT_TRANSLATE_NOOP(
+                    "TransferManager",
+                    "The remote source no longer matches its downloaded copy "
+                    "and was not removed. Review it manually."));
+                return false;
+            }
+        } else if (!error.empty()) {
+            return false; // A source that is gone gives no error.
+        }
     }
     if (remoteClient &&
         remoteClient->removeFile(task.src.toStdString(), error)) {

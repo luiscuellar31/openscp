@@ -422,6 +422,8 @@ preserved: POSIX provides no atomic identity-conditional unlink. The completed u
 retains its `DeleteSource` phase with a warning for manual removal; retrying
 after removal finishes cleanup without uploading again. The identity is
 process-local; a restored cleanup without it requires manual review.
+A download's cleanup left for a later run first checks that the remote source
+still has the size and time of its copy.
 On Windows, `SafeLocalFile_win.cpp` opens each path component relative to its
 parent's handle with `NtCreateFile`, so a junction, symbolic link or mount
 point below a user-writable folder is refused as a POSIX symbolic link is;

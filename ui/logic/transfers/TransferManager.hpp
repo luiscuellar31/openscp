@@ -363,10 +363,6 @@ class TransferManager : public QObject {
         const std::shared_ptr<openscp::RemoteClient> &workerClient,
         const std::shared_ptr<const TransferTaskControls::Signals> &taskSignals,
         bool resume, std::string &err);
-    bool
-    runPostAction(TransferTask &task,
-                  const std::shared_ptr<openscp::RemoteClient> &workerClient,
-                  std::string &err);
     bool shouldRetryError(const openscp::RemoteError &structuredError,
                           const std::string &rawError, int &retryAfterMs) const;
     bool isTransportFailure(const openscp::RemoteError &structuredError,

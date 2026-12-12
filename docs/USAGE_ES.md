@@ -70,8 +70,10 @@ reintenta la tarea para completar la limpieza sin repetir la subida. Tras
 reiniciar, la limpieza requiere revisión manual porque ya no se dispone de la
 identidad original del archivo. En Windows, OpenSCP borra el origen local
 después de la subida si no cambió: mantiene el archivo abierto contra cambios
-mientras lo comprueba y lo borra. La limpieza del origen remoto al mover
-archivos mediante descarga mantiene su comportamiento.
+mientras lo comprueba y lo borra. Al mover un archivo del servidor a una
+carpeta local, OpenSCP borra el origen remoto en cuanto termina la descarga. Si
+hay que reintentar ese borrado más tarde, solo lo hace mientras el tamaño y la
+fecha del origen sigan coincidiendo con los de la copia descargada.
 
 ## Sincronización
 
