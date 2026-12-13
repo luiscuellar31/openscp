@@ -170,6 +170,56 @@ OPENSCP_TEST(testOnlyAnUploadThatAddsAFolderListsTheFolderAgain, test) {
                "the top folder should apply the same rule");
 }
 
+OPENSCP_TEST(testFoldersAndDeletionsShowInTheRemotePanel, test) {
+    // An uploaded empty folder did not appear in the panel, and what a
+    // synchronization deleted stayed in it, announced as "Download completed".
+    openscpui::TransferUiController controller;
+    const auto listed = [](const QString &name) {
+        return name == QStringLiteral("old.txt");
+    };
+    quint64 nextId = 0;
+    const auto observe = [&](TransferTask::Type type, const QString &path) {
+        TransferTask task;
+        task.taskId = ++nextId;
+        task.type = type;
+        task.dst = path;
+        task.status = TransferTask::Status::Done;
+        const auto update = controller.observe({task}, {}, true,
+                                               QStringLiteral("/team"), listed);
+        test.check(update.completionMessage.isEmpty(),
+                   "only files copied should be announced, not " +
+                       path.toStdString());
+        return update;
+    };
+    using Type = TransferTask::Type;
+    test.check(
+        observe(Type::CreateRemoteDirectory, QStringLiteral("/team/empty"))
+            .scheduleRemoteRefresh,
+        "a folder created in the visible one should show in it");
+    // The name can be a link that was there. Looked up alone, its row became
+    // the folder behind it, and deleting that emptied it.
+    const auto kept =
+        observe(Type::CreateRemoteDirectory, QStringLiteral("/team/old.txt"));
+    test.check(!kept.scheduleRemoteRefresh &&
+                   kept.uploadsInRemoteRoot.isEmpty(),
+               "an entry that was there should keep its row");
+    test.check(observe(Type::DeleteRemoteFile, QStringLiteral("/team/old.txt"))
+                   .scheduleRemoteRefresh,
+               "a deletion in the visible folder should list it again");
+    test.check(
+        !observe(Type::DeleteRemoteDirectory,
+                 QStringLiteral("/team/old.txt/inner"))
+                .scheduleRemoteRefresh &&
+            !observe(Type::DeleteRemoteFile,
+                     QStringLiteral("/team/already-gone.txt"))
+                 .scheduleRemoteRefresh &&
+            !observe(Type::DeleteRemoteFile, QStringLiteral("/other/old.txt"))
+                 .scheduleRemoteRefresh &&
+            !observe(Type::DeleteLocalFile, QStringLiteral("/team/old.txt"))
+                 .scheduleRemoteRefresh,
+        "a deletion the panel does not show should list nothing");
+}
+
 OPENSCP_TEST(testDownloadOpenIntentFollowsTaskLifecycle, test) {
     openscpui::TransferUiController controller;
     const QString localPath = QStringLiteral("/local/report.txt");

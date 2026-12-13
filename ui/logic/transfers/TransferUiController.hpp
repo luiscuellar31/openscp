@@ -12,11 +12,12 @@
 namespace openscpui {
 
 struct TransferUiUpdate {
-    // An upload added a folder to the visible remote folder, which has to be
-    // listed again to show it.
+    // An upload added a folder to the visible remote folder, or a deletion
+    // took an entry from it, so it has to be listed again.
     bool scheduleRemoteRefresh = false;
-    // Uploads that finished directly in the visible remote folder, whose
-    // rows can be updated one by one.
+    // Files uploaded directly to the visible remote folder, whose rows can be
+    // updated one by one. A folder's cannot: its name can be a link that was
+    // there, and only a listing tells the link from the folder behind it.
     QStringList uploadsInRemoteRoot;
     QString completionMessage;
     QStringList completedDownloadPathsToOpen;
@@ -44,8 +45,7 @@ class TransferUiController {
     static QString pathBelowRemoteRoot(const QString &candidatePath,
                                        const QString &rootPath);
 
-    QSet<quint64> completedUploadIds_;
-    QSet<quint64> notifiedTaskIds_;
+    QSet<quint64> completedTaskIds_;
     QSet<quint64> downloadsToOpen_;
 };
 

@@ -9,14 +9,10 @@ namespace openscpui {
 
 void TransferUiController::initialize(const QVector<TransferTask> &snapshot) {
     reset();
-    completedUploadIds_.reserve(snapshot.size());
-    notifiedTaskIds_.reserve(snapshot.size());
+    completedTaskIds_.reserve(snapshot.size());
     for (const TransferTask &task : snapshot) {
-        if (task.status != TransferTask::Status::Done)
-            continue;
-        notifiedTaskIds_.insert(task.taskId);
-        if (task.type == TransferTask::Type::Upload)
-            completedUploadIds_.insert(task.taskId);
+        if (task.status == TransferTask::Status::Done)
+            completedTaskIds_.insert(task.taskId);
     }
 }
 
@@ -26,12 +22,11 @@ TransferUiUpdate TransferUiController::observe(
     const std::function<bool(const QString &name)> &isListed) {
     TransferUiUpdate update;
     for (const quint64 taskId : removedIds) {
-        completedUploadIds_.remove(taskId);
-        notifiedTaskIds_.remove(taskId);
+        completedTaskIds_.remove(taskId);
         downloadsToOpen_.remove(taskId);
     }
 
-    int newlyCompleted = 0;
+    int completedTransfers = 0;
     QString firstCompletionMessage;
 
     for (const TransferTask &task : upserts) {
@@ -44,33 +39,38 @@ TransferUiUpdate TransferUiController::observe(
             downloadsToOpen_.remove(task.taskId);
         }
 
-        if (task.status != TransferTask::Status::Done)
+        if (task.status != TransferTask::Status::Done ||
+            completedTaskIds_.contains(task.taskId))
             continue;
+        completedTaskIds_.insert(task.taskId);
 
-        if (task.type == TransferTask::Type::Upload &&
-            !completedUploadIds_.contains(task.taskId)) {
-            completedUploadIds_.insert(task.taskId);
-            const QString below =
-                remotePanelActive ? pathBelowRemoteRoot(task.dst, remoteRoot)
-                                  : QString();
+        const bool upload = task.type == TransferTask::Type::Upload;
+        const bool addsRemoteEntry =
+            upload || task.type == TransferTask::Type::CreateRemoteDirectory;
+        const bool deletesRemoteEntry =
+            task.type == TransferTask::Type::DeleteRemoteFile ||
+            task.type == TransferTask::Type::DeleteRemoteDirectory;
+        if (remotePanelActive && (addsRemoteEntry || deletesRemoteEntry)) {
+            const QString below = pathBelowRemoteRoot(task.dst, remoteRoot);
             const qsizetype slash = below.indexOf(QLatin1Char('/'));
-            if (!below.isEmpty() && slash < 0) {
+            const bool listed = isListed && isListed(below.left(slash));
+            if (upload && !below.isEmpty() && slash < 0) {
                 update.uploadsInRemoteRoot.push_back(
                     ::normalizeRemotePath(task.dst));
-            } else if (slash > 0 &&
-                       (!isListed || !isListed(below.left(slash)))) {
+            } else if ((addsRemoteEntry && !below.isEmpty() && !listed) ||
+                       (deletesRemoteEntry && slash < 0 && listed)) {
                 update.scheduleRemoteRefresh = true;
             }
         }
 
-        if (notifiedTaskIds_.contains(task.taskId))
+        // Folders and deletions belong to a copy or a synchronization, whose
+        // files say how far it is.
+        if (!upload && task.type != TransferTask::Type::Download)
             continue;
-        notifiedTaskIds_.insert(task.taskId);
-        ++newlyCompleted;
-        if (newlyCompleted != 1)
+        ++completedTransfers;
+        if (completedTransfers != 1)
             continue;
 
-        const bool upload = task.type == TransferTask::Type::Upload;
         const QString path = upload ? task.src : task.dst;
         QString name = QFileInfo(path).fileName();
         if (name.isEmpty())
@@ -84,12 +84,12 @@ TransferUiUpdate TransferUiController::observe(
                          .arg(name);
     }
 
-    if (newlyCompleted == 1) {
+    if (completedTransfers == 1) {
         update.completionMessage = firstCompletionMessage;
-    } else if (newlyCompleted > 1) {
+    } else if (completedTransfers > 1) {
         update.completionMessage =
             QCoreApplication::translate("MainWindow", "%1 transfers completed")
-                .arg(newlyCompleted);
+                .arg(completedTransfers);
     }
     return update;
 }
@@ -100,8 +100,7 @@ void TransferUiController::openDownloadWhenCompleted(quint64 taskId) {
 }
 
 void TransferUiController::reset() {
-    completedUploadIds_.clear();
-    notifiedTaskIds_.clear();
+    completedTaskIds_.clear();
     downloadsToOpen_.clear();
 }
 
