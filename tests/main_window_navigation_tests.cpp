@@ -248,6 +248,37 @@ OPENSCP_TEST(testTransfersButtonCountsUnfinishedTransfers, test) {
     manager->resumeAll();
 }
 
+OPENSCP_TEST(testSavingSettingsKeepsTheSpeedLimitOfTheQueue, test) {
+    configureMainWindowSettings(settingsRootPath);
+    openscpui::AppSettings settings;
+    settings.setValue(openscpui::settingskeys::kTransferGlobalSpeedKbps, 800);
+    MainWindow window;
+    const auto *manager = window.findChild<TransferManager *>();
+    test.check(manager && manager->globalSpeedLimitKBps() == 800,
+               "the queue should start with the limit in Settings");
+    if (!manager)
+        return;
+    const auto applySettings = [&window, &test] {
+        bool applied = false;
+        QTimer::singleShot(0, &window, [&applied] {
+            QWidget *dialog = QApplication::activeModalWidget();
+            applied = QMetaObject::invokeMethod(dialog, "settingsApplied");
+            dialog->close();
+        });
+        QMetaObject::invokeMethod(&window, "showSettingsDialog");
+        test.check(applied, "the Settings window should apply its changes");
+    };
+    window.findChild<TransferManager *>()->setGlobalSpeedLimitKBps(300);
+    settings.setValue(openscpui::settingskeys::kUiShowHidden, true);
+    applySettings();
+    test.check(manager->globalSpeedLimitKBps() == 300,
+               "saving another setting should keep the limit of the queue");
+    settings.setValue(openscpui::settingskeys::kTransferGlobalSpeedKbps, 500);
+    applySettings();
+    test.check(manager->globalSpeedLimitKBps() == 500,
+               "a new limit in Settings should reach the queue");
+}
+
 // The local panel showed Kind, often a MIME type, sizes with two decimals,
 // "--" for a folder and arrows to unfold one, none of which the remote panel
 // shows.

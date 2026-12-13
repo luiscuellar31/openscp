@@ -457,6 +457,7 @@ emitting a Qt signal.
 The automatic cleanup of finished tasks belongs to `TransferManager`, which
 applies the rule from `TransferAutoClear` every minute; the transfer queue
 window only edits that rule, so the cleanup also runs while it stays closed.
+Until it is changed there, the rule is the default chosen in Settings.
 
 Dragging remote items out of the window first downloads them into a batch
 folder under the staging root; names the local system refuses, symbolic links,

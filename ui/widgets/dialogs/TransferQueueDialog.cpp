@@ -1551,10 +1551,16 @@ void TransferQueueDialog::onClearFailedCanceled() {
 }
 
 void TransferQueueDialog::onAutoClearChanged() {
-    if (suppressAutoClearSignal_)
+    if (suppressAutoClearSignal_ || !autoClearModeCombo_ ||
+        !autoClearMinutesSpin_)
         return;
-    saveUiState();
+    // Saved only here: until it is changed in this window, the queue follows
+    // the default in Settings.
     openscpui::AppSettings settings;
+    settings.setValue(openscpui::settingskeys::kTransferQueueAutoClearMode,
+                      autoClearModeCombo_->currentData().toInt());
+    settings.setValue(openscpui::settingskeys::kTransferQueueAutoClearMinutes,
+                      autoClearMinutesSpin_->value());
     mgr_->setAutoClear(storedTransferAutoClearRule(settings));
     updateSummary();
 }
@@ -1563,7 +1569,22 @@ void TransferQueueDialog::onOpenQueueOptions() {
     if (!queueOptionsDialog_ || !speedSpin_)
         return;
     speedSpin_->setValue(mgr_->globalSpeedLimitKBps());
+    showAutoClearRule();
     queueOptionsDialog_->open();
+}
+
+void TransferQueueDialog::showAutoClearRule() {
+    openscpui::AppSettings settings;
+    const TransferAutoClearRule autoClear =
+        storedTransferAutoClearRule(settings);
+    suppressAutoClearSignal_ = true;
+    if (autoClearModeCombo_) {
+        autoClearModeCombo_->setCurrentIndex(
+            autoClearModeCombo_->findData(static_cast<int>(autoClear.mode)));
+    }
+    if (autoClearMinutesSpin_)
+        autoClearMinutesSpin_->setValue(autoClear.minutes);
+    suppressAutoClearSignal_ = false;
 }
 
 void TransferQueueDialog::updateEmptyState() {
@@ -1815,16 +1836,7 @@ void TransferQueueDialog::loadUiState() {
             proxy_->setFilterMode(filter);
     }
 
-    suppressAutoClearSignal_ = true;
-    const TransferAutoClearRule autoClear =
-        storedTransferAutoClearRule(settings);
-    if (autoClearModeCombo_) {
-        autoClearModeCombo_->setCurrentIndex(
-            autoClearModeCombo_->findData(static_cast<int>(autoClear.mode)));
-    }
-    if (autoClearMinutesSpin_)
-        autoClearMinutesSpin_->setValue(autoClear.minutes);
-    suppressAutoClearSignal_ = false;
+    showAutoClearRule();
 }
 
 void TransferQueueDialog::saveUiState() const {
@@ -1843,15 +1855,5 @@ void TransferQueueDialog::saveUiState() const {
     }
     settings.setValue(openscpui::settingskeys::kTransferQueueFilterMode,
                       filterMode);
-
-    const int autoMode = autoClearModeCombo_
-                             ? autoClearModeCombo_->currentData().toInt()
-                             : static_cast<int>(TransferAutoClearMode::Off);
-    const int autoMin =
-        autoClearMinutesSpin_ ? autoClearMinutesSpin_->value() : 15;
-    settings.setValue(openscpui::settingskeys::kTransferQueueAutoClearMode,
-                      autoMode);
-    settings.setValue(openscpui::settingskeys::kTransferQueueAutoClearMinutes,
-                      autoMin);
     settings.sync();
 }

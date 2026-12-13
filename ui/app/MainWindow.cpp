@@ -2118,7 +2118,10 @@ void MainWindow::applyTransferPreferences() {
         0, settings.value(openscpui::settingskeys::kTransferGlobalSpeedKbps, 0)
                .toInt());
     transferMgr_->setMaxConcurrent(maxConcurrent);
-    transferMgr_->setGlobalSpeedLimitKBps(globalSpeed);
+    // The queue's window can set another limit for this run, which saving some
+    // other setting should not undo.
+    if (std::exchange(prefGlobalSpeedKBps_, globalSpeed) != globalSpeed)
+        transferMgr_->setGlobalSpeedLimitKBps(globalSpeed);
     applyLocalFileDurabilityPreference();
     if (transferDlg_)
         QMetaObject::invokeMethod(transferDlg_, "refresh",

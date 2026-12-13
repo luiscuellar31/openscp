@@ -2,12 +2,14 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
+#include "logic/transfers/TransferAutoClear.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 
 #include <QAbstractItemModel>
 #include <QApplication>
 #include <QClipboard>
+#include <QComboBox>
 #include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QHeaderView>
@@ -125,6 +127,46 @@ OPENSCP_TEST(testClosingTheWindowNeverWaitsForItsAnimation, test) {
                    "closing should leave the window as it was");
     }
     test.check(finished == 2, "closing should save the layout, once each time");
+}
+
+OPENSCP_TEST(testTheQueueFollowsTheCleanupInSettingsUntilItHasItsOwn, test) {
+    // Closing the window once fixed the cleanup it showed, and the default in
+    // Settings no longer did anything.
+    openscpui::AppSettings settings;
+    settings.remove(openscpui::settingskeys::kTransferQueueAutoClearMode);
+    settings.remove(openscpui::settingskeys::kTransferQueueAutoClearMinutes);
+    TransferManager manager;
+    TransferQueueDialog dialog(&manager);
+    dialog.show();
+    dialog.close();
+    const auto setDefault = [&settings](TransferAutoClearMode mode) {
+        settings.setValue(
+            openscpui::settingskeys::kTransferDefaultQueueAutoClearMode,
+            static_cast<int>(mode));
+    };
+    setDefault(TransferAutoClearMode::Completed);
+    test.check(storedTransferAutoClearRule(settings).mode ==
+                   TransferAutoClearMode::Completed,
+               "the queue should follow the default in Settings");
+    auto *mode = dialog.findChild<QComboBox *>(
+        QStringLiteral("transferQueueAutoClearMode"));
+    QMetaObject::invokeMethod(&dialog, "onOpenQueueOptions");
+    test.check(mode && mode->currentData().toInt() ==
+                           static_cast<int>(TransferAutoClearMode::Completed),
+               "the queue's options should show the default in use");
+    if (mode) {
+        mode->setCurrentIndex(mode->findData(
+            static_cast<int>(TransferAutoClearMode::FailedCanceled)));
+    }
+    setDefault(TransferAutoClearMode::Finished);
+    test.check(storedTransferAutoClearRule(settings).mode ==
+                   TransferAutoClearMode::FailedCanceled,
+               "the queue should keep the cleanup chosen in its window");
+    for (const char *key :
+         {openscpui::settingskeys::kTransferDefaultQueueAutoClearMode,
+          openscpui::settingskeys::kTransferQueueAutoClearMode,
+          openscpui::settingskeys::kTransferQueueAutoClearMinutes})
+        settings.remove(key);
 }
 
 OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {

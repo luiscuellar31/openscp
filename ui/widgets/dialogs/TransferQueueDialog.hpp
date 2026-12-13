@@ -79,6 +79,7 @@ class TransferQueueDialog : public QDialog {
     QVector<quint64> selectedTaskIds() const;
     void loadUiState();
     void saveUiState() const;
+    void showAutoClearRule();
     void buildQueueOptionsDialog();
     void startWindowTransition(WindowTransition transition);
     void stopWindowTransition();

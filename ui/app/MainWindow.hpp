@@ -388,6 +388,7 @@ class MainWindow : public QMainWindow {
     bool prefSingleClick_ = false;
     QString prefOpenBehaviorMode_ = QStringLiteral("ask"); // ask|reveal|open
     bool prefShowQueueOnEnqueue_ = true;
+    int prefGlobalSpeedKBps_ = 0;
     int prefNoHostVerificationTtlMin_ = 15;
     QMetaObject::Connection leftClickConn_;
     QMetaObject::Connection rightClickConn_;
