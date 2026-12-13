@@ -20,6 +20,7 @@
 #include "widgets/dialogs/AuthenticationInput.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
+#include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/files/FileIcons.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 
@@ -355,6 +356,8 @@ quint64 MainWindow::beginDisconnectFlow() {
 }
 
 void MainWindow::applyDisconnectLocalUiState() {
+    if (auto *remoteView = qobject_cast<DragAwareTreeView *>(rightView_))
+        remoteView->cancelDragPreparation();
     auto setActionEnabled = [](QAction *action, bool enabled) {
         if (action)
             action->setEnabled(enabled);

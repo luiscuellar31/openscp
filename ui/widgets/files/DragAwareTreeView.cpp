@@ -12,7 +12,6 @@
 #include "widgets/common/KeyboardFocusIndicator.hpp"
 
 #include <QApplication>
-#include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDir>
 #include <QDrag>
@@ -132,6 +131,7 @@ struct DragAwareTreeView::RemoteDragStagingState {
     qsizetype nextTarget = 0;
     int succeeded = 0;
     int failed = 0;
+    QHash<quint64, int> percentByRunningTask;
     bool enqueueComplete = false;
     bool backpressurePaused = false;
     bool pumpScheduled = false;
@@ -772,15 +772,7 @@ void DragAwareTreeView::pumpRemoteDragStaging(
     if (state->pendingTaskIds.size() >= kHighWatermark)
         state->backpressurePaused = true;
 
-    const int total = static_cast<int>(state->orderedDirectories.size() +
-                                       state->targets.size());
-    const int completed = state->succeeded + state->failed;
-    if (overlayProgress_) {
-        overlayProgress_->setValue(
-            total > 0 ? static_cast<int>(
-                            (static_cast<qint64>(completed) * 100) / total)
-                      : 0);
-    }
+    showStagingProgress(*state);
     if (overlayLabel_) {
         overlayLabel_->setText(
             state->backpressurePaused
@@ -818,6 +810,7 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
 
     if (removed) {
         for (const quint64 taskId : relevant) {
+            state->percentByRunningTask.remove(taskId);
             if (state->pendingTaskIds.remove(taskId))
                 ++state->failed;
         }
@@ -831,8 +824,12 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
                                 task.status == TransferTask::Status::Canceled ||
                                 task.status == TransferTask::Status::Skipped ||
                                 task.status == TransferTask::Status::Warning;
-            if (!succeeded && !failed)
+            if (!succeeded && !failed) {
+                if (task.progress > 0)
+                    state->percentByRunningTask[task.taskId] = task.progress;
                 continue;
+            }
+            state->percentByRunningTask.remove(task.taskId);
             if (!state->pendingTaskIds.remove(task.taskId))
                 continue;
             if (succeeded)
@@ -847,6 +844,7 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
             }
         }
     }
+    showStagingProgress(*state);
 
     if (state->enqueueComplete && state->pendingTaskIds.isEmpty()) {
         finishRemoteDragStaging(state);
@@ -859,6 +857,17 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
         QTimer::singleShot(0, this,
                            [this, state] { pumpRemoteDragStaging(state); });
     }
+}
+
+void DragAwareTreeView::showStagingProgress(
+    const RemoteDragStagingState &state) {
+    const qint64 total = state.orderedDirectories.size() + state.targets.size();
+    if (!overlayProgress_ || total == 0)
+        return;
+    qint64 percents = 100 * static_cast<qint64>(state.succeeded + state.failed);
+    for (const int percent : state.percentByRunningTask)
+        percents += percent;
+    overlayProgress_->setValue(static_cast<int>(percents / total));
 }
 
 QString
@@ -1193,6 +1202,11 @@ void DragAwareTreeView::startRemoteDragAsync(RemoteModel *remoteModel) {
     finishRemoteDragEnumeration();
 }
 
+void DragAwareTreeView::cancelDragPreparation() {
+    if (dragInProgress_)
+        cancelCurrentBatch(QStringLiteral("disconnect"));
+}
+
 void DragAwareTreeView::cancelCurrentBatch(const QString &reason) {
     if (currentBatchDir_.isEmpty()) {
         hidePrepOverlay();
@@ -1245,11 +1259,4 @@ void DragAwareTreeView::logBatchResult(const QString &batchId, int totalItems,
     batchLogged_ = true;
     qInfo(ocDrag) << "batch" << batchId << "items" << totalItems << "failed"
                   << failedItems << result;
-}
-
-void DragAwareTreeView::closeEvent(QCloseEvent *closeEventArg) {
-    if (overlay_ && overlay_->isVisible()) {
-        cancelCurrentBatch(QStringLiteral("close"));
-    }
-    QTreeView::closeEvent(closeEventArg);
 }

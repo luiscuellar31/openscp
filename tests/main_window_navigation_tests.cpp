@@ -41,6 +41,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QProgressBar>
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QSplitter>
@@ -54,9 +55,13 @@
 #include <QToolBar>
 #include <QToolButton>
 
+#include <chrono>
+#include <functional>
 #include <future>
 #include <iostream>
 #include <memory>
+#include <stop_token>
+#include <thread>
 
 namespace {
 
@@ -1210,6 +1215,84 @@ class DraggableView final : public DragAwareTreeView {
     public:
     using DragAwareTreeView::startDrag;
 };
+
+// Downloads half of a file and then waits to be told to stop.
+class HalfwayDownloadClient final : public openscp::MockSftpClient {
+    public:
+    bool isConnected() const override { return true; }
+    bool stat(const std::string &, openscp::FileInfo &info,
+              std::string &err) override {
+        info.size = 100;
+        info.has_size = true;
+        err.clear();
+        return true;
+    }
+    bool get(const std::string &, const std::string &, std::string &err,
+             std::function<void(std::size_t, std::size_t)> progress,
+             std::function<bool()> shouldCancel, bool) override {
+        progress(50, 100);
+        while (!shouldCancel())
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        err = "Canceled";
+        return false;
+    }
+};
+
+OPENSCP_TEST(testADragBeingPreparedShowsItsProgressAndCanBeGivenUp, test) {
+    // The bar stayed at 0 % until the drag started, and disconnecting left the
+    // drag waiting for a connection, to start once there was one again.
+    configureMainWindowSettings(settingsRootPath);
+    RemoteOperationController operations;
+    operations.installSession(std::make_unique<HalfwayDownloadClient>());
+    TransferManager transfers;
+    transfers.setSessionIdentity(QStringLiteral("server"));
+    transfers.setConnectionFactory(
+        [](std::stop_token,
+           std::string &) -> std::unique_ptr<openscp::RemoteClient> {
+            return std::make_unique<HalfwayDownloadClient>();
+        });
+    RemoteModel model;
+    openscp::FileInfo file;
+    file.name = "large.bin";
+    file.size = 100;
+    file.has_size = true;
+    model.setEntries(QStringLiteral("/"), {file});
+    QMainWindow window;
+    auto *view = new DraggableView;
+    window.setCentralWidget(view);
+    view->setModel(&model);
+    view->setTransferManager(&transfers);
+    view->setRemoteOperationController(&operations);
+    view->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    window.show();
+    flushUiEvents();
+
+    view->selectAll();
+    view->startDrag(Qt::CopyAction);
+    const auto *bar = view->findChild<QProgressBar *>();
+    test.check(bar && openscp::testsupport::waitUntil(
+                          [bar] { return bar->value() == 50; }),
+               "the bar should follow the file being prepared: " +
+                   std::to_string(bar ? bar->value() : -1) + " %");
+
+    view->cancelDragPreparation();
+    test.check(bar && !bar->isVisible(),
+               "a drag given up should leave the panel free");
+    test.check(openscp::testsupport::waitUntil([&transfers] {
+                   const auto tasks = transfers.tasksSnapshot();
+                   return tasks.size() == 1 &&
+                          tasks.first().status ==
+                              TransferTask::Status::Canceled;
+               }),
+               "a drag given up should cancel its downloads");
+    window.statusBar()->clearMessage();
+    view->startDrag(Qt::CopyAction);
+    test.check(window.statusBar()->currentMessage().isEmpty() && bar &&
+                   bar->isVisible(),
+               "another drag should be possible after giving one up");
+    view->cancelDragPreparation();
+}
 
 OPENSCP_TEST(testDragOutSaysWhatItLeftOut, test) {
 #ifndef _WIN32

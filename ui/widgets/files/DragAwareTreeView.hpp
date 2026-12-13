@@ -32,11 +32,12 @@ class DragAwareTreeView : public QTreeView {
     // Tells the user, with a link, that a staging batch was kept, after
     // `prefix` when one is given.
     void showKeepMessage(const QString &batchDir, const QString &prefix = {});
+    // Gives up a drag still being prepared: its session is going away.
+    void cancelDragPreparation();
 
     protected:
     void startDrag(Qt::DropActions supportedActions) override;
     void resizeEvent(QResizeEvent *resizeEventArg) override;
-    void closeEvent(QCloseEvent *closeEventArg) override;
     void showEvent(QShowEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
 
@@ -66,6 +67,7 @@ class DragAwareTreeView : public QTreeView {
     void reconcileRemoteDragTasks(
         const std::shared_ptr<RemoteDragStagingState> &state,
         const QVector<quint64> &taskIds, bool removed);
+    void showStagingProgress(const RemoteDragStagingState &state);
     void finishRemoteDragStaging(
         const std::shared_ptr<RemoteDragStagingState> &state);
     QString formatRemoteDragMetrics(const QString &result,

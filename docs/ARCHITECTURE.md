@@ -475,8 +475,9 @@ user's language; there the startup cleanup also goes through
 root the user chose is never removed, and in it only batches with the random
 suffix are deleted, since the user's own folders can be named by date like the
 batches of releases before that suffix. Both deletions, and the removal of a
-default staging root left empty, run outside the UI thread. The panels take only drags that carry
-local files; text, web links and files that exist only inside another
+default staging root left empty, run outside the UI thread. Disconnecting gives
+up a drag that is still downloading its batch. The panels take only drags that
+carry local files; text, web links and files that exist only inside another
 application, such as e-mail attachments, are refused.
 
 Copies, moves and deletions between local folders run on a pool of two
