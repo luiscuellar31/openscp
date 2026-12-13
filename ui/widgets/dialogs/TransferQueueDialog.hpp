@@ -29,6 +29,9 @@ class TransferQueueDialog : public QDialog {
     public slots:
     void reject() override;
 
+    protected:
+    void closeEvent(QCloseEvent *event) override;
+
     private slots:
     void refresh();            // refresh table from manager
     void onPause();            // pause the whole queue

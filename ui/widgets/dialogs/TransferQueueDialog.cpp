@@ -15,6 +15,7 @@
 #include <QApplication>
 #include <QButtonGroup>
 #include <QClipboard>
+#include <QCloseEvent>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QEasingCurve>
@@ -1273,6 +1274,20 @@ void TransferQueueDialog::reject() {
         return;
     }
     startWindowTransition(WindowTransition::Hiding);
+}
+
+void TransferQueueDialog::closeEvent(QCloseEvent *event) {
+    // Quitting, or logging out, closes every window and stops at one that
+    // stays visible. Only a click on the close button waits for the animation.
+    if (!event->spontaneous() && isVisible()) {
+        if (windowTransition_ != WindowTransition::None) {
+            stopWindowTransition();
+            setGeometry(restingGeometry_);
+            setWindowOpacity(1.0);
+        }
+        QDialog::reject();
+    }
+    QDialog::closeEvent(event);
 }
 
 void TransferQueueDialog::startWindowTransition(WindowTransition transition) {

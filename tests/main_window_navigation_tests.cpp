@@ -1708,8 +1708,9 @@ OPENSCP_TEST(testTransferQueueUsesSupportedModelessWindowLifecycle, test) {
     test.check(window.findChild<TransferQueueDialog *>() == dialog && reopened,
                "reopening should reuse the animated queue");
 
-    dialog->close();
-    // The transition starts synchronously inside close(), so sample it before
+    // What a click on its close button ends in; close() never waits.
+    dialog->reject();
+    // The transition starts synchronously inside reject(), so sample it before
     // pumping events: once the loop runs, a loaded machine can finish the
     // animation before the check and the evidence is gone.
     const bool closeWasAnimated = dialog->isVisible() && hasRunningTransition();

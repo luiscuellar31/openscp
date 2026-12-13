@@ -103,6 +103,30 @@ OPENSCP_TEST(testQueueSummaryFollowsTaskStates, test) {
         "removed tasks should leave the counts");
 }
 
+OPENSCP_TEST(testClosingTheWindowNeverWaitsForItsAnimation, test) {
+    // Qt closes every window to quit, as when the session ends, and stops at
+    // one that stays visible. The animation runs only on real platforms.
+    TransferManager manager;
+    TransferQueueDialog dialog(&manager);
+    int finished = 0;
+    QObject::connect(&dialog, &QDialog::finished, &dialog,
+                     [&finished] { ++finished; });
+    const QRect geometry(120, 120, 900, 500);
+    for (const bool stillOpening : {true, false}) {
+        dialog.setGeometry(geometry);
+        dialog.presentAnimated();
+        test.check(stillOpening ||
+                       waitUntil([&] { return dialog.geometry() == geometry; }),
+                   "the queue should open where it was placed");
+        test.check(dialog.close() && !dialog.isVisible(),
+                   "the queue should not refuse to close");
+        test.check(dialog.geometry() == geometry &&
+                       dialog.windowOpacity() == 1.0,
+                   "closing should leave the window as it was");
+    }
+    test.check(finished == 2, "closing should save the layout, once each time");
+}
+
 OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
