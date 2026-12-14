@@ -139,6 +139,8 @@ void showSearchResults(QWidget *parent, const QString &panelLabel,
     }
 
     auto *summaryLabel = new QLabel(summary, &dialog);
+    // The folder's name comes from the server: show it as text, not markup.
+    summaryLabel->setTextFormat(Qt::PlainText);
     summaryLabel->setWordWrap(true);
     summaryLabel->setFrameStyle(static_cast<int>(QFrame::StyledPanel) |
                                 static_cast<int>(QFrame::Plain));
@@ -265,29 +267,73 @@ int selectCurrentFolderMatches(const PaneController::SearchContext &context,
     return matches;
 }
 
-struct RemoteSearchState {
-    RemoteOperationController::JobId jobId = 0;
+// A search in subfolders while it runs. Its callbacks share it.
+struct SubfolderSearch {
+    SubfolderSearch(const PaneController::SearchContext &searchContext,
+                    const QRegularExpression &searchExpression,
+                    const QString &searchBasePath)
+        : context(searchContext), expression(searchExpression),
+          basePath(searchBasePath),
+          progress(new QProgressDialog(
+              QCoreApplication::translate("MainWindow",
+                                          "Searching recursively in %1...")
+                  .arg(context.panelLabel),
+              QCoreApplication::translate("MainWindow", "Cancel"), 0, 0,
+              context.dialogParent)) {
+        matches.reserve(kMaximumSearchMatches);
+        UiAlerts::showLabelAsText(*progress);
+        progress->setWindowModality(Qt::NonModal);
+        progress->setMinimumDuration(0);
+        progress->setAutoClose(false);
+        progress->show();
+    }
+    SubfolderSearch(const SubfolderSearch &) = delete;
+    SubfolderSearch &operator=(const SubfolderSearch &) = delete;
+
+    // Returns false once the results are full.
+    bool add(const QString &name, const QString &relativePath,
+             bool isDirectory) {
+        if (expression.match(name).hasMatch()) {
+            matches.push_back({relativePath, isDirectory});
+            truncated = matches.size() >= kMaximumSearchMatches;
+        }
+        return !truncated;
+    }
+
+    void showScanned(const QString &path, quint64 visited) const {
+        if (!progress)
+            return;
+        progress->setLabelText(
+            QCoreApplication::translate(
+                "MainWindow", "Scanning %1\nVisited: %2  |  Matches: %3")
+                .arg(path, QString::number(visited),
+                     QString::number(matches.size())));
+    }
+
+    // Full results cancel the search too, which is not the user's doing.
+    void finish(int scanErrors, bool canceled) const {
+        if (progress) {
+            progress->hide();
+            progress->deleteLater();
+        }
+        reportResults(context, basePath, matches, scanErrors,
+                      canceledByUser || (canceled && !truncated), truncated);
+    }
+
     PaneController::SearchContext context;
-    QVector<QPair<QString, bool>> matches;
     QRegularExpression expression;
     QString basePath;
+    QVector<QPair<QString, bool>> matches;
     bool canceledByUser = false;
     bool truncated = false;
     QPointer<QProgressDialog> progress;
-    QMetaObject::Connection batchConnection;
-    QMetaObject::Connection progressConnection;
-    QMetaObject::Connection completionConnection;
 };
 
-struct LocalSearchState {
-    PaneController::SearchContext context;
-    QVector<QPair<QString, bool>> matches;
-    QRegularExpression expression;
-    QString basePath;
-    bool canceledByUser = false;
-    bool truncated = false;
-    QPointer<QProgressDialog> progress;
-    QPointer<LocalTreeDiscovery> discovery;
+struct RemoteSubfolderSearch : SubfolderSearch {
+    using SubfolderSearch::SubfolderSearch;
+
+    RemoteOperationController::JobId jobId = 0;
+    QVector<QMetaObject::Connection> connections;
 };
 
 } // namespace
@@ -339,124 +385,87 @@ void PaneController::search(const SearchContext &context) {
         return;
     }
 
-    if (context.isRemote) {
-        if (!context.remoteModel || !context.remoteOperations ||
-            !context.remoteOperations->hasRequestedSession()) {
-            UiAlerts::warning(
-                context.dialogParent,
-                QCoreApplication::translate("MainWindow", "Remote"),
-                QCoreApplication::translate("MainWindow",
-                                            "No active remote session."));
-            return;
-        }
+    if (context.isRemote)
+        searchRemoteSubfolders(context, expression);
+    else
+        searchLocalSubfolders(context, expression);
+}
 
-        auto state = std::make_shared<RemoteSearchState>();
-        state->context = context;
-        state->expression = expression;
-        state->basePath =
-            ::normalizeRemotePath(context.remoteModel->rootPath());
-        state->matches.reserve(kMaximumSearchMatches);
-        state->progress = new QProgressDialog(
-            QCoreApplication::translate("MainWindow",
-                                        "Searching recursively in %1...")
-                .arg(context.panelLabel),
-            QCoreApplication::translate("MainWindow", "Cancel"), 0, 0,
-            context.dialogParent);
-        UiAlerts::showLabelAsText(*state->progress);
-        state->progress->setWindowModality(Qt::NonModal);
-        state->progress->setMinimumDuration(0);
-        state->progress->setAutoClose(false);
-        state->progress->show();
-
-        state->batchConnection = connect(
-            context.remoteOperations,
-            &RemoteOperationController::entriesBatchReady, this,
-            [state](const RemoteOperationController::EntryBatch &batch) {
-                if (batch.job.id != state->jobId || state->truncated)
-                    return;
-                for (const auto &entry : batch.entries) {
-                    const QString name =
-                        QString::fromStdString(entry.info.name);
-                    if (!state->expression.match(name).hasMatch())
-                        continue;
-                    state->matches.push_back(
-                        {entry.relativePath, entry.info.is_dir});
-                    if (state->matches.size() >= kMaximumSearchMatches) {
-                        state->truncated = true;
-                        if (state->context.remoteOperations) {
-                            state->context.remoteOperations->cancel(
-                                state->jobId,
-                                RemoteOperationController::Interrupt::No);
-                        }
-                        break;
-                    }
-                }
-            });
-        state->progressConnection = connect(
-            context.remoteOperations, &RemoteOperationController::jobProgress,
-            this, [state](const RemoteOperationController::Progress &progress) {
-                if (progress.job.id != state->jobId || !state->progress) {
-                    return;
-                }
-                state->progress->setLabelText(
-                    QCoreApplication::translate(
-                        "MainWindow",
-                        "Scanning %1\nVisited: %2  |  Matches: %3")
-                        .arg(progress.currentPath,
-                             QString::number(progress.visitedEntries),
-                             QString::number(state->matches.size())));
-            });
-        state->completionConnection = connect(
-            context.remoteOperations, &RemoteOperationController::jobFinished,
-            this,
-            [state](const RemoteOperationController::Completion &completion) {
-                if (completion.result.job.id != state->jobId)
-                    return;
-                QObject::disconnect(state->batchConnection);
-                QObject::disconnect(state->progressConnection);
-                QObject::disconnect(state->completionConnection);
-                if (state->progress) {
-                    state->progress->hide();
-                    state->progress->deleteLater();
-                }
-
-                const bool canceled =
-                    state->canceledByUser ||
-                    (completion.result.outcome ==
-                         RemoteOperationController::Outcome::Canceled &&
-                     !state->truncated);
-                int errors = static_cast<int>(completion.failedEntries);
-                if (completion.result.outcome ==
-                        RemoteOperationController::Outcome::Failed &&
-                    errors == 0) {
-                    ++errors;
-                }
-                if (completion.result.outcome ==
-                        RemoteOperationController::Outcome::Succeeded &&
-                    state->context.remoteActivitySucceeded) {
-                    state->context.remoteActivitySucceeded();
-                }
-                reportResults(state->context, state->basePath, state->matches,
-                              errors, canceled, state->truncated);
-            });
-        connect(state->progress, &QProgressDialog::canceled, this, [state] {
-            state->canceledByUser = true;
-            if (state->context.remoteOperations && state->jobId != 0) {
-                state->context.remoteOperations->cancel(state->jobId);
-            }
-        });
-
-        RemoteOperationController::TraverseRequest traversal;
-        traversal.rootPath = state->basePath;
-        traversal.traversal.includeHidden = context.includeHidden;
-        traversal.traversal.skipSymlinks = true;
-        traversal.traversal.maxDepth = 32;
-        traversal.traversal.batchSize = 250;
-        state->jobId = context.remoteOperations->submit(traversal);
+void PaneController::searchRemoteSubfolders(
+    const SearchContext &context, const QRegularExpression &expression) {
+    RemoteOperationController *operations = context.remoteOperations;
+    if (!context.remoteModel || !operations ||
+        !operations->hasRequestedSession()) {
+        UiAlerts::warning(context.dialogParent,
+                          QCoreApplication::translate("MainWindow", "Remote"),
+                          QCoreApplication::translate(
+                              "MainWindow", "No active remote session."));
         return;
     }
 
-    const QString basePath = QDir::cleanPath(context.localBasePath.trimmed());
+    const auto search = std::make_shared<RemoteSubfolderSearch>(
+        context, expression,
+        ::normalizeRemotePath(context.remoteModel->rootPath()));
+    search->connections = {
+        connect(
+            operations, &RemoteOperationController::entriesBatchReady, this,
+            [search,
+             operations](const RemoteOperationController::EntryBatch &batch) {
+                if (batch.job.id != search->jobId || search->truncated)
+                    return;
+                for (const auto &entry : batch.entries) {
+                    if (!search->add(QString::fromStdString(entry.info.name),
+                                     entry.relativePath, entry.info.is_dir)) {
+                        operations->cancel(
+                            search->jobId,
+                            RemoteOperationController::Interrupt::No);
+                        break;
+                    }
+                }
+            }),
+        connect(operations, &RemoteOperationController::jobProgress, this,
+                [search](const RemoteOperationController::Progress &progress) {
+                    if (progress.job.id == search->jobId)
+                        search->showScanned(progress.currentPath,
+                                            progress.visitedEntries);
+                }),
+        connect(
+            operations, &RemoteOperationController::jobFinished, this,
+            [search](const RemoteOperationController::Completion &completion) {
+                using Outcome = RemoteOperationController::Outcome;
+                if (completion.result.job.id != search->jobId)
+                    return;
+                for (const auto &connection : search->connections)
+                    QObject::disconnect(connection);
+                const Outcome outcome = completion.result.outcome;
+                if (outcome == Outcome::Succeeded &&
+                    search->context.remoteActivitySucceeded)
+                    search->context.remoteActivitySucceeded();
+                int scanErrors = static_cast<int>(completion.failedEntries +
+                                                  completion.depthLimits);
+                if (outcome == Outcome::Failed && scanErrors == 0)
+                    scanErrors = 1;
+                search->finish(scanErrors, outcome == Outcome::Canceled);
+            }),
+    };
+    connect(search->progress, &QProgressDialog::canceled, operations,
+            [search, operations] {
+                search->canceledByUser = true;
+                operations->cancel(search->jobId);
+            });
+
+    RemoteOperationController::TraverseRequest traversal;
+    traversal.rootPath = search->basePath;
+    traversal.traversal.includeHidden = context.includeHidden;
+    traversal.traversal.skipSymlinks = true;
+    traversal.traversal.maxDepth = 32;
+    traversal.traversal.batchSize = 250;
+    search->jobId = operations->submit(traversal);
+}
+
+void PaneController::searchLocalSubfolders(
+    const SearchContext &context, const QRegularExpression &expression) {
+    const QString basePath = QDir::cleanPath(context.localBasePath);
     if (basePath.isEmpty() || !QDir(basePath).exists()) {
         UiAlerts::warning(
             context.dialogParent,
@@ -468,113 +477,78 @@ void PaneController::search(const SearchContext &context) {
 
     auto *discovery = new LocalTreeDiscovery(this);
     localSearches_.insert(discovery);
-    auto state = std::make_shared<LocalSearchState>();
-    state->context = context;
-    state->expression = expression;
-    state->basePath = basePath;
-    state->matches.reserve(kMaximumSearchMatches);
-    state->discovery = discovery;
-    state->progress =
-        new QProgressDialog(QCoreApplication::translate(
-                                "MainWindow", "Searching recursively in %1...")
-                                .arg(context.panelLabel),
-                            QCoreApplication::translate("MainWindow", "Cancel"),
-                            0, 0, context.dialogParent);
-    UiAlerts::showLabelAsText(*state->progress);
-    state->progress->setWindowModality(Qt::NonModal);
-    state->progress->setMinimumDuration(0);
-    state->progress->setAutoClose(false);
-    state->progress->show();
-
-    connect(
-        discovery, &LocalTreeDiscovery::batchReady, this,
-        [state](const LocalTreeDiscoveryBatch &batch) {
-            if (state->truncated)
-                return;
-            for (const auto &entry : batch.entries) {
-                if (entry.relativePath.isEmpty())
-                    continue;
-                const QString name = QFileInfo(entry.localPath).fileName();
-                if (!state->expression.match(name).hasMatch())
-                    continue;
-                state->matches.push_back(
-                    {entry.relativePath,
-                     entry.type == LocalTreeDiscoveryEntry::Type::Directory});
-                if (state->matches.size() >= kMaximumSearchMatches) {
-                    state->truncated = true;
-                    if (state->discovery)
-                        state->discovery->cancel();
-                    break;
+    const auto search =
+        std::make_shared<SubfolderSearch>(context, expression, basePath);
+    connect(discovery, &LocalTreeDiscovery::batchReady, this,
+            [search, discovery](const LocalTreeDiscoveryBatch &batch) {
+                if (search->truncated)
+                    return;
+                for (const auto &entry : batch.entries) {
+                    if (entry.relativePath.isEmpty())
+                        continue;
+                    if (!search->add(
+                            QFileInfo(entry.localPath).fileName(),
+                            entry.relativePath,
+                            entry.type ==
+                                LocalTreeDiscoveryEntry::Type::Directory)) {
+                        discovery->cancel();
+                        break;
+                    }
                 }
-            }
-        });
-    connect(
-        discovery, &LocalTreeDiscovery::progressChanged, this,
-        [state](const LocalTreeDiscoveryCounters &counters,
-                const QString &currentPath) {
-            if (!state->progress)
-                return;
-            state->progress->setLabelText(
-                QCoreApplication::translate(
-                    "MainWindow", "Scanning %1\nVisited: %2  |  Matches: %3")
-                    .arg(QDir::fromNativeSeparators(currentPath),
-                         QString::number(counters.itemCount),
-                         QString::number(state->matches.size())));
-        });
-
-    const auto finalize = [this,
-                           state](const LocalTreeDiscoveryCounters &counters,
-                                  bool canceled) {
-        if (state->progress) {
-            state->progress->hide();
-            state->progress->deleteLater();
-        }
-        if (state->discovery)
-            localSearches_.remove(state->discovery);
-        const int scanErrors = static_cast<int>(counters.inaccessibleEntries +
-                                                counters.depthLimits);
-        reportResults(state->context, state->basePath, state->matches,
-                      scanErrors,
-                      state->canceledByUser || (canceled && !state->truncated),
-                      state->truncated);
-        if (state->discovery)
-            state->discovery->deleteLater();
+            });
+    connect(discovery, &LocalTreeDiscovery::progressChanged, this,
+            [search](const LocalTreeDiscoveryCounters &counters,
+                     const QString &currentPath) {
+                search->showScanned(QDir::fromNativeSeparators(currentPath),
+                                    counters.itemCount);
+            });
+    const auto finish = [this, search,
+                         discovery](const LocalTreeDiscoveryCounters &counters,
+                                    bool canceled) {
+        localSearches_.remove(discovery);
+        discovery->deleteLater();
+        search->finish(static_cast<int>(counters.inaccessibleEntries +
+                                        counters.depthLimits),
+                       canceled);
     };
     connect(discovery, &LocalTreeDiscovery::finished, this,
-            [finalize](const LocalTreeDiscoveryCounters &counters) {
-                finalize(counters, false);
+            [finish](const LocalTreeDiscoveryCounters &counters) {
+                finish(counters, false);
             });
     connect(discovery, &LocalTreeDiscovery::canceled, this,
-            [finalize](const LocalTreeDiscoveryCounters &counters) {
-                finalize(counters, true);
+            [finish](const LocalTreeDiscoveryCounters &counters) {
+                finish(counters, true);
             });
     connect(
         discovery, &LocalTreeDiscovery::largeTreeConfirmationRequired, this,
-        [state](const LocalTreeDiscoveryCounters &counters) {
-            if (!state->discovery)
-                return;
+        [search, running = QPointer<LocalTreeDiscovery>(discovery)](
+            const LocalTreeDiscoveryCounters &counters) {
             const auto decision = UiAlerts::question(
-                state->context.dialogParent,
+                search->context.dialogParent,
                 QCoreApplication::translate("MainWindow", "Large search"),
                 QCoreApplication::translate(
                     "MainWindow", "The search has reached %1 items.\nContinue?")
                     .arg(counters.itemCount),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+            // The window may have closed while the question was open.
+            if (!running)
+                return;
             if (decision == QMessageBox::Yes)
-                state->discovery->continueAfterLargeTreeConfirmation();
+                running->continueAfterLargeTreeConfirmation();
             else
-                state->discovery->cancel();
+                running->cancel();
         });
-    connect(state->progress, &QProgressDialog::canceled, this, [state] {
-        state->canceledByUser = true;
-        if (state->discovery)
-            state->discovery->cancel();
-    });
+    connect(search->progress, &QProgressDialog::canceled, discovery,
+            [search, discovery] {
+                search->canceledByUser = true;
+                discovery->cancel();
+            });
 
     LocalTreeDiscoveryOptions options;
     options.roots = {{basePath}};
     options.batchSize = 250;
     options.maximumDepth = 32;
+    options.includeHidden = context.includeHidden;
     discovery->start(options);
 }
 

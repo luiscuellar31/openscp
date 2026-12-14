@@ -200,9 +200,9 @@ void LocalTreeDiscovery::start(
             int depth = 0;
             std::unique_ptr<QDirIterator> entries;
         };
-        const QDir::Filters entryFilters = QDir::AllEntries |
-                                           QDir::NoDotAndDotDot | QDir::Hidden |
-                                           QDir::System;
+        QDir::Filters entryFilters = QDir::AllEntries | QDir::NoDotAndDotDot;
+        if (options.includeHidden)
+            entryFilters |= QDir::Hidden | QDir::System;
 
         LocalTreeDiscoveryCounters counters;
         LocalTreeDiscoveryBatch batch;

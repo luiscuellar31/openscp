@@ -135,6 +135,8 @@ target_include_directories(openscp_sync_coordinator_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/core/src)
 target_include_directories(openscp_remote_tree_walker_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/core/src)
+target_include_directories(openscp_pane_controller_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/core/src)
 
 openscp_add_test(openscp_platform_path_actions_tests
     SOURCES platform_path_actions_tests.cpp
@@ -215,6 +217,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
             "QT_QPA_FONTDIR=${OPENSCP_WINDOWS_FONT_DIR}")
     endif()
     set_tests_properties(
+        openscp_pane_controller_tests
         openscp_app_icon_tests
         openscp_site_manager_dialog_tests
         openscp_connection_dialog_tests

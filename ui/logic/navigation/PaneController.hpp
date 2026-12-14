@@ -42,6 +42,11 @@ class PaneController final : public QObject {
                                                    QString *error = nullptr);
 
     private:
+    void searchLocalSubfolders(const SearchContext &context,
+                               const QRegularExpression &expression);
+    void searchRemoteSubfolders(const SearchContext &context,
+                                const QRegularExpression &expression);
+
     QSet<LocalTreeDiscovery *> localSearches_;
 };
 

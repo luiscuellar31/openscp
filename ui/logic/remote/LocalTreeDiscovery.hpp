@@ -45,6 +45,7 @@ struct LocalTreeDiscoveryOptions {
     QVector<LocalTreeDiscoveryRoot> roots;
     int batchSize = 250;
     int maximumDepth = 32;
+    bool includeHidden = true;
     int pendingHighWatermark = 2000;
     int pendingLowWatermark = 1000;
     quint64 confirmationItemLimit = 100'000;
