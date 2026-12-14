@@ -338,6 +338,76 @@ OPENSCP_TEST(testWindowsLocalCopyKeepsShortcutsAsFiles, test) {
 }
 #endif
 
+OPENSCP_TEST(testLocalCopyKeepsPermissionsAndDates, test) {
+    // Everyone could read the copy of a private folder, and moving a folder
+    // to another disk gave the date of the move to all of it.
+    QTemporaryDir root;
+    const QString source = root.filePath(QStringLiteral("source"));
+    const QString copy = root.filePath(QStringLiteral("copy"));
+    test.check(
+        QDir().mkpath(source + QStringLiteral("/inner")) &&
+            writeLocalFile(source + QStringLiteral("/inner/data.txt"), "data"),
+        "the copy source should be created");
+#ifndef Q_OS_WIN
+    const auto privateFolder = QFileDevice::ReadOwner |
+                               QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+    const auto readableFolder =
+        privateFolder | QFileDevice::ReadGroup | QFileDevice::ExeGroup;
+    test.check(QFile::setPermissions(source, privateFolder) &&
+                   QFile::setPermissions(source + QStringLiteral("/inner"),
+                                         readableFolder),
+               "the copy source should have its permissions");
+#endif
+    // From the inside out: writing in a folder changes its date.
+    const QStringList entries{QStringLiteral("/inner/data.txt"),
+                              QStringLiteral("/inner"), QString()};
+    const auto twoDaysAgo =
+        std::filesystem::file_time_type::clock::now() - std::chrono::hours(48);
+    for (const QString &entry : entries)
+        std::filesystem::last_write_time((source + entry).toStdString(),
+                                         twoDaysAgo);
+
+    bool exposed = false;
+    QString error;
+    const bool copied = copyLocalEntry(source, copy, error, [&] {
+        const QFileInfoList staged =
+            QDir(root.path())
+                .entryInfoList({QStringLiteral(".openscp-stage-*")},
+                               QDir::Dirs | QDir::Hidden);
+        for (const QFileInfo &folder : staged)
+            exposed |= bool(folder.permissions() &
+                            (QFileDevice::ReadGroup | QFileDevice::ExeGroup |
+                             QFileDevice::ReadOther | QFileDevice::ExeOther));
+        return false;
+    });
+    test.check(copied, "the folder should be copied: " + error.toStdString());
+    for (const QString &entry : entries) {
+        const qint64 difference =
+            QFileInfo(source + entry)
+                .lastModified()
+                .secsTo(QFileInfo(copy + entry).lastModified());
+        test.check(difference >= -2 && difference <= 2,
+                   "the copy should keep the date of " +
+                       (QStringLiteral("source") + entry).toStdString());
+    }
+#ifndef Q_OS_WIN
+    const auto permissionsOf = [&](const QString &path) {
+        return QFileInfo(path).permissions() &
+               (privateFolder | QFileDevice::ReadGroup |
+                QFileDevice::WriteGroup | QFileDevice::ExeGroup |
+                QFileDevice::ReadOther | QFileDevice::WriteOther |
+                QFileDevice::ExeOther);
+    };
+    test.check(permissionsOf(copy) == privateFolder &&
+                   permissionsOf(copy + QStringLiteral("/inner")) ==
+                       readableFolder,
+               "the copy should keep the permissions of its folders");
+    test.check(!exposed, "a private folder should be private while copied");
+#else
+    (void)exposed;
+#endif
+}
+
 OPENSCP_TEST(testLocalCopyStopsWhenCanceled, test) {
     QTemporaryDir root;
     const QString source = root.filePath(QStringLiteral("source"));

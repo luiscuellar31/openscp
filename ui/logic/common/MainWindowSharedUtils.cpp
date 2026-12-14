@@ -18,6 +18,7 @@
 #include <QUuid>
 
 #include <filesystem>
+#include <utility>
 
 namespace {
 
@@ -55,6 +56,52 @@ bool copyLink(const QString &srcPath, const QString &dstPath, QString &error) {
     return false;
 }
 
+// Copies keep the date of their source, as in other file managers.
+void copyDate(const QString &srcPath, const QString &dstPath) {
+    std::error_code error;
+    const auto date =
+        std::filesystem::last_write_time(localFilesystemPath(srcPath), error);
+    if (!error)
+        std::filesystem::last_write_time(localFilesystemPath(dstPath), date,
+                                         error);
+}
+
+// On Linux, QFile::copy() leaves the date out.
+bool copyFile(const QString &srcPath, const QString &dstPath) {
+    if (!QFile::copy(srcPath, dstPath))
+        return false;
+    copyDate(srcPath, dstPath);
+    return true;
+}
+
+// Creates a folder with the permissions of the one it copies, so that a
+// private one is private from the start. Its owner can always change it, or
+// the copy could not be filled or replaced. On Windows a folder takes its
+// permissions from the one it is in.
+bool createFolderLike(const QString &srcPath, const QString &dstPath) {
+    if (!QDir().mkpath(dstPath))
+        return false;
+#ifndef Q_OS_WIN
+    namespace fs = std::filesystem;
+    std::error_code error;
+    const fs::perms source =
+        fs::status(localFilesystemPath(srcPath), error).permissions();
+    if (!error) {
+        const fs::perms allowed =
+            (source & fs::perms::all) | fs::perms::owner_all;
+        const fs::path folder = localFilesystemPath(dstPath);
+        // In two steps, to leave alone the set-group-ID bit that a folder
+        // inherits on Linux.
+        fs::permissions(folder, fs::perms::all & ~allowed,
+                        fs::perm_options::remove, error);
+        fs::permissions(folder, allowed, fs::perm_options::add, error);
+    }
+#else
+    (void)srcPath;
+#endif
+    return true;
+}
+
 // True when path is folder or lies inside it, once both are resolved.
 bool isSameOrInside(const QString &path, const QString &folder) {
     const QString canonicalPath = QFileInfo(path).canonicalFilePath();
@@ -85,7 +132,7 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
     // QFile::copy() copies a shortcut itself.
     if (isLocalFile(srcInfo)) {
         QDir().mkpath(QFileInfo(dstPath).dir().absolutePath());
-        if (!QFile::copy(srcPath, dstPath)) {
+        if (!copyFile(srcPath, dstPath)) {
             error = QString(QCoreApplication::translate(
                                 "MainWindow", "Could not copy file: %1"))
                         .arg(srcPath);
@@ -96,13 +143,15 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
 
     if (isLocalFolder(srcInfo)) {
         // Create destination directory
-        if (!QDir().mkpath(dstPath)) {
+        if (!createFolderLike(srcPath, dstPath)) {
             error = QString(QCoreApplication::translate(
                                 "MainWindow",
                                 "Could not create destination folder: %1"))
                         .arg(dstPath);
             return false;
         }
+        // Writing in a folder changes its date, so those come at the end.
+        QStringList copiedFolders{QStringLiteral(".")};
         // Iterate recursively. Without Hidden and System, the iterator skips
         // dotfiles and dangling links that removing the source would delete.
         QDirIterator dirIterator(srcPath,
@@ -123,7 +172,8 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                 if (!copyLink(entryFileInfo.absoluteFilePath(), target, error))
                     return false;
             } else if (isLocalFolder(entryFileInfo)) {
-                if (!QDir().mkpath(target)) {
+                if (!createFolderLike(entryFileInfo.absoluteFilePath(),
+                                      target)) {
                     error =
                         QString(
                             QCoreApplication::translate(
@@ -132,9 +182,10 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                             .arg(target);
                     return false;
                 }
+                copiedFolders.append(relativePath);
             } else if (isLocalFile(entryFileInfo)) {
                 QDir().mkpath(QFileInfo(target).dir().absolutePath());
-                if (!QFile::copy(entryFileInfo.absoluteFilePath(), target)) {
+                if (!copyFile(entryFileInfo.absoluteFilePath(), target)) {
                     error = QString(QCoreApplication::translate(
                                         "MainWindow", "Failed to copy: %1"))
                                 .arg(entryFileInfo.absoluteFilePath());
@@ -149,6 +200,9 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                 return false;
             }
         }
+        for (const QString &folder : std::as_const(copiedFolders))
+            copyDate(QDir(srcPath).filePath(folder),
+                     QDir(dstPath).filePath(folder));
         return true;
     }
 
