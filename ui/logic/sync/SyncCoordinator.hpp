@@ -1,6 +1,7 @@
 // Asynchronous snapshot preparation and persistent execution for one-way sync.
 #pragma once
 
+#include "logic/remote/RemoteOperationTypes.hpp"
 #include "sync/SyncTypes.hpp"
 
 #include <QHash>
@@ -95,6 +96,13 @@ class SyncCoordinator final : public QObject {
     struct PreparationState;
     struct ChecksumState;
 
+    void takeRemoteEntries(const openscp::remote_operation::EntryBatch &batch);
+    void
+    showRemoteProgress(const openscp::remote_operation::Progress &progress);
+    void
+    finishRemoteScan(const openscp::remote_operation::Completion &completion);
+    void
+    takeRemoteChecksum(const openscp::remote_operation::ChecksumResult &result);
     void maybeFinish(const std::shared_ptr<PreparationState> &state);
     void
     askLargeTreeConfirmation(const std::shared_ptr<PreparationState> &state);

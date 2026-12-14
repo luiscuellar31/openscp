@@ -194,183 +194,172 @@ SyncCoordinator::SyncCoordinator(RemoteOperationController *remoteOperations,
     Q_ASSERT(remoteOperations_);
     Q_ASSERT(transfers_);
 
-    connect(
-        remoteOperations_, &RemoteOperationController::entriesBatchReady, this,
-        [this](const RemoteOperationController::EntryBatch &batch) {
-            const auto state = state_;
-            if (!state || state->generation != generation_ ||
-                batch.job.id != state->remoteJobId || state->userCanceled) {
-                return;
-            }
-
-            for (const auto &entry : batch.entries) {
-                const QString relative =
-                    SyncComparisonEngine::normalizeRelativePath(
-                        entry.relativePath);
-                if (relative.isEmpty()) {
-                    ++state->result.invalidNames;
-                    state->result.coverage.remoteUnscannedPaths.insert({});
-                    continue;
-                }
-                // A name this computer cannot hold, such as "a:b" on Windows,
-                // is left out: it is neither downloaded nor, absent from the
-                // scan, deleted by a mirror.
-                if (!isLocalRelativePath(relative)) {
-                    ++state->result.invalidNames;
-                    state->result.coverage.remoteUnscannedPaths.insert(
-                        relative);
-                    continue;
-                }
-
-                SyncSnapshotEntry snapshot;
-                snapshot.relativePath = relative;
-                if (entry.isSymlink)
-                    snapshot.type = SyncEntryType::SymbolicLink;
-                else if (entry.info.is_dir)
-                    snapshot.type = SyncEntryType::Directory;
-                else if (isRemoteSpecialFile(entry.info.mode))
-                    snapshot.type = SyncEntryType::Other;
-                else
-                    snapshot.type = SyncEntryType::File;
-                if (!entry.info.is_dir) {
-                    if (entry.info.has_size) {
-                        snapshot.size = entry.info.size;
-                        if (entry.info.size >
-                            std::numeric_limits<quint64>::max() -
-                                state->result.knownBytes) {
-                            state->result.knownBytes =
-                                std::numeric_limits<quint64>::max();
-                        } else {
-                            state->result.knownBytes += entry.info.size;
-                        }
-                    }
-                }
-                if (entry.info.mtime > 0 &&
-                    entry.info.mtime <=
-                        quint64(std::numeric_limits<qint64>::max() / 1000)) {
-                    snapshot.modifiedMs = qint64(entry.info.mtime) * 1000;
-                }
-                snapshot.metadataReliable = entry.info.is_dir ||
-                                            entry.info.has_size ||
-                                            entry.info.mtime > 0;
-                state->result.remoteSnapshot.push_back(std::move(snapshot));
-                ++state->result.itemCount;
-            }
-            const auto [items, bytes] = state->scannedSoFar();
-            emit progressChanged(items, bytes, state->remoteRoot);
-            if (state->exceedsLargeTreeLimit(items, bytes))
-                askLargeTreeConfirmation(state);
-        });
-
+    connect(remoteOperations_, &RemoteOperationController::entriesBatchReady,
+            this, &SyncCoordinator::takeRemoteEntries);
     connect(remoteOperations_, &RemoteOperationController::jobProgress, this,
-            [this](const RemoteOperationController::Progress &progress) {
-                const auto state = state_;
-                if (!state || progress.job.id != state->remoteJobId ||
-                    state->generation != generation_) {
-                    return;
-                }
-                emit progressChanged(state->result.itemCount,
-                                     state->result.knownBytes,
-                                     progress.currentPath);
-            });
-
-    connect(
-        remoteOperations_, &RemoteOperationController::jobFinished, this,
-        [this](const RemoteOperationController::Completion &completion) {
-            const auto state = state_;
-            if (!state || completion.result.job.id != state->remoteJobId ||
-                state->generation != generation_) {
-                return;
-            }
-            state->remoteDone = true;
-            state->result.inaccessibleFolders += completion.failedEntries;
-            state->result.skippedSymlinks += completion.skippedSymlinks;
-            state->result.depthLimits += completion.depthLimits;
-            state->result.invalidNames += completion.invalidNames;
-            state->result.unknownSizes += completion.unknownSizes;
-            for (const QString &path : completion.unscannedPaths) {
-                const QString normalized =
-                    SyncComparisonEngine::normalizeRelativePath(path);
-                state->result.coverage.remoteUnscannedPaths.insert(
-                    path.isEmpty() || normalized.isEmpty() ? QString()
-                                                           : normalized);
-            }
-            if (completion.result.outcome ==
-                RemoteOperationController::Outcome::Canceled) {
-                state->result.coverage.remoteUnscannedPaths.insert({});
-            }
-            if (completion.unscannedPaths.isEmpty() &&
-                (completion.result.partial || completion.failedEntries > 0)) {
-                state->result.coverage.remoteUnscannedPaths.insert({});
-            }
-            if (completion.result.partial) {
-                state->result.warnings.push_back(
-                    tr("Some remote folders could not be read; the "
-                       "comparison is partial."));
-            }
-            if (completion.result.outcome ==
-                    RemoteOperationController::Outcome::Failed &&
-                !completion.result.partial) {
-                state->fatalError =
-                    completion.result.error.isEmpty()
-                        ? tr("Could not scan the remote folder.")
-                        : completion.result.error;
-            }
-            maybeFinish(state);
-        });
-
+            &SyncCoordinator::showRemoteProgress);
+    connect(remoteOperations_, &RemoteOperationController::jobFinished, this,
+            &SyncCoordinator::finishRemoteScan);
     connect(remoteOperations_, &RemoteOperationController::checksumCompleted,
-            this,
-            [this](const RemoteOperationController::ChecksumResult &result) {
-                const auto state = checksumState_;
-                if (!state || state->generation != checksumGeneration_ ||
-                    state->emitted) {
-                    return;
-                }
-                const auto pending =
-                    state->pendingRemoteJobs.find(result.result.job.id);
-                if (pending == state->pendingRemoteJobs.end())
-                    return;
-
-                const QString relativePath = pending.value();
-                state->pendingRemoteJobs.erase(pending);
-                ++state->completedChecksums;
-                if (result.result.outcome ==
-                        RemoteOperationController::Outcome::Succeeded &&
-                    !result.digest.isEmpty()) {
-                    state->result.remoteChecksums.insert(relativePath,
-                                                         result.digest);
-                } else {
-                    const QString error =
-                        result.result.error.isEmpty()
-                            ? tr("Could not calculate the remote checksum.")
-                            : result.result.error;
-                    state->result.failures.push_back(
-                        tr("%1: %2").arg(relativePath, error));
-                }
-                emit checksumProgressChanged(
-                    state->completedChecksums, state->relativePaths.size() * 2,
-                    relativePath, result.processedBytes, result.totalBytes);
-                maybeFinishChecksums(state);
-            });
-
-    connect(remoteOperations_, &RemoteOperationController::jobProgress, this,
-            [this](const RemoteOperationController::Progress &progress) {
-                const auto state = checksumState_;
-                if (!state || state->generation != checksumGeneration_ ||
-                    !state->pendingRemoteJobs.contains(progress.job.id)) {
-                    return;
-                }
-                emit checksumProgressChanged(
-                    state->completedChecksums, state->relativePaths.size() * 2,
-                    state->pendingRemoteJobs.value(progress.job.id),
-                    progress.processedBytes, progress.totalBytes);
-            });
+            this, &SyncCoordinator::takeRemoteChecksum);
 }
 
 SyncCoordinator::~SyncCoordinator() {
     stopChecksumState(false);
     stopState(false);
+}
+
+void SyncCoordinator::takeRemoteEntries(
+    const RemoteOperationController::EntryBatch &batch) {
+    const auto state = state_;
+    if (!state || state->generation != generation_ ||
+        batch.job.id != state->remoteJobId || state->userCanceled) {
+        return;
+    }
+
+    for (const auto &entry : batch.entries) {
+        const QString relative =
+            SyncComparisonEngine::normalizeRelativePath(entry.relativePath);
+        if (relative.isEmpty()) {
+            ++state->result.invalidNames;
+            state->result.coverage.remoteUnscannedPaths.insert({});
+            continue;
+        }
+        // A name this computer cannot hold, such as "a:b" on Windows, is left
+        // out: it is neither downloaded nor, absent from the scan, deleted by
+        // a mirror.
+        if (!isLocalRelativePath(relative)) {
+            ++state->result.invalidNames;
+            state->result.coverage.remoteUnscannedPaths.insert(relative);
+            continue;
+        }
+
+        SyncSnapshotEntry snapshot;
+        snapshot.relativePath = relative;
+        if (entry.isSymlink)
+            snapshot.type = SyncEntryType::SymbolicLink;
+        else if (entry.info.is_dir)
+            snapshot.type = SyncEntryType::Directory;
+        else if (isRemoteSpecialFile(entry.info.mode))
+            snapshot.type = SyncEntryType::Other;
+        else
+            snapshot.type = SyncEntryType::File;
+        if (!entry.info.is_dir) {
+            if (entry.info.has_size) {
+                snapshot.size = entry.info.size;
+                if (entry.info.size > std::numeric_limits<quint64>::max() -
+                                          state->result.knownBytes) {
+                    state->result.knownBytes =
+                        std::numeric_limits<quint64>::max();
+                } else {
+                    state->result.knownBytes += entry.info.size;
+                }
+            }
+        }
+        if (entry.info.mtime > 0 &&
+            entry.info.mtime <=
+                quint64(std::numeric_limits<qint64>::max() / 1000)) {
+            snapshot.modifiedMs = qint64(entry.info.mtime) * 1000;
+        }
+        snapshot.metadataReliable =
+            entry.info.is_dir || entry.info.has_size || entry.info.mtime > 0;
+        state->result.remoteSnapshot.push_back(std::move(snapshot));
+        ++state->result.itemCount;
+    }
+    const auto [items, bytes] = state->scannedSoFar();
+    emit progressChanged(items, bytes, state->remoteRoot);
+    if (state->exceedsLargeTreeLimit(items, bytes))
+        askLargeTreeConfirmation(state);
+}
+
+void SyncCoordinator::showRemoteProgress(
+    const RemoteOperationController::Progress &progress) {
+    const auto scan = state_;
+    if (scan && progress.job.id == scan->remoteJobId &&
+        scan->generation == generation_) {
+        emit progressChanged(scan->result.itemCount, scan->result.knownBytes,
+                             progress.currentPath);
+    }
+    const auto checksums = checksumState_;
+    if (checksums && checksums->generation == checksumGeneration_ &&
+        checksums->pendingRemoteJobs.contains(progress.job.id)) {
+        emit checksumProgressChanged(
+            checksums->completedChecksums, checksums->relativePaths.size() * 2,
+            checksums->pendingRemoteJobs.value(progress.job.id),
+            progress.processedBytes, progress.totalBytes);
+    }
+}
+
+void SyncCoordinator::finishRemoteScan(
+    const RemoteOperationController::Completion &completion) {
+    const auto state = state_;
+    if (!state || completion.result.job.id != state->remoteJobId ||
+        state->generation != generation_) {
+        return;
+    }
+    state->remoteDone = true;
+    state->result.inaccessibleFolders += completion.failedEntries;
+    state->result.skippedSymlinks += completion.skippedSymlinks;
+    state->result.depthLimits += completion.depthLimits;
+    state->result.invalidNames += completion.invalidNames;
+    state->result.unknownSizes += completion.unknownSizes;
+    for (const QString &path : completion.unscannedPaths) {
+        const QString normalized =
+            SyncComparisonEngine::normalizeRelativePath(path);
+        state->result.coverage.remoteUnscannedPaths.insert(
+            path.isEmpty() || normalized.isEmpty() ? QString() : normalized);
+    }
+    if (completion.result.outcome ==
+        RemoteOperationController::Outcome::Canceled) {
+        state->result.coverage.remoteUnscannedPaths.insert({});
+    }
+    if (completion.unscannedPaths.isEmpty() &&
+        (completion.result.partial || completion.failedEntries > 0)) {
+        state->result.coverage.remoteUnscannedPaths.insert({});
+    }
+    if (completion.result.partial) {
+        state->result.warnings.push_back(
+            tr("Some remote folders could not be read; the comparison is "
+               "partial."));
+    }
+    if (completion.result.outcome ==
+            RemoteOperationController::Outcome::Failed &&
+        !completion.result.partial) {
+        state->fatalError = completion.result.error.isEmpty()
+                                ? tr("Could not scan the remote folder.")
+                                : completion.result.error;
+    }
+    maybeFinish(state);
+}
+
+void SyncCoordinator::takeRemoteChecksum(
+    const RemoteOperationController::ChecksumResult &result) {
+    const auto state = checksumState_;
+    if (!state || state->generation != checksumGeneration_ || state->emitted) {
+        return;
+    }
+    const auto pending = state->pendingRemoteJobs.find(result.result.job.id);
+    if (pending == state->pendingRemoteJobs.end())
+        return;
+
+    const QString relativePath = pending.value();
+    state->pendingRemoteJobs.erase(pending);
+    ++state->completedChecksums;
+    if (result.result.outcome ==
+            RemoteOperationController::Outcome::Succeeded &&
+        !result.digest.isEmpty()) {
+        state->result.remoteChecksums.insert(relativePath, result.digest);
+    } else {
+        const QString error =
+            result.result.error.isEmpty()
+                ? tr("Could not calculate the remote checksum.")
+                : result.result.error;
+        state->result.failures.push_back(tr("%1: %2").arg(relativePath, error));
+    }
+    emit checksumProgressChanged(state->completedChecksums,
+                                 state->relativePaths.size() * 2, relativePath,
+                                 result.processedBytes, result.totalBytes);
+    maybeFinishChecksums(state);
 }
 
 bool SyncCoordinator::isPreparing() const {
