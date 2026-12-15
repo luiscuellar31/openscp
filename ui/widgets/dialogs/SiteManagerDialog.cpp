@@ -406,38 +406,44 @@ void SiteManagerDialog::onAdd() {
     dlg.setWindowTitle(tr("Add site"));
     dlg.setSiteNameVisible(true);
     dlg.setAcceptButtonText(tr("Add site"));
-    if (dlg.exec() != QDialog::Accepted)
+    // A site that cannot be saved brings the form back as it was filled in.
+    while (dlg.exec() == QDialog::Accepted) {
+        const auto sessionOptions = dlg.options();
+        QString name = normalizedSiteName(dlg.siteName());
+        const QString host =
+            QString::fromStdString(sessionOptions.host).trimmed();
+        if (name.isEmpty() && !host.isEmpty()) {
+            const QString user =
+                QString::fromStdString(sessionOptions.username).trimmed();
+            name =
+                user.isEmpty() ? host : QStringLiteral("%1@%2").arg(user, host);
+        }
+        if (name.isEmpty()) {
+            showMissingNameIssue(this);
+            continue;
+        }
+        QVector<SiteEntry> sites = storedSites();
+        if (hasDuplicateSiteName(sites, name)) {
+            showDuplicateNameIssue(this, name);
+            continue;
+        }
+        SiteEntry newEntry;
+        newEntry.siteId = SavedSitesPersistence::createSiteId();
+        newEntry.name = name;
+        newEntry.opt = sessionOptions;
+        SiteCredentialRepository::clearCredentialFields(newEntry.opt);
+        newEntry.initialLocalPath = dlg.initialLocalPath();
+        newEntry.initialRemotePath = dlg.initialRemotePath();
+        newEntry.rememberLastPaths = dlg.rememberLastPaths();
+        sites.push_back(newEntry);
+        if (!storeSites(sites))
+            continue;
+        SiteCredentialRepository credentials;
+        showSaveIssues(
+            this,
+            credentials.saveNew(newEntry, sessionOptions).issueMessages());
         return;
-    auto sessionOptions = dlg.options();
-    QString name = normalizedSiteName(dlg.siteName());
-    if (name.isEmpty()) {
-        name = normalizedSiteName(QString("%1@%2").arg(
-            QString::fromStdString(sessionOptions.username),
-            QString::fromStdString(sessionOptions.host)));
     }
-    if (name.isEmpty()) {
-        showMissingNameIssue(this);
-        return;
-    }
-    QVector<SiteEntry> sites = storedSites();
-    if (hasDuplicateSiteName(sites, name)) {
-        showDuplicateNameIssue(this, name);
-        return;
-    }
-    SiteEntry newEntry;
-    newEntry.siteId = SavedSitesPersistence::createSiteId();
-    newEntry.name = name;
-    newEntry.opt = sessionOptions;
-    SiteCredentialRepository::clearCredentialFields(newEntry.opt);
-    newEntry.initialLocalPath = dlg.initialLocalPath();
-    newEntry.initialRemotePath = dlg.initialRemotePath();
-    newEntry.rememberLastPaths = dlg.rememberLastPaths();
-    sites.push_back(newEntry);
-    if (!storeSites(sites))
-        return;
-    SiteCredentialRepository credentials;
-    showSaveIssues(
-        this, credentials.saveNew(newEntry, sessionOptions).issueMessages());
 }
 
 void SiteManagerDialog::onEdit() {
@@ -463,39 +469,41 @@ void SiteManagerDialog::onEdit() {
         credentials.load(editedEntry, sessionOptions);
     showReadIssues(this, loaded.issueMessages());
     dlg.setOptions(sessionOptions);
-    if (dlg.exec() != QDialog::Accepted)
-        return;
-    const openscp::SessionOptions editedOptions = dlg.options();
-    editedEntry.opt = editedOptions;
-    SiteCredentialRepository::clearCredentialFields(editedEntry.opt);
-    editedEntry.initialLocalPath = dlg.initialLocalPath();
-    editedEntry.initialRemotePath = dlg.initialRemotePath();
-    editedEntry.rememberLastPaths = dlg.rememberLastPaths();
-    QString name = normalizedSiteName(dlg.siteName());
-    if (name.isEmpty()) {
-        showMissingNameIssue(this);
+    while (dlg.exec() == QDialog::Accepted) {
+        const openscp::SessionOptions editedOptions = dlg.options();
+        editedEntry.opt = editedOptions;
+        SiteCredentialRepository::clearCredentialFields(editedEntry.opt);
+        editedEntry.initialLocalPath = dlg.initialLocalPath();
+        editedEntry.initialRemotePath = dlg.initialRemotePath();
+        editedEntry.rememberLastPaths = dlg.rememberLastPaths();
+        const QString name = normalizedSiteName(dlg.siteName());
+        if (name.isEmpty()) {
+            showMissingNameIssue(this);
+            continue;
+        }
+        QVector<SiteEntry> sites = storedSites();
+        const int storedIndex = siteIndexById(sites, siteId);
+        if (hasDuplicateSiteName(sites, name, storedIndex)) {
+            showDuplicateNameIssue(this, name);
+            continue;
+        }
+        editedEntry.name = name;
+        if (storedIndex >= 0)
+            sites[storedIndex] = editedEntry;
+        else
+            sites.push_back(editedEntry);
+        const bool saved = storeSites(sites);
+        selectSite(siteId);
+        if (!saved)
+            continue;
+        // An empty field for a credential that could not be read means
+        // unknown, not cleared, so saving keeps the stored value.
+        showSaveIssues(
+            this,
+            credentials.save(editedEntry, editedOptions, loaded.issueKinds())
+                .issueMessages());
         return;
     }
-    QVector<SiteEntry> sites = storedSites();
-    const int storedIndex = siteIndexById(sites, siteId);
-    if (hasDuplicateSiteName(sites, name, storedIndex)) {
-        showDuplicateNameIssue(this, name);
-        return;
-    }
-    editedEntry.name = name;
-    if (storedIndex >= 0)
-        sites[storedIndex] = editedEntry;
-    else
-        sites.push_back(editedEntry);
-    const bool saved = storeSites(sites);
-    selectSite(siteId);
-    if (!saved)
-        return;
-    // An empty field for a credential that could not be read means unknown,
-    // not cleared, so saving keeps the stored value.
-    showSaveIssues(
-        this, credentials.save(editedEntry, editedOptions, loaded.issueKinds())
-                  .issueMessages());
 }
 
 void SiteManagerDialog::onDuplicate() {

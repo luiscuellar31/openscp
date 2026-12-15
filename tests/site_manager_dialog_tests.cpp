@@ -1,6 +1,7 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/persistence/SavedSitesPersistence.hpp"
+#include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
 
 #include <QApplication>
@@ -17,8 +18,10 @@
 #include <QTemporaryDir>
 #include <QTimer>
 
+#include <functional>
 #include <iostream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -230,6 +233,130 @@ OPENSCP_TEST(testChangesKeepSitesSavedElsewhere, test) {
                "loaded them");
     test.check(list->model()->rowCount() == 1,
                "the dialog should list the stored sites after a change");
+}
+
+// Answers the site form and its warnings as they open: `fill` completes the
+// form each time it opens, counting from 1. Stops after `limit` forms.
+class SiteFormDriver {
+    public:
+    SiteFormDriver(int limit, std::function<void(ConnectionDialog &, int)> fill)
+        : limit_(limit), fill_(std::move(fill)) {
+        timer_.setInterval(1);
+        QObject::connect(&timer_, &QTimer::timeout, &timer_,
+                         [this] { answer(); });
+        timer_.start();
+    }
+
+    int forms = 0;
+    int nameWarnings = 0;
+
+    private:
+    void answer() {
+        QWidget *modal = QApplication::activeModalWidget();
+        if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+            // Where Linux has no keyring, others warn about the credentials.
+            if (box->text().contains(QStringLiteral("site name")))
+                ++nameWarnings;
+            box->accept();
+        } else if (auto *form = qobject_cast<ConnectionDialog *>(modal)) {
+            if (++forms > limit_) {
+                form->reject();
+                return;
+            }
+            fill_(*form, forms);
+            form->accept();
+        }
+    }
+
+    int limit_;
+    std::function<void(ConnectionDialog &, int)> fill_;
+    QTimer timer_;
+};
+
+OPENSCP_TEST(testARejectedNameKeepsTheForm, test) {
+    // The form closed before its name was checked, and all it held was lost.
+    clearSavedSites();
+    test.check(SavedSitesPersistence::saveSites({savedSiteFixture()}).ok,
+               "the fixture should be stored");
+    SiteManagerDialog dialog;
+    const auto field = [](ConnectionDialog &form, const char *name) {
+        return form.findChild<QLineEdit *>(QString::fromLatin1(name));
+    };
+
+    QString keptHost;
+    {
+        SiteFormDriver driver(3, [&](ConnectionDialog &form, int time) {
+            if (time == 1) {
+                field(form, "connectionSiteName")
+                    ->setText(QStringLiteral("test SERVER"));
+                field(form, "connectionHost")
+                    ->setText(QStringLiteral("second.example"));
+                return;
+            }
+            keptHost = field(form, "connectionHost")->text();
+            field(form, "connectionSiteName")
+                ->setText(QStringLiteral("Second server"));
+        });
+        QMetaObject::invokeMethod(&dialog, "onAdd");
+        test.check(driver.forms == 2 && driver.nameWarnings == 1,
+                   "a repeated name should bring the new site's form back");
+    }
+    QVector<SiteEntry> sites = SavedSitesPersistence::loadSites().sites;
+    test.check(keptHost == QStringLiteral("second.example") &&
+                   sites.size() == 2 &&
+                   sites.back().name == QStringLiteral("Second server") &&
+                   sites.back().opt.host == "second.example",
+               "the form should keep what was typed and save it");
+
+    dialog.reloadFromSettings();
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
+    test.check(list && list->model()->rowCount() == 2,
+               "both sites should be listed");
+    if (!list || list->model()->rowCount() != 2)
+        return;
+    list->setCurrentIndex(list->model()->index(0, 0)); // "Second server"
+    keptHost.clear();
+    {
+        SiteFormDriver driver(3, [&](ConnectionDialog &form, int time) {
+            if (time == 1) {
+                field(form, "connectionSiteName")->clear();
+                field(form, "connectionHost")
+                    ->setText(QStringLiteral("moved.example"));
+                return;
+            }
+            keptHost = field(form, "connectionHost")->text();
+            field(form, "connectionSiteName")
+                ->setText(QStringLiteral("Moved server"));
+        });
+        QMetaObject::invokeMethod(&dialog, "onEdit");
+        test.check(driver.forms == 2 && driver.nameWarnings == 1,
+                   "an empty name should bring the edited site's form back");
+    }
+    sites = SavedSitesPersistence::loadSites().sites;
+    test.check(keptHost == QStringLiteral("moved.example") &&
+                   sites.size() == 2 &&
+                   sites.back().name == QStringLiteral("Moved server") &&
+                   sites.back().opt.host == "moved.example",
+               "the edited site should keep what was typed and save it");
+}
+
+OPENSCP_TEST(testANewSiteIsNamedAfterItsServer, test) {
+    // An empty form was saved as a site named "@", and one without a user as
+    // "@host".
+    clearSavedSites();
+    SiteManagerDialog dialog;
+    SiteFormDriver driver(3, [](ConnectionDialog &form, int time) {
+        if (time == 2) {
+            form.findChild<QLineEdit *>(QStringLiteral("connectionHost"))
+                ->setText(QStringLiteral("sftp.example"));
+        }
+    });
+    QMetaObject::invokeMethod(&dialog, "onAdd");
+    const QVector<SiteEntry> sites = SavedSitesPersistence::loadSites().sites;
+    test.check(driver.nameWarnings == 1 && sites.size() == 1 &&
+                   sites.front().name == QStringLiteral("sftp.example"),
+               "a site should need a name or a host, and take its host's name");
 }
 
 OPENSCP_TEST(testDuplicateKeepsPercentSignsInTheName, test) {
