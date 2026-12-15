@@ -79,27 +79,7 @@ class SiteListModel final : public QAbstractTableModel {
         }
         if (role == Qt::DisplayRole || role == Qt::ToolTipRole)
             return text;
-        if (role == Qt::UserRole)
-            return index.row();
         return {};
-    }
-
-    QVariant headerData(int section, Qt::Orientation orientation,
-                        int role = Qt::DisplayRole) const override {
-        if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
-            return {};
-        switch (section) {
-        case 0:
-            return QObject::tr("Name");
-        case 1:
-            return QObject::tr("Protocol");
-        case 2:
-            return QObject::tr("Host");
-        case 3:
-            return QObject::tr("User");
-        default:
-            return {};
-        }
     }
 
     void reload() {
@@ -225,9 +205,7 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     emptyState_->setObjectName(QStringLiteral("siteManagerEmptyState"));
     emptyFrame->setFrameShape(QFrame::StyledPanel);
     emptyFrame->setAutoFillBackground(true);
-    QPalette emptyPalette = emptyFrame->palette();
-    emptyPalette.setColor(QPalette::Window, emptyPalette.color(QPalette::Base));
-    emptyFrame->setPalette(emptyPalette);
+    emptyFrame->setBackgroundRole(QPalette::Base);
 
     auto *emptyLayout = new QVBoxLayout(emptyFrame);
     emptyLayout->setContentsMargins(32, 32, 32, 32);

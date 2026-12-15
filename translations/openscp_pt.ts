@@ -1384,7 +1384,7 @@ Continuar?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="850"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1407"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1408"/>
         <source>Saved sites</source>
         <translation>Sites salvos</translation>
     </message>
@@ -2343,30 +2343,30 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1392"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1417"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1418"/>
         <source>Connected. Site saved.</source>
         <translation>Conectado. Site salvo.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1393"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1420"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1421"/>
         <source>Connected. Site already exists.</source>
         <translation>Conectado. Site já existente.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1394"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1423"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1424"/>
         <source>Site saved.</source>
         <translation>Site salvo.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1394"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1425"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1426"/>
         <source>Site already exists.</source>
         <translation>Site já existente.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1408"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1409"/>
         <source>The site was saved, but some credentials could not be saved:
 %1</source>
         <translation>O site foi salvo, mas não foi possível salvar algumas credenciais:
@@ -2416,27 +2416,27 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation>Aguarde: a limpeza de transferências anterior ainda está em execução (%1s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1416"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1417"/>
         <source>Connected. Site and credentials saved.</source>
         <translation>Conectado. Site e credenciais salvos.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1419"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1420"/>
         <source>Connected. Credentials updated.</source>
         <translation>Conectado. Credenciais atualizadas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1422"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1423"/>
         <source>Site and credentials saved.</source>
         <translation>Site e credenciais salvos.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1424"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1425"/>
         <source>Credentials updated.</source>
         <translation>Credenciais atualizadas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1467"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1468"/>
         <source>Not available in remote mode</source>
         <translation>Indisponível no modo remoto</translation>
     </message>
@@ -2747,7 +2747,7 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <translation>Conexão cancelada: protocolo não suportado %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1474"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1475"/>
         <source>Connected (%1) to %2</source>
         <translation>Conectado (%1) a %2</translation>
     </message>
@@ -3736,68 +3736,64 @@ Continuar a verificação sem esse limite?</translation>
         <translation>Novo site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="121"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="101"/>
         <source>Credentials not saved</source>
         <translation>Credenciais não salvas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="122"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="102"/>
         <source>Could not save one or more credentials in the secure backend:
 %1</source>
         <translation>Não foi possível salvar uma ou mais credenciais no backend seguro:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="130"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="110"/>
         <source>Credentials not read</source>
         <translation>Credenciais não lidas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="131"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="111"/>
         <source>Could not read one or more credentials from the secure backend:
 %1</source>
         <translation>Não foi possível ler uma ou mais credenciais do backend seguro:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="158"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="138"/>
         <source>Duplicate name</source>
         <translation>Nome duplicado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="159"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="139"/>
         <source>A site named &quot;%1&quot; already exists. Use a different name.</source>
         <translation>Já existe um site com o nome &quot;%1&quot;. Use um nome diferente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="165"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="145"/>
         <source>Name required</source>
         <translation>Nome obrigatório</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="166"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="146"/>
         <source>Enter a site name to save this connection.</source>
         <translation>Informe um nome de site para salvar esta conexão.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="93"/>
         <source>Name</source>
-        <translation>Nome</translation>
+        <translation type="vanished">Nome</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="95"/>
         <source>Protocol</source>
-        <translation>Protocolo</translation>
+        <translation type="vanished">Protocolo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="97"/>
         <source>Host</source>
-        <translation>Host</translation>
+        <translation type="vanished">Host</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="99"/>
         <source>User</source>
-        <translation>Usuário</translation>
+        <translation type="vanished">Usuário</translation>
     </message>
 </context>
 <context>
@@ -4733,74 +4729,74 @@ Deseja ativar o armazenamento alternativo não seguro mesmo assim?</translation>
 <context>
     <name>SiteManagerDialog</name>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="186"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="166"/>
         <source>Site Manager</source>
         <translation>Gerenciador de sites</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="237"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="215"/>
         <source>No saved sites</source>
         <translation>Nenhum site salvo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="249"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="227"/>
         <source>Add a site to save its connection details and access it later.</source>
         <translation>Adicione um site para salvar os dados de conexão e acessá-lo mais tarde.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="262"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="240"/>
         <source>Add Site</source>
         <translation>Adicionar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="271"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="249"/>
         <source>Add</source>
         <translation>Adicionar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="274"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="252"/>
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="280"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="258"/>
         <source>Delete</source>
         <translation>Excluir</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="283"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="261"/>
         <source>Connect</source>
         <translation>Conectar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="288"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="266"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="335"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="344"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="313"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="322"/>
         <source>Sites not saved</source>
         <translation>Sites não salvos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="406"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="408"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="384"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="386"/>
         <source>Add site</source>
         <translation>Adicionar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="453"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="437"/>
         <source>Edit site</source>
         <translation>Editar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="455"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="439"/>
         <source>Save</source>
         <translation>Salvar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="563"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="549"/>
         <source>Delete the site &quot;%1&quot; and its saved credentials?
 
 This cannot be undone.</source>
@@ -4809,7 +4805,7 @@ This cannot be undone.</source>
 Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="566"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="552"/>
         <source>Delete the site &quot;%1&quot;?
 
 This cannot be undone.</source>
@@ -4818,30 +4814,30 @@ This cannot be undone.</source>
 Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="567"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="553"/>
         <source>Delete site</source>
         <translation>Excluir site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="587"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="573"/>
         <source>Credentials not deleted</source>
         <translation>Credenciais não excluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="588"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="574"/>
         <source>Could not delete one or more credentials from the secure backend:
 %1</source>
         <translation>Não foi possível excluir uma ou mais credenciais do backend seguro:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="629"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="639"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="615"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="625"/>
         <source>Remove host key</source>
         <translation>Remover chave do host</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="630"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="616"/>
         <source>Also remove the saved host key of %1 from %2?
 
 Other programs that use this file, such as ssh, will not recognize the server until its key is accepted again.</source>
@@ -4850,49 +4846,49 @@ Other programs that use this file, such as ssh, will not recognize the server un
 Outros programas que usam este arquivo, como o ssh, não reconhecerão o servidor até que sua chave seja aceita novamente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="640"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="626"/>
         <source>The host key could not be removed from %1:
 %2</source>
         <translation>Não foi possível remover a chave do host de %1:
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="192"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="172"/>
         <source>Search by name, protocol, host, or user…</source>
         <translation>Pesquisar por nome, protocolo, host ou usuário…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="193"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="173"/>
         <source>Search saved sites</source>
         <translation>Pesquisar sites salvos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="277"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="255"/>
         <source>Duplicate</source>
         <translation>Duplicar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="517"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="503"/>
         <source>Unnamed site</source>
         <translation>Site sem nome</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="519"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="505"/>
         <source>%1 copy</source>
         <translation>Cópia de %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="525"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="511"/>
         <source>%1 copy %2</source>
         <translation>Cópia %2 de %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="540"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="526"/>
         <source>Copy credentials?</source>
         <translation>Copiar credenciais?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="541"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="527"/>
         <source>The site was duplicated with a new identity.
 
 Copy its saved credentials to the duplicate?</source>
