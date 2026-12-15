@@ -12,7 +12,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="964"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="973"/>
         <source>%1 of %n staging operations failed. Files kept at:</source>
         <translation>
             <numerusform>%1 of %n staging operation failed. Files kept at:</numerusform>
@@ -23,7 +23,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="523"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="526"/>
         <source>%n transfers are still active for this session.</source>
         <translation>
             <numerusform>%n transfer is still active for this session.</numerusform>
@@ -102,7 +102,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="203"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="205"/>
         <source>Found %n recursive matches in %1.</source>
         <translation>
             <numerusform>Found %n recursive match in %1.</numerusform>
@@ -110,7 +110,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="331"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="377"/>
         <source>Found %n matches in %1.</source>
         <translation>
             <numerusform>Found %n match in %1.</numerusform>
@@ -137,7 +137,7 @@
 <context>
     <name>SyncCoordinator</name>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="958"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="947"/>
         <source>%n symbolic links were skipped.</source>
         <translation>
             <numerusform>%n symbolic link was skipped.</numerusform>
@@ -145,7 +145,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="963"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="952"/>
         <source>%n folders reached the maximum depth of %1.</source>
         <translation>
             <numerusform>%n folder reached the maximum depth of %1.</numerusform>
@@ -153,7 +153,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="969"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="958"/>
         <source>%n folders could not be read.</source>
         <translation>
             <numerusform>%n folder could not be read.</numerusform>
@@ -161,7 +161,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="974"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="963"/>
         <source>%n entries with unsafe names were skipped.</source>
         <translation>
             <numerusform>%n entry with an unsafe name was skipped.</numerusform>
@@ -169,7 +169,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="979"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="968"/>
         <source>%n files have an unknown size.</source>
         <translation>
             <numerusform>%n file has an unknown size.</numerusform>
@@ -223,7 +223,7 @@
 <context>
     <name>TransferQueueDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1436"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1456"/>
         <source>Limit for %n tasks</source>
         <translation>
             <numerusform>Limit for %n task</numerusform>

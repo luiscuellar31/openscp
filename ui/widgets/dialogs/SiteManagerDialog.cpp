@@ -115,12 +115,21 @@ class SiteListModel final : public QAbstractTableModel {
 
 namespace {
 
-void showPersistIssues(QWidget *parent, const QStringList &issues) {
+void showSaveIssues(QWidget *parent, const QStringList &issues) {
     if (issues.isEmpty())
         return;
     UiAlerts::warning(parent, QObject::tr("Credentials not saved"),
                       QObject::tr("Could not save one or more credentials "
                                   "in the secure backend:\n%1")
+                          .arg(issues.join("\n")));
+}
+
+void showReadIssues(QWidget *parent, const QStringList &issues) {
+    if (issues.isEmpty())
+        return;
+    UiAlerts::warning(parent, QObject::tr("Credentials not read"),
+                      QObject::tr("Could not read one or more credentials "
+                                  "from the secure backend:\n%1")
                           .arg(issues.join("\n")));
 }
 
@@ -427,8 +436,8 @@ void SiteManagerDialog::onAdd() {
     if (!storeSites(sites))
         return;
     SiteCredentialRepository credentials;
-    showPersistIssues(
-        this, credentials.save(newEntry, sessionOptions).issueMessages());
+    showSaveIssues(this,
+                   credentials.save(newEntry, sessionOptions).issueMessages());
 }
 
 void SiteManagerDialog::onEdit() {
@@ -452,7 +461,7 @@ void SiteManagerDialog::onEdit() {
     openscp::SessionOptions sessionOptions = editedEntry.opt;
     const SiteCredentialOperationResult loaded =
         credentials.load(editedEntry, sessionOptions);
-    showPersistIssues(this, loaded.issueMessages());
+    showReadIssues(this, loaded.issueMessages());
     dlg.setOptions(sessionOptions);
     if (dlg.exec() != QDialog::Accepted)
         return;
@@ -484,7 +493,7 @@ void SiteManagerDialog::onEdit() {
         return;
     // An empty field for a credential that could not be read means unknown,
     // not cleared, so saving keeps the stored value.
-    showPersistIssues(
+    showSaveIssues(
         this, credentials.save(editedEntry, editedOptions, loaded.issueKinds())
                   .issueMessages());
 }
@@ -536,8 +545,7 @@ void SiteManagerDialog::onDuplicate() {
         return;
 
     SiteCredentialRepository credentials;
-    showPersistIssues(this,
-                      credentials.copy(source, duplicate).issueMessages());
+    showSaveIssues(this, credentials.copy(source, duplicate).issueMessages());
 }
 
 void SiteManagerDialog::onRemove() {
@@ -572,9 +580,14 @@ void SiteManagerDialog::onRemove() {
     }
     // Optionally delete stored credentials for this site
     if (deleteSecrets) {
-        showPersistIssues(
-            this,
-            SiteCredentialRepository().removeAll(removed).issueMessages());
+        const QStringList issues =
+            SiteCredentialRepository().removeAll(removed).issueMessages();
+        if (!issues.isEmpty())
+            UiAlerts::warning(
+                this, tr("Credentials not deleted"),
+                tr("Could not delete one or more credentials from the secure "
+                   "backend:\n%1")
+                    .arg(issues.join("\n")));
     }
     offerHostKeyRemoval(removed, sites);
     refresh();
@@ -650,8 +663,8 @@ bool SiteManagerDialog::selectedOptions(openscp::SessionOptions &out) const {
     }
     const SiteEntry &selected = sites_[modelIndex];
     SiteCredentialRepository credentials;
-    showPersistIssues(const_cast<SiteManagerDialog *>(this),
-                      credentials.load(selected, out).issueMessages());
+    showReadIssues(const_cast<SiteManagerDialog *>(this),
+                   credentials.load(selected, out).issueMessages());
     return true;
 }
 
