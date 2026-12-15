@@ -125,16 +125,6 @@ SecretStore::setSecret(const QString &key, const openscp::SecureString &value) {
                 QStringLiteral("Could not build Keychain entry")};
     }
 
-    // Accessibility policy based on user preference (default: less restrictive
-    // OFF)
-    openscpui::AppSettings settings;
-    const bool restrictive =
-        settings.value(openscpui::settingskeys::kMacKeychainRestrictive, false)
-            .toBool();
-    CFTypeRef chosenAttr = restrictive
-                               ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-                               : kSecAttrAccessibleAfterFirstUnlock;
-
     // Query to locate the existing item
     CFMutableDictionaryRef query = CFDictionaryCreateMutable(
         kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks,
@@ -161,15 +151,12 @@ SecretStore::setSecret(const QString &key, const openscp::SecureString &value) {
                 QStringLiteral("Could not allocate Keychain attributes")};
     }
     CFDictionarySetValue(attrs, kSecValueData, data);
-    CFDictionarySetValue(attrs, kSecAttrAccessible, chosenAttr);
     OSStatus st = SecItemUpdate(query, attrs);
 
     OSStatus finalStatus = st;
     if (st == errSecItemNotFound) {
         // Create new item
         CFDictionarySetValue(query, kSecValueData, data);
-        // Accessibility according to preference
-        CFDictionarySetValue(query, kSecAttrAccessible, chosenAttr);
         finalStatus = SecItemAdd(query, nullptr);
     }
 

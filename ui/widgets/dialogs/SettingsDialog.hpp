@@ -139,10 +139,6 @@ class SettingsDialog : public QDialog {
     QCheckBox *deleteSecretsOnRemove_ =
         nullptr; // when deleting a site, also delete its stored credentials
                  // (off by default)
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    QCheckBox *macKeychainRestrictive_ =
-        nullptr; // macOS: stricter Keychain accessibility (this device only)
-#endif
     QCheckBox *knownHostsHashed_ =
         nullptr; // save hostnames hashed in known_hosts (recommended)
     QCheckBox *fpHex_ =

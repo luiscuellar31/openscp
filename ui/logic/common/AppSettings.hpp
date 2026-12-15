@@ -71,8 +71,6 @@ inline constexpr char kNoHostVerificationTtlMinutes[] =
 inline constexpr int kDefaultNoHostVerificationTtlMinutes = 15;
 inline constexpr char kEnableInsecureSecretFallback[] =
     "Security/enableInsecureSecretFallback";
-inline constexpr char kMacKeychainRestrictive[] =
-    "Security/macKeychainRestrictive";
 
 inline constexpr char kTransferMaxConcurrent[] = "Transfer/maxConcurrent";
 inline constexpr char kTransferGlobalSpeedKbps[] = "Transfer/globalSpeedKBps";

@@ -553,11 +553,6 @@ SettingsDialog::buildSettingBindings() const {
             openscpui::settingskeys::kDefaultNoHostVerificationTtlMinutes,
             noHostVerifyTtlMinSpin_);
 
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    addBool(openscpui::settingskeys::kMacKeychainRestrictive, false,
-            macKeychainRestrictive_);
-#endif
-
 #if !defined(__APPLE__) && !defined(Q_OS_MAC) && !defined(Q_OS_MACOS) &&       \
     !defined(Q_OS_WIN) && !defined(HAVE_LIBSECRET) &&                          \
     !defined(OPENSCP_BUILD_SECURE_ONLY)
@@ -1377,12 +1372,6 @@ void SettingsDialog::buildSecurityPage(const PageBuildContext &ctx) {
          {&terminalEnableSftpCliFallback_,
           tr("Enable automatic SFTP CLI fallback when using Open in "
              "terminal.")}});
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    addTrackedCheckRows(
-        credentialsForm, securityPage,
-        {{&macKeychainRestrictive_,
-          tr("Use stricter Keychain accessibility (this device only).")}});
-#endif
 #if !defined(__APPLE__) && !defined(Q_OS_MAC) && !defined(Q_OS_MACOS) &&       \
     !defined(Q_OS_WIN) && !defined(HAVE_LIBSECRET) &&                          \
     !defined(OPENSCP_BUILD_SECURE_ONLY)
@@ -1548,9 +1537,6 @@ void SettingsDialog::connectDirtyTracking() {
                     &SettingsDialog::updateApplyFromControls);
         }
     }
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    bindDirtyFlag(macKeychainRestrictive_, &QCheckBox::toggled);
-#endif
 }
 
 void SettingsDialog::connectInsecureFallbackGuard() {
