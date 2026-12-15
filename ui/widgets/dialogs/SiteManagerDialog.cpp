@@ -436,8 +436,8 @@ void SiteManagerDialog::onAdd() {
     if (!storeSites(sites))
         return;
     SiteCredentialRepository credentials;
-    showSaveIssues(this,
-                   credentials.save(newEntry, sessionOptions).issueMessages());
+    showSaveIssues(
+        this, credentials.saveNew(newEntry, sessionOptions).issueMessages());
 }
 
 void SiteManagerDialog::onEdit() {

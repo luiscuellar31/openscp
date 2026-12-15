@@ -1399,7 +1399,8 @@ void MainWindow::maybePersistQuickConnectSite(
     const SiteEntry &target = sites[matchIndex];
     SiteCredentialRepository credentials;
     const SiteCredentialOperationResult saveResult =
-        credentials.save(target, opt);
+        created ? credentials.saveNew(target, opt)
+                : credentials.save(target, opt);
     const QStringList issues = saveResult.issueMessages();
     const bool anyCredentialStored = saveResult.anyCredentialHandled;
 

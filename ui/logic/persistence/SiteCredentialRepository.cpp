@@ -220,6 +220,13 @@ SiteCredentialOperationResult SiteCredentialRepository::save(
     return result;
 }
 
+SiteCredentialOperationResult
+SiteCredentialRepository::saveNew(const SiteEntry &site,
+                                  const openscp::SessionOptions &options) {
+    return save(site, options,
+                {kCredentialKinds.begin(), kCredentialKinds.end()});
+}
+
 std::optional<openscp::SecureString>
 SiteCredentialRepository::readValue(const SiteEntry &site,
                                     SiteCredentialKind kind,
@@ -259,7 +266,7 @@ SiteCredentialRepository::copy(const SiteEntry &source,
                                const SiteEntry &target) {
     openscp::SessionOptions options = source.opt;
     SiteCredentialOperationResult result = load(source, options);
-    const SiteCredentialOperationResult saveResult = save(target, options);
+    const SiteCredentialOperationResult saveResult = saveNew(target, options);
     result.anyCredentialHandled =
         result.anyCredentialHandled || saveResult.anyCredentialHandled;
     result.issues += saveResult.issues;

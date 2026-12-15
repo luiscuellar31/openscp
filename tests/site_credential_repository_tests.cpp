@@ -142,6 +142,25 @@ OPENSCP_TEST(testSaveKeepsCredentialsThatCouldNotBeRead, test) {
                "a value typed for an unreadable credential should replace it");
 }
 
+OPENSCP_TEST(testANewSiteHasNoCredentialsToRemove, test) {
+    // Without a keyring, as Linux may be, adding a site that needs no password
+    // warned that its three credentials could not be saved.
+    FakeSecretBackend backend;
+    backend.deleteStatus = SecretStore::DeleteStatus::BackendError;
+    SiteCredentialRepository repository(backend.interface());
+    const SiteEntry entry = site();
+    openscp::SessionOptions options = entry.opt;
+    test.check(repository.saveNew(entry, options).issues.isEmpty(),
+               "a new site without credentials should have none to report");
+
+    options.password = "password";
+    test.check(repository.saveNew(entry, options).issues.isEmpty() &&
+                   repository.copy(entry, site(QStringLiteral("site-2")))
+                       .issues.isEmpty() &&
+                   backend.values.size() == 2,
+               "a new site and its duplicate should only save what they have");
+}
+
 OPENSCP_TEST(testStableCredentialCopy, test) {
     FakeSecretBackend backend;
     SiteCredentialRepository repository(backend.interface());
