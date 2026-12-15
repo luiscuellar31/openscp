@@ -37,6 +37,7 @@
 #include <QtGlobal>
 
 #include <algorithm>
+#include <cstdint>
 #include <initializer_list>
 #include <string_view>
 
@@ -131,6 +132,38 @@ openscp::SecureString secureUtf8(const QString &value) {
     return secure;
 }
 
+template <typename Enum> Enum selectedValue(const QComboBox *combo) {
+    return static_cast<Enum>(combo->currentData().toInt());
+}
+
+QLineEdit *makeTextField(const QString &placeholder, QWidget *parent) {
+    auto *field = new QLineEdit(parent);
+    field->setPlaceholderText(placeholder);
+    // Reserve enough room for useful values without letting a disclosed row
+    // dictate a different dialog width.
+    field->setMinimumWidth(320);
+    return field;
+}
+
+QSpinBox *makePortField(std::uint16_t port, QWidget *parent) {
+    auto *field = new QSpinBox(parent);
+    field->setRange(1, 65535);
+    field->setValue(port);
+    field->setFixedWidth(110);
+    return field;
+}
+
+// `field` takes the width that the widget beside it leaves.
+QWidget *makeFieldRow(QWidget *field, QWidget *beside, QWidget *parent) {
+    auto *row = new QWidget(parent);
+    auto *layout = new QHBoxLayout(row);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(6);
+    layout->addWidget(field, 1);
+    layout->addWidget(beside);
+    return row;
+}
+
 void setFormRowVisible(QFormLayout *layout, QWidget *field, bool visible) {
     if (!layout || !field)
         return;
@@ -169,11 +202,10 @@ ConnectionDialog::ConnectionDialog(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("Connect"));
     auto *outerLayout = new QVBoxLayout(this);
     formContainer_ = new QWidget();
-    auto *lay = new QFormLayout(formContainer_);
-    formLayout_ = lay;
-    lay->setContentsMargins(0, 0, 0, 0);
-    lay->setVerticalSpacing(8);
-    lay->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    formLayout_ = new QFormLayout(formContainer_);
+    formLayout_->setContentsMargins(0, 0, 0, 0);
+    formLayout_->setVerticalSpacing(8);
+    formLayout_->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
     scrollArea_ = new QScrollArea(this);
     scrollArea_->setObjectName(QStringLiteral("connectionOptionsScrollArea"));
@@ -184,713 +216,23 @@ ConnectionDialog::ConnectionDialog(QWidget *parent) : QDialog(parent) {
     scrollArea_->setWidget(formContainer_);
     outerLayout->addWidget(scrollArea_, 1);
 
-    protocol_ = new QComboBox(this);
-    protocol_->addItem(tr("SFTP"), static_cast<int>(openscp::Protocol::Sftp));
-    protocol_->addItem(tr("SCP"), static_cast<int>(openscp::Protocol::Scp));
-    protocol_->addItem(tr("FTP"), static_cast<int>(openscp::Protocol::Ftp));
-    protocol_->addItem(tr("FTPS"), static_cast<int>(openscp::Protocol::Ftps));
-    protocol_->addItem(tr("WebDAV"),
-                       static_cast<int>(openscp::Protocol::WebDav));
-    scpMode_ = new QComboBox(this);
-    scpMode_->addItem(tr("Automatic (safe SFTP uploads)"),
-                      static_cast<int>(openscp::ScpTransferMode::Auto));
-    scpMode_->addItem(tr("SCP only (uploads are non-atomic)"),
-                      static_cast<int>(openscp::ScpTransferMode::ScpOnly));
-    scpMode_->setItemData(
-        0,
-        tr("Uploads use a temporary remote file and atomic rename through "
-           "SFTP."),
-        Qt::ToolTipRole);
-    scpMode_->setItemData(
-        1,
-        tr("Classic SCP writes directly to the final remote path and "
-           "replaces a file of the same name without asking. A canceled or "
-           "failed upload may leave a partial destination."),
-        Qt::ToolTipRole);
-    {
-        openscpui::AppSettings settings;
-        const auto defaultProtocol = openscp::protocolFromStorageName(
-            settings
-                .value(openscpui::settingskeys::kDefaultProtocol,
-                       QString::fromLatin1(openscp::protocolStorageName(
-                           openscp::Protocol::Sftp)))
-                .toString()
-                .trimmed()
-                .toLower()
-                .toStdString());
-        const int pidx = protocol_->findData(static_cast<int>(defaultProtocol));
-        if (pidx >= 0)
-            protocol_->setCurrentIndex(pidx);
-
-        const auto defaultMode = openscp::scpTransferModeFromStorageName(
-            settings
-                .value(openscpui::settingskeys::kDefaultScpTransferMode,
-                       QString::fromLatin1(openscp::scpTransferModeStorageName(
-                           openscp::ScpTransferMode::Auto)))
-                .toString()
-                .trimmed()
-                .toLower()
-                .toStdString());
-        const int modeIndex = scpMode_->findData(static_cast<int>(defaultMode));
-        if (modeIndex >= 0)
-            scpMode_->setCurrentIndex(modeIndex);
-    }
-
-    siteName_ = new QLineEdit(this);
-    initialLocalPath_ = new QLineEdit(this);
-    initialLocalPathBrowse_ = new QToolButton(this);
-    initialRemotePath_ = new QLineEdit(this);
-    rememberLastPaths_ =
-        new QCheckBox(tr("Remember the last local and remote paths"), this);
-    initialRemotePath_->setObjectName(
-        QStringLiteral("connectionInitialRemotePath"));
-    rememberLastPaths_->setObjectName(
-        QStringLiteral("connectionRememberLastPaths"));
-    host_ = new QLineEdit(this);
-    port_ = new QSpinBox(this);
-    user_ = new QLineEdit(this);
-    pass_ = new QLineEdit(this);
-
-    // Private key fields (optional)
-    keyPath_ = new QLineEdit(this);
-    keyPass_ = new QLineEdit(this);
-    proxyHost_ = new QLineEdit(this);
-    proxyPort_ = new QSpinBox(this);
-    proxyUser_ = new QLineEdit(this);
-    proxyPass_ = new QLineEdit(this);
-    jumpEnabled_ = new QCheckBox(tr("Use SSH jump host (bastion)"), this);
-    jumpHost_ = new QLineEdit(this);
-    jumpPort_ = new QSpinBox(this);
-    jumpUser_ = new QLineEdit(this);
-    jumpKeyPath_ = new QLineEdit(this);
-    jumpKeyBrowse_ = new QToolButton(this);
-
-    // Safer defaults: no implicit host/user values to avoid accidental
-    // connections.
-    siteName_->setPlaceholderText(tr("My server"));
-    initialLocalPath_->setPlaceholderText(
-        tr("Home/current directory when empty"));
-    initialLocalPathBrowse_->setText(tr("Choose…"));
-    initialRemotePath_->setPlaceholderText(QStringLiteral("/"));
-    initialRemotePath_->setText(QStringLiteral("/"));
-    port_->setRange(1, 65535);
-    port_->setFixedWidth(110);
-    port_->setToolTip(tr("Server port for the selected protocol"));
-    user_->setPlaceholderText(tr("user"));
-    pass_->setPlaceholderText(tr("optional"));
-    keyPath_->setPlaceholderText(tr("~/.ssh/id_ed25519"));
-    keyPass_->setPlaceholderText(tr("optional"));
-    proxyHost_->setPlaceholderText(tr("proxy.example.com"));
-    proxyPort_->setRange(1, 65535);
-    proxyPort_->setValue(static_cast<int>(
-        openscp::defaultPortForProxyType(openscp::ProxyType::Socks5)));
-    proxyPort_->setFixedWidth(110);
-    proxyUser_->setPlaceholderText(tr("optional"));
-    proxyPass_->setPlaceholderText(tr("optional"));
-    jumpHost_->setPlaceholderText(tr("bastion.example.com"));
-    jumpPort_->setRange(1, 65535);
-    jumpPort_->setValue(22);
-    jumpPort_->setFixedWidth(110);
-    jumpUser_->setPlaceholderText(tr("optional"));
-    jumpKeyPath_->setPlaceholderText(tr("optional"));
-    jumpKeyBrowse_->setText(tr("Choose…"));
-
-    // Reserve enough room for useful values without letting a disclosed row
-    // dictate a different dialog width.
-    const int kInputMinWidth = 320;
-    siteName_->setMinimumWidth(kInputMinWidth);
-    initialLocalPath_->setMinimumWidth(kInputMinWidth);
-    initialRemotePath_->setMinimumWidth(kInputMinWidth);
-    host_->setMinimumWidth(kInputMinWidth);
-    user_->setMinimumWidth(kInputMinWidth);
-    pass_->setMinimumWidth(kInputMinWidth);
-    keyPath_->setMinimumWidth(kInputMinWidth);
-    keyPass_->setMinimumWidth(kInputMinWidth);
-    proxyHost_->setMinimumWidth(kInputMinWidth);
-    proxyUser_->setMinimumWidth(kInputMinWidth);
-    proxyPass_->setMinimumWidth(kInputMinWidth);
-    jumpHost_->setMinimumWidth(kInputMinWidth);
-    jumpUser_->setMinimumWidth(kInputMinWidth);
-    jumpKeyPath_->setMinimumWidth(kInputMinWidth);
-
-    pass_->setEchoMode(QLineEdit::Password);
-    keyPass_->setEchoMode(QLineEdit::Password);
-    proxyPass_->setEchoMode(QLineEdit::Password);
-
-    // An eye beside the field shows what it hides. A button rather than an
-    // action in the field, so Tab reaches it; its name is for screen readers.
-    const auto revealIcon = [](bool shown) {
-        return openscpui::paletteIcon(
-            shown ? QStringLiteral(":/assets/icons/action-hide-password.svg")
-                  : QStringLiteral(":/assets/icons/action-show-password.svg"));
-    };
-    const auto makeRevealButton = [this, revealIcon](QLineEdit *field,
-                                                     const QString &name) {
-        auto *button = new FlatToggleButton(this);
-        button->setCheckable(true);
-        button->setAutoRaise(true);
-        button->setIcon(revealIcon(false));
-        button->setToolTip(name);
-        button->setAccessibleName(name);
-        new openscpui::KeyboardFocusIndicator(button);
-        connect(button, &QToolButton::toggled, this,
-                [field, button, revealIcon](bool shown) {
-                    field->setEchoMode(shown ? QLineEdit::Normal
-                                             : QLineEdit::Password);
-                    button->setIcon(revealIcon(shown));
-                });
-        return button;
-    };
-    auto *passToggle = makeRevealButton(pass_, tr("Show password"));
-    passToggle->setObjectName(QStringLiteral("connectionShowPassword"));
-    auto *keyPassToggle = makeRevealButton(keyPass_, tr("Show passphrase"));
-    auto *proxyPassToggle = makeRevealButton(proxyPass_, tr("Show password"));
-
-    auto *passRow = new QWidget(this);
-    auto *passRowLayout = new QHBoxLayout(passRow);
-    passRowLayout->setContentsMargins(0, 0, 0, 0);
-    passRowLayout->setSpacing(6);
-    passRowLayout->addWidget(pass_);
-    passRowLayout->addWidget(passToggle);
-
-    keyPassRow_ = new QWidget(this);
-    auto *keyPassRowLayout = new QHBoxLayout(keyPassRow_);
-    keyPassRowLayout->setContentsMargins(0, 0, 0, 0);
-    keyPassRowLayout->setSpacing(6);
-    keyPassRowLayout->addWidget(keyPass_);
-    keyPassRowLayout->addWidget(keyPassToggle);
-
-    auto *keyBrowseBtn = new QToolButton(this);
-    keyBrowseBtn->setText(tr("Choose…"));
-
-    auto *hostPortRow = new QWidget(this);
-    auto *hostPortRowLayout = new QHBoxLayout(hostPortRow);
-    hostPortRowLayout->setContentsMargins(0, 0, 0, 0);
-    hostPortRowLayout->setSpacing(6);
-    hostPortRowLayout->addWidget(host_, 1);
-    hostPortRowLayout->addWidget(port_);
-
-    keyPathRow_ = new QWidget(this);
-    auto *keyPathRowLayout = new QHBoxLayout(keyPathRow_);
-    keyPathRowLayout->setContentsMargins(0, 0, 0, 0);
-    keyPathRowLayout->setSpacing(6);
-    keyPathRowLayout->addWidget(keyPath_);
-    keyPathRowLayout->addWidget(keyBrowseBtn);
-
-    proxyType_ = new QComboBox(this);
-    proxyType_->setObjectName(QStringLiteral("connectionProxyType"));
-    proxyType_->addItem(tr("Direct (no proxy)"),
-                        static_cast<int>(openscp::ProxyType::None));
-    proxyType_->addItem(tr("SOCKS5"),
-                        static_cast<int>(openscp::ProxyType::Socks5));
-    proxyType_->addItem(tr("HTTP CONNECT"),
-                        static_cast<int>(openscp::ProxyType::HttpConnect));
-
-    proxyHostPortRow_ = new QWidget(this);
-    auto *proxyHostPortLayout = new QHBoxLayout(proxyHostPortRow_);
-    proxyHostPortLayout->setContentsMargins(0, 0, 0, 0);
-    proxyHostPortLayout->setSpacing(6);
-    proxyHostPortLayout->addWidget(proxyHost_, 1);
-    proxyHostPortLayout->addWidget(proxyPort_);
-
-    proxyPassRow_ = new QWidget(this);
-    auto *proxyPassRowLayout = new QHBoxLayout(proxyPassRow_);
-    proxyPassRowLayout->setContentsMargins(0, 0, 0, 0);
-    proxyPassRowLayout->setSpacing(6);
-    proxyPassRowLayout->addWidget(proxyPass_);
-    proxyPassRowLayout->addWidget(proxyPassToggle);
-
-    jumpHostPortRow_ = new QWidget(this);
-    auto *jumpHostPortLayout = new QHBoxLayout(jumpHostPortRow_);
-    jumpHostPortLayout->setContentsMargins(0, 0, 0, 0);
-    jumpHostPortLayout->setSpacing(6);
-    jumpHostPortLayout->addWidget(jumpHost_, 1);
-    jumpHostPortLayout->addWidget(jumpPort_);
-
-    jumpKeyPathRow_ = new QWidget(this);
-    auto *jumpKeyPathLayout = new QHBoxLayout(jumpKeyPathRow_);
-    jumpKeyPathLayout->setContentsMargins(0, 0, 0, 0);
-    jumpKeyPathLayout->setSpacing(6);
-    jumpKeyPathLayout->addWidget(jumpKeyPath_);
-    jumpKeyPathLayout->addWidget(jumpKeyBrowse_);
-
-    initialLocalPathRow_ = new QWidget(this);
-    initialLocalPathRow_->setObjectName(
-        QStringLiteral("connectionInitialLocalPathRow"));
-    auto *initialLocalPathLayout = new QHBoxLayout(initialLocalPathRow_);
-    initialLocalPathLayout->setContentsMargins(0, 0, 0, 0);
-    initialLocalPathLayout->setSpacing(6);
-    initialLocalPathLayout->addWidget(initialLocalPath_);
-    initialLocalPathLayout->addWidget(initialLocalPathBrowse_);
-
-    saveSite_ = new QCheckBox(tr("Save to saved sites"), this);
-    saveSite_->setChecked(true);
-    saveCredentials_ = new QCheckBox(tr("Save passwords/passphrases"), this);
-    saveCredentials_->setChecked(false);
-    connect(saveSite_, &QCheckBox::toggled, this, [this](bool checked) {
-        if (saveCredentials_) {
-            saveCredentials_->setEnabled(checked);
-            if (!checked)
-                saveCredentials_->setChecked(false);
-        }
-        if (quickConnectSaveOptionsVisible_) {
-            setSiteNameVisible(checked);
-        }
-    });
-
-    // known_hosts
-    khPath_ = new QLineEdit(this);
-    khPath_->setPlaceholderText(tr("~/.ssh/known_hosts"));
-    khPath_->setMinimumWidth(kInputMinWidth);
-    khPolicy_ = new QComboBox(this);
-    khPolicy_->addItem(tr("Strict"),
-                       static_cast<int>(openscp::KnownHostsPolicy::Strict));
-    khPolicy_->addItem(tr("Accept new (TOFU)"),
-                       static_cast<int>(openscp::KnownHostsPolicy::AcceptNew));
-    khPolicy_->addItem(
-        tr("No verification (double confirmation, expires in %1 min)")
-            .arg(openscpui::effectiveNoHostVerificationTtlMinutes(
-                openscpui::AppSettings())),
-        static_cast<int>(openscp::KnownHostsPolicy::Off));
-    khPathRow_ = new QWidget(this);
-    auto *khPathRowLayout = new QHBoxLayout(khPathRow_);
-    khPathRowLayout->setContentsMargins(0, 0, 0, 0);
-    khPathRowLayout->setSpacing(6);
-    khPathRowLayout->addWidget(khPath_);
-
-    // Button to choose known_hosts
-    khBrowse_ = new QToolButton(this);
-    khBrowse_->setText(tr("Choose…"));
-    khPathRowLayout->addWidget(khBrowse_);
-
-    integrityPolicy_ = new QComboBox(this);
-    integrityPolicy_->addItem(
-        tr("Optional (recommended)"),
-        static_cast<int>(openscp::TransferIntegrityPolicy::Optional));
-    integrityPolicy_->addItem(
-        tr("Required (strict)"),
-        static_cast<int>(openscp::TransferIntegrityPolicy::Required));
-    integrityPolicy_->addItem(
-        tr("Off (not recommended)"),
-        static_cast<int>(openscp::TransferIntegrityPolicy::Off));
-    integrityPolicy_->setToolTip(
-        tr("Checksum verification for resume and final transfer validation."));
-    ftpsMode_ = new QComboBox(this);
-    ftpsMode_->addItem(tr("Automatic (based on port)"),
-                       static_cast<int>(openscp::FtpsMode::Auto));
-    ftpsMode_->addItem(tr("Explicit TLS (AUTH TLS)"),
-                       static_cast<int>(openscp::FtpsMode::ExplicitTls));
-    ftpsMode_->addItem(tr("Implicit TLS"),
-                       static_cast<int>(openscp::FtpsMode::ImplicitTls));
-    ftpsVerifyPeer_ =
-        new QCheckBox(tr("Verify FTPS server certificate (recommended)"), this);
-    ftpsCaPath_ = new QLineEdit(this);
-    ftpsCaPath_->setPlaceholderText(tr("System CA bundle"));
-    ftpsCaPath_->setMinimumWidth(kInputMinWidth);
-    ftpsCaBrowse_ = new QToolButton(this);
-    ftpsCaBrowse_->setText(tr("Choose…"));
-    ftpsCaPathRow_ = new QWidget(this);
-    auto *ftpsCaRowLayout = new QHBoxLayout(ftpsCaPathRow_);
-    ftpsCaRowLayout->setContentsMargins(0, 0, 0, 0);
-    ftpsCaRowLayout->setSpacing(6);
-    ftpsCaRowLayout->addWidget(ftpsCaPath_);
-    ftpsCaRowLayout->addWidget(ftpsCaBrowse_);
-
-    webDavScheme_ = new QComboBox(this);
-    webDavScheme_->addItem(tr("HTTPS (recommended)"),
-                           static_cast<int>(openscp::WebDavScheme::Https));
-    webDavScheme_->addItem(tr("HTTP (insecure)"),
-                           static_cast<int>(openscp::WebDavScheme::Http));
-    webDavBasePath_ = new QLineEdit(this);
-    webDavBasePath_->setPlaceholderText(QStringLiteral("/"));
-    webDavBasePath_->setText(QStringLiteral("/"));
-    webDavBasePath_->setMinimumWidth(kInputMinWidth);
-    webDavBasePath_->setToolTip(
-        tr("Remote paths are confined below this WebDAV collection."));
-    webDavVerifyPeer_ = new QCheckBox(
-        tr("Verify WebDAV server certificate (recommended)"), this);
-    webDavCaPath_ = new QLineEdit(this);
-    webDavCaPath_->setPlaceholderText(tr("System CA bundle"));
-    webDavCaPath_->setMinimumWidth(kInputMinWidth);
-    webDavCaBrowse_ = new QToolButton(this);
-    webDavCaBrowse_->setText(tr("Choose…"));
-    webDavCaPathRow_ = new QWidget(this);
-    auto *webDavCaRowLayout = new QHBoxLayout(webDavCaPathRow_);
-    webDavCaRowLayout->setContentsMargins(0, 0, 0, 0);
-    webDavCaRowLayout->setSpacing(6);
-    webDavCaRowLayout->addWidget(webDavCaPath_);
-    webDavCaRowLayout->addWidget(webDavCaBrowse_);
-    {
-        openscpui::AppSettings settings;
-        int khPolicyIdx = khPolicy_->findData(
-            settings
-                .value(openscpui::settingskeys::kDefaultKnownHostsPolicy,
-                       static_cast<int>(openscp::KnownHostsPolicy::Strict))
-                .toInt());
-        if (khPolicyIdx < 0) {
-            khPolicyIdx = khPolicy_->findData(
-                static_cast<int>(openscp::KnownHostsPolicy::Strict));
-        }
-        if (khPolicyIdx >= 0)
-            khPolicy_->setCurrentIndex(khPolicyIdx);
-
-        int integrityIdx = integrityPolicy_->findData(
-            settings
-                .value(openscpui::settingskeys::kDefaultTransferIntegrityPolicy,
-                       static_cast<int>(
-                           openscp::TransferIntegrityPolicy::Optional))
-                .toInt());
-        if (integrityIdx < 0) {
-            integrityIdx = integrityPolicy_->findData(
-                static_cast<int>(openscp::TransferIntegrityPolicy::Optional));
-        }
-        if (integrityIdx >= 0)
-            integrityPolicy_->setCurrentIndex(integrityIdx);
-
-        if (ftpsVerifyPeer_) {
-            ftpsVerifyPeer_->setChecked(
-                settings
-                    .value(openscpui::settingskeys::kFtpsVerifyPeerDefault,
-                           true)
-                    .toBool());
-        }
-        if (ftpsCaPath_) {
-            ftpsCaPath_->setText(
-                settings
-                    .value(openscpui::settingskeys::kFtpsCaCertPathDefault,
-                           QString())
-                    .toString()
-                    .trimmed());
-        }
-        if (webDavVerifyPeer_) {
-            webDavVerifyPeer_->setChecked(
-                settings
-                    .value(openscpui::settingskeys::kWebDavVerifyPeerDefault,
-                           true)
-                    .toBool());
-        }
-        if (webDavCaPath_) {
-            webDavCaPath_->setText(
-                settings
-                    .value(openscpui::settingskeys::kWebDavCaCertPathDefault,
-                           QString())
-                    .toString()
-                    .trimmed());
-        }
-    }
-
-    pathsSection_ = new ConnectionDisclosureHeader(
-        tr("Startup folders"), QStringLiteral("connectionPathsSection"), this);
-    sshKeySection_ = new ConnectionDisclosureHeader(
-        tr("SSH key"), QStringLiteral("connectionSshKeySection"), this);
-    networkSection_ = new ConnectionDisclosureHeader(
-        tr("Proxy and jump host"), QStringLiteral("connectionNetworkSection"),
-        this);
-    securitySection_ = new ConnectionDisclosureHeader(
-        tr("Security"), QStringLiteral("connectionSecuritySection"), this);
-
-    siteName_->setObjectName(QStringLiteral("connectionSiteName"));
-    protocol_->setObjectName(QStringLiteral("connectionProtocol"));
-    host_->setObjectName(QStringLiteral("connectionHost"));
-    port_->setObjectName(QStringLiteral("connectionPort"));
-    user_->setObjectName(QStringLiteral("connectionUser"));
-    pass_->setObjectName(QStringLiteral("connectionPassword"));
-    keyPathRow_->setObjectName(QStringLiteral("connectionSshKeyPathRow"));
-    keyPassRow_->setObjectName(QStringLiteral("connectionSshKeyPassphraseRow"));
-    proxyHostPortRow_->setObjectName(
-        QStringLiteral("connectionProxyHostPortRow"));
-    jumpEnabled_->setObjectName(QStringLiteral("connectionJumpEnabled"));
-    khPathRow_->setObjectName(QStringLiteral("connectionKnownHostsPathRow"));
-
-    lay->addRow(tr("Site name:"), siteName_);
-    siteNameLabel_ = lay->labelForField(siteName_);
-    lay->addRow(QString(), saveSite_);
-    lay->addRow(QString(), saveCredentials_);
-    lay->addRow(tr("Protocol:"), protocol_);
-    lay->addRow(tr("SCP mode:"), scpMode_);
-    lay->addRow(tr("FTPS mode:"), ftpsMode_);
-    lay->addRow(tr("WebDAV scheme:"), webDavScheme_);
-    lay->addRow(tr("WebDAV base path:"), webDavBasePath_);
-    lay->addRow(tr("Host / Port:"), hostPortRow);
-    lay->addRow(tr("User:"), user_);
-    lay->addRow(tr("Password:"), passRow);
-
-    lay->addRow(pathsSection_);
-    lay->addRow(tr("Initial local path:"), initialLocalPathRow_);
-    lay->addRow(tr("Initial remote path:"), initialRemotePath_);
-    lay->addRow(QString(), rememberLastPaths_);
-
-    lay->addRow(sshKeySection_);
-    lay->addRow(tr("Private key path:"), keyPathRow_);
-    lay->addRow(tr("Key passphrase:"), keyPassRow_);
-
-    lay->addRow(networkSection_);
-    lay->addRow(tr("Proxy:"), proxyType_);
-    lay->addRow(tr("Proxy host / port:"), proxyHostPortRow_);
-    lay->addRow(tr("Proxy user:"), proxyUser_);
-    lay->addRow(tr("Proxy password:"), proxyPassRow_);
-    lay->addRow(QString(), jumpEnabled_);
-    lay->addRow(tr("Jump host / port:"), jumpHostPortRow_);
-    lay->addRow(tr("Jump user:"), jumpUser_);
-    lay->addRow(tr("Jump private key:"), jumpKeyPathRow_);
-
-    lay->addRow(securitySection_);
-    lay->addRow(tr("Known hosts file:"), khPathRow_);
-    lay->addRow(tr("Policy:"), khPolicy_);
-    lay->addRow(tr("Integrity:"), integrityPolicy_);
-    lay->addRow(QString(), ftpsVerifyPeer_);
-    lay->addRow(tr("FTPS CA bundle:"), ftpsCaPathRow_);
-    lay->addRow(QString(), webDavVerifyPeer_);
-    lay->addRow(tr("WebDAV CA bundle:"), webDavCaPathRow_);
-
+    // Tab visits the fields in the order they are created, so these create
+    // them from top to bottom.
+    addSiteRows();
+    addServerRows();
+    addPathRows();
+    addSshKeyRows();
+    addNetworkRows();
+    addSecurityRows();
+    applyDefaultSettings();
     // Hidden rows otherwise change QFormLayout's shared label column when
     // opened. Reserving the widest translated label keeps every state aligned.
-    stabilizeFormLabelColumn(lay);
+    stabilizeFormLabelColumn(formLayout_);
 
     setSiteNameVisible(false);
     setQuickConnectSaveOptionsVisible(false);
-
-    auto updateProxyFields = [this, lay]() {
-        const auto type = openscp::normalizeProxyType(
-            static_cast<openscp::ProxyType>(proxyType_->currentData().toInt()));
-        const auto protocol = protocol_ ? static_cast<openscp::Protocol>(
-                                              protocol_->currentData().toInt())
-                                        : openscp::Protocol::Sftp;
-        const auto caps = openscp::capabilitiesForProtocol(protocol);
-        const bool proxyConfigured =
-            caps.supports_proxy && (type != openscp::ProxyType::None);
-        const bool showProxyRows =
-            proxyConfigured && networkSection_ && networkSection_->isExpanded();
-        const std::uint16_t defaultPortForType =
-            openscp::defaultPortForProxyType(type);
-        const std::uint16_t previousDefaultPort =
-            openscp::defaultPortForProxyType(lastProxyType_);
-        setFormRowsVisible(lay, showProxyRows,
-                           {proxyHostPortRow_, proxyUser_, proxyPassRow_});
-        if (!proxyConfigured) {
-            proxyPort_->setValue(static_cast<int>(
-                openscp::defaultPortForProxyType(openscp::ProxyType::Socks5)));
-        } else {
-            const int currentPort = proxyPort_->value();
-            const bool isFirstProxySelection =
-                (lastProxyType_ == openscp::ProxyType::None);
-            const bool usesPreviousDefault =
-                (previousDefaultPort != 0) &&
-                (currentPort == static_cast<int>(previousDefaultPort));
-            if (defaultPortForType != 0 &&
-                (isFirstProxySelection || usesPreviousDefault) &&
-                currentPort != static_cast<int>(defaultPortForType)) {
-                proxyPort_->setValue(static_cast<int>(defaultPortForType));
-            }
-        }
-        lastProxyType_ = type;
-    };
-
-    auto updateJumpFields = [this, lay]() {
-        const auto protocol = protocol_ ? static_cast<openscp::Protocol>(
-                                              protocol_->currentData().toInt())
-                                        : openscp::Protocol::Sftp;
-        const bool jumpSupported =
-            openscp::capabilitiesForProtocol(protocol).supports_jump_host;
-        if (!jumpSupported && jumpEnabled_ && jumpEnabled_->isChecked()) {
-            const QSignalBlocker blocker(jumpEnabled_);
-            jumpEnabled_->setChecked(false);
-        }
-
-        const bool showJumpRows =
-            jumpSupported && jumpEnabled_ && jumpEnabled_->isChecked() &&
-            networkSection_ && networkSection_->isExpanded();
-        setFormRowsVisible(lay, showJumpRows,
-                           {jumpHostPortRow_, jumpUser_, jumpKeyPathRow_});
-    };
-    auto refreshNetworkFields = [this, updateProxyFields, updateJumpFields]() {
-        updateProxyFields();
-        updateJumpFields();
-        updateSectionSummaries();
-        adjustToContent();
-    };
-    connect(proxyType_, &QComboBox::currentIndexChanged, this,
-            [this, refreshNetworkFields](int) {
-                const auto type =
-                    openscp::normalizeProxyType(static_cast<openscp::ProxyType>(
-                        proxyType_->currentData().toInt()));
-                if (type != openscp::ProxyType::None && jumpEnabled_ &&
-                    jumpEnabled_->isChecked()) {
-                    const QSignalBlocker blocker(jumpEnabled_);
-                    jumpEnabled_->setChecked(false);
-                }
-                refreshNetworkFields();
-            });
-    connect(jumpEnabled_, &QCheckBox::toggled, this,
-            [this, refreshNetworkFields](bool checked) {
-                if (checked && proxyType_) {
-                    const int directIdx = proxyType_->findData(
-                        static_cast<int>(openscp::ProxyType::None));
-                    if (directIdx >= 0 &&
-                        proxyType_->currentIndex() != directIdx) {
-                        const QSignalBlocker blocker(proxyType_);
-                        proxyType_->setCurrentIndex(directIdx);
-                    }
-                }
-                refreshNetworkFields();
-            });
-    connect(ftpsMode_, &QComboBox::currentIndexChanged, this, [this](int) {
-        if (!protocol_ || !port_ || !ftpsMode_)
-            return;
-        const auto protocol =
-            static_cast<openscp::Protocol>(protocol_->currentData().toInt());
-        const auto selectedMode = openscp::normalizeFtpsMode(
-            static_cast<openscp::FtpsMode>(ftpsMode_->currentData().toInt()));
-        if (protocol == openscp::Protocol::Ftps) {
-            if (selectedMode == openscp::FtpsMode::ExplicitTls &&
-                (lastFtpsMode_ == openscp::FtpsMode::ImplicitTls ||
-                 port_->value() == 990)) {
-                port_->setValue(21);
-            } else if (selectedMode == openscp::FtpsMode::ImplicitTls &&
-                       (lastFtpsMode_ == openscp::FtpsMode::ExplicitTls ||
-                        port_->value() == 21)) {
-                port_->setValue(990);
-            }
-        }
-        lastFtpsMode_ = selectedMode;
-    });
-    connect(webDavScheme_, &QComboBox::currentIndexChanged, this, [this](int) {
-        if (!protocol_ || !port_ || !webDavScheme_)
-            return;
-        const auto protocol =
-            static_cast<openscp::Protocol>(protocol_->currentData().toInt());
-        const auto selectedScheme =
-            openscp::normalizeWebDavScheme(static_cast<openscp::WebDavScheme>(
-                webDavScheme_->currentData().toInt()));
-        const int previousDefaultPort = static_cast<int>(
-            openscp::defaultPortForWebDavScheme(lastWebDavScheme_));
-        const int selectedDefaultPort = static_cast<int>(
-            openscp::defaultPortForWebDavScheme(selectedScheme));
-        if (protocol == openscp::Protocol::WebDav &&
-            port_->value() == previousDefaultPort &&
-            previousDefaultPort != selectedDefaultPort) {
-            port_->setValue(selectedDefaultPort);
-        }
-        lastWebDavScheme_ = selectedScheme;
-        updateProtocolUi(protocol, false);
-        adjustToContent();
-    });
-
-    connect(pathsSection_->toggleButton(), &QToolButton::toggled, this,
-            [this](bool) {
-                updatePathSectionVisibility();
-                adjustToContent();
-            });
-    auto refreshProtocolDetails = [this](bool) {
-        if (protocol_) {
-            updateProtocolUi(static_cast<openscp::Protocol>(
-                                 protocol_->currentData().toInt()),
-                             false);
-        }
-        adjustToContent();
-    };
-    for (ConnectionDisclosureHeader *section :
-         {sshKeySection_, securitySection_}) {
-        connect(section->toggleButton(), &QToolButton::toggled, this,
-                refreshProtocolDetails);
-    }
-    connect(networkSection_->toggleButton(), &QToolButton::toggled, this,
-            [this, refreshNetworkFields](bool) {
-                if (protocol_) {
-                    updateProtocolUi(static_cast<openscp::Protocol>(
-                                         protocol_->currentData().toInt()),
-                                     false);
-                }
-                refreshNetworkFields();
-            });
-
-    connect(initialLocalPath_, &QLineEdit::textChanged, this,
-            &ConnectionDialog::updateSectionSummaries);
-    connect(initialRemotePath_, &QLineEdit::textChanged, this,
-            &ConnectionDialog::updateSectionSummaries);
-    connect(rememberLastPaths_, &QCheckBox::toggled, this,
-            &ConnectionDialog::updateSectionSummaries);
-    connect(keyPath_, &QLineEdit::textChanged, this,
-            &ConnectionDialog::updateSectionSummaries);
-    connect(khPolicy_, &QComboBox::currentIndexChanged, this,
-            &ConnectionDialog::updateSectionSummaries);
-    connect(integrityPolicy_, &QComboBox::currentIndexChanged, this,
-            &ConnectionDialog::updateSectionSummaries);
-    connect(ftpsVerifyPeer_, &QCheckBox::toggled, this,
-            &ConnectionDialog::updateSectionSummaries);
-    connect(webDavVerifyPeer_, &QCheckBox::toggled, this,
-            &ConnectionDialog::updateSectionSummaries);
-
-    connect(protocol_, &QComboBox::currentIndexChanged, this,
-            [this, updateProxyFields, updateJumpFields](int) {
-                if (!protocol_)
-                    return;
-                QPointer<QWidget> previouslyFocused = focusWidget();
-                const auto protocol = static_cast<openscp::Protocol>(
-                    protocol_->currentData().toInt());
-                updateProtocolUi(protocol);
-                updateProxyFields();
-                updateJumpFields();
-                updateSectionSummaries();
-                adjustToContent();
-                if (host_ && previouslyFocused &&
-                    previouslyFocused != protocol_ &&
-                    previouslyFocused != host_ &&
-                    !previouslyFocused->isVisibleTo(this)) {
-                    host_->setFocus(Qt::OtherFocusReason);
-                }
-            });
-    const auto initialProtocol =
-        protocol_
-            ? static_cast<openscp::Protocol>(protocol_->currentData().toInt())
-            : openscp::Protocol::Sftp;
-    updateProtocolUi(initialProtocol);
-    updateProxyFields();
-    updateJumpFields();
-    updateSectionSummaries();
-
-    connect(khBrowse_, &QToolButton::clicked, this, [this] {
-        const QString selectedPath = QFileDialog::getOpenFileName(
-            this, tr("Select known_hosts"), QDir::homePath() + "/.ssh");
-        if (!selectedPath.isEmpty())
-            khPath_->setText(selectedPath);
-    });
-
-    connect(ftpsCaBrowse_, &QToolButton::clicked, this, [this] {
-        const QString selectedPath = QFileDialog::getOpenFileName(
-            this, tr("Select FTPS CA bundle"), QDir::homePath());
-        if (!selectedPath.isEmpty())
-            ftpsCaPath_->setText(selectedPath);
-    });
-    connect(webDavCaBrowse_, &QToolButton::clicked, this, [this] {
-        const QString selectedPath = QFileDialog::getOpenFileName(
-            this, tr("Select WebDAV CA bundle"), QDir::homePath());
-        if (!selectedPath.isEmpty())
-            webDavCaPath_->setText(selectedPath);
-    });
-
-    connect(keyBrowseBtn, &QToolButton::clicked, this, [this] {
-        const QString selectedPath = QFileDialog::getOpenFileName(
-            this, tr("Select private key"), QDir::homePath() + "/.ssh");
-        if (!selectedPath.isEmpty())
-            keyPath_->setText(selectedPath);
-    });
-
-    connect(jumpKeyBrowse_, &QToolButton::clicked, this, [this] {
-        const QString selectedPath = QFileDialog::getOpenFileName(
-            this, tr("Select jump private key"), QDir::homePath() + "/.ssh");
-        if (!selectedPath.isEmpty())
-            jumpKeyPath_->setText(selectedPath);
-    });
-    connect(initialLocalPathBrowse_, &QToolButton::clicked, this, [this] {
-        const QString start = initialLocalPath_->text().trimmed().isEmpty()
-                                  ? QDir::homePath()
-                                  : initialLocalPath_->text().trimmed();
-        const QString selectedPath = QFileDialog::getExistingDirectory(
-            this, tr("Select initial local path"), start);
-        if (!selectedPath.isEmpty())
-            initialLocalPath_->setText(QDir::cleanPath(selectedPath));
-    });
+    connectFields();
+    updateProtocolUi(selectedValue<openscp::Protocol>(protocol_));
 
     dialogButtons_ = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
@@ -910,6 +252,473 @@ ConnectionDialog::ConnectionDialog(QWidget *parent) : QDialog(parent) {
             host_->setFocus(Qt::OtherFocusReason);
     });
     adjustToContent();
+}
+
+void ConnectionDialog::addSiteRows() {
+    siteName_ = makeTextField(tr("My server"), this);
+    siteName_->setObjectName(QStringLiteral("connectionSiteName"));
+    saveSite_ = new QCheckBox(tr("Save to saved sites"), this);
+    saveSite_->setChecked(true);
+    saveCredentials_ = new QCheckBox(tr("Save passwords/passphrases"), this);
+
+    formLayout_->addRow(tr("Site name:"), siteName_);
+    siteNameLabel_ = formLayout_->labelForField(siteName_);
+    formLayout_->addRow(QString(), saveSite_);
+    formLayout_->addRow(QString(), saveCredentials_);
+}
+
+void ConnectionDialog::addServerRows() {
+    protocol_ = new QComboBox(this);
+    protocol_->setObjectName(QStringLiteral("connectionProtocol"));
+    protocol_->addItem(tr("SFTP"), static_cast<int>(openscp::Protocol::Sftp));
+    protocol_->addItem(tr("SCP"), static_cast<int>(openscp::Protocol::Scp));
+    protocol_->addItem(tr("FTP"), static_cast<int>(openscp::Protocol::Ftp));
+    protocol_->addItem(tr("FTPS"), static_cast<int>(openscp::Protocol::Ftps));
+    protocol_->addItem(tr("WebDAV"),
+                       static_cast<int>(openscp::Protocol::WebDav));
+
+    scpMode_ = new QComboBox(this);
+    scpMode_->addItem(tr("Automatic (safe SFTP uploads)"),
+                      static_cast<int>(openscp::ScpTransferMode::Auto));
+    scpMode_->addItem(tr("SCP only (uploads are non-atomic)"),
+                      static_cast<int>(openscp::ScpTransferMode::ScpOnly));
+    scpMode_->setItemData(
+        0,
+        tr("Uploads use a temporary remote file and atomic rename through "
+           "SFTP."),
+        Qt::ToolTipRole);
+    scpMode_->setItemData(
+        1,
+        tr("Classic SCP writes directly to the final remote path and "
+           "replaces a file of the same name without asking. A canceled or "
+           "failed upload may leave a partial destination."),
+        Qt::ToolTipRole);
+
+    ftpsMode_ = new QComboBox(this);
+    ftpsMode_->addItem(tr("Automatic (based on port)"),
+                       static_cast<int>(openscp::FtpsMode::Auto));
+    ftpsMode_->addItem(tr("Explicit TLS (AUTH TLS)"),
+                       static_cast<int>(openscp::FtpsMode::ExplicitTls));
+    ftpsMode_->addItem(tr("Implicit TLS"),
+                       static_cast<int>(openscp::FtpsMode::ImplicitTls));
+
+    webDavScheme_ = new QComboBox(this);
+    webDavScheme_->addItem(tr("HTTPS (recommended)"),
+                           static_cast<int>(openscp::WebDavScheme::Https));
+    webDavScheme_->addItem(tr("HTTP (insecure)"),
+                           static_cast<int>(openscp::WebDavScheme::Http));
+    webDavBasePath_ = makeTextField(QStringLiteral("/"), this);
+    webDavBasePath_->setText(QStringLiteral("/"));
+    webDavBasePath_->setToolTip(
+        tr("Remote paths are confined below this WebDAV collection."));
+
+    // No implicit host or user, to avoid accidental connections.
+    host_ = makeTextField(QString(), this);
+    host_->setObjectName(QStringLiteral("connectionHost"));
+    port_ = makePortField(
+        openscp::defaultPortForProtocol(openscp::Protocol::Sftp), this);
+    port_->setObjectName(QStringLiteral("connectionPort"));
+    port_->setToolTip(tr("Server port for the selected protocol"));
+    user_ = makeTextField(tr("user"), this);
+    user_->setObjectName(QStringLiteral("connectionUser"));
+    pass_ = makeTextField(tr("optional"), this);
+    pass_->setObjectName(QStringLiteral("connectionPassword"));
+    auto *showPassword = makeRevealButton(pass_, tr("Show password"));
+    showPassword->setObjectName(QStringLiteral("connectionShowPassword"));
+
+    formLayout_->addRow(tr("Protocol:"), protocol_);
+    formLayout_->addRow(tr("SCP mode:"), scpMode_);
+    formLayout_->addRow(tr("FTPS mode:"), ftpsMode_);
+    formLayout_->addRow(tr("WebDAV scheme:"), webDavScheme_);
+    formLayout_->addRow(tr("WebDAV base path:"), webDavBasePath_);
+    formLayout_->addRow(tr("Host / Port:"), makeFieldRow(host_, port_, this));
+    formLayout_->addRow(tr("User:"), user_);
+    formLayout_->addRow(tr("Password:"),
+                        makeFieldRow(pass_, showPassword, this));
+}
+
+void ConnectionDialog::addPathRows() {
+    pathsSection_ = new ConnectionDisclosureHeader(
+        tr("Startup folders"), QStringLiteral("connectionPathsSection"), this);
+    initialLocalPath_ =
+        makeTextField(tr("Home/current directory when empty"), this);
+    auto *chooseLocalPath = new QToolButton(this);
+    chooseLocalPath->setText(tr("Choose…"));
+    connect(chooseLocalPath, &QToolButton::clicked, this, [this] {
+        const QString start = initialLocalPath_->text().trimmed().isEmpty()
+                                  ? QDir::homePath()
+                                  : initialLocalPath_->text().trimmed();
+        const QString selectedPath = QFileDialog::getExistingDirectory(
+            this, tr("Select initial local path"), start);
+        if (!selectedPath.isEmpty())
+            initialLocalPath_->setText(QDir::cleanPath(selectedPath));
+    });
+    initialLocalPathRow_ =
+        makeFieldRow(initialLocalPath_, chooseLocalPath, this);
+    initialLocalPathRow_->setObjectName(
+        QStringLiteral("connectionInitialLocalPathRow"));
+    initialRemotePath_ = makeTextField(QStringLiteral("/"), this);
+    initialRemotePath_->setObjectName(
+        QStringLiteral("connectionInitialRemotePath"));
+    initialRemotePath_->setText(QStringLiteral("/"));
+    rememberLastPaths_ =
+        new QCheckBox(tr("Remember the last local and remote paths"), this);
+    rememberLastPaths_->setObjectName(
+        QStringLiteral("connectionRememberLastPaths"));
+
+    formLayout_->addRow(pathsSection_);
+    formLayout_->addRow(tr("Initial local path:"), initialLocalPathRow_);
+    formLayout_->addRow(tr("Initial remote path:"), initialRemotePath_);
+    formLayout_->addRow(QString(), rememberLastPaths_);
+}
+
+void ConnectionDialog::addSshKeyRows() {
+    sshKeySection_ = new ConnectionDisclosureHeader(
+        tr("SSH key"), QStringLiteral("connectionSshKeySection"), this);
+    keyPath_ = makeTextField(tr("~/.ssh/id_ed25519"), this);
+    keyPathRow_ =
+        makeFieldRow(keyPath_,
+                     makeFileChooser(keyPath_, tr("Select private key"),
+                                     QDir::homePath() + "/.ssh"),
+                     this);
+    keyPathRow_->setObjectName(QStringLiteral("connectionSshKeyPathRow"));
+    keyPass_ = makeTextField(tr("optional"), this);
+    keyPassRow_ = makeFieldRow(
+        keyPass_, makeRevealButton(keyPass_, tr("Show passphrase")), this);
+    keyPassRow_->setObjectName(QStringLiteral("connectionSshKeyPassphraseRow"));
+
+    formLayout_->addRow(sshKeySection_);
+    formLayout_->addRow(tr("Private key path:"), keyPathRow_);
+    formLayout_->addRow(tr("Key passphrase:"), keyPassRow_);
+}
+
+void ConnectionDialog::addNetworkRows() {
+    networkSection_ = new ConnectionDisclosureHeader(
+        tr("Proxy and jump host"), QStringLiteral("connectionNetworkSection"),
+        this);
+    proxyType_ = new QComboBox(this);
+    proxyType_->setObjectName(QStringLiteral("connectionProxyType"));
+    proxyType_->addItem(tr("Direct (no proxy)"),
+                        static_cast<int>(openscp::ProxyType::None));
+    proxyType_->addItem(tr("SOCKS5"),
+                        static_cast<int>(openscp::ProxyType::Socks5));
+    proxyType_->addItem(tr("HTTP CONNECT"),
+                        static_cast<int>(openscp::ProxyType::HttpConnect));
+    proxyHost_ = makeTextField(tr("proxy.example.com"), this);
+    proxyPort_ = makePortField(
+        openscp::defaultPortForProxyType(openscp::ProxyType::Socks5), this);
+    proxyHostPortRow_ = makeFieldRow(proxyHost_, proxyPort_, this);
+    proxyHostPortRow_->setObjectName(
+        QStringLiteral("connectionProxyHostPortRow"));
+    proxyUser_ = makeTextField(tr("optional"), this);
+    proxyPass_ = makeTextField(tr("optional"), this);
+    proxyPassRow_ = makeFieldRow(
+        proxyPass_, makeRevealButton(proxyPass_, tr("Show password")), this);
+
+    jumpEnabled_ = new QCheckBox(tr("Use SSH jump host (bastion)"), this);
+    jumpEnabled_->setObjectName(QStringLiteral("connectionJumpEnabled"));
+    jumpHost_ = makeTextField(tr("bastion.example.com"), this);
+    jumpHost_->setObjectName(QStringLiteral("connectionJumpHost"));
+    jumpPort_ = makePortField(22, this);
+    jumpHostPortRow_ = makeFieldRow(jumpHost_, jumpPort_, this);
+    jumpUser_ = makeTextField(tr("optional"), this);
+    jumpKeyPath_ = makeTextField(tr("optional"), this);
+    jumpKeyPathRow_ = makeFieldRow(
+        jumpKeyPath_,
+        makeFileChooser(jumpKeyPath_, tr("Select jump private key"),
+                        QDir::homePath() + "/.ssh"),
+        this);
+
+    formLayout_->addRow(networkSection_);
+    formLayout_->addRow(tr("Proxy:"), proxyType_);
+    formLayout_->addRow(tr("Proxy host / port:"), proxyHostPortRow_);
+    formLayout_->addRow(tr("Proxy user:"), proxyUser_);
+    formLayout_->addRow(tr("Proxy password:"), proxyPassRow_);
+    formLayout_->addRow(QString(), jumpEnabled_);
+    formLayout_->addRow(tr("Jump host / port:"), jumpHostPortRow_);
+    formLayout_->addRow(tr("Jump user:"), jumpUser_);
+    formLayout_->addRow(tr("Jump private key:"), jumpKeyPathRow_);
+}
+
+void ConnectionDialog::addSecurityRows() {
+    securitySection_ = new ConnectionDisclosureHeader(
+        tr("Security"), QStringLiteral("connectionSecuritySection"), this);
+    khPath_ = makeTextField(tr("~/.ssh/known_hosts"), this);
+    khPathRow_ = makeFieldRow(khPath_,
+                              makeFileChooser(khPath_, tr("Select known_hosts"),
+                                              QDir::homePath() + "/.ssh"),
+                              this);
+    khPathRow_->setObjectName(QStringLiteral("connectionKnownHostsPathRow"));
+    khPolicy_ = new QComboBox(this);
+    khPolicy_->addItem(tr("Strict"),
+                       static_cast<int>(openscp::KnownHostsPolicy::Strict));
+    khPolicy_->addItem(tr("Accept new (TOFU)"),
+                       static_cast<int>(openscp::KnownHostsPolicy::AcceptNew));
+    khPolicy_->addItem(
+        tr("No verification (double confirmation, expires in %1 min)")
+            .arg(openscpui::effectiveNoHostVerificationTtlMinutes(
+                openscpui::AppSettings())),
+        static_cast<int>(openscp::KnownHostsPolicy::Off));
+
+    integrityPolicy_ = new QComboBox(this);
+    integrityPolicy_->addItem(
+        tr("Optional (recommended)"),
+        static_cast<int>(openscp::TransferIntegrityPolicy::Optional));
+    integrityPolicy_->addItem(
+        tr("Required (strict)"),
+        static_cast<int>(openscp::TransferIntegrityPolicy::Required));
+    integrityPolicy_->addItem(
+        tr("Off (not recommended)"),
+        static_cast<int>(openscp::TransferIntegrityPolicy::Off));
+    integrityPolicy_->setToolTip(
+        tr("Checksum verification for resume and final transfer validation."));
+
+    ftpsVerifyPeer_ =
+        new QCheckBox(tr("Verify FTPS server certificate (recommended)"), this);
+    ftpsCaPath_ = makeTextField(tr("System CA bundle"), this);
+    ftpsCaPathRow_ =
+        makeFieldRow(ftpsCaPath_,
+                     makeFileChooser(ftpsCaPath_, tr("Select FTPS CA bundle"),
+                                     QDir::homePath()),
+                     this);
+    webDavVerifyPeer_ = new QCheckBox(
+        tr("Verify WebDAV server certificate (recommended)"), this);
+    webDavCaPath_ = makeTextField(tr("System CA bundle"), this);
+    webDavCaPathRow_ = makeFieldRow(
+        webDavCaPath_,
+        makeFileChooser(webDavCaPath_, tr("Select WebDAV CA bundle"),
+                        QDir::homePath()),
+        this);
+
+    formLayout_->addRow(securitySection_);
+    formLayout_->addRow(tr("Known hosts file:"), khPathRow_);
+    formLayout_->addRow(tr("Policy:"), khPolicy_);
+    formLayout_->addRow(tr("Integrity:"), integrityPolicy_);
+    formLayout_->addRow(QString(), ftpsVerifyPeer_);
+    formLayout_->addRow(tr("FTPS CA bundle:"), ftpsCaPathRow_);
+    formLayout_->addRow(QString(), webDavVerifyPeer_);
+    formLayout_->addRow(tr("WebDAV CA bundle:"), webDavCaPathRow_);
+}
+
+QToolButton *ConnectionDialog::makeRevealButton(QLineEdit *field,
+                                                const QString &name) {
+    // An eye beside the field shows what it hides. A button rather than an
+    // action in the field, so Tab reaches it; its name is for screen readers.
+    const auto revealIcon = [](bool shown) {
+        return openscpui::paletteIcon(
+            shown ? QStringLiteral(":/assets/icons/action-hide-password.svg")
+                  : QStringLiteral(":/assets/icons/action-show-password.svg"));
+    };
+    field->setEchoMode(QLineEdit::Password);
+    auto *button = new FlatToggleButton(this);
+    button->setCheckable(true);
+    button->setAutoRaise(true);
+    button->setIcon(revealIcon(false));
+    button->setToolTip(name);
+    button->setAccessibleName(name);
+    new openscpui::KeyboardFocusIndicator(button);
+    connect(button, &QToolButton::toggled, this,
+            [field, button, revealIcon](bool shown) {
+                field->setEchoMode(shown ? QLineEdit::Normal
+                                         : QLineEdit::Password);
+                button->setIcon(revealIcon(shown));
+            });
+    return button;
+}
+
+QToolButton *ConnectionDialog::makeFileChooser(QLineEdit *field,
+                                               const QString &title,
+                                               const QString &folder) {
+    auto *button = new QToolButton(this);
+    button->setText(tr("Choose…"));
+    connect(button, &QToolButton::clicked, this, [this, field, title, folder] {
+        const QString selectedPath =
+            QFileDialog::getOpenFileName(this, title, folder);
+        if (!selectedPath.isEmpty())
+            field->setText(selectedPath);
+    });
+    return button;
+}
+
+void ConnectionDialog::applyDefaultSettings() {
+    const openscpui::AppSettings settings;
+    const auto storedText = [&settings](const char *key) {
+        return settings.value(key).toString().trimmed();
+    };
+    const auto select = [](QComboBox *combo, int value) {
+        const int index = combo->findData(value);
+        if (index >= 0)
+            combo->setCurrentIndex(index);
+    };
+    // An unknown name reads as SFTP and as the automatic mode.
+    const auto protocol = openscp::protocolFromStorageName(
+        storedText(openscpui::settingskeys::kDefaultProtocol).toStdString());
+    select(protocol_, static_cast<int>(protocol));
+    const auto scpMode = openscp::scpTransferModeFromStorageName(
+        storedText(openscpui::settingskeys::kDefaultScpTransferMode)
+            .toStdString());
+    select(scpMode_, static_cast<int>(scpMode));
+    // The combos start at the strict policy and at optional integrity, which
+    // an unknown value leaves selected.
+    select(khPolicy_,
+           settings
+               .value(openscpui::settingskeys::kDefaultKnownHostsPolicy,
+                      static_cast<int>(openscp::KnownHostsPolicy::Strict))
+               .toInt());
+    select(
+        integrityPolicy_,
+        settings
+            .value(openscpui::settingskeys::kDefaultTransferIntegrityPolicy,
+                   static_cast<int>(openscp::TransferIntegrityPolicy::Optional))
+            .toInt());
+    ftpsVerifyPeer_->setChecked(
+        settings.value(openscpui::settingskeys::kFtpsVerifyPeerDefault, true)
+            .toBool());
+    ftpsCaPath_->setText(
+        storedText(openscpui::settingskeys::kFtpsCaCertPathDefault));
+    webDavVerifyPeer_->setChecked(true);
+}
+
+void ConnectionDialog::connectFields() {
+    connect(saveSite_, &QCheckBox::toggled, this, [this](bool checked) {
+        saveCredentials_->setEnabled(checked);
+        if (!checked)
+            saveCredentials_->setChecked(false);
+        if (quickConnectSaveOptionsVisible_)
+            setSiteNameVisible(checked);
+    });
+
+    connect(protocol_, &QComboBox::currentIndexChanged, this, [this](int) {
+        QPointer<QWidget> previouslyFocused = focusWidget();
+        updateProtocolUi(selectedValue<openscp::Protocol>(protocol_));
+        adjustToContent();
+        if (previouslyFocused && previouslyFocused != protocol_ &&
+            previouslyFocused != host_ &&
+            !previouslyFocused->isVisibleTo(this)) {
+            host_->setFocus(Qt::OtherFocusReason);
+        }
+    });
+    connect(ftpsMode_, &QComboBox::currentIndexChanged, this, [this](int) {
+        const auto selectedMode = openscp::normalizeFtpsMode(
+            selectedValue<openscp::FtpsMode>(ftpsMode_));
+        if (selectedValue<openscp::Protocol>(protocol_) ==
+            openscp::Protocol::Ftps) {
+            if (selectedMode == openscp::FtpsMode::ExplicitTls &&
+                (lastFtpsMode_ == openscp::FtpsMode::ImplicitTls ||
+                 port_->value() == 990)) {
+                port_->setValue(21);
+            } else if (selectedMode == openscp::FtpsMode::ImplicitTls &&
+                       (lastFtpsMode_ == openscp::FtpsMode::ExplicitTls ||
+                        port_->value() == 21)) {
+                port_->setValue(990);
+            }
+        }
+        lastFtpsMode_ = selectedMode;
+    });
+    connect(webDavScheme_, &QComboBox::currentIndexChanged, this, [this](int) {
+        const auto protocol = selectedValue<openscp::Protocol>(protocol_);
+        const auto selectedScheme = openscp::normalizeWebDavScheme(
+            selectedValue<openscp::WebDavScheme>(webDavScheme_));
+        const int previousDefaultPort =
+            openscp::defaultPortForWebDavScheme(lastWebDavScheme_);
+        if (protocol == openscp::Protocol::WebDav &&
+            port_->value() == previousDefaultPort) {
+            port_->setValue(
+                openscp::defaultPortForWebDavScheme(selectedScheme));
+        }
+        lastWebDavScheme_ = selectedScheme;
+        updateProtocolUi(protocol, false);
+        adjustToContent();
+    });
+
+    // A connection takes a proxy or a jump host, not both.
+    connect(proxyType_, &QComboBox::currentIndexChanged, this, [this](int) {
+        if (selectedValue<openscp::ProxyType>(proxyType_) !=
+            openscp::ProxyType::None) {
+            const QSignalBlocker blocker(jumpEnabled_);
+            jumpEnabled_->setChecked(false);
+        }
+        updateNetworkRows();
+        updateSectionSummaries();
+        adjustToContent();
+    });
+    connect(jumpEnabled_, &QCheckBox::toggled, this, [this](bool checked) {
+        if (checked)
+            selectDirectConnection();
+        updateNetworkRows();
+        updateSectionSummaries();
+        adjustToContent();
+    });
+
+    connect(pathsSection_->toggleButton(), &QToolButton::toggled, this,
+            [this](bool) {
+                updatePathSectionVisibility();
+                adjustToContent();
+            });
+    for (ConnectionDisclosureHeader *section :
+         {sshKeySection_, networkSection_, securitySection_}) {
+        connect(section->toggleButton(), &QToolButton::toggled, this,
+                [this](bool) {
+                    updateProtocolUi(
+                        selectedValue<openscp::Protocol>(protocol_), false);
+                    adjustToContent();
+                });
+    }
+
+    for (QLineEdit *field : {initialLocalPath_, initialRemotePath_, keyPath_}) {
+        connect(field, &QLineEdit::textChanged, this,
+                &ConnectionDialog::updateSectionSummaries);
+    }
+    for (QCheckBox *check :
+         {rememberLastPaths_, ftpsVerifyPeer_, webDavVerifyPeer_}) {
+        connect(check, &QCheckBox::toggled, this,
+                &ConnectionDialog::updateSectionSummaries);
+    }
+    for (QComboBox *combo : {khPolicy_, integrityPolicy_}) {
+        connect(combo, &QComboBox::currentIndexChanged, this,
+                &ConnectionDialog::updateSectionSummaries);
+    }
+}
+
+void ConnectionDialog::selectDirectConnection() {
+    const QSignalBlocker blocker(proxyType_);
+    proxyType_->setCurrentIndex(
+        proxyType_->findData(static_cast<int>(openscp::ProxyType::None)));
+}
+
+void ConnectionDialog::updateNetworkRows() {
+    const auto caps = openscp::capabilitiesForProtocol(
+        selectedValue<openscp::Protocol>(protocol_));
+    const bool expanded = networkSection_->isExpanded();
+    networkSection_->setVisible(caps.supports_proxy || caps.supports_jump_host);
+
+    if (!caps.supports_proxy)
+        selectDirectConnection();
+    const auto proxyType = openscp::normalizeProxyType(
+        selectedValue<openscp::ProxyType>(proxyType_));
+    const bool useProxy = proxyType != openscp::ProxyType::None;
+    setFormRowVisible(formLayout_, proxyType_, caps.supports_proxy && expanded);
+    setFormRowsVisible(formLayout_, useProxy && expanded,
+                       {proxyHostPortRow_, proxyUser_, proxyPassRow_});
+    // The port follows the type until the user writes another one.
+    if (!useProxy) {
+        proxyPort_->setValue(
+            openscp::defaultPortForProxyType(openscp::ProxyType::Socks5));
+    } else if (lastProxyType_ == openscp::ProxyType::None ||
+               proxyPort_->value() ==
+                   openscp::defaultPortForProxyType(lastProxyType_)) {
+        proxyPort_->setValue(openscp::defaultPortForProxyType(proxyType));
+    }
+    lastProxyType_ = proxyType;
+
+    if (!caps.supports_jump_host) {
+        const QSignalBlocker blocker(jumpEnabled_);
+        jumpEnabled_->setChecked(false);
+    }
+    setFormRowVisible(formLayout_, jumpEnabled_,
+                      caps.supports_jump_host && expanded);
+    setFormRowsVisible(formLayout_, jumpEnabled_->isChecked() && expanded,
+                       {jumpHostPortRow_, jumpUser_, jumpKeyPathRow_});
 }
 
 void ConnectionDialog::updateSectionSummaries() {
@@ -1568,48 +1377,6 @@ void ConnectionDialog::updateProtocolUi(openscp::Protocol protocol,
     setFormRowVisible(formLayout_, integrityPolicy_,
                       caps.can_checksum && securityExpanded);
 
-    const bool jumpSupported = caps.supports_jump_host;
-    const bool networkExpanded =
-        networkSection_ && networkSection_->isExpanded();
-    if (networkSection_)
-        networkSection_->setVisible(caps.supports_proxy || jumpSupported);
-
-    if (proxyType_) {
-        if (!caps.supports_proxy) {
-            const int directIdx = proxyType_->findData(
-                static_cast<int>(openscp::ProxyType::None));
-            if (directIdx >= 0 && proxyType_->currentIndex() != directIdx) {
-                const QSignalBlocker blocker(proxyType_);
-                proxyType_->setCurrentIndex(directIdx);
-            }
-        }
-        if (formLayout_)
-            setFormRowVisible(formLayout_, proxyType_,
-                              caps.supports_proxy && networkExpanded);
-        const auto selectedProxyType = openscp::normalizeProxyType(
-            static_cast<openscp::ProxyType>(proxyType_->currentData().toInt()));
-        const bool showProxyRows =
-            caps.supports_proxy && networkExpanded &&
-            (selectedProxyType != openscp::ProxyType::None);
-        setFormRowsVisible(formLayout_, showProxyRows,
-                           {proxyHostPortRow_, proxyUser_, proxyPassRow_});
-    }
-
-    if (jumpEnabled_) {
-        if (!jumpSupported && jumpEnabled_->isChecked()) {
-            const QSignalBlocker blocker(jumpEnabled_);
-            jumpEnabled_->setChecked(false);
-        }
-        if (formLayout_)
-            setFormRowVisible(formLayout_, jumpEnabled_,
-                              jumpSupported && networkExpanded);
-        jumpEnabled_->setToolTip(
-            jumpSupported ? QString()
-                          : tr("Not available for the selected protocol."));
-        const bool showJumpRows =
-            jumpSupported && networkExpanded && jumpEnabled_->isChecked();
-        setFormRowsVisible(formLayout_, showJumpRows,
-                           {jumpHostPortRow_, jumpUser_, jumpKeyPathRow_});
-    }
+    updateNetworkRows();
     updateSectionSummaries();
 }

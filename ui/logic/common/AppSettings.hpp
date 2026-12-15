@@ -61,10 +61,6 @@ inline constexpr char kFtpsVerifyPeerDefault[] =
     "Security/ftpsVerifyPeerDefault";
 inline constexpr char kFtpsCaCertPathDefault[] =
     "Security/ftpsCaCertPathDefault";
-inline constexpr char kWebDavVerifyPeerDefault[] =
-    "Security/webdavVerifyPeerDefault";
-inline constexpr char kWebDavCaCertPathDefault[] =
-    "Security/webdavCaCertPathDefault";
 inline constexpr char kKnownHostsHashed[] = "Security/knownHostsHashed";
 inline constexpr char kFingerprintHex[] = "Security/fpHex";
 // Group of TLS public key pins trusted for connections without certificate

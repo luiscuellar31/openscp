@@ -259,6 +259,49 @@ OPENSCP_TEST(testConfiguredSectionsExpandWhenEditing, test) {
                "disclosure state must not change connection semantics");
 }
 
+OPENSCP_TEST(testTabFollowsTheForm, test) {
+    // Tab went from the protocol up to the site name, then down to the startup
+    // folders and back up to the host, and reached the section headers last.
+    clearSettings();
+    ConnectionDialog dialog;
+    dialog.setSiteNameVisible(true);
+    dialog.show();
+    for (QToolButton *button : dialog.findChildren<QToolButton *>()) {
+        if (button->objectName().endsWith(QStringLiteral("SectionToggle")))
+            button->setChecked(true);
+    }
+    auto *protocol =
+        dialog.findChild<QComboBox *>(QStringLiteral("connectionProtocol"));
+    auto *scrollArea = dialog.findChild<QScrollArea *>(
+        QStringLiteral("connectionOptionsScrollArea"));
+    test.check(protocol && scrollArea, "the dialog should have its form");
+    if (!protocol || !scrollArea)
+        return;
+    const QWidget *form = scrollArea->widget();
+    for (int index = 0; index < protocol->count(); ++index) {
+        protocol->setCurrentIndex(index);
+        QApplication::processEvents();
+        int visited = 0;
+        QRect previous;
+        for (QWidget *field = dialog.nextInFocusChain(); field != &dialog;
+             field = field->nextInFocusChain()) {
+            if (!form->isAncestorOf(field) || !field->isVisible() ||
+                !(field->focusPolicy() & Qt::TabFocus) || field->focusProxy())
+                continue;
+            const QRect current(field->mapTo(form, QPoint()), field->size());
+            // The next field is in a later row, or later in the same one.
+            test.check(previous.isNull() || current.top() > previous.bottom() ||
+                           current.left() > previous.right(),
+                       protocol->currentText().toStdString() +
+                           ": Tab should not go back up to " +
+                           field->objectName().toStdString());
+            previous = current;
+            ++visited;
+        }
+        test.check(visited > 10, "Tab should visit the whole form");
+    }
+}
+
 OPENSCP_TEST(testEditingKeepsTheJumpHost, test) {
     // Windows used to drop a saved site's jump host when the site was edited.
     clearSettings();
