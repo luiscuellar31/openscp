@@ -2,6 +2,7 @@
 #include "widgets/dialogs/ConnectionDialog.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/UiAlerts.hpp"
 #include "widgets/common/KeyboardFocusIndicator.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 
@@ -972,6 +973,21 @@ bool ConnectionDialog::saveCredentialsRequested() const {
 void ConnectionDialog::setAcceptButtonText(const QString &text) {
     if (acceptButton_ && !text.trimmed().isEmpty())
         acceptButton_->setText(text);
+}
+
+void ConnectionDialog::accept() {
+    // options() leaves out a jump host without a name, and the connection
+    // would go straight to the server.
+    if (jumpEnabled_->isChecked() && jumpHost_->text().trimmed().isEmpty()) {
+        UiAlerts::warning(this, tr("Jump host required"),
+                          tr("Enter the SSH jump host, or turn it off to "
+                             "connect without it."));
+        networkSection_->setExpanded(true);
+        jumpHost_->setFocus(Qt::OtherFocusReason);
+        scrollArea_->ensureWidgetVisible(jumpHost_);
+        return;
+    }
+    QDialog::accept();
 }
 
 openscp::SessionOptions ConnectionDialog::options() const {

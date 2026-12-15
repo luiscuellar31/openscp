@@ -3,21 +3,25 @@
 #include "widgets/dialogs/ConnectionDialog.hpp"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPalette>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QTimer>
 #include <QToolButton>
 
 #include <algorithm>
 #include <iostream>
+#include <optional>
 #include <string>
 
 namespace {
@@ -324,6 +328,41 @@ OPENSCP_TEST(testEditingKeepsTheJumpHost, test) {
                    restored.jump_private_key_path ==
                        options.jump_private_key_path,
                "editing a site should keep its SSH jump host");
+}
+
+OPENSCP_TEST(testAJumpHostNeedsItsName, test) {
+    // The form took the empty name for no jump host at all, and the
+    // connection went straight to the server without a word.
+    clearSettings();
+    ConnectionDialog dialog;
+    auto *jump =
+        dialog.findChild<QCheckBox *>(QStringLiteral("connectionJumpEnabled"));
+    auto *jumpHost =
+        dialog.findChild<QLineEdit *>(QStringLiteral("connectionJumpHost"));
+    test.check(jump && jumpHost, "the form should have its jump host");
+    if (!jump || !jumpHost)
+        return;
+    dialog.show();
+    jump->setChecked(true);
+    jumpHost->setText(QStringLiteral("  "));
+    bool warned = false;
+    QTimer::singleShot(0, &dialog, [&warned] {
+        if (auto *box = qobject_cast<QMessageBox *>(
+                QApplication::activeModalWidget())) {
+            warned = true;
+            box->accept();
+        }
+    });
+    dialog.accept();
+    test.check(warned && dialog.isVisible() && jumpHost->isVisible(),
+               "an empty jump host should keep the form open and be shown");
+
+    jumpHost->setText(QStringLiteral("bastion.example"));
+    dialog.accept();
+    test.check(!dialog.isVisible() && dialog.result() == QDialog::Accepted &&
+                   dialog.options().jump_host ==
+                       std::optional<std::string>("bastion.example"),
+               "a named jump host should be accepted");
 }
 
 OPENSCP_TEST(testEditingKeepsAWebDavBasePathWithPercentSigns, test) {

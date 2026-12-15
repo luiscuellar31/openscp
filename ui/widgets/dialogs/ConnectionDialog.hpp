@@ -40,6 +40,7 @@ class ConnectionDialog : public QDialog {
     bool saveSiteRequested() const;
     bool saveCredentialsRequested() const;
     void setAcceptButtonText(const QString &text);
+    void accept() override;
 
     private:
     // Each creates a section of the form, from top to bottom.
