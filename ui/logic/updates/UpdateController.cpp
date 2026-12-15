@@ -157,7 +157,6 @@ void UpdateController::check(bool manual) {
                          .toBool() ||
                     (last >= 0 && last <= now && now - last < 24 * 60 * 60)))
         return;
-    settings.setValue(settingskeys::kUpdateLastCheck, now);
     busy_ = true;
     request(
         QUrl(QStringLiteral("https://api.github.com/repos/luiscuellar31/"
@@ -170,6 +169,11 @@ void UpdateController::check(bool manual) {
                     ? parseUpdateRelease(
                           data, QStringLiteral(OPENSCP_APP_VERSION), error)
                     : std::nullopt;
+            // One that failed, as without a network, is tried again at the
+            // next hour or start.
+            if (error.isEmpty())
+                AppSettings().setValue(settingskeys::kUpdateLastCheck,
+                                       QDateTime::currentSecsSinceEpoch());
             if (!release) {
                 busy_ = false;
                 emit checked(manual, error);

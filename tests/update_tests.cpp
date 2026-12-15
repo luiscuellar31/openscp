@@ -28,6 +28,7 @@
 
 #include <cstring>
 #include <memory>
+#include <utility>
 
 #ifdef Q_OS_WIN
 #include <string>
@@ -304,12 +305,19 @@ OPENSCP_TEST(testCheckOptInLimitsAndCancellation, test) {
             loop.exec();
         QObject::disconnect(connection);
     };
+    const QByteArray release = std::exchange(network.response, "not JSON");
+    controller.check(false);
+    wait();
+    test.check(completed && !error.isEmpty(),
+               "an unreadable answer should fail the check");
+    completed = false;
+    network.response = release;
     controller.check(false);
     wait();
     test.check(completed && error.isEmpty() && !controller.busy(),
-               "async check completes without installation");
+               "a check that failed should be tried again the same day");
     controller.check(false);
-    test.check(network.requests == 1,
+    test.check(network.requests == 2,
                "automatic checks are limited to once per day");
     completed = false;
     network.response = QByteArray(1024 * 1024 + 1, 'x');

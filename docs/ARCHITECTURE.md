@@ -531,9 +531,10 @@ one entry.
 
 `UpdateController` owns bounded, asynchronous HTTPS checks against the latest
 stable GitHub release. Checks are manual or explicitly enabled by the user;
-automatic checks run at most once a day. Update preferences and skipped versions
-use the centralized `AppSettings` keys. No credentials or saved-site data enter
-update requests. Drafts, prereleases and downgrades are excluded.
+automatic checks run at most once a day, and one that fails is tried again an
+hour later. Update preferences and skipped versions use the centralized
+`AppSettings` keys. No credentials or saved-site data enter update requests.
+Drafts, prereleases and downgrades are excluded.
 
 `UpdateMetadata` verifies AppImage manifests with an embedded Ed25519 public key
 before accepting a version, architecture, size, hash and minimum glibc baseline.
