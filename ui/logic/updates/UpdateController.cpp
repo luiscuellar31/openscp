@@ -47,12 +47,19 @@ QString windowsSetupDirectory() {
 
 UpdateController::UpdateController(QObject *parent,
                                    QNetworkAccessManager *network)
+    : UpdateController(parent, network, detectUpdateInstallation(),
+                       QByteArray::fromBase64(
+                           QByteArrayLiteral(OPENSCP_UPDATE_PUBLIC_KEY))) {
+}
+
+UpdateController::UpdateController(QObject *parent,
+                                   QNetworkAccessManager *network,
+                                   UpdateInstallation installation,
+                                   const QByteArray &publicKey)
     : QObject(parent),
       network_(network ? network : new QNetworkAccessManager(this)),
-      windowsSetupScope_(windowsSetupScope()),
-      installation_(detectUpdateInstallation()),
-      publicKey_(QByteArray::fromBase64(
-          QByteArrayLiteral(OPENSCP_UPDATE_PUBLIC_KEY))) {
+      windowsSetupScope_(windowsSetupScope()), installation_(installation),
+      publicKey_(publicKey) {
     if (installation_ == UpdateInstallation::WindowsSetup) {
         const QDir directory(windowsSetupDirectory());
         for (const QString &setup : directory.entryList(

@@ -606,14 +606,6 @@ OPENSCP_TEST(testAtomicAppImageInstallAndFailurePreservation, test) {
 }
 
 OPENSCP_TEST(testAppImageDownloadThroughVerifiedMetadata, test) {
-    // Run this additional integration path by building with the fixture public
-    // key and launching the test binary as APPDIR/usr/bin/openscp. Normal
-    // source builds remain manual and cannot be tricked into installation by
-    // APPIMAGE.
-    if (!qEnvironmentVariableIsSet("OPENSCP_TEST_APPIMAGE_FLOW"))
-        return;
-    test.check(detectUpdateInstallation() == UpdateInstallation::AppImage,
-               "the integration fixture must run from its AppDir");
     QTemporaryDir directory;
     const QString original = directory.filePath("OpenSCP.AppImage");
     const auto before = image("original");
@@ -648,7 +640,9 @@ OPENSCP_TEST(testAppImageDownloadThroughVerifiedMetadata, test) {
             payload[payload.size() - 1] = 'y';
         network.responses = {release, signedManifest,
                              fixture.sign(signedManifest), payload};
-        UpdateController controller(nullptr, &network);
+        UpdateController controller(nullptr, &network,
+                                    UpdateInstallation::AppImage,
+                                    fixture.publicKey());
         controller.setCanInstall([] { return true; });
         QEventLoop loop;
         QTimer deadline;
