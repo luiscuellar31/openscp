@@ -364,24 +364,26 @@ void MainWindow::downloadRightToLeft() {
             return;
         }
     }
+    downloadRemoteRows(rows, dst);
+}
+
+void MainWindow::downloadRemoteRows(const QModelIndexList &rows,
+                                    const QDir &destination, bool moveSources) {
     int skippedInvalidCount = 0;
     QVector<RemoteDownloadSeed> seeds;
     seeds.reserve(rows.size());
     const QString remoteBase = rightRemoteModel_->rootPath();
-    for (const QModelIndex &idx : rows) {
-        const QString name = rightRemoteModel_->nameAt(idx);
-        {
-            QString why;
-            if (!isValidLocalEntryName(name, &why)) {
-                ++skippedInvalidCount;
-                continue;
-            }
+    for (const QModelIndex &row : rows) {
+        const QString name = rightRemoteModel_->nameAt(row);
+        if (!isValidLocalEntryName(name)) {
+            ++skippedInvalidCount;
+            continue;
         }
-        const QString remotePath = joinRemotePath(remoteBase, name);
-        const QString localPath = dst.filePath(name);
-        seeds.push_back({remotePath, localPath, rightRemoteModel_->isDir(idx)});
+        seeds.push_back({joinRemotePath(remoteBase, name),
+                         destination.filePath(name),
+                         rightRemoteModel_->isDir(row)});
     }
-    runRemoteDownloadPrescan(seeds, skippedInvalidCount);
+    runRemoteDownloadPrescan(seeds, skippedInvalidCount, moveSources);
 }
 
 // Copy the selection from the right panel to the left.
@@ -416,24 +418,7 @@ void MainWindow::copyRightToLeft() {
         UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
         return;
     }
-    int skippedInvalidCount = 0;
-    QVector<RemoteDownloadSeed> seeds;
-    seeds.reserve(rows.size());
-    const QString remoteBase = rightRemoteModel_->rootPath();
-    for (const QModelIndex &idx : rows) {
-        const QString name = rightRemoteModel_->nameAt(idx);
-        {
-            QString why;
-            if (!isValidLocalEntryName(name, &why)) {
-                ++skippedInvalidCount;
-                continue;
-            }
-        }
-        const QString remotePath = joinRemotePath(remoteBase, name);
-        const QString localPath = dst.filePath(name);
-        seeds.push_back({remotePath, localPath, rightRemoteModel_->isDir(idx)});
-    }
-    runRemoteDownloadPrescan(seeds, skippedInvalidCount);
+    downloadRemoteRows(rows, dst);
 }
 
 // Move the selection from the right panel to the left.
@@ -464,21 +449,7 @@ void MainWindow::moveRightToLeft() {
         return;
     }
 
-    int skippedInvalidCount = 0;
-    QVector<RemoteDownloadSeed> seeds;
-    seeds.reserve(rows.size());
-    const QString remoteBase = rightRemoteModel_->rootPath();
-    for (const QModelIndex &index : rows) {
-        const QString name = rightRemoteModel_->nameAt(index);
-        QString why;
-        if (!isValidLocalEntryName(name, &why)) {
-            ++skippedInvalidCount;
-            continue;
-        }
-        seeds.push_back({joinRemotePath(remoteBase, name), dst.filePath(name),
-                         rightRemoteModel_->isDir(index)});
-    }
-    runRemoteDownloadPrescan(seeds, skippedInvalidCount, true);
+    downloadRemoteRows(rows, dst, true);
 }
 
 void MainWindow::uploadViaDialog() {
