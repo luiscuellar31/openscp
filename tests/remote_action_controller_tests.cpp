@@ -1,9 +1,21 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/remote/RemoteActionController.hpp"
+#include "logic/remote/RemoteOperationController.hpp"
+#include "mock/MockSftpClient.hpp"
 
-#include <QCoreApplication>
+#include <QApplication>
+#include <QMessageBox>
+#include <QTimer>
+
+#include <atomic>
+#include <memory>
+#include <stop_token>
+#include <string>
 
 namespace {
+
+using openscp::testsupport::waitUntil;
 
 OPENSCP_TEST(testDisconnectedState, test) {
     openscp::ProtocolCapabilities capabilities;
@@ -62,9 +74,63 @@ OPENSCP_TEST(testFolderDeletionRemovesLinks, test) {
                "deleting a folder named with a space should delete only it");
 }
 
+// Loses its connection once the server is gone.
+class LosingClient final : public openscp::MockSftpClient {
+    public:
+    explicit LosingClient(const std::atomic_bool &online) : online_(online) {}
+    bool isConnected() const override { return online_.load(); }
+
+    private:
+    const std::atomic_bool &online_;
+};
+
+OPENSCP_TEST(testALostConnectionIsReportedOnce, test) {
+    std::atomic_bool online{true};
+    RemoteOperationController operations;
+    operations.installSession(std::make_unique<LosingClient>(online),
+                              [](std::stop_token, std::string &error)
+                                  -> std::unique_ptr<openscp::RemoteClient> {
+                                  error = "Network is unreachable";
+                                  return nullptr;
+                              });
+    openscpui::RemoteActionController actions;
+    openscpui::RemoteActionController::Context context;
+    context.operations = &operations;
+    actions.setContext(context);
+    // hasRequestedSession() is true before the worker takes the session, which
+    // would then be lost before the command starts.
+    bool started = false;
+    QObject::connect(&operations, &RemoteOperationController::statCompleted,
+                     &actions, [&] { started = true; });
+    operations.submit(RemoteOperationController::StatRequest{"/"});
+    test.check(waitUntil([&] { return started; }), "the session should start");
+
+    int lost = 0;
+    int boxes = 0;
+    bool finished = false;
+    QObject::connect(&operations, &RemoteOperationController::sessionLost,
+                     &actions, [&] { ++lost; });
+    QObject::connect(&operations, &RemoteOperationController::mutationCompleted,
+                     &actions, [&] { finished = true; });
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, &actions, [&] {
+        if (auto *box = qobject_cast<QMessageBox *>(
+                QApplication::activeModalWidget())) {
+            ++boxes;
+            box->close();
+        }
+    });
+    closer.start(5);
+    online.store(false);
+    actions.createDirectory(QStringLiteral("/srv"), QStringLiteral("logs"));
+    test.check(waitUntil([&] { return finished; }) && lost == 1 && boxes == 0,
+               "only the window should report the lost connection, not also a "
+               "box about the folder");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
     openscp::test::TestHarness harness("remote action controller");
-    return harness.runWithApplication<QCoreApplication>(argc, argv);
+    return harness.runWithApplication<QApplication>(argc, argv);
 }

@@ -93,6 +93,9 @@ void MainWindow::initializeSyncCoordinator() {
                                 bytes,
                                 quint64(std::numeric_limits<qint64>::max()))))),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+            // Losing the connection meanwhile stopped the comparison.
+            if (!syncCoordinator_->isPreparing())
+                return;
             if (answer != QMessageBox::Yes) {
                 syncCoordinator_->cancel();
                 return;

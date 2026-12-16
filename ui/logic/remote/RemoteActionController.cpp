@@ -64,9 +64,9 @@ RemoteActionController::watchMutation(const QString &basePath,
             if (result.result.job.id != *jobId)
                 return;
             QObject::disconnect(*connection);
-            if (context_.isSessionActive && !context_.isSessionActive()) {
+            // The user is told once of a lost connection, by the window.
+            if (!isReady())
                 return;
-            }
             if (result.result.outcome !=
                 RemoteOperationController::Outcome::Succeeded) {
                 UiAlerts::critical(
@@ -134,9 +134,8 @@ void RemoteActionController::createFile(const QString &basePath,
             if (result.result.job.id != *statJob)
                 return;
             QObject::disconnect(*statConnection);
-            if (context_.isSessionActive && !context_.isSessionActive()) {
+            if (!isReady())
                 return;
-            }
             if (result.result.outcome !=
                 RemoteOperationController::Outcome::Succeeded) {
                 UiAlerts::critical(
@@ -340,9 +339,8 @@ void RemoteActionController::changePermissions(const QString &basePath,
             if (result.result.job.id != *statJob)
                 return;
             QObject::disconnect(*statConnection);
-            if (context_.isSessionActive && !context_.isSessionActive()) {
+            if (!isReady())
                 return;
-            }
             if (result.result.outcome !=
                     RemoteOperationController::Outcome::Succeeded ||
                 !result.found) {
@@ -418,10 +416,8 @@ void RemoteActionController::changePermissions(const QString &basePath,
                         progress->hide();
                         progress->deleteLater();
                     }
-                    if (context_.isSessionActive &&
-                        !context_.isSessionActive()) {
+                    if (!isReady())
                         return;
-                    }
                     if (mutation.result.outcome !=
                         RemoteOperationController::Outcome::Succeeded) {
                         QString item = QFileInfo(path).fileName();

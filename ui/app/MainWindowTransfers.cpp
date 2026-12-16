@@ -506,6 +506,11 @@ void MainWindow::runRemoteDownloadPrescan(
                         QMessageBox::Yes | QMessageBox::No,
                         QMessageBox::No) == QMessageBox::Yes;
                 state->thresholdPromptActive = false;
+                // Losing the connection meanwhile stopped the scan.
+                if (state->cancelRequested->load()) {
+                    (*finish)();
+                    return;
+                }
                 if (!keepGoing) {
                     state->canceled = true;
                     state->cancelRequested->store(true);
