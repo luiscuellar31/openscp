@@ -1074,21 +1074,13 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
 
     // Drag-and-drop over the right panel (local or remote)
     if (eventSource == rightViewport) {
-        if (event->type() == QEvent::DragEnter) {
-            auto *dragEnterEvent = static_cast<QDragEnterEvent *>(event);
-            if (rightIsRemote_ && !rightRemoteMutationsSupported_) {
-                dragEnterEvent->ignore();
-                return true;
-            }
-            acceptDropAsCopy(dragEnterEvent);
-            return true;
-        } else if (event->type() == QEvent::DragMove) {
-            auto *dragMoveEvent = static_cast<QDragMoveEvent *>(event);
-            if (rightIsRemote_ && !rightRemoteMutationsSupported_) {
-                dragMoveEvent->ignore();
-                return true;
-            }
-            acceptDropAsCopy(dragMoveEvent);
+        if (event->type() == QEvent::DragEnter ||
+            event->type() == QEvent::DragMove) {
+            auto *dragEvent = static_cast<QDropEvent *>(event);
+            if (rightIsRemote_ && !remoteTakesChanges())
+                dragEvent->ignore();
+            else
+                acceptDropAsCopy(dragEvent);
             return true;
         } else if (event->type() == QEvent::Drop) {
             auto *dropEvent = static_cast<QDropEvent *>(event);
@@ -1105,7 +1097,7 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                     return true;
                 }
                 // Block upload if remote is read-only
-                if (!rightRemoteMutationsSupported_) {
+                if (!remoteTakesChanges()) {
                     statusBar()->showMessage(
                         tr("Remote directory is read-only; cannot upload here"),
                         5000);
@@ -1238,7 +1230,7 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                                     removeBatch);
             });
             acceptDropAsCopy(dropEvent);
-            updateDeleteShortcutEnables();
+            refreshActionStates();
             return true;
         }
     }

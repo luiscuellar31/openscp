@@ -63,7 +63,6 @@ void MainWindow::goUpRight() {
             return;
         }
         setRightRoot(currentDir.absolutePath());
-        updateDeleteShortcutEnables();
     }
 }
 
@@ -74,7 +73,6 @@ void MainWindow::goHomeRight() {
         setRightRemoteRoot(QStringLiteral("/"));
     } else {
         setRightRoot(preferredLocalHomePath());
-        updateDeleteShortcutEnables();
     }
 }
 
@@ -151,7 +149,7 @@ void MainWindow::setRightRemoteRoot(const QString &path) {
         rightPath_->setPath(normalized);
         addRecentRemotePath(normalized);
         refreshRightPathNavigation();
-        updateDeleteShortcutEnables();
+        refreshActionStates();
         statusBar()->showMessage(tr("Remote path: %1").arg(normalized), 3000);
         return;
     }
@@ -674,20 +672,9 @@ void MainWindow::showRightContextMenu(const QPoint &pos) {
         rightContextMenu_ = new QMenu(this);
 
     // Selection state and ability to go up
-    bool hasSel = false;
-    if (auto selectionModel = rightView_->selectionModel()) {
-        hasSel = !selectionModel->selectedRows(kNameColumn).isEmpty();
-    }
-    // Is there a parent directory?
-    bool canGoUp = false;
-    if (rightIsRemote_) {
-        const QString cur = normalizeRemotePath(
-            rightRemoteModel_ ? rightRemoteModel_->rootPath()
-                              : (rightPath_ ? rightPath_->path() : QString()));
-        canGoUp = (!cur.isEmpty() && cur != "/");
-    } else {
-        canGoUp = canGoUpLocally(rightPath_ ? rightPath_->path() : QString());
-    }
+    const auto *selectionModel = rightView_->selectionModel();
+    const bool hasSel = selectionModel && selectionModel->hasSelection();
+    const bool canGoUp = canGoUpRight();
 
     if (isScpTransferMode()) {
         QVector<QAction *> entries;
@@ -719,14 +706,14 @@ void MainWindow::showRightContextMenu(const QPoint &pos) {
 
         if (!hasSel) {
             // No selection: creation and navigation
-            if (rightRemoteMutationsSupported_) {
+            if (remoteTakesChanges()) {
                 entries.push_back(actNewFileRight_);
                 entries.push_back(actNewDirRight_);
             }
         } else {
             // With selection on remote
             entries.push_back(actCopyRight_);
-            if (rightRemoteMutationsSupported_) {
+            if (remoteTakesChanges()) {
                 entries.push_back(nullptr);
                 entries.push_back(actUploadRight_);
                 entries.push_back(actNewFileRight_);
@@ -804,41 +791,10 @@ void MainWindow::changeRemotePermissions() {
         {rightRemoteModel_->nameAt(index), rightRemoteModel_->isDir(index)});
 }
 
-void MainWindow::applyRemoteMutationActions() {
-    const openscp::ProtocolCapabilities caps =
-        sessionController_->capabilities();
-    const auto availability = openscpui::RemoteActionController::availability(
-        caps, rightRemoteMutationsSupported_);
-    if (actUploadRight_)
-        actUploadRight_->setEnabled(availability.canUpload);
-    if (actNewDirRight_)
-        actNewDirRight_->setEnabled(availability.canCreateDirectory);
-    if (actNewFileRight_)
-        actNewFileRight_->setEnabled(availability.canCreateFile);
-    if (actRenameRight_)
-        actRenameRight_->setEnabled(availability.canRename);
-    if (actDeleteRight_)
-        actDeleteRight_->setEnabled(availability.canDelete);
-    if (actMoveRight_)
-        actMoveRight_->setEnabled(availability.canMoveToLocal);
-    if (actMoveRightTb_)
-        actMoveRightTb_->setEnabled(availability.canMoveToLocal);
-    updateDeleteShortcutEnables();
-}
-
-// Enable operations from protocol capabilities. Permissions are deliberately
-// checked by the real operation; probing with a temporary directory mutates
-// the server and can be both slow and misleading.
-void MainWindow::updateRemoteMutationCapability() {
-    if (!rightIsRemote_ || !sessionController_->hasSession() ||
-        !rightRemoteModel_) {
-        rightRemoteMutationsSupported_ = false;
-        applyRemoteMutationActions();
-        return;
-    }
-    const openscp::ProtocolCapabilities caps =
-        sessionController_->capabilities();
-    rightRemoteMutationsSupported_ =
-        openscpui::RemoteActionController::availability(caps).canMutate;
-    applyRemoteMutationActions();
+bool MainWindow::remoteTakesChanges() const {
+    return rightIsRemote_ && rightRemoteModel_ &&
+           sessionController_->hasSession() &&
+           openscpui::RemoteActionController::availability(
+               sessionController_->capabilities())
+               .canMutate;
 }

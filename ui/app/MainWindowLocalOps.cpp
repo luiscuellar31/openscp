@@ -141,7 +141,7 @@ void MainWindow::setLeftRoot(const QString &path) {
         leftView_->setRootIndex(leftModel_->setRootPath(normalized));
         addRecentLocalPath(normalized);
         refreshLeftPathNavigation();
-        updateDeleteShortcutEnables();
+        refreshActionStates();
     } else {
         UiAlerts::warning(this, tr("Invalid path"),
                           tr("Folder does not exist."));
@@ -157,7 +157,7 @@ void MainWindow::setRightRoot(const QString &path) {
         rightView_->setRootIndex(rightLocalModel_->setRootPath(normalized));
         addRecentLocalPath(normalized);
         refreshRightPathNavigation();
-        updateDeleteShortcutEnables();
+        refreshActionStates();
     } else {
         UiAlerts::warning(this, tr("Invalid path"),
                           tr("Folder does not exist."));
@@ -259,7 +259,7 @@ void MainWindow::runLocalFsOperation(
                 if (!self->rightIsRemote_) {
                     self->setRightRoot(self->rightPath_->path());
                 }
-                self->updateDeleteShortcutEnables();
+                self->refreshActionStates();
 
                 QString statusMessage = buildLocalFsSummaryMessage(
                     deleteSource, successCount, failureCount, skippedCount);
@@ -478,7 +478,7 @@ void MainWindow::runLocalDelete(const QStringList &paths) {
                 self->setLeftRoot(self->leftPath_->path());
                 if (!self->rightIsRemote_)
                     self->setRightRoot(self->rightPath_->path());
-                self->updateDeleteShortcutEnables();
+                self->refreshActionStates();
                 self->statusBar()->showMessage(tr("Deleted: %1  |  Failed: %2")
                                                    .arg(deletedCount)
                                                    .arg(failedCount),
@@ -499,12 +499,10 @@ void MainWindow::goUpLeft() {
         return;
     }
     setLeftRoot(currentDir.absolutePath());
-    updateDeleteShortcutEnables();
 }
 
 void MainWindow::goHomeLeft() {
     setLeftRoot(preferredLocalHomePath());
-    updateDeleteShortcutEnables();
 }
 
 void MainWindow::reportPathActionResult(
@@ -652,23 +650,10 @@ void MainWindow::showLeftContextMenu(const QPoint &pos) {
     if (!leftContextMenu_)
         leftContextMenu_ = new QMenu(this);
     // Selection and ability to go up
-    bool hasSel = false;
-    if (auto selectionModel = leftView_->selectionModel()) {
-        hasSel = !selectionModel->selectedRows(kNameColumn).isEmpty();
-    }
+    const auto *selectionModel = leftView_->selectionModel();
+    const bool hasSel = selectionModel && selectionModel->hasSelection();
     const bool canGoUp =
         canGoUpLocally(leftPath_ ? leftPath_->path() : QString());
-
-    QAction *copyToRight = nullptr;
-    QAction *moveToRight = nullptr;
-    if (hasSel) {
-        copyToRight = new QAction(tr("Copy to right panel"), leftContextMenu_);
-        connect(copyToRight, &QAction::triggered, this,
-                &MainWindow::copyLeftToRight);
-        moveToRight = new QAction(tr("Move to right panel"), leftContextMenu_);
-        connect(moveToRight, &QAction::triggered, this,
-                &MainWindow::moveLeftToRight);
-    }
 
     QVector<QAction *> entries;
     if (canGoUp)
@@ -680,8 +665,8 @@ void MainWindow::showLeftContextMenu(const QPoint &pos) {
     if (hasSel) {
         entries.push_back(actRenameLeft_);
         entries.push_back(nullptr);
-        entries.push_back(copyToRight);
-        entries.push_back(moveToRight);
+        entries.push_back(actCopyF5_);
+        entries.push_back(actMoveF6_);
         entries.push_back(actDelete_);
     }
     rebuildContextMenu(leftContextMenu_, entries);

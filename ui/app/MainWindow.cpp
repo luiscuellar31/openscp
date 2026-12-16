@@ -448,13 +448,13 @@ void MainWindow::initializePanels(const QString &home) {
         });
     setActionIconAndTooltip(actSearchLeft_, resIcon("action-search-item.svg"));
     // File operations are in the panel's menu, which "More actions" opens.
-    actCopyF5_ = new QAction(tr("Copy"), this);
+    actCopyF5_ = new QAction(tr("Copy to right panel"), this);
     connect(actCopyF5_, &QAction::triggered, this,
             &MainWindow::copyLeftToRight);
     setActionIconAndTooltip(actCopyF5_, resIcon("action-copy.svg"));
     // Shortcut F5 on left panel (scope: left view and its children)
     bindActionToPanelShortcut(actCopyF5_, leftView_, QKeySequence(Qt::Key_F5));
-    actMoveF6_ = new QAction(tr("Move"), this);
+    actMoveF6_ = new QAction(tr("Move to right panel"), this);
     connect(actMoveF6_, &QAction::triggered, this,
             &MainWindow::moveLeftToRight);
     setActionIconAndTooltip(actMoveF6_, resIcon("action-move-to-right.svg"));
@@ -465,17 +465,6 @@ void MainWindow::initializePanels(const QString &home) {
     setActionIconAndTooltip(actDelete_, resIcon("action-delete.svg"));
     bindActionToPanelShortcut(actDelete_, leftView_,
                               QKeySequence(Qt::Key_Delete));
-    // Action: copy from right panel to left (remote/local -> left)
-    actCopyRight_ = new QAction(tr("Copy to left panel"), this);
-    connect(actCopyRight_, &QAction::triggered, this,
-            &MainWindow::copyRightToLeft);
-    setActionIconAndTooltip(actCopyRight_, resIcon("action-copy.svg"));
-    // Action: move from right panel to left
-    actMoveRight_ = new QAction(tr("Move to left panel"), this);
-    connect(actMoveRight_, &QAction::triggered, this,
-            &MainWindow::moveRightToLeft);
-    setActionIconAndTooltip(actMoveRight_, resIcon("action-move-to-left.svg"));
-    // Additional local actions (also in toolbar)
     actNewDirLeft_ = new QAction(tr("New folder"), this);
     connect(actNewDirLeft_, &QAction::triggered, this, &MainWindow::newDirLeft);
     actRenameLeft_ = new QAction(tr("Rename"), this);
@@ -540,7 +529,6 @@ void MainWindow::initializePanels(const QString &home) {
     actDownloadF7_ = new QAction(tr("Download"), this);
     connect(actDownloadF7_, &QAction::triggered, this,
             &MainWindow::downloadRightToLeft);
-    actDownloadF7_->setEnabled(false); // starts disabled on local
     setActionIconAndTooltip(actDownloadF7_, resIcon("action-download.svg"));
 
     actUploadRight_ = new QAction(tr("Upload…"), this);
@@ -587,19 +575,17 @@ void MainWindow::initializePanels(const QString &home) {
                               QKeySequence(Qt::Key_F10));
 
     // F5 and F6 copy and move the right panel's selection to the left.
-    actCopyRightTb_ = new QAction(tr("Copy"), this);
-    connect(actCopyRightTb_, &QAction::triggered, this,
+    actCopyRight_ = new QAction(tr("Copy to left panel"), this);
+    connect(actCopyRight_, &QAction::triggered, this,
             &MainWindow::copyRightToLeft);
-    actMoveRightTb_ = new QAction(tr("Move"), this);
-    connect(actMoveRightTb_, &QAction::triggered, this,
-            &MainWindow::moveRightToLeft);
-    setActionIconAndTooltip(actCopyRightTb_, resIcon("action-copy.svg"));
-    setActionIconAndTooltip(actMoveRightTb_,
-                            resIcon("action-move-to-left.svg"));
-    // Shortcuts F5/F6 on right panel (scope: right view)
-    bindActionToPanelShortcut(actCopyRightTb_, rightView_,
+    setActionIconAndTooltip(actCopyRight_, resIcon("action-copy.svg"));
+    bindActionToPanelShortcut(actCopyRight_, rightView_,
                               QKeySequence(Qt::Key_F5));
-    bindActionToPanelShortcut(actMoveRightTb_, rightView_,
+    actMoveRight_ = new QAction(tr("Move to left panel"), this);
+    connect(actMoveRight_, &QAction::triggered, this,
+            &MainWindow::moveRightToLeft);
+    setActionIconAndTooltip(actMoveRight_, resIcon("action-move-to-left.svg"));
+    bindActionToPanelShortcut(actMoveRight_, rightView_,
                               QKeySequence(Qt::Key_F6));
     rightPaneBar_->addAction(actRefreshRight_);
     addPanelMenuButton(rightPaneBar_, rightView_,
@@ -668,16 +654,6 @@ void MainWindow::initializePanels(const QString &home) {
     auto *scOpenPath = new QShortcut(QKeySequence(QKeySequence::Open), this);
     scOpenPath->setContext(Qt::WindowShortcut);
     connect(scOpenPath, &QShortcut::activated, this, openFocusedPath);
-    // Disable strictly-remote actions at startup
-    if (actDownloadF7_)
-        actDownloadF7_->setEnabled(false);
-    actUploadRight_->setEnabled(false);
-    if (actRefreshRight_)
-        actRefreshRight_->setEnabled(false);
-    if (actOpenTerminalRight_)
-        actOpenTerminalRight_->setEnabled(false);
-    if (actNewFileRight_)
-        actNewFileRight_->setEnabled(false);
 
     // Right panel: toolbar -> flat path bar -> view
     rightLayout->addWidget(rightPaneBar_);
@@ -699,7 +675,7 @@ void MainWindow::initializeMainToolbar() {
     mainToolbar_ = addToolBar("Main");
     auto *mainToolbar = mainToolbar_;
     mainToolbar->setObjectName("mainToolbar");
-    mainToolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    mainToolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     mainToolbar->setMovable(false);
     // On macOS the toolbar shares the title bar, as in Finder; Qt advises
     // against it only for OpenGL content and movable toolbars.
@@ -707,8 +683,6 @@ void MainWindow::initializeMainToolbar() {
     // The icons, drawn for 16 points, read well below the styles' toolbar
     // size; the panels' are a little smaller.
     mainToolbar->setIconSize(QSize(20, 20));
-    leftPaneBar_->setIconSize(QSize(18, 18));
-    rightPaneBar_->setIconSize(QSize(18, 18));
     // The File menu shares these actions. Their tooltips use iconText(),
     // which leaves out the "&" of the menu's access key.
     actConnect_ = mainToolbar->addAction(tr("&Connect"), this,
@@ -722,20 +696,6 @@ void MainWindow::initializeMainToolbar() {
     actDisconnect_->setToolTip(actDisconnect_->iconText());
     actDisconnect_->setEnabled(false);
 
-    auto setTextBesideIcon = [mainToolbar](QAction *action,
-                                           const QString &text) {
-        if (!mainToolbar || !action)
-            return;
-        if (QWidget *widget = mainToolbar->widgetForAction(action)) {
-            if (auto *button = qobject_cast<QToolButton *>(widget)) {
-                button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-                button->setText(text);
-            }
-        }
-    };
-    // Show text to the LEFT of the icon for Connect/Disconnect buttons only
-    setTextBesideIcon(actConnect_, tr("Connect"));
-    setTextBesideIcon(actDisconnect_, tr("Disconnect"));
     actSites_ = mainToolbar->addAction(tr("Sa&ved sites"), [this] {
         // Raise the open Site Manager: the main window refreshes only that one.
         if (siteManager_) {
@@ -771,7 +731,6 @@ void MainWindow::initializeMainToolbar() {
         mainToolbar->addAction(tr("S&ync"), this, &MainWindow::showSyncDialog);
     actSync_->setIcon(mainWindowActionIcon("action-sync.svg"));
     actSync_->setToolTip(tr("Compare and synchronize the current folders"));
-    actSync_->setEnabled(false);
     actShowQueue_ = mainToolbar->addAction(tr("&Transfers"),
                                            [this] { showTransferQueue(); });
     actShowQueue_->setIcon(
@@ -793,15 +752,6 @@ void MainWindow::initializeMainToolbar() {
     actShowFavorites_->setIcon(
         mainWindowActionIcon("action-open-favorites.svg"));
     actShowFavorites_->setToolTip(actShowFavorites_->iconText());
-
-    // Show text beside icon for the other actions too
-    setTextBesideIcon(actSites_, tr("Saved sites"));
-    setTextBesideIcon(actUploadRight_, tr("Upload"));
-    setTextBesideIcon(actDownloadF7_, tr("Download"));
-    setTextBesideIcon(actShowQueue_, tr("Transfers"));
-    setTextBesideIcon(actSync_, tr("Sync"));
-    setTextBesideIcon(actShowHistory_, tr("History"));
-    setTextBesideIcon(actShowFavorites_, tr("Favorites"));
 
     // Global shortcut to open the transfer queue
     actShowQueue_->setShortcut(QKeySequence(Qt::Key_F12));
@@ -829,11 +779,14 @@ void MainWindow::initializeMainToolbar() {
         this->addAction(actToggleFs);
     }
 
-    // Settings button (far right); About is in the menus.
+    // Settings button (far right), only its icon; About is in the menus.
     actPrefsToolbar_ = mainToolbar->addAction(
         mainWindowActionIcon("action-open-settings.svg"), tr("Settings"), this,
         &MainWindow::showSettingsDialog);
     actPrefsToolbar_->setToolTip(actPrefsToolbar_->text());
+    if (auto *button = qobject_cast<QToolButton *>(
+            mainToolbar->widgetForAction(actPrefsToolbar_)))
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
     openscpui::configureToolbarKeyboardNavigation(mainToolbar);
 }
 
@@ -1008,7 +961,7 @@ void MainWindow::initializePanelInteractions() {
     if (rightView_->selectionModel()) {
         connect(rightView_->selectionModel(),
                 &QItemSelectionModel::selectionChanged, this,
-                [this] { updateDeleteShortcutEnables(); });
+                [this] { refreshActionStates(); });
     }
 
     // Context menu on left pane (local)
@@ -1020,7 +973,7 @@ void MainWindow::initializePanelInteractions() {
     if (leftView_->selectionModel()) {
         connect(leftView_->selectionModel(),
                 &QItemSelectionModel::selectionChanged, this,
-                [this] { updateDeleteShortcutEnables(); });
+                [this] { refreshActionStates(); });
     }
 }
 
@@ -1416,7 +1369,7 @@ void MainWindow::initializeRuntimeState() {
 
     // Apply user preferences (hidden files, click mode, etc.)
     applyPreferences();
-    updateDeleteShortcutEnables();
+    refreshActionStates();
 
     // Startup preferences
     {
@@ -2322,110 +2275,60 @@ void MainWindow::showHistoryMenu() {
                tr("Connect to a remote server to open remote path history."));
 }
 
-void MainWindow::updateDeleteShortcutEnables() {
+bool MainWindow::canGoUpRight() const {
+    if (!rightIsRemote_)
+        return canGoUpLocally(rightPath_->path());
+    const QString path = normalizeRemotePath(
+        rightRemoteModel_ ? rightRemoteModel_->rootPath() : rightPath_->path());
+    return !path.isEmpty() && path != QLatin1String("/");
+}
+
+void MainWindow::refreshActionStates() {
     // It runs whenever a panel's folder or selection changes.
     schedulePanelSummary();
+    const auto enable = [](QAction *action, bool enabled) {
+        if (action)
+            action->setEnabled(enabled);
+    };
     // The panes select whole rows, so any selection is a row selection, and
     // asking for the selected rows would walk the whole selection.
-    auto hasColSel = [&](QTreeView *treeView) -> bool {
-        return treeView && treeView->selectionModel() &&
-               treeView->selectionModel()->hasSelection();
+    const auto hasSelection = [](const QTreeView *view) {
+        return view && view->selectionModel() &&
+               view->selectionModel()->hasSelection();
     };
-    const bool leftHasSel = hasColSel(leftView_);
-    const bool rightHasSel = hasColSel(rightView_);
+    // SCP transfers files without listing them.
     const bool scpMode = isScpTransferMode();
-    const bool rightWrite =
-        (!rightIsRemote_) || (rightIsRemote_ && rightRemoteMutationsSupported_);
 
-    // Left: enable according to selection (exception: Up)
-    if (actCopyF5_)
-        actCopyF5_->setEnabled(leftHasSel);
-    if (actMoveF6_)
-        actMoveF6_->setEnabled(leftHasSel && !scpMode);
-    if (actDelete_)
-        actDelete_->setEnabled(leftHasSel);
-    if (actRenameLeft_)
-        actRenameLeft_->setEnabled(leftHasSel);
-    if (actNewDirLeft_)
-        actNewDirLeft_->setEnabled(true); // always enabled on local
-    if (actNewFileLeft_)
-        actNewFileLeft_->setEnabled(true); // always enabled on local
-    if (actUpLeft_)
-        actUpLeft_->setEnabled(
-            canGoUpLocally(leftPath_ ? leftPath_->path() : QString()));
+    const bool leftSelected = hasSelection(leftView_);
+    enable(actCopyF5_, leftSelected);
+    enable(actMoveF6_, leftSelected && !scpMode);
+    enable(actDelete_, leftSelected);
+    enable(actRenameLeft_, leftSelected);
+    enable(actUpLeft_, canGoUpLocally(leftPath_->path()));
 
-    // Right: enable according to selection + permissions (exceptions: Up,
-    // Upload, Download)
-    if (scpMode) {
-        if (actCopyRightTb_)
-            actCopyRightTb_->setEnabled(false);
-        if (actMoveRightTb_)
-            actMoveRightTb_->setEnabled(false);
-        if (actDeleteRight_)
-            actDeleteRight_->setEnabled(false);
-        if (actRenameRight_)
-            actRenameRight_->setEnabled(false);
-        if (actNewDirRight_)
-            actNewDirRight_->setEnabled(false);
-        if (actNewFileRight_)
-            actNewFileRight_->setEnabled(false);
-        if (actUploadRight_)
-            actUploadRight_->setEnabled(true);
-        if (actDownloadF7_)
-            actDownloadF7_->setEnabled(true);
-        if (actRefreshRight_)
-            actRefreshRight_->setEnabled(false);
-        if (actOpenTerminalRight_)
-            actOpenTerminalRight_->setEnabled(true);
-        if (actSearchRight_)
-            actSearchRight_->setEnabled(false);
-        if (actMoveRight_)
-            actMoveRight_->setEnabled(false);
-        if (actCopyRight_)
-            actCopyRight_->setEnabled(false);
-        if (actUpRight_) {
-            const QString cur = normalizeRemotePath(
-                rightPath_ ? rightPath_->path() : QString());
-            actUpRight_->setEnabled(cur != "/");
-        }
-        return;
-    }
+    // The files of this computer take every operation, and those of a server
+    // the ones that its protocol has.
+    const bool local = !rightIsRemote_;
+    const openscp::ProtocolCapabilities caps =
+        sessionController_->capabilities();
+    const auto remote = openscpui::RemoteActionController::availability(
+        caps, remoteTakesChanges());
+    const bool rightSelected = !scpMode && hasSelection(rightView_);
+    enable(actCopyRight_, rightSelected);
+    enable(actMoveRight_, rightSelected && (local || remote.canMoveToLocal));
+    enable(actDeleteRight_, rightSelected && (local || remote.canDelete));
+    enable(actRenameRight_, rightSelected && (local || remote.canRename));
+    enable(actNewDirRight_, local || remote.canCreateDirectory);
+    enable(actNewFileRight_, local || remote.canCreateFile);
+    enable(actSearchRight_, !scpMode);
+    enable(actUpRight_, canGoUpRight());
 
-    if (actCopyRightTb_)
-        actCopyRightTb_->setEnabled(rightHasSel);
-    if (actMoveRightTb_)
-        actMoveRightTb_->setEnabled(rightHasSel && rightWrite);
-    if (actDeleteRight_)
-        actDeleteRight_->setEnabled(rightHasSel && rightWrite);
-    if (actRenameRight_)
-        actRenameRight_->setEnabled(rightHasSel && rightWrite);
-    if (actNewDirRight_)
-        actNewDirRight_->setEnabled(
-            rightWrite); // enabled if local or remote is writable
-    if (actNewFileRight_)
-        actNewFileRight_->setEnabled(rightWrite);
-    if (actUploadRight_)
-        actUploadRight_->setEnabled(
-            rightIsRemote_ && rightRemoteMutationsSupported_); // exception
-    if (actDownloadF7_)
-        actDownloadF7_->setEnabled(
-            rightIsRemote_); // exception: enabled without selection
-    if (actRefreshRight_)
-        actRefreshRight_->setEnabled(
-            rightIsRemote_); // exception: enabled without selection
-    if (actOpenTerminalRight_)
-        actOpenTerminalRight_->setEnabled(
-            rightIsRemote_ && sessionController_->options().has_value());
-    if (actSearchRight_)
-        actSearchRight_->setEnabled(true);
-    if (actUpRight_) {
-        QString cur = rightRemoteModel_ ? rightRemoteModel_->rootPath()
-                                        : rightPath_->path();
-        if (rightIsRemote_) {
-            cur = normalizeRemotePath(cur);
-            actUpRight_->setEnabled(!cur.isEmpty() && cur != "/");
-        } else {
-            actUpRight_->setEnabled(canGoUpLocally(cur));
-        }
-    }
+    enable(actUploadRight_, scpMode || remote.canUpload);
+    // Without a selection it downloads the whole folder.
+    enable(actDownloadF7_, rightIsRemote_);
+    enable(actRefreshRight_, rightIsRemote_ && !scpMode);
+    enable(actOpenTerminalRight_,
+           rightIsRemote_ && sessionController_->options().has_value());
+    enable(actSync_,
+           rightIsRemote_ && !scpMode && caps.can_upload && caps.can_download);
 }

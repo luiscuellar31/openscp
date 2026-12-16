@@ -358,10 +358,6 @@ quint64 MainWindow::beginDisconnectFlow() {
 void MainWindow::applyDisconnectLocalUiState() {
     if (auto *remoteView = qobject_cast<DragAwareTreeView *>(rightView_))
         remoteView->cancelDragPreparation();
-    auto setActionEnabled = [](QAction *action, bool enabled) {
-        if (action)
-            action->setEnabled(enabled);
-    };
     if (remoteOps_) {
         if (activeRemoteListJob_ != 0)
             remoteOps_->cancel(activeRemoteListJob_);
@@ -384,7 +380,7 @@ void MainWindow::applyDisconnectLocalUiState() {
         if (rightView_->selectionModel()) {
             connect(rightView_->selectionModel(),
                     &QItemSelectionModel::selectionChanged, this,
-                    [this] { updateDeleteShortcutEnables(); });
+                    [this] { refreshActionStates(); });
         }
         delete rightRemoteModel_;
         rightRemoteModel_ = nullptr;
@@ -403,23 +399,9 @@ void MainWindow::applyDisconnectLocalUiState() {
     } else {
         setRightRoot(QDir::homePath());
     }
-    rightRemoteMutationsSupported_ = false;
     sessionController_->clearOptions();
     sessionNoHostVerification_ = false;
     updateHostPolicyRiskBanner();
-    setActionEnabled(actDownloadF7_, false);
-    setActionEnabled(actUploadRight_, false);
-    setActionEnabled(actRefreshRight_, false);
-    setActionEnabled(actOpenTerminalRight_, false);
-    setActionEnabled(actSync_, false);
-    // Local mode: re-enable local actions on the right panel
-    setActionEnabled(actNewDirRight_, true);
-    setActionEnabled(actNewFileRight_, true);
-    setActionEnabled(actRenameRight_, true);
-    setActionEnabled(actDeleteRight_, true);
-    setActionEnabled(actMoveRight_, true);
-    setActionEnabled(actMoveRightTb_, true);
-    setActionEnabled(actCopyRightTb_, true);
     if (actChooseRight_) {
         actChooseRight_->setIcon(openscpui::paletteIcon(
             QStringLiteral(":/assets/icons/action-open-folder.svg")));
@@ -430,7 +412,7 @@ void MainWindow::applyDisconnectLocalUiState() {
         openscpui::enableRestoringFocus(
             rightView_, std::exchange(remoteViewHadFocus_, false));
     setWindowTitle(QStringLiteral("OpenSCP"));
-    updateDeleteShortcutEnables();
+    refreshActionStates();
 }
 
 void MainWindow::scheduleDisconnectWatchdog(quint64 disconnectSeq) {
@@ -1436,66 +1418,13 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
         rightRemoteModel_ = nullptr;
     }
 
-    const openscp::ProtocolCapabilities caps =
-        openscp::capabilitiesForProtocol(opt.protocol);
-    const bool transferOnlyMode = !caps.can_list;
-    const auto applyConnectedActions = [this, &caps](bool browsable) {
-        const auto enable = [](QAction *action, bool enabled) {
-            if (action)
-                action->setEnabled(enabled);
-        };
-        enable(actConnect_, false);
-        enable(actDisconnect_, true);
-        enable(actDownloadF7_, true);
-        enable(actUploadRight_, true);
-        enable(actRefreshRight_, browsable);
-        enable(actOpenTerminalRight_, true);
-        enable(actSearchRight_, browsable);
-        enable(actSync_, browsable && caps.can_upload && caps.can_download);
-        enable(actNewDirRight_, browsable);
-        enable(actNewFileRight_, browsable);
-        enable(actRenameRight_, browsable);
-        enable(actDeleteRight_, browsable);
-        if (!browsable) {
-            enable(actMoveRight_, false);
-            enable(actMoveRightTb_, false);
-            enable(actCopyRightTb_, false);
-        }
-        if (actChooseRight_) {
-            actChooseRight_->setIcon(openscpui::paletteIcon(QStringLiteral(
-                ":/assets/icons/action-open-folder-remote.svg")));
-            actChooseRight_->setEnabled(false);
-            actChooseRight_->setToolTip(tr("Not available in remote mode"));
-        }
-    };
-    const auto finishConnectedUi = [this, &opt] {
-        const QString activeProtocol = protocolDisplayLabel(opt.protocol);
-        startConnectionSessionIndicators(activeProtocol);
-        statusBar()->showMessage(
-            tr("Connected (%1) to %2")
-                .arg(activeProtocol, QString::fromStdString(opt.host)),
-            4000);
-        addRecentServer(opt);
-        // The server comes first, since the Dock, Alt+Tab and the taskbar
-        // cut long titles; the protocol is in the status bar.
-        QString server = activeSavedSiteContext_
-                             ? activeSavedSiteContext_->siteName.trimmed()
-                             : QString();
-        if (server.isEmpty()) {
-            const QString user = normalizedUser(opt.username);
-            server = normalizedHost(opt.host);
-            if (!user.isEmpty())
-                server = QStringLiteral("%1@%2").arg(user, server);
-        }
-        setWindowTitle(QStringLiteral("%1 — OpenSCP").arg(server));
-        updateHostPolicyRiskBanner();
-        sessionHealthMonitor_.start();
-    };
     // Establish navigation identity before the initial listing emits history
     // updates or builds scoped favorite menus.
     sessionController_->setOptions(opt);
 
-    if (!transferOnlyMode) {
+    const bool canList =
+        openscp::capabilitiesForProtocol(opt.protocol).can_list;
+    if (canList) {
         rightRemoteModel_ = new RemoteModel(this);
         rightRemoteModel_->setIcons(openscpui::fileIcon);
         followPanelModel(rightRemoteModel_);
@@ -1507,17 +1436,15 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                     rightPath_->setPath(path);
                     addRecentRemotePath(path);
                     refreshRightPathNavigation();
-                    if (rightIsRemote_) {
-                        updateRemoteMutationCapability();
-                        updateDeleteShortcutEnables();
-                    }
+                    if (rightIsRemote_)
+                        refreshActionStates();
                 });
         activateScpTransferModeUi(false);
         setPanelModel(rightView_, rightRemoteModel_);
         if (rightView_->selectionModel()) {
             connect(rightView_->selectionModel(),
                     &QItemSelectionModel::selectionChanged, this,
-                    [this] { updateDeleteShortcutEnables(); });
+                    [this] { refreshActionStates(); });
         }
         rightView_->header()->setStretchLastSection(true);
         // The header keeps the local panel's hidden and moved columns.
@@ -1537,33 +1464,16 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                                 ? QStringLiteral("/")
                                 : initialRemotePath);
         rightIsRemote_ = true;
-        sessionController_->setOptions(opt);
-        transferUiController_.reset();
-        if (transferMgr_) {
-            transferMgr_->setSessionIdentity(remoteNavigationScope());
-            transferMgr_->setDownloadOrigin(openscpui::downloadOriginUrl(opt));
-            transferMgr_->setConnectionFactory(
-                sessionConnectionFactory(opt),
-                openscp::uploadPartialSuffix(opt.protocol,
-                                             opt.scp_transfer_mode));
-        }
-        requestRemoteListing(rightPath_->path(), false, true);
-        applyConnectedActions(true);
-        finishConnectedUi();
-        updateRemoteMutationCapability();
-        updateDeleteShortcutEnables();
-        return;
+    } else {
+        setPanelModel(rightView_, rightLocalModel_);
+        rightPath_->setPath(QStringLiteral("/"));
+        rightIsRemote_ = true;
+        addRecentRemotePath(QStringLiteral("/"));
+        activateScpTransferModeUi(true);
+        refreshRightPathNavigation();
     }
 
-    setPanelModel(rightView_, rightLocalModel_);
-    rightPath_->setPath(QStringLiteral("/"));
-    rightIsRemote_ = true;
-    sessionController_->setOptions(opt);
-    addRecentRemotePath(QStringLiteral("/"));
-    activateScpTransferModeUi(true);
     transferUiController_.reset();
-    refreshRightPathNavigation();
-    rightRemoteMutationsSupported_ = false;
     if (transferMgr_) {
         transferMgr_->setSessionIdentity(remoteNavigationScope());
         transferMgr_->setDownloadOrigin(openscpui::downloadOriginUrl(opt));
@@ -1571,7 +1481,40 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
             sessionConnectionFactory(opt),
             openscp::uploadPartialSuffix(opt.protocol, opt.scp_transfer_mode));
     }
-    applyConnectedActions(false);
-    finishConnectedUi();
-    updateDeleteShortcutEnables();
+    if (canList)
+        requestRemoteListing(rightPath_->path(), false, true);
+
+    if (actConnect_)
+        actConnect_->setEnabled(false);
+    if (actDisconnect_)
+        actDisconnect_->setEnabled(true);
+    if (actChooseRight_) {
+        actChooseRight_->setIcon(openscpui::paletteIcon(
+            QStringLiteral(":/assets/icons/action-open-folder-remote.svg")));
+        actChooseRight_->setEnabled(false);
+        actChooseRight_->setToolTip(tr("Not available in remote mode"));
+    }
+
+    const QString activeProtocol = protocolDisplayLabel(opt.protocol);
+    startConnectionSessionIndicators(activeProtocol);
+    statusBar()->showMessage(
+        tr("Connected (%1) to %2")
+            .arg(activeProtocol, QString::fromStdString(opt.host)),
+        4000);
+    addRecentServer(opt);
+    // The server comes first, since the Dock, Alt+Tab and the taskbar cut
+    // long titles; the protocol is in the status bar.
+    QString server = activeSavedSiteContext_
+                         ? activeSavedSiteContext_->siteName.trimmed()
+                         : QString();
+    if (server.isEmpty()) {
+        const QString user = normalizedUser(opt.username);
+        server = normalizedHost(opt.host);
+        if (!user.isEmpty())
+            server = QStringLiteral("%1@%2").arg(user, server);
+    }
+    setWindowTitle(QStringLiteral("%1 — OpenSCP").arg(server));
+    updateHostPolicyRiskBanner();
+    sessionHealthMonitor_.start();
+    refreshActionStates();
 }

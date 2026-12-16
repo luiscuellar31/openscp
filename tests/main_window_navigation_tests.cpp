@@ -401,6 +401,44 @@ OPENSCP_TEST(testPanelToolbarsKeepToNavigation, test) {
                    entries.join(QStringLiteral(", ")).toStdString());
 }
 
+// The menu made its own Copy and Move, which showed no key and stayed enabled
+// with SCP, where F6 does not move.
+OPENSCP_TEST(testPanelMenuSharesTheCommandsOfTheKeys, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    auto *menuAction =
+        window.findChild<QAction *>(QStringLiteral("leftPanelMenuAction"));
+    auto *files =
+        parts.leftView
+            ? qobject_cast<QFileSystemModel *>(parts.leftView->model())
+            : nullptr;
+    QTemporaryDir folder;
+    test.check(menuAction && files && folder.isValid(),
+               "the menu needs an entry of the panel");
+    if (!menuAction || !files || !folder.isValid())
+        return;
+    parts.leftView->selectionModel()->select(files->index(folder.path()),
+                                             QItemSelectionModel::Select |
+                                                 QItemSelectionModel::Rows);
+    menuAction->trigger();
+    flushUiEvents();
+    QList<QAction *> entries;
+    for (QMenu *menu : window.findChildren<QMenu *>()) {
+        if (menu->isVisible()) {
+            entries = menu->actions();
+            menu->close();
+        }
+    }
+    for (QAction *action : parts.leftView->actions()) {
+        test.check(entries.contains(action),
+                   "the menu should offer the command of each key: " +
+                       action->text().toStdString());
+    }
+}
+
 // The favorite star was a toolbar button beside Search.
 OPENSCP_TEST(testFavoriteStarSitsInThePathField, test) {
     configureMainWindowSettings(settingsRootPath);

@@ -135,7 +135,10 @@ class MainWindow : public QMainWindow {
         bool rememberLastPaths = false;
     };
 
-    void updateDeleteShortcutEnables();
+    // The only place that decides which panel actions are enabled. Whatever
+    // changes a panel's mode, folder or selection calls it.
+    void refreshActionStates();
+    bool canGoUpRight() const;
     void initializePanels(const QString &homePath);
     void initializeMainToolbar();
     void initializeMenuBarActions();
@@ -199,10 +202,10 @@ class MainWindow : public QMainWindow {
     // Actions
     QAction *actChooseLeft_ = nullptr;
     QAction *actChooseRight_ = nullptr;
-    QAction *actCopyF5_ = nullptr;
-    QAction *actCopyRight_ = nullptr; // Copy from right (remote) panel to left
-    QAction *actMoveRight_ = nullptr; // Move from right panel to left
-    QAction *actMoveF6_ = nullptr;
+    QAction *actCopyF5_ = nullptr;    // left panel to right
+    QAction *actMoveF6_ = nullptr;    // left panel to right
+    QAction *actCopyRight_ = nullptr; // right panel to left
+    QAction *actMoveRight_ = nullptr; // right panel to left
     QAction *actDelete_ = nullptr;
     QAction *actConnect_ = nullptr;
     QAction *actDisconnect_ = nullptr;
@@ -217,17 +220,15 @@ class MainWindow : public QMainWindow {
     QAction *actNewDirRight_ = nullptr;
     QAction *actNewFileRight_ = nullptr;
     QAction *actRenameRight_ = nullptr;
-    QAction *actDeleteRight_ = nullptr; // remote
-    QAction *actNewDirLeft_ = nullptr;  // local (left)
-    QAction *actNewFileLeft_ = nullptr; // local (left)
-    QAction *actRenameLeft_ = nullptr;  // local (left)
-    QAction *actCopyRightTb_ = nullptr; // right toolbar: Copy (generic text)
-    QAction *actMoveRightTb_ = nullptr; // right toolbar: Move (generic text)
+    QAction *actDeleteRight_ = nullptr;
+    QAction *actNewDirLeft_ = nullptr;
+    QAction *actNewFileLeft_ = nullptr;
+    QAction *actRenameLeft_ = nullptr;
 
     // Sub-toolbar actions
-    QAction *actUpLeft_ = nullptr; // back left
+    QAction *actUpLeft_ = nullptr;
     QAction *actHomeLeft_ = nullptr;
-    QAction *actUpRight_ = nullptr; // back right
+    QAction *actUpRight_ = nullptr;
     QAction *actHomeRight_ = nullptr;
 
     // Sub-toolbars
@@ -245,7 +246,7 @@ class MainWindow : public QMainWindow {
     QAction *actShowFavorites_ = nullptr;
     QAction *actSync_ = nullptr;
     QAction *actSites_ = nullptr;        // site manager
-    QAction *actPrefsToolbar_ = nullptr; // settings button (right toolbar)
+    QAction *actPrefsToolbar_ = nullptr; // settings button
 
     // Top menu
     QMenu *appMenu_ = nullptr;  // OpenSCP
@@ -373,11 +374,10 @@ class MainWindow : public QMainWindow {
                                 const QVector<quint64> &removedIds);
     QString preferredLocalHomePath() const;
 
-    // Capability-derived mutation state. Actual path permissions are checked by
-    // the requested operation without mutating the server as a probe.
-    bool rightRemoteMutationsSupported_ = false;
-    void updateRemoteMutationCapability();
-    void applyRemoteMutationActions();
+    // Whether the protocol can change the server's files. The permissions of
+    // a path are left to each operation: probing them with a temporary folder
+    // would change the server.
+    bool remoteTakesChanges() const;
 
     bool firstShow_ = true;
     bool restoredWindowGeometry_ = false;

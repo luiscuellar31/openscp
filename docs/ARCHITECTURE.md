@@ -666,7 +666,9 @@ Path navigation is split by responsibility:
 ## Adding a change
 
 `MainWindow` connects the application pieces and owns visible UI policy. The
-controllers own the state and behavior behind it.
+controllers own the state and behavior behind it. Which panel actions are
+enabled is decided only in `MainWindow::refreshActionStates()`, from the panel's
+mode, the protocol's capabilities, and the selection.
 
 When deciding where new code belongs, start with the component that already
 owns the data. Extract a new class when it has a clear lifetime, invariant, or
