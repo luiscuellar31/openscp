@@ -657,6 +657,8 @@ Path navigation is split by responsibility:
   navigation or open-dialog requests.
 - `OpenPathDialog` collects a typed path and exposes recent paths and favorites;
   it does not read settings or navigate by itself.
+- `FavoritesDialog` and `HistoryDialog` list the saved and recent places of
+  `NavigationStore` and ask to open one; they do not navigate by themselves.
 - `MainWindow` selects the local or remote presentation, performs navigation,
   and persists history and favorites through `NavigationStore`, which reports
   a save that fails once, until a save works again, so the window can say so.

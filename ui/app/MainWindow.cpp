@@ -26,7 +26,6 @@
 #include "widgets/common/InputModalityTracker.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
-#include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/dialogs/AboutDialog.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/PermissionsDialog.hpp"
@@ -37,6 +36,7 @@
 #include "widgets/files/FileIcons.hpp"
 #include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/navigation/PlacesDialogs.hpp"
 #include "widgets/platform/PlatformFilePicker.hpp"
 
 #include <QApplication>
@@ -46,9 +46,7 @@
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
-#include <QDialogButtonBox>
 #include <QDir>
-#include <QFileInfo>
 #include <QFont>
 #include <QGuiApplication>
 #include <QHeaderView>
@@ -56,7 +54,6 @@
 #include <QItemSelectionModel>
 #include <QKeySequence>
 #include <QLabel>
-#include <QListWidget>
 #include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
@@ -72,7 +69,6 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QStyle>
-#include <QTabWidget>
 #include <QThreadPool>
 #include <QTimer>
 #include <QToolBar>
@@ -126,36 +122,6 @@ void bindActionToPanelShortcut(QAction *action, QWidget *panel,
     action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     if (panel)
         panel->addAction(action);
-}
-
-QListWidget *createNavigationTabList(QTabWidget *tabs, const QString &title) {
-    if (!tabs)
-        return nullptr;
-    auto *list = new QListWidget(tabs);
-    list->setItemDelegate(new openscpui::TwoLineItemDelegate(list));
-    list->setIconSize(QSize(24, 24));
-    list->setSelectionMode(QAbstractItemView::SingleSelection);
-    list->setAlternatingRowColors(true);
-    list->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
-    tabs->addTab(list, title);
-    return list;
-}
-
-void addDisabledListPlaceholder(QListWidget *list, const QString &text) {
-    if (!list)
-        return;
-    auto *item = new QListWidgetItem(text, list);
-    item->setFlags(Qt::NoItemFlags);
-}
-
-bool listHasUserData(QListWidget *list) {
-    if (!list)
-        return false;
-    for (int row = 0; row < list->count(); ++row) {
-        if (!list->item(row)->data(Qt::UserRole).toString().isEmpty())
-            return true;
-    }
-    return false;
 }
 
 // The local files, with the sizes and icons of the remote panel, and no size
@@ -240,6 +206,13 @@ bool focusWithinWidget(QWidget *focus, QWidget *root) {
     return false;
 }
 
+// Whether the focus is in a panel: its files, its path or its buttons.
+bool panelHasFocus(QWidget *view, QWidget *path, QWidget *buttons) {
+    QWidget *focus = QApplication::focusWidget();
+    return focusWithinWidget(focus, view) || focusWithinWidget(focus, path) ||
+           focusWithinWidget(focus, buttons);
+}
+
 void setEvenPanelSizes(QSplitter *splitter, int referenceWidth) {
     if (!splitter)
         return;
@@ -257,19 +230,6 @@ QString formatConnectionElapsed(qint64 totalSeconds) {
         .arg(hours, 2, 10, QLatin1Char('0'))
         .arg(minutes, 2, 10, QLatin1Char('0'))
         .arg(seconds, 2, 10, QLatin1Char('0'));
-}
-
-// A favorite or recent folder: its own name, which tells entries apart, and
-// the whole path in gray under it.
-void addFolderEntry(QListWidget *list, const char *icon, const QString &path,
-                    const QString &shownPath) {
-    QString name = QFileInfo(path).fileName();
-    if (name.isEmpty())
-        name = shownPath; // a root
-    auto *item = new QListWidgetItem(mainWindowActionIcon(icon), name, list);
-    item->setData(Qt::AccessibleDescriptionRole, shownPath);
-    item->setToolTip(shownPath);
-    item->setData(Qt::UserRole, path);
 }
 
 } // namespace
@@ -672,20 +632,12 @@ void MainWindow::initializePanels(const QString &home) {
     scFind->setContext(Qt::WindowShortcut);
     connect(scFind, &QShortcut::activated, this,
             [this, leftSearchLabel, rightSearchLabel] {
-                QWidget *focus = QApplication::focusWidget();
-                const bool inRightPanel =
-                    focusWithinWidget(focus, rightView_) ||
-                    focusWithinWidget(focus, rightPath_) ||
-                    focusWithinWidget(focus, rightPaneBar_);
-                if (inRightPanel) {
+                if (panelHasFocus(rightView_, rightPath_, rightPaneBar_)) {
                     searchItemsInCurrentFolder(rightView_, rightSearchLabel());
                     return;
                 }
 
-                const bool inLeftPanel = focusWithinWidget(focus, leftView_) ||
-                                         focusWithinWidget(focus, leftPath_) ||
-                                         focusWithinWidget(focus, leftPaneBar_);
-                if (inLeftPanel) {
+                if (panelHasFocus(leftView_, leftPath_, leftPaneBar_)) {
                     searchItemsInCurrentFolder(leftView_, leftSearchLabel());
                     return;
                 }
@@ -697,11 +649,7 @@ void MainWindow::initializePanels(const QString &home) {
             });
 
     const auto openFocusedPath = [this] {
-        QWidget *focus = QApplication::focusWidget();
-        const bool inRightPanel = focusWithinWidget(focus, rightView_) ||
-                                  focusWithinWidget(focus, rightPath_) ||
-                                  focusWithinWidget(focus, rightPaneBar_);
-        if (inRightPanel) {
+        if (panelHasFocus(rightView_, rightPath_, rightPaneBar_)) {
             rightPath_->requestOpenDialog();
             return;
         }
@@ -2305,445 +2253,73 @@ void MainWindow::addRecentServer(const openscp::SessionOptions &opt) {
     navigationStore_.addRecentServer(opt);
 }
 
-void MainWindow::showFavoritesDialog() {
-    QWidget *focusBeforeDialog = QApplication::focusWidget();
+void MainWindow::showPlaces(openscpui::PlacesDialog &dialog,
+                            const QString &needsConnection) {
+    using openscpui::PlacesDialog;
+    using Place = PlacesDialog::Place;
+    // Asked before the dialog takes the focus.
+    const bool inRightPanel =
+        panelHasFocus(rightView_, rightPath_, rightPaneBar_);
+    std::optional<Place> chosen;
+    QString value;
+    connect(&dialog, &PlacesDialog::favoritesChanged, this,
+            &MainWindow::refreshFavoritesActions);
+    connect(&dialog, &PlacesDialog::statusMessage, statusBar(),
+            &QStatusBar::showMessage);
+    connect(&dialog, &PlacesDialog::openRequested, this,
+            [&](Place place, const QString &requested) {
+                // The session can end while the dialog is open.
+                if (place == Place::RemoteFolder && !rightIsRemote_) {
+                    statusBar()->showMessage(needsConnection, 3500);
+                    return;
+                }
+                if (place == Place::Server && rightIsRemote_) {
+                    statusBar()->showMessage(
+                        tr("Disconnect the current remote session before "
+                           "opening another server."),
+                        4000);
+                    return;
+                }
+                chosen = place;
+                value = requested;
+                dialog.accept();
+            });
+    dialog.exec();
+    if (!chosen)
+        return;
 
-    QDialog dlg(this);
-    dlg.setObjectName(QStringLiteral("favoritesDialog"));
-    dlg.setWindowTitle(tr("Favorites"));
-    dlg.resize(640, 420);
-    dlg.setMinimumSize(520, 340);
-
-    auto *layout = new QVBoxLayout(&dlg);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(8);
-
-    auto *tabs = new QTabWidget(&dlg);
-    tabs->setObjectName(QStringLiteral("favoritesTabs"));
-    layout->addWidget(tabs, 1);
-
-    auto *localList = createNavigationTabList(tabs, tr("Local"));
-    auto *remoteList = createNavigationTabList(tabs, tr("Remote"));
-    localList->setObjectName(QStringLiteral("localFavoritesList"));
-    remoteList->setObjectName(QStringLiteral("remoteFavoritesList"));
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-    auto *openBtn =
-        buttons->addButton(tr("Open selected"), QDialogButtonBox::ActionRole);
-    auto *removeBtn = buttons->addButton(tr("Remove from favorites"),
-                                         QDialogButtonBox::ActionRole);
-    auto *clearBtn =
-        buttons->addButton(tr("Clear favorites"), QDialogButtonBox::ActionRole);
-    openBtn->setObjectName(QStringLiteral("openFavoriteButton"));
-    removeBtn->setObjectName(QStringLiteral("removeFavoriteButton"));
-    clearBtn->setObjectName(QStringLiteral("clearFavoritesButton"));
-    layout->addWidget(buttons);
-
-    auto activeList = [tabs, localList, remoteList]() -> QListWidget * {
-        return tabs->currentIndex() == 1 ? remoteList : localList;
-    };
-    auto currentRemoteScope = [this]() {
-        return rightIsRemote_ ? remoteNavigationScope() : QString();
-    };
-    auto updateActions = [=]() {
-        QListWidget *list = activeList();
-        const bool remote = tabs->currentIndex() == 1;
-        const bool remoteAvailable = !remote || !currentRemoteScope().isEmpty();
-        const QString selected =
-            list && list->currentItem()
-                ? list->currentItem()->data(Qt::UserRole).toString()
-                : QString();
-        const bool hasSelection =
-            remoteAvailable && !selected.trimmed().isEmpty();
-        openBtn->setEnabled(hasSelection);
-        removeBtn->setEnabled(hasSelection);
-        clearBtn->setEnabled(remoteAvailable && listHasUserData(list));
-    };
-
-    auto populate = [=, this]() {
-        localList->clear();
-        remoteList->clear();
-
-        const QStringList localPaths = navigationStore_.favorites(
-            openscpui::NavigationStore::Location::Local);
-        for (const QString &rawPath : localPaths) {
-            const QString path =
-                openscpui::NavigationStore::normalizeLocalPath(rawPath);
-            if (path.isEmpty())
-                continue;
-            addFolderEntry(localList, "folder.svg", path,
-                           QDir::toNativeSeparators(path));
-        }
-        if (!listHasUserData(localList))
-            addDisabledListPlaceholder(localList, tr("No favorites"));
-
-        const QString remoteScope = currentRemoteScope();
-        if (remoteScope.isEmpty()) {
-            addDisabledListPlaceholder(
-                remoteList,
-                tr("Connect to a remote server to use remote favorites"));
-        } else {
-            const QStringList remotePaths = navigationStore_.favorites(
-                openscpui::NavigationStore::Location::Remote, remoteScope);
-            for (const QString &rawPath : remotePaths) {
-                const QString path =
-                    openscpui::NavigationStore::normalizeRemotePath(rawPath);
-                if (path.isEmpty())
-                    continue;
-                addFolderEntry(remoteList, "action-open-folder-remote.svg",
-                               path, path);
-            }
-            if (!listHasUserData(remoteList))
-                addDisabledListPlaceholder(remoteList, tr("No favorites"));
-        }
-
-        updateActions();
-    };
-
-    auto openSelected = [&, focusBeforeDialog]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString path = list->currentItem()->data(Qt::UserRole).toString();
-        if (path.trimmed().isEmpty())
-            return;
-
-        if (tabs->currentIndex() == 1) {
-            if (!rightIsRemote_ || currentRemoteScope().isEmpty()) {
-                statusBar()->showMessage(
-                    tr("Connect to a remote server to use remote favorites"),
-                    3500);
-                return;
-            }
-            setRightRemoteRoot(path);
-        } else {
-            const bool inRightPanel =
-                focusWithinWidget(focusBeforeDialog, rightView_) ||
-                focusWithinWidget(focusBeforeDialog, rightPath_) ||
-                focusWithinWidget(focusBeforeDialog, rightPaneBar_);
-            if (!rightIsRemote_ && inRightPanel)
-                setRightRoot(path);
-            else
-                setLeftRoot(path);
-        }
-        dlg.accept();
-    };
-
-    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    connect(openBtn, &QPushButton::clicked, &dlg, openSelected);
-    connect(removeBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString path = list->currentItem()->data(Qt::UserRole).toString();
-        const bool remote = tabs->currentIndex() == 1;
-        const QString remoteScope = remote ? currentRemoteScope() : QString();
-        if (path.isEmpty() || (remote && remoteScope.isEmpty()))
-            return;
-
-        const auto location = remote
-                                  ? openscpui::NavigationStore::Location::Remote
-                                  : openscpui::NavigationStore::Location::Local;
-        if (!navigationStore_.isFavorite(location, path, remoteScope)) {
-            populate();
-            return;
-        }
-        navigationStore_.toggleFavorite(location, path, remoteScope);
-        refreshFavoritesActions();
-        statusBar()->showMessage(tr("Favorite removed"), 2500);
-        populate();
-    });
-    connect(clearBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        const bool remote = tabs->currentIndex() == 1;
-        const QString remoteScope = remote ? currentRemoteScope() : QString();
-        if (remote && remoteScope.isEmpty())
-            return;
-        if (UiAlerts::question(this, tr("Clear favorites"),
-                               tr("Remove all favorites in this section?"),
-                               QMessageBox::Yes | QMessageBox::No,
-                               QMessageBox::No) != QMessageBox::Yes) {
-            return;
-        }
-
-        navigationStore_.clearFavorites(
-            remote ? openscpui::NavigationStore::Location::Remote
-                   : openscpui::NavigationStore::Location::Local,
-            remoteScope);
-        refreshFavoritesActions();
-        populate();
-    });
-
-    for (QListWidget *list : {localList, remoteList}) {
-        connect(list, &QListWidget::itemDoubleClicked, &dlg,
-                [openSelected](QListWidgetItem *) { openSelected(); });
-        connect(list, &QListWidget::currentRowChanged, &dlg,
-                [updateActions](int) { updateActions(); });
+    switch (*chosen) {
+    case Place::LocalFolder:
+        if (!rightIsRemote_ && inRightPanel)
+            setRightRoot(value);
+        else
+            setLeftRoot(value);
+        break;
+    case Place::RemoteFolder:
+        setRightRemoteRoot(value);
+        break;
+    case Place::Server: {
+        openscp::SessionOptions preset;
+        if (openscpui::NavigationStore::decodeRecentServer(value, &preset))
+            openConnectDialogWithPreset(preset);
+        break;
     }
-    connect(tabs, &QTabWidget::currentChanged, &dlg,
-            [updateActions](int) { updateActions(); });
+    }
+}
 
-    populate();
-    dlg.exec();
+void MainWindow::showFavoritesDialog() {
+    openscpui::FavoritesDialog dialog(
+        navigationStore_, rightIsRemote_ ? remoteNavigationScope() : QString(),
+        this);
+    showPlaces(dialog,
+               tr("Connect to a remote server to use remote favorites"));
 }
 
 void MainWindow::showHistoryMenu() {
-    QWidget *focusBeforeDialog = QApplication::focusWidget();
-
-    QDialog dlg(this);
-    dlg.setWindowTitle(tr("History"));
-    dlg.resize(720, 460);
-    dlg.setMinimumSize(560, 360);
-
-    auto *layout = new QVBoxLayout(&dlg);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(8);
-
-    auto *tabs = new QTabWidget(&dlg);
-    layout->addWidget(tabs, 1);
-
-    auto *localList = createNavigationTabList(tabs, tr("Recent local paths"));
-    auto *remoteList = createNavigationTabList(tabs, tr("Recent remote paths"));
-    auto *serverList = createNavigationTabList(tabs, tr("Recent servers"));
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-    auto *openBtn =
-        buttons->addButton(tr("Open selected"), QDialogButtonBox::ActionRole);
-    auto *favoriteBtn = buttons->addButton(tr("Add to favorites"),
-                                           QDialogButtonBox::ActionRole);
-    auto *clearBtn =
-        buttons->addButton(tr("Clear history"), QDialogButtonBox::ActionRole);
-    layout->addWidget(buttons);
-
-    auto activeList = [tabs, localList, remoteList,
-                       serverList]() -> QListWidget * {
-        switch (tabs->currentIndex()) {
-        case 0:
-            return localList;
-        case 1:
-            return remoteList;
-        case 2:
-            return serverList;
-        default:
-            return nullptr;
-        }
-    };
-
-    struct ResolvedHistorySelection {
-        openscpui::NavigationStore::Location location;
-        QString normalized;
-        QString remoteScope;
-    };
-    auto resolveSelection =
-        [tabs, this](
-            const QString &value) -> std::optional<ResolvedHistorySelection> {
-        const bool localPath = tabs->currentIndex() == 0;
-        const bool remotePath = tabs->currentIndex() == 1;
-        if (!localPath && !remotePath)
-            return std::nullopt;
-
-        const auto location =
-            localPath ? openscpui::NavigationStore::Location::Local
-                      : openscpui::NavigationStore::Location::Remote;
-        const QString remoteScope =
-            remotePath ? remoteNavigationScope() : QString();
-        if (remotePath && remoteScope.isEmpty())
-            return std::nullopt;
-
-        const QString normalized =
-            localPath ? openscpui::NavigationStore::normalizeLocalPath(value)
-                      : openscpui::NavigationStore::normalizeRemotePath(value);
-        if (normalized.isEmpty())
-            return std::nullopt;
-        return ResolvedHistorySelection{location, normalized, remoteScope};
-    };
-
-    auto updateActions = [=, this]() {
-        if (!openBtn)
-            return;
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem()) {
-            openBtn->setEnabled(false);
-            if (favoriteBtn) {
-                favoriteBtn->setEnabled(false);
-                favoriteBtn->setText(tr("Add to favorites"));
-            }
-            return;
-        }
-        const QString value =
-            list->currentItem()->data(Qt::UserRole).toString();
-        openBtn->setEnabled(!value.trimmed().isEmpty());
-        if (!favoriteBtn)
-            return;
-
-        const auto selection = resolveSelection(value);
-        if (!selection) {
-            favoriteBtn->setEnabled(false);
-            favoriteBtn->setText(tr("Add to favorites"));
-            return;
-        }
-
-        const bool alreadyFavorite = navigationStore_.isFavorite(
-            selection->location, selection->normalized, selection->remoteScope);
-        favoriteBtn->setEnabled(true);
-        favoriteBtn->setText(alreadyFavorite ? tr("Remove from favorites")
-                                             : tr("Add to favorites"));
-    };
-
-    auto populate = [=, this]() {
-        localList->clear();
-        remoteList->clear();
-        serverList->clear();
-
-        const QStringList localPaths = navigationStore_.recentLocalPaths();
-        const QStringList remotePaths =
-            navigationStore_.recentRemotePaths(remoteNavigationScope());
-        const QStringList recentServers = navigationStore_.recentServers();
-
-        bool hasEntries = false;
-
-        for (const QString &rawPath : localPaths) {
-            const QString normalized =
-                openscpui::NavigationStore::normalizeLocalPath(rawPath);
-            if (normalized.isEmpty())
-                continue;
-            addFolderEntry(localList, "folder.svg", normalized,
-                           QDir::toNativeSeparators(normalized));
-            hasEntries = true;
-        }
-        if (localList->count() == 0)
-            addDisabledListPlaceholder(localList, tr("No recent history"));
-
-        for (const QString &rawPath : remotePaths) {
-            const QString normalized =
-                openscpui::NavigationStore::normalizeRemotePath(rawPath);
-            if (normalized.isEmpty())
-                continue;
-            addFolderEntry(remoteList, "action-open-folder-remote.svg",
-                           normalized, normalized);
-            hasEntries = true;
-        }
-        if (remoteList->count() == 0)
-            addDisabledListPlaceholder(remoteList, tr("No recent history"));
-
-        for (const QString &encoded : recentServers) {
-            openscp::SessionOptions preset;
-            QString label;
-            if (!openscpui::NavigationStore::decodeRecentServer(
-                    encoded, &preset, &label)) {
-                continue;
-            }
-            auto *item = new QListWidgetItem(
-                mainWindowActionIcon("action-open-saved-sites.svg"),
-                QString::fromStdString(preset.host), serverList);
-            item->setData(Qt::AccessibleDescriptionRole, label);
-            item->setToolTip(label);
-            item->setData(Qt::UserRole, encoded);
-            hasEntries = true;
-        }
-        if (serverList->count() == 0)
-            addDisabledListPlaceholder(serverList, tr("No recent history"));
-
-        if (clearBtn)
-            clearBtn->setEnabled(hasEntries);
-        updateActions();
-    };
-
-    auto openSelected = [&, focusBeforeDialog]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString value =
-            list->currentItem()->data(Qt::UserRole).toString();
-        if (value.trimmed().isEmpty())
-            return;
-
-        switch (tabs->currentIndex()) {
-        case 0: {
-            const bool inRightPanel =
-                focusWithinWidget(focusBeforeDialog, rightView_) ||
-                focusWithinWidget(focusBeforeDialog, rightPath_) ||
-                focusWithinWidget(focusBeforeDialog, rightPaneBar_);
-            if (!rightIsRemote_ && inRightPanel)
-                setRightRoot(value);
-            else
-                setLeftRoot(value);
-            dlg.accept();
-            break;
-        }
-        case 1:
-            if (!rightIsRemote_) {
-                statusBar()->showMessage(tr("Connect to a remote server to "
-                                            "open remote path history."),
-                                         3500);
-                return;
-            }
-            setRightRemoteRoot(value);
-            dlg.accept();
-            break;
-        case 2: {
-            if (rightIsRemote_) {
-                statusBar()->showMessage(
-                    tr("Disconnect the current remote session before opening "
-                       "another server."),
-                    4000);
-                return;
-            }
-            openscp::SessionOptions preset;
-            if (!openscpui::NavigationStore::decodeRecentServer(value, &preset,
-                                                                nullptr)) {
-                return;
-            }
-            dlg.accept();
-            openConnectDialogWithPreset(preset);
-            break;
-        }
-        default:
-            break;
-        }
-    };
-
-    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    connect(openBtn, &QPushButton::clicked, &dlg, openSelected);
-    connect(favoriteBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString value =
-            list->currentItem()->data(Qt::UserRole).toString();
-        const auto selection = resolveSelection(value);
-        if (!selection)
-            return;
-
-        const bool added = navigationStore_.toggleFavorite(
-            selection->location, selection->normalized, selection->remoteScope);
-        refreshFavoritesActions();
-        statusBar()->showMessage(
-            added ? tr("Favorite added") : tr("Favorite removed"), 2500);
-        updateActions();
-    });
-    connect(clearBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        const auto ret = QMessageBox::question(
-            this, tr("Clear history"),
-            tr("Remove all recent paths and servers from history?"),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (ret != QMessageBox::Yes)
-            return;
-        navigationStore_.clearAllHistory();
-        statusBar()->showMessage(tr("History cleared"), 3000);
-        populate();
-    });
-
-    for (QListWidget *list : {localList, remoteList, serverList}) {
-        connect(list, &QListWidget::itemDoubleClicked, &dlg,
-                [openSelected](QListWidgetItem *) { openSelected(); });
-        connect(list, &QListWidget::currentRowChanged, &dlg,
-                [updateActions](int) { updateActions(); });
-    }
-    connect(tabs, &QTabWidget::currentChanged, &dlg,
-            [updateActions](int) { updateActions(); });
-
-    populate();
-    dlg.exec();
+    openscpui::HistoryDialog dialog(navigationStore_, remoteNavigationScope(),
+                                    this);
+    showPlaces(dialog,
+               tr("Connect to a remote server to open remote path history."));
 }
 
 void MainWindow::updateDeleteShortcutEnables() {

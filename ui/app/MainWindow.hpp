@@ -37,6 +37,7 @@ namespace openscpui {
 class FocusTraversalController;
 class PaneController;
 class PathNavigationBar;
+class PlacesDialog;
 class PlatformFilePicker;
 struct PathActionResult;
 class RemoteActionController;
@@ -293,6 +294,10 @@ class MainWindow : public QMainWindow {
     void refreshFavoriteToggleAction(QAction *action,
                                      const QString &currentPath, bool remote);
     void refreshFavoritesActions();
+    // Shows the favorites or the history and opens what the user picks.
+    // `needsConnection` says why a remote folder cannot open without one.
+    void showPlaces(openscpui::PlacesDialog &dialog,
+                    const QString &needsConnection);
     void applyTransferPreferences();
     void applyLocalFileDurabilityPreference();
     static QString
