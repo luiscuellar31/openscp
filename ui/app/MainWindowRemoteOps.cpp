@@ -409,7 +409,7 @@ void MainWindow::copyRightToLeft() {
     }
 
     if (!rightIsRemote_) {
-        runLocalFsSelection(rows, rightLocalModel_, dst, false);
+        runLocalFsSelection(localEntries(rightLocalModel_, rows), dst, false);
         return;
     }
 
@@ -441,7 +441,7 @@ void MainWindow::moveRightToLeft() {
 
     const auto rows = selectionModel->selectedRows(kNameColumn);
     if (!rightIsRemote_) {
-        runLocalFsSelection(rows, rightLocalModel_, dst, true);
+        runLocalFsSelection(localEntries(rightLocalModel_, rows), dst, true);
         return;
     }
     if (!rightRemoteModel_) {
@@ -625,16 +625,14 @@ void MainWindow::deleteRightSelected() {
         return;
     }
 
+    const QVector<QFileInfo> entries = localEntries(rightLocalModel_, rows);
     if (UiAlerts::warning(
             this, tr("Confirm delete"),
             tr("This will permanently delete on local disk.\nContinue?"),
             QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
-    QStringList paths;
-    for (const QModelIndex &index : rows)
-        paths.push_back(rightLocalModel_->fileInfo(index).absoluteFilePath());
-    runLocalDelete(paths);
+    runLocalDelete(entries);
 }
 
 // Show context menu for the right pane based on current state.

@@ -338,12 +338,15 @@ class MainWindow : public QMainWindow {
     };
     static QVector<LocalFsPair>
     toLocalFsPairs(const QVector<QPair<QString, QString>> &pairs);
-    void runLocalFsSelection(const QModelIndexList &rows,
-                             QFileSystemModel *sourceModel,
+    // The entries at those rows. Read them before asking anything: the folder
+    // can change while a question is open, and its rows are then others.
+    static QVector<QFileInfo> localEntries(const QFileSystemModel *model,
+                                           const QModelIndexList &rows);
+    void runLocalFsSelection(const QVector<QFileInfo> &sources,
                              const QDir &destination, bool deleteSource);
     // Deletes local entries on the local pool, never through a link, and
     // reports the result; closing the window waits for it as for copies.
-    void runLocalDelete(const QStringList &paths);
+    void runLocalDelete(const QVector<QFileInfo> &entries);
     // `onFinished` runs on the UI thread once the job ends, told whether
     // every pair succeeded.
     void

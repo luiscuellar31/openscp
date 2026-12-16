@@ -44,6 +44,7 @@
 #include <QProgressBar>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QSplitter>
 #include <QSplitterHandle>
 #include <QStandardPaths>
@@ -1497,6 +1498,108 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
     test.check(QFileInfo::exists(QDir(outside).filePath("kept.txt")),
                "deleting a link should keep its target's contents");
 }
+
+// Windows does not let a test choose the home folder.
+#ifndef Q_OS_WIN
+OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
+    // The rows were turned into paths only after the answer, and by then they
+    // could be other entries, which were deleted or moved instead.
+    QTemporaryDir temporary;
+    test.check(temporary.isValid(), "the commands need a folder");
+    if (!temporary.isValid())
+        return;
+    const QDir base(temporary.path());
+    // The window lists the home folder too. Were this to fail, it must not
+    // reach the real one.
+    const QByteArray home = qgetenv("HOME");
+    qputenv("HOME", QFile::encodeName(base.path()));
+    const auto restoreHome = qScopeGuard([&] { qputenv("HOME", home); });
+    const auto writeFiles = [](const QDir &folder, const QString &prefix,
+                               int count) {
+        for (int i = 0; i < count; ++i) {
+            QFile file(folder.filePath(prefix + QString::number(i)));
+            if (!file.open(QIODevice::WriteOnly))
+                return false;
+        }
+        return true;
+    };
+    const QString chosen = QStringLiteral("chosen");
+    // Before the window lists the home folder: a listing without them that
+    // arrived later would take them out of the panels.
+    for (const char *name :
+         {"deleteFromLeft", "moveLeftToRight", "deleteRightSelected"}) {
+        const QString folder = base.filePath(QString::fromLatin1(name));
+        const bool created = QDir().mkpath(folder) &&
+                             QDir().mkpath(folder + QStringLiteral("-other")) &&
+                             writeFiles(QDir(folder), chosen, 5);
+        test.check(created, std::string(name) + " needs its files");
+        if (!created)
+            return;
+    }
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    struct Command {
+        const char *slot;
+        openscpui::PathNavigationBar *path;
+        openscpui::PathNavigationBar *otherPath;
+        DragAwareTreeView *view;
+    };
+    for (const Command &command :
+         {Command{"deleteFromLeft", parts.leftPath, parts.rightPath,
+                  parts.leftView},
+          Command{"moveLeftToRight", parts.leftPath, parts.rightPath,
+                  parts.leftView},
+          Command{"deleteRightSelected", parts.rightPath, parts.leftPath,
+                  parts.rightView}}) {
+        const std::string name = command.slot;
+        const QDir folder(base.filePath(QString::fromLatin1(command.slot)));
+        const QDir other(folder.path() + QStringLiteral("-other"));
+        command.otherPath->pathRequested(other.path());
+        command.path->pathRequested(folder.path());
+        const auto lists = [&](int count) {
+            const auto *files =
+                qobject_cast<QFileSystemModel *>(command.view->model());
+            const QModelIndex root = command.view->rootIndex();
+            return files && files->filePath(root) == folder.path() &&
+                   files->rowCount(root) == count;
+        };
+        // A panel that lost its folder shows the root of the disk, and the
+        // command would delete or move everything in it.
+        const bool listed =
+            openscp::testsupport::waitUntil([&] { return lists(5); });
+        test.check(listed, name + " should list its files");
+        if (!listed)
+            return;
+        command.view->selectAll();
+
+        // Another program replaces the files while the question is open.
+        QTimer::singleShot(0, &window, [&] {
+            for (int i = 0; i < 5; ++i)
+                QFile::remove(folder.filePath(chosen + QString::number(i)));
+            const bool replaced =
+                writeFiles(folder, QStringLiteral("later"), 40) &&
+                openscp::testsupport::waitUntil([&] { return lists(40); });
+            test.check(replaced, name + " should list the new files");
+            if (auto *box = qobject_cast<QMessageBox *>(
+                    QApplication::activeModalWidget()))
+                box->done(replaced ? QMessageBox::Yes : QMessageBox::No);
+        });
+        window.statusBar()->clearMessage();
+        QMetaObject::invokeMethod(&window, command.slot);
+        test.check(openscp::testsupport::waitUntil([&] {
+                       return window.statusBar()->currentMessage().contains(
+                           QStringLiteral("Failed: "));
+                   }),
+                   name + " should end");
+        test.check(folder.entryList(QDir::Files).size() == 40 &&
+                       other.entryList(QDir::Files).isEmpty(),
+                   name + " should leave the files it did not ask about");
+    }
+}
+#endif
 
 OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
     QTemporaryDir temporary;

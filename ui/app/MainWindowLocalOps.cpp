@@ -100,15 +100,18 @@ MainWindow::toLocalFsPairs(const QVector<QPair<QString, QString>> &pairs) {
     return localFsPairs;
 }
 
-void MainWindow::runLocalFsSelection(const QModelIndexList &rows,
-                                     QFileSystemModel *sourceModel,
+QVector<QFileInfo> MainWindow::localEntries(const QFileSystemModel *model,
+                                            const QModelIndexList &rows) {
+    QVector<QFileInfo> entries;
+    entries.reserve(rows.size());
+    for (const QModelIndex &index : rows)
+        entries.push_back(model->fileInfo(index));
+    return entries;
+}
+
+void MainWindow::runLocalFsSelection(const QVector<QFileInfo> &sources,
                                      const QDir &destination,
                                      bool deleteSource) {
-    QVector<QFileInfo> sources;
-    sources.reserve(rows.size());
-    for (const QModelIndex &index : rows)
-        sources.push_back(sourceModel->fileInfo(index));
-
     int skipped = 0;
     const auto selectedPairs = buildLocalDestinationPairsWithOverwritePrompt(
         this, sources, destination, &skipped);
@@ -368,7 +371,7 @@ void MainWindow::copyLeftToRight() {
         return;
     }
 
-    runLocalFsSelection(rows, leftModel_, dstDir, false);
+    runLocalFsSelection(localEntries(leftModel_, rows), dstDir, false);
 }
 
 void MainWindow::moveLeftToRight() {
@@ -387,22 +390,20 @@ void MainWindow::moveLeftToRight() {
                                   tr("No entries selected in the left panel."));
             return;
         }
+        QVector<QPair<QString, QString>> roots;
+        roots.reserve(rows.size());
+        const QString remoteBase = rightRemoteModel_->rootPath();
+        for (const QFileInfo &source : localEntries(leftModel_, rows)) {
+            if (!source.isFile() && !source.isDir())
+                continue;
+            roots.push_back({source.absoluteFilePath(),
+                             joinRemotePath(remoteBase, source.fileName())});
+        }
         if (UiAlerts::question(this, tr("Confirm move"),
                                tr("This will upload to the server and "
                                   "delete the local source.\nContinue?")) !=
             QMessageBox::Yes) {
             return;
-        }
-
-        QVector<QPair<QString, QString>> roots;
-        roots.reserve(rows.size());
-        const QString remoteBase = rightRemoteModel_->rootPath();
-        for (const QModelIndex &index : rows) {
-            const QFileInfo source = leftModel_->fileInfo(index);
-            if (!source.isFile() && !source.isDir())
-                continue;
-            roots.push_back({source.absoluteFilePath(),
-                             joinRemotePath(remoteBase, source.fileName())});
         }
         startLocalUploadDiscovery(roots, true);
         return;
@@ -422,13 +423,14 @@ void MainWindow::moveLeftToRight() {
                               tr("No entries selected in the left panel."));
         return;
     }
+    const QVector<QFileInfo> sources = localEntries(leftModel_, rows);
     if (UiAlerts::question(
             this, tr("Confirm move"),
             tr("Move the selected items to the other panel?\n"
                "Items on another volume will be copied and then removed.")) !=
         QMessageBox::Yes)
         return;
-    runLocalFsSelection(rows, leftModel_, dstDir, true);
+    runLocalFsSelection(sources, dstDir, true);
 }
 
 void MainWindow::deleteFromLeft() {
@@ -438,21 +440,22 @@ void MainWindow::deleteFromLeft() {
                               tr("No entries selected in the left panel."));
         return;
     }
+    const QVector<QFileInfo> entries = localEntries(leftModel_, rows);
     if (UiAlerts::warning(this, tr("Confirm delete"),
                           tr("This will permanently delete the selected "
                              "items in the left panel.\nContinue?"),
                           QMessageBox::Yes | QMessageBox::No) !=
         QMessageBox::Yes)
         return;
-    QStringList paths;
-    for (const QModelIndex &idx : rows)
-        paths.push_back(leftModel_->fileInfo(idx).absoluteFilePath());
-    runLocalDelete(paths);
+    runLocalDelete(entries);
 }
 
-void MainWindow::runLocalDelete(const QStringList &paths) {
-    if (paths.isEmpty())
+void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
+    if (entries.isEmpty())
         return;
+    QStringList paths;
+    for (const QFileInfo &entry : entries)
+        paths.push_back(entry.absoluteFilePath());
     // A large tree, or a network volume, can take long to delete, so it runs
     // on the local pool rather than on the UI thread.
     ++localFsJobsInFlight_;
