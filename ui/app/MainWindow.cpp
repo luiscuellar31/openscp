@@ -1061,7 +1061,9 @@ void MainWindow::initializeRuntimeState() {
     remoteActionContext.operations = remoteOps_;
     remoteActionContext.isSessionActive = [this] { return rightIsRemote_; };
     remoteActionContext.refreshPath = [this](const QString &path) {
-        requestRemoteListing(path, true);
+        // Whoever opened another folder meanwhile stays there.
+        if (rightRemoteModel_ && rightRemoteModel_->rootPath() == path)
+            requestRemoteListing(path, true);
     };
     remoteActionContext.remoteActivitySucceeded = [this] {
         sessionHealthMonitor_.recordActivity();
