@@ -942,6 +942,9 @@ void MainWindow::startLocalUploadDiscovery(
                    "Continue preparing it?")
                     .arg(counters.itemCount)
                     .arg(knownSize));
+            // Losing the connection meanwhile stopped the scan.
+            if (!state->discovery)
+                return;
             if (answer == QMessageBox::Yes) {
                 state->discovery->continueAfterLargeTreeConfirmation();
             } else {

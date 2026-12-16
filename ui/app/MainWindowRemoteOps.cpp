@@ -464,6 +464,10 @@ void MainWindow::uploadViaDialog() {
         UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
         return;
     }
+    // The connection can be lost while the files are chosen, and the panel
+    // then shows a local folder.
+    const QString remoteBase = scpMode ? normalizeRemotePath(rightPath_->path())
+                                       : rightRemoteModel_->rootPath();
     const QString startDir =
         uploadDir_.isEmpty() ? QDir::homePath() : uploadDir_;
     if (scpMode) {
@@ -472,8 +476,11 @@ void MainWindow::uploadViaDialog() {
         if (picks.isEmpty())
             return;
         uploadDir_ = QFileInfo(picks.first()).dir().absolutePath();
-        const QString remoteBase = normalizeRemotePath(
-            rightPath_ ? rightPath_->path() : QStringLiteral("/"));
+        if (!sessionController_->hasSession()) {
+            UiAlerts::warning(this, tr("Remote"),
+                              tr("No active remote session."));
+            return;
+        }
         int enqueuedCount = 0;
         for (const QString &localPath : picks) {
             const QFileInfo localFileInfo(localPath);
@@ -501,7 +508,6 @@ void MainWindow::uploadViaDialog() {
     const QStringList &picks = selection.paths;
     if (picks.isEmpty())
         return;
-    const QString remoteBase = rightRemoteModel_->rootPath();
     QVector<QPair<QString, QString>> roots;
     roots.reserve(picks.size());
     for (const QString &pickedPath : picks) {
@@ -525,18 +531,21 @@ void MainWindow::uploadViaDialog() {
 }
 
 void MainWindow::newDirRight() {
+    // The panel can change sides while the name is typed.
+    const bool remote = rightIsRemote_;
+    if (remote && (!remoteActionController_ || !rightRemoteModel_))
+        return;
+    const QString folder =
+        remote ? rightRemoteModel_->rootPath() : rightPath_->path();
     QString name;
     if (!promptValidEntryName(this, tr("New folder"), tr("Name:"), {}, name,
-                              rightIsRemote_ ? EntryNameTarget::Remote
-                                             : EntryNameTarget::Local))
+                              remote ? EntryNameTarget::Remote
+                                     : EntryNameTarget::Local))
         return;
-    if (rightIsRemote_) {
-        if (!remoteActionController_ || !rightRemoteModel_)
-            return;
-        remoteActionController_->createDirectory(rightRemoteModel_->rootPath(),
-                                                 name);
+    if (remote) {
+        remoteActionController_->createDirectory(folder, name);
     } else {
-        QDir base(rightPath_->path());
+        const QDir base(folder);
         if (!createLocalDirectory(base, name))
             return;
         setRightRoot(base.absolutePath());
@@ -545,18 +554,21 @@ void MainWindow::newDirRight() {
 
 // Create a new empty file in the right pane (local only).
 void MainWindow::newFileRight() {
+    // See newDirRight().
+    const bool remote = rightIsRemote_;
+    if (remote && (!remoteActionController_ || !rightRemoteModel_))
+        return;
+    const QString folder =
+        remote ? rightRemoteModel_->rootPath() : rightPath_->path();
     QString name;
     if (!promptValidEntryName(this, tr("New file"), tr("Name:"), {}, name,
-                              rightIsRemote_ ? EntryNameTarget::Remote
-                                             : EntryNameTarget::Local))
+                              remote ? EntryNameTarget::Remote
+                                     : EntryNameTarget::Local))
         return;
-    if (rightIsRemote_) {
-        if (!remoteActionController_ || !rightRemoteModel_)
-            return;
-        remoteActionController_->createFile(rightRemoteModel_->rootPath(),
-                                            name);
+    if (remote) {
+        remoteActionController_->createFile(folder, name);
     } else {
-        QDir base(rightPath_->path());
+        const QDir base(folder);
         if (!createLocalFile(base, name))
             return;
         setRightRoot(base.absolutePath());
@@ -579,8 +591,8 @@ void MainWindow::renameRightSelected() {
     if (rightIsRemote_) {
         if (!remoteActionController_ || !rightRemoteModel_)
             return;
-        const QModelIndex selectedIndex = rows.first();
-        const QString oldName = rightRemoteModel_->nameAt(selectedIndex);
+        const QString folder = rightRemoteModel_->rootPath();
+        const QString oldName = rightRemoteModel_->nameAt(rows.first());
         bool inputAccepted = false;
         const QString newName =
             QInputDialog::getText(this, tr("Rename"), tr("New name:"),
@@ -592,8 +604,7 @@ void MainWindow::renameRightSelected() {
             UiAlerts::warning(this, tr("Invalid name"), invalidReason);
             return;
         }
-        remoteActionController_->rename(rightRemoteModel_->rootPath(), oldName,
-                                        newName);
+        remoteActionController_->rename(folder, oldName, newName);
     } else {
         const QFileInfo selectedFileInfo =
             rightLocalModel_->fileInfo(rows.first());

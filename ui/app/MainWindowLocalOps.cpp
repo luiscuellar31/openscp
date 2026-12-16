@@ -153,6 +153,9 @@ void MainWindow::setLeftRoot(const QString &path) {
 
 // Set the right (local) pane root and update view/status.
 void MainWindow::setRightRoot(const QString &path) {
+    // A connection can be made while a dialog of the local panel is open.
+    if (rightIsRemote_)
+        return;
     if (QDir(path).exists()) {
         const QString normalized = QDir(path).absolutePath();
         rightPath_->setPath(normalized);
