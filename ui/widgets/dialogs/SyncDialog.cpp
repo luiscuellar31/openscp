@@ -2,6 +2,7 @@
 #include "widgets/dialogs/SyncDialog.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 
@@ -22,7 +23,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QList>
-#include <QLocale>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -80,11 +80,12 @@ QString entryTypeText(SyncEntryType type) {
 // As the panels show times, with seconds: the comparison tells times apart
 // by more than two seconds, which minutes alone would hide.
 QString comparisonTime(qint64 modifiedMs) {
-    const QLocale locale = QLocale::system();
-    QString format = locale.dateTimeFormat(QLocale::ShortFormat);
+    const openscpui::ShortTimeStyle &style = openscpui::systemShortTimeStyle();
+    QString format = style.format;
     if (!format.contains(QStringLiteral("ss")))
         format.replace(QStringLiteral("mm"), QStringLiteral("mm:ss"));
-    return locale.toString(QDateTime::fromMSecsSinceEpoch(modifiedMs), format);
+    return style.locale.toString(QDateTime::fromMSecsSinceEpoch(modifiedMs),
+                                 format);
 }
 
 QString entryMetadataText(const std::optional<SyncSnapshotEntry> &entry) {

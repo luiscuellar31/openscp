@@ -6,6 +6,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
+#include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "logic/connections/SessionController.hpp"
@@ -141,6 +142,12 @@ class LocalFileModel final : public QFileSystemModel {
                 return {};
             return QLocale().formattedDataSize(size(index), 1,
                                                QLocale::DataSizeIecFormat);
+        }
+        // Qt's own asks the system how to write each date, slow on macOS.
+        if (index.column() == 3 && role == Qt::DisplayRole) {
+            const QDateTime modified = lastModified(index);
+            return modified.isValid() ? openscpui::localShortTime(modified)
+                                      : QString();
         }
         return QFileSystemModel::data(index, role);
     }

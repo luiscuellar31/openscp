@@ -4,6 +4,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
+#include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/remote/RemoteModel.hpp"
@@ -13,6 +14,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLocale>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -86,6 +88,20 @@ OPENSCP_TEST(testByteFormatting, test) {
                "transfer rates should reuse byte-size formatting");
     test.check(formatTransferRate(0.0) == QString::fromUtf8("—"),
                "unknown transfer rates should use an em dash");
+}
+
+OPENSCP_TEST(testShortTimesReadAsTheSystemWritesThem, test) {
+    const QDateTime evening(QDate(2026, 3, 9), QTime(19, 5));
+    const QString expected =
+        QLocale::system().toString(evening, QLocale::ShortFormat);
+    test.check(openscpui::localShortTime(evening) == expected &&
+                   openscpui::localShortTime(static_cast<quint64>(
+                       evening.toSecsSinceEpoch())) == expected,
+               "a time should read as the system writes it: " +
+                   openscpui::localShortTime(evening).toStdString());
+    test.check(openscpui::localShortTime(QDateTime()) == QStringLiteral("—") &&
+                   openscpui::localShortTime(quint64(0)) == QStringLiteral("—"),
+               "an unknown time should be a dash");
 }
 
 OPENSCP_TEST(testPathDepthOrdering, test) {
