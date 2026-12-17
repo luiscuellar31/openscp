@@ -1672,7 +1672,8 @@ void MainWindow::resetMainWindowLayoutToDefaults() {
         leftView_->setColumnWidth(0, 280);
     }
     if (rightView_) {
-        if (rightIsRemote_) {
+        // A classic SCP session keeps the local model in this panel.
+        if (rightRemoteModel_) {
             if (rightView_->header())
                 rightView_->header()->setStretchLastSection(true);
             applyDefaultPanelColumns(rightView_, true);
@@ -1712,15 +1713,17 @@ void MainWindow::applyDefaultPanelColumns(QTreeView *view, bool remote) {
     header->setSectionHidden(2, true);
 }
 
-void MainWindow::saveRightHeaderState(bool remoteMode) const {
+void MainWindow::saveRightHeaderState() const {
     if (!rightView_ || !rightView_->header())
         return;
     openscpui::AppSettings settings;
+    // In a classic SCP session the view still has the local columns.
     const QString key =
-        remoteMode ? QString::fromLatin1(
-                         openscpui::settingskeys::kMainWindowRightHeaderRemote)
-                   : QString::fromLatin1(
-                         openscpui::settingskeys::kMainWindowRightHeaderLocal);
+        rightRemoteModel_
+            ? QString::fromLatin1(
+                  openscpui::settingskeys::kMainWindowRightHeaderRemote)
+            : QString::fromLatin1(
+                  openscpui::settingskeys::kMainWindowRightHeaderLocal);
     settings.setValue(key, rightView_->header()->saveState());
 }
 
@@ -1750,7 +1753,7 @@ void MainWindow::saveMainWindowUiState() const {
     if (leftView_ && leftView_->header())
         settings.setValue(openscpui::settingskeys::kMainWindowLeftHeaderState,
                           leftView_->header()->saveState());
-    saveRightHeaderState(rightIsRemote_);
+    saveRightHeaderState();
     settings.sync();
 }
 

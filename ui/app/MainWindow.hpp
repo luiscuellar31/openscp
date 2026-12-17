@@ -375,7 +375,7 @@ class MainWindow : public QMainWindow {
     void refreshRightPathNavigation();
     void restoreMainWindowUiState();
     void saveMainWindowUiState() const;
-    void saveRightHeaderState(bool remoteMode) const;
+    void saveRightHeaderState() const;
     bool restoreRightHeaderState(bool remoteMode);
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                 const QVector<quint64> &removedIds);

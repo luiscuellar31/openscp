@@ -332,7 +332,7 @@ quint64 MainWindow::beginDisconnectFlow() {
     transferCleanupInProgress_ = (transferMgr_ != nullptr);
     transferCleanupStartedAtMs_ =
         transferCleanupInProgress_ ? QDateTime::currentMSecsSinceEpoch() : 0;
-    saveRightHeaderState(true);
+    saveRightHeaderState();
     if (actDisconnect_)
         actDisconnect_->setEnabled(false);
     if (actConnect_) {
@@ -1410,7 +1410,7 @@ void MainWindow::maybePersistQuickConnectSite(
 
 // Switch UI into remote mode and wire models/actions for the right pane.
 void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
-    saveRightHeaderState(rightIsRemote_);
+    saveRightHeaderState();
     if (rightRemoteModel_) {
         setPanelModel(rightView_, rightLocalModel_);
         delete rightRemoteModel_;
