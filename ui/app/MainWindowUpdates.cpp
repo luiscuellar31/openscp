@@ -135,7 +135,9 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
                                     QMessageBox::AcceptRole);
     auto *skip =
         prompt.addButton(tr("Skip this version"), QMessageBox::RejectRole);
-    prompt.addButton(tr("Later"), QMessageBox::RejectRole);
+    // With two such buttons, Esc and closing the question would do nothing.
+    prompt.setEscapeButton(
+        prompt.addButton(tr("Later"), QMessageBox::RejectRole));
     prompt.exec();
     if (prompt.clickedButton() == skip) {
         AppSettings().setValue(settingskeys::kUpdateSkippedVersion,

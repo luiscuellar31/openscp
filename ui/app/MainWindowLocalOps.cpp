@@ -541,15 +541,17 @@ void MainWindow::openLocalPathWithPreference(const QString &localPath) {
     QPushButton *btnOpen = box.addButton(tr("Open file"), QMessageBox::NoRole);
     QPushButton *btnReveal =
         box.addButton(tr("Show folder"), QMessageBox::AcceptRole);
+    // Without it, Esc and closing the question would count as "Open file".
+    box.addButton(QMessageBox::Cancel);
     box.setDefaultButton(btnReveal);
     box.exec();
     if (box.clickedButton() == btnOpen) {
         reportPathActionResult(
             openscpui::PlatformPathActions::openFile(localPath));
-        return;
+    } else if (box.clickedButton() == btnReveal) {
+        reportPathActionResult(
+            openscpui::PlatformPathActions::revealPath(localPath));
     }
-    reportPathActionResult(
-        openscpui::PlatformPathActions::revealPath(localPath));
 }
 
 void MainWindow::leftItemActivated(const QModelIndex &idx) {

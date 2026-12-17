@@ -20,6 +20,7 @@
 #include <QAbstractAnimation>
 #include <QAction>
 #include <QApplication>
+#include <QDesktopServices>
 #include <QDialog>
 #include <QDir>
 #include <QDropEvent>
@@ -55,6 +56,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QUrl>
 
 #include <chrono>
 #include <functional>
@@ -92,6 +94,23 @@ void sendTab(QWidget *target, bool forward = true) {
     QApplication::sendEvent(target, &release);
     flushUiEvents();
 }
+
+// Takes the files that the window would hand to the system to open.
+class OpenedFiles final : public QObject {
+    Q_OBJECT
+
+    public:
+    OpenedFiles() {
+        QDesktopServices::setUrlHandler(QStringLiteral("file"), this, "open");
+    }
+    ~OpenedFiles() override {
+        QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
+    }
+    int count = 0;
+
+    public slots:
+    void open(const QUrl &) { ++count; }
+};
 
 void appendAvailable(QList<QWidget *> &target,
                      const QList<QWidget *> &candidates) {
@@ -479,6 +498,50 @@ OPENSCP_TEST(testFavoriteStarSitsInThePathField, test) {
         }
     }
     test.check(offered, "the panel's menu should offer the star too");
+}
+
+OPENSCP_TEST(testDismissingTheOpenQuestionOpensNothing, test) {
+    // Esc used to count as "Open file", also for a file just downloaded.
+    configureMainWindowSettings(settingsRootPath);
+    QTemporaryDir folder;
+    QFile program(folder.filePath(QStringLiteral("setup.exe")));
+    test.check(program.open(QIODevice::WriteOnly), "the file should be there");
+    program.close();
+    OpenedFiles opened;
+    MainWindow window;
+    const auto parts = focusParts(window);
+    const auto *files =
+        qobject_cast<const QFileSystemModel *>(parts.leftView->model());
+    test.check(files != nullptr, "the left panel should list local files");
+    if (!files)
+        return;
+    const auto answer = [&](const std::function<void(QMessageBox *)> &press) {
+        bool asked = false;
+        QTimer::singleShot(0, &window, [&] {
+            auto *question =
+                qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            asked = question != nullptr;
+            if (question)
+                press(question);
+        });
+        emit parts.leftView->activated(files->index(program.fileName()));
+        return asked;
+    };
+    test.check(answer([](QMessageBox *question) {
+                   QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape,
+                                    Qt::NoModifier);
+                   QApplication::sendEvent(question, &escape);
+               }) &&
+                   opened.count == 0,
+               "Esc should leave the file alone");
+    test.check(answer([](QMessageBox *question) {
+                   for (QAbstractButton *button : question->buttons()) {
+                       if (button->text() == QStringLiteral("Open file"))
+                           button->click();
+                   }
+               }) &&
+                   opened.count == 1,
+               "\"Open file\" should still open it");
 }
 
 // It said "OpenSCP — local/local (click Connect for remote)".
@@ -2025,3 +2088,5 @@ int main(int argc, char **argv) {
         .removeRecursively();
     return result;
 }
+
+#include "main_window_navigation_tests.moc"
