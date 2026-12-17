@@ -37,6 +37,7 @@ qint64 displayableByteCount(quint64 bytes) {
 
 QProgressDialog *MainWindow::makeComparisonProgress(const QString &label) {
     auto *progress = new QProgressDialog(label, tr("Cancel"), 0, 0, this);
+    UiAlerts::showLabelAsText(*progress);
     progress->setWindowTitle(tr("Compare folders"));
     progress->setWindowModality(Qt::NonModal);
     progress->setMinimumDuration(0);
@@ -186,6 +187,7 @@ void MainWindow::connectChecksumFlow(
                                     relativePaths.size() * 2,
                                     std::numeric_limits<int>::max()))),
                     &dialog);
+                UiAlerts::showLabelAsText(*progress);
                 progress->setWindowTitle(tr("Compare checksums"));
                 progress->setWindowModality(Qt::WindowModal);
                 progress->setMinimumDuration(0);

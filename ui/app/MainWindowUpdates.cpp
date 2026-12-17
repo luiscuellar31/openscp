@@ -1,5 +1,6 @@
 #include "app/MainWindow.hpp"
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/UiAlerts.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "logic/updates/MacUpdater.hpp"
@@ -80,12 +81,12 @@ void MainWindow::initializeUpdates() {
                 if (!manual)
                     return;
                 if (error.isEmpty())
-                    QMessageBox::information(this, tr("Updates"),
-                                             tr("OpenSCP is up to date."));
+                    UiAlerts::information(this, tr("Updates"),
+                                          tr("OpenSCP is up to date."));
                 else
-                    QMessageBox::warning(this, tr("Updates"),
-                                         tr("Could not check for updates.") +
-                                             QLatin1Char('\n') + error);
+                    UiAlerts::warning(this, tr("Updates"),
+                                      tr("Could not check for updates.") +
+                                          QLatin1Char('\n') + error);
             });
     connect(updates_, &openscpui::UpdateController::available, this,
             &MainWindow::showAvailableUpdate);
@@ -151,7 +152,7 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
         return;
     }
     if (updates_->busy() || !canInstallUpdate()) {
-        QMessageBox::information(
+        UiAlerts::information(
             this, tr("Updates"),
             tr("Finish or cancel pending transfers and file operations before "
                "installing an update."));
@@ -195,7 +196,7 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
                     return;
                 }
                 if (success)
-                    QMessageBox::information(
+                    UiAlerts::information(
                         this, tr("Updates"),
                         tr("Update installed. Close OpenSCP and launch it "
                            "again to use the new version. The previous "
@@ -203,7 +204,7 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
                             (error.isEmpty() ? QString()
                                              : QLatin1Char('\n') + error));
                 else
-                    QMessageBox::warning(
+                    UiAlerts::warning(
                         this, tr("Updates"),
                         tr("The update could not be installed. Your current "
                            "version is still available.") +

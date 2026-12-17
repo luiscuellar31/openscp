@@ -62,6 +62,7 @@ createLocalFsProgress(QWidget *parent, const QString &title,
     auto *progress = new QProgressDialog(
         label, QCoreApplication::translate("MainWindow", "Cancel"), 0,
         items > 1 ? static_cast<int>(items) : 0, parent);
+    UiAlerts::showLabelAsText(*progress);
     progress->setObjectName(QStringLiteral("localOperationProgress"));
     progress->setWindowTitle(title);
     // Its only button, Cancel would otherwise take Enter and stop the

@@ -1257,6 +1257,9 @@ OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
                    !cancel->autoDefault(),
                "the progress should have a title, and Enter should not "
                "cancel the copy");
+    const auto *label = progress->findChild<QLabel *>();
+    test.check(label && label->textFormat() == Qt::PlainText,
+               "the progress should show the names of the files as text");
     // Canceled once it has staged some files, the copy stops in the middle
     // of its entry.
     const auto copying = [&right] {

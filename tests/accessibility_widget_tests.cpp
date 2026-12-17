@@ -171,6 +171,18 @@ OPENSCP_TEST(testPathSegmentToolTipShowsFolderNamesAsText, test) {
                    shown.toStdString());
 }
 
+OPENSCP_TEST(testFavoriteToolTipShowsFolderNamesAsText, test) {
+    const QString favorite = QStringLiteral("/<b>a/reports");
+    openscpui::OpenPathDialog dialog(QStringLiteral("/"), {}, {favorite},
+                                     Qt::CaseSensitive, QIcon());
+    const auto *list = dialog.findChild<QListWidget *>(
+        QStringLiteral("openPathFavoritesList"));
+    test.check(list && list->count() == 1 &&
+                   QTextDocumentFragment::fromHtml(list->item(0)->toolTip())
+                           .toPlainText() == favorite,
+               "the tooltip should show the folder's name as text");
+}
+
 OPENSCP_TEST(testOpenPathKeepsTheSpacesOfListedFolders, test) {
     const QString recent = QStringLiteral("/recent ");
     const QString favorite = QStringLiteral("/favorite ");

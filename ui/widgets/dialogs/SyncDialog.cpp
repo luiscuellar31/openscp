@@ -2,6 +2,7 @@
 #include "widgets/dialogs/SyncDialog.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 
 #include <QAbstractItemView>
@@ -319,9 +320,12 @@ void SyncDialog::buildUi() {
                              static_cast<int>(SyncDirection::RemoteToLocal));
     directionLayout->addRow(tr("Copy direction"), directionCombo_);
     sourceRootLabel_ = new QLabel(directionGroup);
-    sourceRootLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     destinationRootLabel_ = new QLabel(directionGroup);
-    destinationRootLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    for (QLabel *label : {sourceRootLabel_, destinationRootLabel_}) {
+        // The server names the remote folder: show it as text, not markup.
+        label->setTextFormat(Qt::PlainText);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    }
     directionLayout->addRow(tr("Source"), sourceRootLabel_);
     directionLayout->addRow(tr("Destination"), destinationRootLabel_);
     root->addWidget(directionGroup);
@@ -655,9 +659,11 @@ void SyncDialog::updateRootLabels() {
     const QString destination =
         direction == SyncDirection::LocalToRemote ? remote : local;
     sourceRootLabel_->setText(source);
-    sourceRootLabel_->setToolTip(source);
+    sourceRootLabel_->setToolTip(
+        Qt::convertFromPlainText(source, Qt::WhiteSpacePre));
     destinationRootLabel_->setText(destination);
-    destinationRootLabel_->setToolTip(destination);
+    destinationRootLabel_->setToolTip(
+        Qt::convertFromPlainText(destination, Qt::WhiteSpacePre));
 }
 
 void SyncDialog::updateSummary() {
@@ -799,10 +805,10 @@ void SyncDialog::deleteCurrentPreset() {
     if (presetCombo_->currentIndex() <= 0)
         return;
     const QString name = presetCombo_->currentText();
-    if (QMessageBox::question(this, tr("Delete filter preset"),
-                              tr("Delete the preset “%1”?").arg(name),
-                              QMessageBox::Yes | QMessageBox::Cancel,
-                              QMessageBox::Cancel) != QMessageBox::Yes) {
+    if (UiAlerts::question(this, tr("Delete filter preset"),
+                           tr("Delete the preset “%1”?").arg(name),
+                           QMessageBox::Yes | QMessageBox::Cancel,
+                           QMessageBox::Cancel) != QMessageBox::Yes) {
         return;
     }
 
@@ -899,7 +905,7 @@ void SyncDialog::acceptRequested() {
         return;
     const SyncExecutionPlan plan = executionPlan();
     if (plan.empty()) {
-        QMessageBox::information(
+        UiAlerts::information(
             this, tr("Nothing to synchronize"),
             tr("Select at least one proposed change before continuing."));
         return;

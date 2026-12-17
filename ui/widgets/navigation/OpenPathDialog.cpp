@@ -12,6 +12,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QStyle>
+#include <QTextDocument>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -152,7 +153,8 @@ void OpenPathDialog::setFavorites(const QStringList &favorites) {
             continue;
         auto *item = new QListWidgetItem(favorite, favoritesList_);
         item->setData(kFavoritePathRole, favorite);
-        item->setToolTip(favorite);
+        // A remote folder name could otherwise be read as markup.
+        item->setToolTip(Qt::convertFromPlainText(favorite, Qt::WhiteSpacePre));
     }
     if (favoritesList_->count() == 0) {
         auto *emptyItem =

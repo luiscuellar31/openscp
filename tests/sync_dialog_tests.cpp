@@ -156,6 +156,22 @@ OPENSCP_TEST(testPreviewToolTipShowsNamesAsText, test) {
     test.check(shownAsText, "the name should show as text in its tooltip");
 }
 
+OPENSCP_TEST(testFoldersShowTheirNamesAsText, test) {
+    // A server could name a folder so that the dialog showed it as markup.
+    SyncDialog dialog;
+    const QString remote = QStringLiteral("/data/<b>x");
+    dialog.setRootPaths(QStringLiteral("/local"), remote);
+    const auto labels = dialog.findChildren<QLabel *>();
+    const auto label =
+        std::find_if(labels.cbegin(), labels.cend(),
+                     [&](QLabel *shown) { return shown->text() == remote; });
+    test.check(label != labels.cend() &&
+                   (*label)->textFormat() == Qt::PlainText &&
+                   QTextDocumentFragment::fromHtml((*label)->toolTip())
+                           .toPlainText() == remote,
+               "the folder should show as text, also in its tooltip");
+}
+
 OPENSCP_TEST(testComparisonRunsWithoutBlockingTheDialog, test) {
     SyncDialog dialog;
     dialog.setSnapshots(snapshotWith(QStringLiteral("only-source.dat"), 400),

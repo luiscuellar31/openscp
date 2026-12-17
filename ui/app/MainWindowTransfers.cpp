@@ -699,6 +699,7 @@ void MainWindow::startLocalUploadDiscovery(
 
     auto *progress = new QProgressDialog(tr("Preparing local upload queue…"),
                                          tr("Cancel"), 0, 0, this);
+    UiAlerts::showLabelAsText(*progress);
     progress->setWindowTitle(moveSources ? tr("Preparing move")
                                          : tr("Preparing upload"));
     progress->setWindowModality(Qt::NonModal);
