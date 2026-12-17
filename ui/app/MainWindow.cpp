@@ -675,6 +675,8 @@ void MainWindow::initializePanels(const QString &home) {
 }
 
 void MainWindow::initializeMainToolbar() {
+    // The menu of a right click would only offer to hide the toolbar.
+    setContextMenuPolicy(Qt::NoContextMenu);
     mainToolbar_ = addToolBar("Main");
     auto *mainToolbar = mainToolbar_;
     mainToolbar->setObjectName("mainToolbar");
@@ -1770,6 +1772,8 @@ void MainWindow::restoreMainWindowUiState() {
         settings.value(openscpui::settingskeys::kMainWindowState).toByteArray();
     if (!winState.isEmpty())
         restoreState(winState);
+    // Earlier versions let the user hide it, with no way to show it again.
+    mainToolbar_->show();
     if (mainSplitter_) {
         const QByteArray splitterState =
             settings.value(openscpui::settingskeys::kMainWindowSplitterState)

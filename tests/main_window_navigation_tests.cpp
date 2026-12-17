@@ -21,6 +21,7 @@
 #include <QAbstractAnimation>
 #include <QAction>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDir>
@@ -807,6 +808,45 @@ OPENSCP_TEST(testMainWindowPreservesAnExplicitPanelSplit, test) {
                                  (restoredSizes[0] + restoredSizes[1]);
     test.check(qAbs(restoredRatio - expectedRatio) < 0.01,
                "an explicitly adjusted panel split should remain persisted");
+}
+
+OPENSCP_TEST(testMainToolbarCannotBeLost, test) {
+    // A right click on the toolbar offered to hide it, and nothing in the
+    // application could show it again.
+    configureMainWindowSettings(settingsRootPath);
+    const auto mainToolbar = [](const MainWindow &window) {
+        for (auto *toolbar : window.findChildren<QToolBar *>())
+            if (window.toolBarArea(toolbar) == Qt::TopToolBarArea)
+                return toolbar;
+        return static_cast<QToolBar *>(nullptr);
+    };
+    {
+        MainWindow window;
+        window.show();
+        flushUiEvents();
+        QToolBar *toolbar = mainToolbar(window);
+        test.check(toolbar, "the window should have its main toolbar");
+        if (!toolbar)
+            return;
+        const QPoint center = toolbar->rect().center();
+        QContextMenuEvent rightClick(QContextMenuEvent::Mouse, center,
+                                     toolbar->mapToGlobal(center));
+        QApplication::sendEvent(toolbar, &rightClick);
+        test.check(!QApplication::activePopupWidget(),
+                   "a right click should not offer to hide the toolbar");
+        if (QWidget *popup = QApplication::activePopupWidget())
+            popup->close();
+        // As earlier versions left it.
+        toolbar->hide();
+        window.close();
+        flushUiEvents();
+    }
+    MainWindow restored;
+    restored.show();
+    flushUiEvents();
+    const QToolBar *toolbar = mainToolbar(restored);
+    test.check(toolbar && toolbar->isVisible(),
+               "a toolbar hidden by an earlier version should come back");
 }
 
 OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
