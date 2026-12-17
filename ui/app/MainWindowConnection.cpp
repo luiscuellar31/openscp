@@ -643,7 +643,6 @@ void MainWindow::showSiteManagerNonModal() {
         previousFocus.clear();
     siteManager_ = dlg;
     dlg->setAttribute(Qt::WA_DeleteOnClose, true);
-    connect(dlg, &QObject::destroyed, this, [this] { siteManager_.clear(); });
     connect(dlg, &QDialog::finished, this,
             [this, dlg, previousFocus](int dialogResult) {
                 if (dialogResult == QDialog::Accepted && dlg) {

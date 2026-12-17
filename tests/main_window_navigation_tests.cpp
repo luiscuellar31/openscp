@@ -12,6 +12,7 @@
 #include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/dialogs/AuthenticationInput.hpp"
+#include "widgets/dialogs/SiteManagerDialog.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/files/FileIcons.hpp"
@@ -42,6 +43,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QProgressBar>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -542,6 +544,23 @@ OPENSCP_TEST(testDismissingTheOpenQuestionOpensNothing, test) {
                }) &&
                    opened.count == 1,
                "\"Open file\" should still open it");
+}
+
+OPENSCP_TEST(testTheWindowCanGoWithTheSiteManagerOpen, test) {
+    // The manager used to clear a pointer of the window that was already gone.
+    configureMainWindowSettings(settingsRootPath);
+    openscpui::AppSettings().setValue(
+        openscpui::settingskeys::kUiShowConnectionOnStart, true);
+    QPointer<SiteManagerDialog> manager;
+    {
+        MainWindow window;
+        window.show();
+        flushUiEvents();
+        manager = window.findChild<SiteManagerDialog *>();
+        test.check(manager && manager->isVisible(),
+                   "the Site Manager should open with the window");
+    }
+    test.check(manager.isNull(), "the Site Manager should go with the window");
 }
 
 // It said "OpenSCP — local/local (click Connect for remote)".

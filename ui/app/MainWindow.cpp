@@ -13,6 +13,7 @@
 #include "logic/navigation/PaneController.hpp"
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/persistence/SecretStore.hpp"
+#include "logic/remote/LocalTreeDiscovery.hpp"
 #include "logic/remote/RemoteActionController.hpp"
 #include "logic/remote/RemoteModel.hpp"
 #include "logic/remote/RemoteOperationController.hpp"
@@ -246,6 +247,8 @@ MainWindow::~MainWindow() {
     if (sessionController_)
         sessionController_->requestConnectionCancellation();
     cancelLocalUploadDiscoveries();
+    // Each one takes itself out of the set when it goes.
+    qDeleteAll(activeLocalUploadDiscoveries_.values());
     if (remoteScanCancelRequested_)
         remoteScanCancelRequested_->store(true);
     if (transferMgr_)
