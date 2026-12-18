@@ -71,6 +71,12 @@ OPENSCP_TEST(testLoadingAndReplacement, test) {
     test.check(model.data(model.index(0, 0), Qt::DisplayRole).toString() ==
                    QStringLiteral("folder"),
                "a folder should show its name as the local panel does");
+    test.check(
+        model.data(model.index(0, 0), Qt::AccessibleDescriptionRole)
+                    .toString() == QStringLiteral("Folder") &&
+            !model.data(model.index(1, 0), Qt::AccessibleDescriptionRole)
+                 .isValid(),
+        "a screen reader should tell a folder, which only the icon shows");
     test.check(model.data(model.index(1, 1), Qt::TextAlignmentRole).toInt() ==
                    static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter),
                "sizes should line up at their end, as in the local panel");

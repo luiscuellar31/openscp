@@ -338,6 +338,7 @@ void SyncDialog::buildUi() {
     auto *presetLayout = new QHBoxLayout(presetRow);
     presetLayout->setContentsMargins(0, 0, 0, 0);
     presetCombo_ = new QComboBox(presetRow);
+    presetCombo_->setAccessibleName(tr("Preset"));
     savePresetButton_ = new QPushButton(tr("Save preset…"), presetRow);
     deletePresetButton_ = new QPushButton(tr("Delete preset"), presetRow);
     presetLayout->addWidget(presetCombo_, 1);
@@ -429,6 +430,7 @@ void SyncDialog::buildUi() {
     sortProxy_->setSortRole(Qt::UserRole);
     sortProxy_->setDynamicSortFilter(false);
     previewTable_ = new QTableView(this);
+    previewTable_->setAccessibleName(windowTitle());
     previewTable_->setModel(sortProxy_);
     previewTable_->setAlternatingRowColors(true);
     previewTable_->setSelectionBehavior(QAbstractItemView::SelectRows);

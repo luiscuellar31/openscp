@@ -90,6 +90,10 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
             break;
         }
     }
+    // For screen readers, which cannot see the icon.
+    if (role == Qt::AccessibleDescriptionRole && index.column() == 0 &&
+        item.isDir)
+        return tr("Folder");
     if (role == Qt::ToolTipRole) {
         if (item.isDir)
             return tr("Folder");

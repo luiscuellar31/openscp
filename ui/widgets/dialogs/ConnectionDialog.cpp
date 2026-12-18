@@ -179,6 +179,25 @@ void setFormRowsVisible(QFormLayout *layout, bool visible,
         setFormRowVisible(layout, field, visible);
 }
 
+// A label only names the widget it sits next to, so a screen reader had no
+// name for a field that shares its row with a button or a port.
+void nameFieldsInRows(QFormLayout *layout) {
+    for (int row = 0; row < layout->rowCount(); ++row) {
+        QLayoutItem *labelItem = layout->itemAt(row, QFormLayout::LabelRole);
+        QLayoutItem *fieldItem = layout->itemAt(row, QFormLayout::FieldRole);
+        auto *label =
+            qobject_cast<QLabel *>(labelItem ? labelItem->widget() : nullptr);
+        if (!label || !fieldItem || !fieldItem->widget() ||
+            !fieldItem->widget()->layout())
+            continue;
+        for (QWidget *field : fieldItem->widget()->findChildren<QWidget *>(
+                 QString(), Qt::FindDirectChildrenOnly)) {
+            if (!qobject_cast<QToolButton *>(field))
+                field->setAccessibleName(label->text());
+        }
+    }
+}
+
 void stabilizeFormLabelColumn(QFormLayout *layout) {
     if (!layout)
         return;
@@ -226,6 +245,7 @@ ConnectionDialog::ConnectionDialog(QWidget *parent) : QDialog(parent) {
     addNetworkRows();
     addSecurityRows();
     applyDefaultSettings();
+    nameFieldsInRows(formLayout_);
     // Hidden rows otherwise change QFormLayout's shared label column when
     // opened. Reserving the widest translated label keeps every state aligned.
     stabilizeFormLabelColumn(formLayout_);

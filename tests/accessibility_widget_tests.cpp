@@ -9,12 +9,16 @@
 #include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/dialogs/AboutDialog.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
+#include "widgets/dialogs/PermissionsDialog.hpp"
 #include "widgets/dialogs/SettingsDialog.hpp"
+#include "widgets/dialogs/SyncDialog.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 
+#include <QAbstractButton>
+#include <QAbstractSpinBox>
 #include <QAccessible>
 #include <QAction>
 #include <QApplication>
@@ -29,6 +33,7 @@
 #include <QFrame>
 #include <QHeaderView>
 #include <QKeyEvent>
+#include <QKeySequenceEdit>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -54,6 +59,8 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
+#include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -141,6 +148,44 @@ class SettingsDialogFixture final {
     QListWidget *sections = nullptr;
     QStackedWidget *pages = nullptr;
 };
+
+OPENSCP_TEST(testPermissionsDialogShowsEveryMode, test) {
+    PermissionsDialog dialog;
+    dialog.show();
+    flushUiEvents();
+    bool kept = true;
+    for (unsigned int mode = 0; mode <= 0777; ++mode) {
+        dialog.setMode(mode);
+        kept = kept && dialog.mode() == mode;
+    }
+    test.check(kept, "the dialog should give back each mode it is given");
+
+    // Tab goes through the boxes along each row, from Read to Execute.
+    dialog.setMode(0);
+    std::vector<unsigned int> bits;
+    for (QWidget *next = dialog.nextInFocusChain(); next != &dialog;
+         next = next->nextInFocusChain()) {
+        auto *box = qobject_cast<QCheckBox *>(next);
+        if (!box || !box->text().isEmpty())
+            continue;
+        box->setChecked(true);
+        bits.push_back(dialog.mode());
+        box->setChecked(false);
+    }
+    test.check(bits == std::vector<unsigned int>{0400, 0040, 0004, 0200, 0020,
+                                                 0002, 0100, 0010, 0001},
+               "each box should stand for its own permission");
+
+    auto *presets = dialog.findChild<QComboBox *>();
+    test.check(presets != nullptr, "the dialog should offer presets");
+    if (!presets)
+        return;
+    dialog.setMode(0644);
+    test.check(presets->currentData().toInt() == 0644,
+               "a known mode should select its preset");
+    presets->setCurrentIndex(presets->findData(0755));
+    test.check(dialog.mode() == 0755, "a preset should set its mode");
+}
 
 OPENSCP_TEST(testPathSegmentToolTipShowsFolderNamesAsText, test) {
     // A remote folder named like markup was laid out as markup in the
@@ -554,7 +599,7 @@ OPENSCP_TEST(testToolbarActionsParticipateInKeyboardTraversal, test) {
     auto *layout = new QVBoxLayout(&window);
     auto *beforeToolbar = new QLineEdit(&window);
     auto *toolbar = new QToolBar(&window);
-    QAction *firstAction = toolbar->addAction(QStringLiteral("First"));
+    QAction *firstAction = toolbar->addAction(QStringLiteral("&First"));
     QAction *disabledAction = toolbar->addAction(QStringLiteral("Disabled"));
     QAction *lastAction = toolbar->addAction(QStringLiteral("Last"));
     disabledAction->setEnabled(false);
@@ -588,9 +633,14 @@ OPENSCP_TEST(testToolbarActionsParticipateInKeyboardTraversal, test) {
                    !(firstButton->focusPolicy() & Qt::ClickFocus) &&
                    !firstButton->property("keyboardFocusVisible").toBool(),
                "toolbar focus cues should be explicit and keyboard-only");
-    test.check(!firstButton->accessibleName().trimmed().isEmpty() &&
-                   !lastButton->accessibleName().trimmed().isEmpty(),
-               "icon toolbar actions should retain accessible names");
+    const auto spokenName = [](QWidget *control) {
+        QAccessibleInterface *interface =
+            QAccessible::queryAccessibleInterface(control);
+        return interface ? interface->text(QAccessible::Name) : QString();
+    };
+    test.check(spokenName(firstButton) == QStringLiteral("First") &&
+                   spokenName(lastButton) == QStringLiteral("Last"),
+               "icon toolbar actions should be named by their text");
 
     beforeToolbar->setFocus(Qt::TabFocusReason);
     flushUiEvents();
@@ -652,6 +702,11 @@ OPENSCP_TEST(testToolbarActionsParticipateInKeyboardTraversal, test) {
                    "closing the overflow menu should clear its pressed state "
                    "without relying on a private Qt object name");
     }
+
+    // As the favorite star does when it is turned on.
+    lastAction->setText(QStringLiteral("Renamed"));
+    test.check(spokenName(lastButton) == QStringLiteral("Renamed"),
+               "a toolbar button should follow the text of its action");
 }
 
 OPENSCP_TEST(testFilePanelShowsKeyboardOnlyFocusOutline, test) {
@@ -1854,6 +1909,88 @@ OPENSCP_TEST(testDisclosureSectionsExposeStateAndAction, test) {
     interface = QAccessible::queryAccessibleInterface(section);
     test.check(interface && interface->state().checked,
                "expanded disclosure sections should expose their new state");
+}
+
+// The controls that Tab reaches and a screen reader could not name. A label
+// only names a control that has the same parent.
+QStringList namelessControls(const QWidget &window) {
+    QStringList nameless;
+    for (const QWidget *control : window.findChildren<QWidget *>()) {
+        // A spin box or a shortcut field names the field inside it.
+        if (!control->isVisible() || !(control->focusPolicy() & Qt::TabFocus) ||
+            qobject_cast<const QScrollArea *>(control) ||
+            qobject_cast<const QAbstractSpinBox *>(control->parentWidget()) ||
+            qobject_cast<const QKeySequenceEdit *>(control->parentWidget()))
+            continue;
+        QString name = control->accessibleName();
+        if (const auto *button = qobject_cast<const QAbstractButton *>(control))
+            name += button->text();
+        for (const QLabel *label :
+             control->parentWidget()->findChildren<QLabel *>(
+                 QString(), Qt::FindDirectChildrenOnly)) {
+            if (label->buddy() == control)
+                name += label->text();
+        }
+        if (name.trimmed().isEmpty())
+            nameless << QStringLiteral("%1 %2").arg(
+                QLatin1String(control->metaObject()->className()),
+                control->objectName());
+    }
+    return nameless;
+}
+
+// The last case: the first focus of these dialogs counts as keyboard use, and
+// others expect none before their own.
+OPENSCP_TEST(testEveryControlHasAName, test) {
+    const auto check = [&test](const QWidget &window, const char *name) {
+        const QStringList nameless = namelessControls(window);
+        test.check(nameless.isEmpty(),
+                   std::string(name) + " has controls without a name: " +
+                       nameless.join(QStringLiteral(", ")).toStdString());
+    };
+    {
+        ConnectionDialog dialog;
+        dialog.setSiteNameVisible(true);
+        dialog.show();
+        for (auto *toggle : dialog.findChildren<QToolButton *>())
+            if (toggle->objectName().endsWith(QStringLiteral("SectionToggle")))
+                toggle->setChecked(true);
+        auto *protocol =
+            dialog.findChild<QComboBox *>(QStringLiteral("connectionProtocol"));
+        auto *proxy = dialog.findChild<QComboBox *>(
+            QStringLiteral("connectionProxyType"));
+        auto *jump = dialog.findChild<QCheckBox *>(
+            QStringLiteral("connectionJumpEnabled"));
+        test.check(protocol && proxy && jump,
+                   "the connection dialog should expose its options");
+        if (!protocol || !proxy || !jump)
+            return;
+        for (int index = 0; index < protocol->count(); ++index) {
+            protocol->setCurrentIndex(index);
+            proxy->setCurrentIndex(1);
+            flushUiEvents();
+            check(dialog, "the connection dialog, through a proxy,");
+            proxy->setCurrentIndex(0);
+            jump->setChecked(true);
+            flushUiEvents();
+            check(dialog, "the connection dialog, through a jump host,");
+            jump->setChecked(false);
+        }
+    }
+    SettingsDialogFixture settings;
+    test.check(settings.valid(), "the settings should have their pages");
+    for (int page = 0; settings.selectPage(page); ++page) {
+        flushUiEvents();
+        check(settings.dialog, "the settings dialog");
+    }
+    SyncDialog sync;
+    sync.show();
+    flushUiEvents();
+    check(sync, "the synchronization dialog");
+    PermissionsDialog permissions;
+    permissions.show();
+    flushUiEvents();
+    check(permissions, "the permissions dialog");
 }
 
 } // namespace

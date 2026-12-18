@@ -377,6 +377,7 @@ void MainWindow::applyDisconnectLocalUiState() {
     // transfer workers unwind in the background.
     if (rightRemoteModel_) {
         setPanelModel(rightView_, rightLocalModel_);
+        rightView_->setAccessibleName(tr("Local panel - right"));
         if (rightView_->selectionModel()) {
             connect(rightView_->selectionModel(),
                     &QItemSelectionModel::selectionChanged, this,
@@ -1440,6 +1441,7 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                 });
         activateScpTransferModeUi(false);
         setPanelModel(rightView_, rightRemoteModel_);
+        rightView_->setAccessibleName(tr("Remote panel"));
         if (rightView_->selectionModel()) {
             connect(rightView_->selectionModel(),
                     &QItemSelectionModel::selectionChanged, this,

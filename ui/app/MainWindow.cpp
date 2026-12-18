@@ -363,6 +363,8 @@ void MainWindow::initializePanels(const QString &home) {
                                                   home, rightPane);
     leftPath_->setObjectName(QStringLiteral("leftPathNavigationBar"));
     rightPath_->setObjectName(QStringLiteral("rightPathNavigationBar"));
+    leftView_->setAccessibleName(tr("Local panel - left"));
+    rightView_->setAccessibleName(tr("Local panel - right"));
     connect(leftPath_, &openscpui::PathNavigationBar::pathRequested, this,
             [this](const QString &path) { setLeftRoot(path); });
     connect(rightPath_, &openscpui::PathNavigationBar::pathRequested, this,

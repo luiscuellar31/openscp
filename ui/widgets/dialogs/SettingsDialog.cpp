@@ -1431,6 +1431,7 @@ void SettingsDialog::buildStagingPage(const PageBuildContext &ctx) {
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(6);
     maxDepthSpin_ = new QSpinBox(stagingPage);
+    maxDepthSpin_->setAccessibleName(tr("Maximum depth:"));
     maxDepthSpin_->setRange(4, 256);
     maxDepthSpin_->setValue(32);
     setCompactFieldWidth(maxDepthSpin_, kCompactFieldMaxWidth);
@@ -1589,6 +1590,7 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent) {
     root->addLayout(contentRow, 1);
 
     auto *sectionList = new QListWidget(this);
+    sectionList->setAccessibleName(windowTitle());
     setupSectionList(sectionList);
     contentRow->addWidget(sectionList);
 

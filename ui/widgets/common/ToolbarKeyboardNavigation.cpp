@@ -96,11 +96,6 @@ class ToolbarKeyboardController final : public QObject {
             return;
 
         button->setFocusPolicy(Qt::TabFocus);
-        if (button->accessibleName().trimmed().isEmpty() &&
-            button->defaultAction()) {
-            button->setAccessibleName(button->defaultAction()->text());
-        }
-
         auto *indicator = new openscpui::KeyboardFocusIndicator(button);
         indicators_.insert(button, indicator);
         button->installEventFilter(this);

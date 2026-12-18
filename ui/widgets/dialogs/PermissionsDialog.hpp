@@ -18,10 +18,10 @@ class PermissionsDialog : public QDialog {
     private:
     void updateOctalPreviewAndPreset();
 
-    QCheckBox *ur_, *uw_, *ux_;
-    QCheckBox *gr_, *gw_, *gx_;
-    QCheckBox *or_, *ow_, *ox_;
-    QCheckBox *recursive_;
+    // In the order of the mode's bits, from the user's Read, 0400, to the
+    // others' Execute, 0001.
+    QCheckBox *boxes_[9] = {};
+    QCheckBox *recursive_ = nullptr;
     QLabel *octalPreview_ = nullptr;
     QComboBox *presets_ = nullptr;
 };

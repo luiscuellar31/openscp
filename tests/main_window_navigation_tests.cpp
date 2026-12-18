@@ -188,6 +188,12 @@ OPENSCP_TEST(testFilePanelsGiveEveryRowOneHeight, test) {
                    parts.leftView->uniformRowHeights() &&
                    parts.rightView->uniformRowHeights(),
                "both file panels should give every row the same height");
+    test.check(parts.leftView && parts.rightView &&
+                   !parts.leftView->accessibleName().isEmpty() &&
+                   !parts.rightView->accessibleName().isEmpty() &&
+                   parts.leftView->accessibleName() !=
+                       parts.rightView->accessibleName(),
+               "a screen reader should tell one file panel from the other");
 }
 
 // The toolbar had a separator between every button, About beside Settings,
