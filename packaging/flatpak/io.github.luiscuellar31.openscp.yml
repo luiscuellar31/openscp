@@ -1,6 +1,6 @@
 app-id: io.github.luiscuellar31.openscp
 runtime: org.kde.Platform
-runtime-version: "6.9"
+runtime-version: "6.11"
 sdk: org.kde.Sdk
 command: openscp
 rename-desktop-file: openscp.desktop
@@ -17,7 +17,6 @@ finish-args:
   - --filesystem=home
   - --filesystem=xdg-run/gvfs
   - --talk-name=org.freedesktop.secrets
-  - --env=QT_AUTO_SCREEN_SCALE_FACTOR=1
 
 modules:
   - name: libssh2
