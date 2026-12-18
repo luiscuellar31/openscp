@@ -2,7 +2,8 @@ name: Pinned Dependency Updates
 
 # Release builds pin OpenSSL, libssh2 and tinyxml2 by hand: macOS in
 # scripts/ci/build_macos_release_deps.sh, Windows (OpenSSL only) in the vcpkg
-# overlay port vcpkg-ports/openssl. Each week this proposes the newest release
+# overlay port vcpkg-ports/openssl, and the Flatpak (libssh2 only) in its
+# manifest under packaging/flatpak. Each week this proposes the newest release
 # within OpenSSL's 3.5 long-term support series and within libssh2's and
 # tinyxml2's major versions, once the release builds of the dependencies pass.
 # The pull request is assigned to the repository owner, so GitHub emails them.

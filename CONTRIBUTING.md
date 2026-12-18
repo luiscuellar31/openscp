@@ -305,10 +305,18 @@ change is needed, what changed, and which checks you actually ran.
 Dependabot proposes updates of the GitHub Actions and of vcpkg's
 `builtin-baseline`, which pins the Windows libraries. Release builds pin the
 rest by hand: OpenSSL, libssh2, and tinyxml2 in
-`scripts/ci/build_macos_release_deps.sh` for macOS, and OpenSSL in the vcpkg
-overlay port `vcpkg-ports/openssl` for Windows. When a new baseline changes
-vcpkg's own OpenSSL port, the Windows CI job warns, and
-`vcpkg-ports/README.md` explains how to copy the port again.
+`scripts/ci/build_macos_release_deps.sh` for macOS, OpenSSL in the vcpkg
+overlay port `vcpkg-ports/openssl` for Windows, and libssh2 in the manifest
+under `packaging/flatpak` for the Flatpak. When a new baseline changes vcpkg's
+own OpenSSL port, the Windows CI job warns, and `vcpkg-ports/README.md`
+explains how to copy the port again.
+
+Nothing proposes updates for the other pins or watches for new security
+fixes. Before each release, check both for the libraries above and for Qt,
+Sparkle (`scripts/ci/fetch_sparkle.sh`), the AppImage tools and runtime
+(`release-artifacts.yml`), the Rocky Linux image under `packaging/linux`, the
+Flatpak's KDE runtime, and the Windows packagers
+(`scripts/ci/install_windows_packagers.ps1`).
 
 Every Monday the **Pinned Dependency Updates** workflow runs
 `scripts/release/update-pinned-deps.py`, which looks for the newest release
@@ -318,7 +326,8 @@ build on macOS and Windows as release builds do, the workflow opens a pull
 request against `dev` and assigns it to the repository owner, so GitHub emails
 them. A newer series or major version is mentioned there but never taken. When
 a build fails, GitHub instead emails the failed run to whoever last changed the
-workflow's schedule.
+workflow's schedule. The run does not build the Flatpak, which takes the same
+libssh2 archive as macOS.
 
 The workflow needs **Allow GitHub Actions to create and approve pull requests**
 in the repository's Actions settings. GitHub starts no workflows for pull
