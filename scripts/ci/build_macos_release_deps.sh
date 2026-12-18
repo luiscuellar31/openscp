@@ -13,6 +13,8 @@ OPENSSL_VERSION="3.5.10"
 OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 LIBSSH2_VERSION="1.11.1"
 LIBSSH2_SHA256="d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7"
+# Published fixes that this version lacks; empty when it needs none.
+LIBSSH2_PATCH="packaging/libssh2-1.11.1-security.patch"
 TINYXML2_VERSION="11.0.0"
 TINYXML2_SHA256="5556deb5081fb246ee92afae73efd943c889cef0cafea92b0b82422d6a18f289"
 
@@ -34,7 +36,7 @@ esac
 [[ "$DEPLOYMENT_TARGET" =~ ^[0-9]+\.[0-9]+$ ]] ||
   die "Invalid MACOSX_DEPLOYMENT_TARGET: $DEPLOYMENT_TARGET"
 
-for command_name in cmake curl lipo make otool shasum tar; do
+for command_name in cmake curl lipo make otool patch shasum tar; do
   command -v "$command_name" >/dev/null 2>&1 ||
     die "Missing required tool: $command_name"
 done
@@ -101,6 +103,10 @@ cmake --install "$work_dir/tinyxml2-build"
 
 log "Building libssh2 ${LIBSSH2_VERSION} with the pinned OpenSSL"
 tar -xzf "$work_dir/libssh2.tar.gz" -C "$work_dir"
+if [[ -n "$LIBSSH2_PATCH" ]]; then
+  patch -d "$work_dir/libssh2-${LIBSSH2_VERSION}" -p1 --forward \
+    < "${SCRIPT_DIR}/../../${LIBSSH2_PATCH}"
+fi
 cmake -S "$work_dir/libssh2-${LIBSSH2_VERSION}" \
   -B "$work_dir/libssh2-build" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -148,7 +154,7 @@ cat > "$PREFIX/openscp-dependencies.txt" <<EOF
 macOS deployment target: ${DEPLOYMENT_TARGET}
 architecture: ${ARCH}
 OpenSSL: ${OPENSSL_VERSION} sha256:${OPENSSL_SHA256}
-libssh2: ${LIBSSH2_VERSION} sha256:${LIBSSH2_SHA256}
+libssh2: ${LIBSSH2_VERSION} sha256:${LIBSSH2_SHA256} ${LIBSSH2_PATCH}
 tinyxml2: ${TINYXML2_VERSION} sha256:${TINYXML2_SHA256}
 EOF
 

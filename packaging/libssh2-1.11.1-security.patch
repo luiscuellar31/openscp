@@ -1,0 +1,73 @@
+Security fixes that libssh2 has published but not released yet, for the code
+that OpenSCP uses. The macOS release build and the Flatpak apply them.
+scripts/release/update-pinned-deps.py drops this file with the next release.
+
+Each one is the commit below, adapted to the names in libssh2 1.11.1:
+CVE-2026-55199: 17626857d20b3c9a1addfa45979dadcee1cd84a4 (src/packet.c)
+CVE-2026-55200: 97acf3dfda80c91c3a8c9f2372546301d4a1a7a8 (src/transport.c)
+CVE-2026-66032: 5e4776146552d898b9c0e1b313cd093fa8dc92d0 (src/sftp.c)
+CVE-2026-66033: a2ed82d40964bbc0d64cd717aa0a5a892117d2e6 (src/openssl.c)
+
+--- a/src/openssl.c
++++ b/src/openssl.c
+@@ -1042,13 +1042,15 @@
+     const int aadlen = (is_aesgcm && IS_FIRST(firstlast)) ? 4 : 0;
+     /* size of AT, if present */
+     const int authenticationtag = IS_LAST(firstlast) ? authlen : 0;
+-    /* length to encrypt */
+-    const int cryptlen = (unsigned int)blocksize - aadlen - authenticationtag;
++    unsigned int cryptlen; /* length to encrypt */
+ 
+     (void)algo;
+ 
+-    assert(blocksize <= sizeof(buf));
+-    assert(cryptlen >= 0);
++    if(blocksize > sizeof(buf) ||
++       blocksize < (size_t)(aadlen + authenticationtag))
++        return 1;
++
++    cryptlen = (unsigned int)blocksize - aadlen - authenticationtag;
+ 
+ #if LIBSSH2_AES_GCM
+     /* First block */
+--- a/src/packet.c
++++ b/src/packet.c
+@@ -868,8 +868,10 @@
+ 
+                     nr_extensions -= 1;
+ 
+-                    _libssh2_get_string(&buf, &name, &name_len);
+-                    _libssh2_get_string(&buf, &value, &value_len);
++                    if(_libssh2_get_string(&buf, &name, &name_len))
++                        break;
++                    if(_libssh2_get_string(&buf, &value, &value_len))
++                        break;
+ 
+                     if(name && value) {
+                         _libssh2_debug((session,
+--- a/src/sftp.c
++++ b/src/sftp.c
+@@ -1279,6 +1279,7 @@
+                                "got HANDLE FXOK"));
+ 
+                 LIBSSH2_FREE(session, data);
++                data = NULL;
+ 
+                 /* silly situation, but check for a HANDLE */
+                 rc = sftp_packet_require(sftp, SSH_FXP_HANDLE,
+--- a/src/transport.c
++++ b/src/transport.c
+@@ -639,8 +639,12 @@
+                 total_num = 4;
+ 
+                 p->packet_length = _libssh2_ntohu32(block);
+-                if(p->packet_length < 1)
++                if(p->packet_length < 1) {
+                     return LIBSSH2_ERROR_DECRYPT;
++                }
++                else if(p->packet_length > LIBSSH2_PACKET_MAXPAYLOAD) {
++                    return LIBSSH2_ERROR_OUT_OF_BOUNDARY;
++                }
+ 
+                 /* total_num may include size field, however due to existing
+                  * logic it needs to be removed after the entire packet is read

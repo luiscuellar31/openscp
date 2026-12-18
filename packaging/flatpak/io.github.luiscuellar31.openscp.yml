@@ -26,6 +26,8 @@ modules:
       - type: archive
         url: https://libssh2.org/download/libssh2-1.11.1.tar.gz
         sha256: d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7
+      - type: patch
+        path: ../libssh2-1.11.1-security.patch
 
   - name: openscp
     buildsystem: cmake-ninja

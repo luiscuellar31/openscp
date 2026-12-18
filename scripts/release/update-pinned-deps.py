@@ -15,7 +15,8 @@ Every new archive is checked before a pin changes:
   GitHub's digest of it, and the tag archive that the vcpkg port downloads
   must hold the same files as the tarball.
 - libssh2: the tarball from libssh2.org must be identical to the copy attached
-  to its GitHub release.
+  to its GitHub release. A new version also drops the fixes that release builds
+  add to the current one (LIBSSH2_PATCH in the macOS script).
 - tinyxml2: only GitHub's tag archive exists, so its hash is taken as
   downloaded, which the summary points out.
 
@@ -145,6 +146,7 @@ class Pins:
                      for path in (MACOS_SCRIPT, OVERLAY_MANIFEST, OVERLAY_PORTFILE,
                                   FLATPAK_MANIFEST)}
         self.changed = set()
+        self.removed = set()
 
     def shell(self, name: str) -> str:
         match = re.search(rf'^{name}="([^"\r\n]*)"(?=\r?$)', self.text[MACOS_SCRIPT],
@@ -186,6 +188,18 @@ class Pins:
                       r"(/libssh2-)[0-9.]+(\.tar\.gz\r?\n +sha256: )[0-9a-f]{64}(?=\r?$)",
                       rf"\g<1>{version}\g<2>{sha256}", re.MULTILINE)
 
+    def drop_libssh2_patch(self) -> str:
+        """Stops applying the fixes made for the previous version. Returns the
+        path of their file, or "" when there was none."""
+        patch = self.shell("LIBSSH2_PATCH")
+        if patch:
+            self.set_shell("LIBSSH2_PATCH", "")
+            self._replace(FLATPAK_MANIFEST,
+                          rf"\r?\n +- type: patch\r?\n +path: \.\./{re.escape(Path(patch).name)}(?=\r?$)",
+                          "", re.MULTILINE)
+            self.removed.add(Path(patch))
+        return patch
+
     def _replace(self, path: Path, pattern: str, replacement: str, flags: int = 0) -> None:
         updated, count = re.subn(pattern, replacement, self.text[path], flags=flags)
         if count != 1:
@@ -197,6 +211,8 @@ class Pins:
     def save(self) -> None:
         for path in self.changed:
             (self.root / path).write_bytes(self.text[path].encode("utf-8"))
+        for path in self.removed:
+            (self.root / path).unlink()
 
 
 def update_openssl(pins: Pins, work: Path, notes: list):
@@ -277,6 +293,9 @@ def update_libssh2(pins: Pins, work: Path, notes: list):
     pins.set_shell("LIBSSH2_SHA256", site["sha256"])
     pins.set_flatpak_libssh2(version, site["sha256"])
     checks.append("The Flatpak builds the same tarball, but no Flatpak was built for this update.")
+    patch = pins.drop_libssh2_patch()
+    if patch:
+        checks.append(f"Drops `{patch}`: check that {version} brings the fixes it lists.")
     return Update("libssh2", version_text(current), version, ["macOS", "Flatpak"], checks)
 
 

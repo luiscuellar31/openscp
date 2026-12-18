@@ -311,6 +311,10 @@ under `packaging/flatpak` for the Flatpak. When a new baseline changes vcpkg's
 own OpenSSL port, the Windows CI job warns, and `vcpkg-ports/README.md`
 explains how to copy the port again.
 
+libssh2 can go years without a release, so macOS and the Flatpak also apply
+the security fixes in `packaging/libssh2-<version>-security.patch`, which lists
+the commit of each one; vcpkg's port brings its own.
+
 Nothing proposes updates for the other pins or watches for new security
 fixes. Before each release, check both for the libraries above and for Qt,
 Sparkle (`scripts/ci/fetch_sparkle.sh`), the AppImage tools and runtime
