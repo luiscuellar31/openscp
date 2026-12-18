@@ -976,6 +976,32 @@ OPENSCP_TEST(testRowSelectionIgnoresRowsOutsideTheModel, test) {
                "rows outside the model should be left out");
 }
 
+// Qt's selectedRows() took 145 ms for 5000 separate rows, and the panel's
+// summary asked for them after every change of the selection.
+OPENSCP_TEST(testSelectedRowsMatchesQt, test) {
+    RemoteModel model;
+    fillModel(model, 10);
+    QItemSelectionModel selection(&model);
+    test.check(openscpui::selectedRows(nullptr).isEmpty() &&
+                   openscpui::selectedRows(&selection).isEmpty(),
+               "no selection should give no rows");
+    for (const QVector<int> &rows :
+         {QVector<int>{2, 3, 4}, QVector<int>{0, 2, 4, 5, 9}}) {
+        selection.select(openscpui::rowSelection(model, {}, rows),
+                         QItemSelectionModel::ClearAndSelect);
+        test.check(openscpui::selectedRows(&selection) ==
+                           selection.selectedRows() &&
+                       selection.selectedRows().size() == rows.size(),
+                   "the rows should be the ones Qt gives");
+    }
+    model.setLoading(QStringLiteral("/"));
+    selection.select(openscpui::rowSelection(model, {}, {0}),
+                     QItemSelectionModel::ClearAndSelect);
+    test.check(selection.selectedRows().isEmpty() &&
+                   openscpui::selectedRows(&selection).isEmpty(),
+               "the loading row cannot be selected");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {

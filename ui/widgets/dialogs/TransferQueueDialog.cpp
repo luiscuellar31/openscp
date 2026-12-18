@@ -2,6 +2,7 @@
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/RowSelection.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "logic/transfers/TransferAutoClear.hpp"
@@ -1711,7 +1712,7 @@ QVector<quint64> TransferQueueDialog::selectedTaskIds() const {
     if (!table_ || !table_->selectionModel())
         return ids;
 
-    const auto rows = table_->selectionModel()->selectedRows();
+    const auto rows = openscpui::selectedRows(table_->selectionModel());
     ids.reserve(rows.size());
     for (const QModelIndex &idx : rows) {
         const QVariant raw = idx.data(TransferTaskTableModel::TaskIdRole);

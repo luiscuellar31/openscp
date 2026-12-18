@@ -2,6 +2,7 @@
 #include "widgets/dialogs/SyncDialog.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/RowSelection.hpp"
 #include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
@@ -869,7 +870,7 @@ void SyncDialog::selectAllActionable(bool selected) {
 void SyncDialog::requestChecksums() {
     QSet<QString> paths;
     const QModelIndexList selectedRows =
-        previewTable_->selectionModel()->selectedRows();
+        openscpui::selectedRows(previewTable_->selectionModel());
     for (const QModelIndex &proxyIndex : selectedRows) {
         const QModelIndex sourceIndex = sortProxy_->mapToSource(proxyIndex);
         if (!sourceIndex.isValid() ||

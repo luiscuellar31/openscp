@@ -3,6 +3,7 @@
 
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
+#include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
@@ -351,8 +352,7 @@ void DragAwareTreeView::updateOverlayGeometry() {
 
 QModelIndexList DragAwareTreeView::collectRemoteSelectedRows() const {
     auto *selection = selectionModel();
-    QModelIndexList rows =
-        selection ? selection->selectedRows(0) : QModelIndexList{};
+    QModelIndexList rows = openscpui::selectedRows(selection);
     if (!rows.isEmpty() || !selection)
         return rows;
 

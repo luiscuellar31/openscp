@@ -1,6 +1,7 @@
 // MainWindow local-side filesystem operations and local navigation.
 #include "app/MainWindow.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
+#include "logic/common/RowSelection.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/remote/RemoteModel.hpp"
@@ -309,7 +310,7 @@ void MainWindow::copyLeftToRight() {
             UiAlerts::warning(this, tr("Copy"), tr("No selection available."));
             return;
         }
-        const auto rows = selectionModel->selectedRows(kNameColumn);
+        const auto rows = openscpui::selectedRows(selectionModel);
         if (rows.isEmpty()) {
             UiAlerts::information(this, tr("Copy"),
                                   tr("No entries selected in the left panel."));
@@ -368,7 +369,7 @@ void MainWindow::copyLeftToRight() {
         UiAlerts::warning(this, tr("Copy"), tr("No selection available."));
         return;
     }
-    const auto rows = selectionModel->selectedRows(kNameColumn);
+    const auto rows = openscpui::selectedRows(selectionModel);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Copy"),
                               tr("No entries selected in the left panel."));
@@ -387,8 +388,7 @@ void MainWindow::moveLeftToRight() {
             return;
         }
         auto *selection = leftView_->selectionModel();
-        const auto rows = selection ? selection->selectedRows(kNameColumn)
-                                    : QModelIndexList{};
+        const auto rows = openscpui::selectedRows(selection);
         if (rows.isEmpty()) {
             UiAlerts::information(this, tr("Move"),
                                   tr("No entries selected in the left panel."));
@@ -421,7 +421,7 @@ void MainWindow::moveLeftToRight() {
                           tr("Destination folder does not exist."));
         return;
     }
-    const auto rows = leftView_->selectionModel()->selectedRows(kNameColumn);
+    const auto rows = openscpui::selectedRows(leftView_->selectionModel());
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Move"),
                               tr("No entries selected in the left panel."));
@@ -438,7 +438,7 @@ void MainWindow::moveLeftToRight() {
 }
 
 void MainWindow::deleteFromLeft() {
-    const auto rows = leftView_->selectionModel()->selectedRows(kNameColumn);
+    const auto rows = openscpui::selectedRows(leftView_->selectionModel());
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Delete"),
                               tr("No entries selected in the left panel."));
@@ -593,7 +593,7 @@ void MainWindow::renameLeftSelected() {
     auto selectionModel = leftView_->selectionModel();
     if (!selectionModel)
         return;
-    const auto rows = selectionModel->selectedRows();
+    const auto rows = openscpui::selectedRows(selectionModel);
     if (rows.size() != 1) {
         UiAlerts::information(this, tr("Rename"),
                               tr("Select exactly one item."));

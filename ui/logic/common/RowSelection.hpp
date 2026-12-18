@@ -1,4 +1,4 @@
-// Builds whole-row selections for item views.
+// Builds and reads whole-row selections of item views.
 #pragma once
 
 #include <QItemSelection>
@@ -6,6 +6,7 @@
 #include <QVector>
 
 class QAbstractItemModel;
+class QItemSelectionModel;
 
 namespace openscpui {
 
@@ -16,5 +17,12 @@ namespace openscpui {
 [[nodiscard]] QItemSelection rowSelection(const QAbstractItemModel &model,
                                           const QModelIndex &parent,
                                           QVector<int> rows);
+
+// The first cell of each selected row, as QItemSelectionModel::selectedRows()
+// gives it in a view that selects whole rows. Qt also checks each row against
+// every range, which freezes the window when thousands of separate rows are
+// selected, as searching a folder for "*.jpg" can leave them.
+[[nodiscard]] QModelIndexList
+selectedRows(const QItemSelectionModel *selectionModel);
 
 } // namespace openscpui

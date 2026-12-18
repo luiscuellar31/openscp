@@ -1,6 +1,7 @@
 #include "logic/common/RowSelection.hpp"
 
 #include <QAbstractItemModel>
+#include <QItemSelectionModel>
 
 #include <algorithm>
 
@@ -31,6 +32,22 @@ QItemSelection rowSelection(const QAbstractItemModel &model,
                          model.index(last, lastColumn, parent));
     }
     return selection;
+}
+
+QModelIndexList selectedRows(const QItemSelectionModel *selectionModel) {
+    QModelIndexList rows;
+    if (!selectionModel)
+        return rows;
+    const QItemSelection selection = selectionModel->selection();
+    for (const QItemSelectionRange &range : selection) {
+        for (int row = range.top(); row <= range.bottom(); ++row) {
+            const QModelIndex index =
+                range.model()->index(row, 0, range.parent());
+            if (index.flags().testFlag(Qt::ItemIsSelectable))
+                rows.push_back(index);
+        }
+    }
+    return rows;
 }
 
 } // namespace openscpui

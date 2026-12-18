@@ -1193,6 +1193,12 @@ OPENSCP_TEST(testEachPanelCountsWhatItHolds, test) {
     test.check(shows(QStringLiteral("3 items, 1 selected")),
                "a folder alone should have no size: " +
                    summary->text().toStdString());
+    select(QStringLiteral("b.txt"));
+    test.check(shows(QStringLiteral("3 items, 2 selected (%1)")
+                         .arg(QLocale().formattedDataSize(
+                             5, 1, QLocale::DataSizeIecFormat))),
+               "rows selected apart should be counted together: " +
+                   summary->text().toStdString());
 
     window.statusBar()->showMessage(QStringLiteral("Copied: 1"), 60000);
     parts.rightPath->pathRequested(root.filePath(QStringLiteral("assets")));
@@ -1202,7 +1208,7 @@ OPENSCP_TEST(testEachPanelCountsWhatItHolds, test) {
                "the other panel should count its own: " +
                    other->text().toStdString());
     test.check(summary->isVisible() &&
-                   summary->text().startsWith(QStringLiteral("3 items, 1")),
+                   summary->text().startsWith(QStringLiteral("3 items, 2")),
                "neither the other panel nor a message should replace it");
 }
 
