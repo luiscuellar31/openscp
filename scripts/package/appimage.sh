@@ -33,6 +33,9 @@ set -euo pipefail
 #   APPIMAGETOOL        Path or command name (default: appimagetool)
 #   APPIMAGE_UPDATE_INFORMATION
 #                       Optional update information for published AppImages
+#   APPIMAGE_RUNTIME_FILE
+#                       Optional AppImage runtime to embed; without it,
+#                       appimagetool downloads the newest one
 #   SKIP_QT_PLUGIN      Set to 1 to skip the qt plugin (not recommended)
 #   OPENSCP_BUNDLE_GNU_RUNTIME
 #                       Copy libstdc++ into the AppDir (default: 1)
@@ -340,6 +343,9 @@ main() {
   local -a appimagetool_args=()
   if [[ -n "${APPIMAGE_UPDATE_INFORMATION:-}" ]]; then
     appimagetool_args=(-u "$APPIMAGE_UPDATE_INFORMATION")
+  fi
+  if [[ -n "${APPIMAGE_RUNTIME_FILE:-}" ]]; then
+    appimagetool_args+=(--runtime-file "$APPIMAGE_RUNTIME_FILE")
   fi
   ARCH="$arch" "$APPIMAGETOOL" "${appimagetool_args[@]}" "$APPDIR" "$out_name"
   [[ -f "$out_name" ]] || die "appimagetool did not produce: $out_name"

@@ -327,6 +327,9 @@ jobs:
           linuxdeploy_version="1-alpha-20251107-1"
           qt_plugin_version="1-alpha-20250213-1"
           appimagetool_version="1.9.1"
+          # appimagetool puts this program at the start of every AppImage. By
+          # default it downloads the newest build, without checking it.
+          runtime_version="20251108"
           arch="$(uname -m)"
           case "$arch" in
             x86_64)
@@ -334,12 +337,14 @@ jobs:
               linuxdeploy_sha="c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d"
               qt_plugin_sha="15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724"
               appimagetool_sha="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+              runtime_sha="2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
               ;;
             aarch64|arm64)
               appimg_arch="aarch64"
               linuxdeploy_sha="620095110d693282b8ebeb244a95b5e911cf8f65f76c88b4b47d16ae6346fcff"
               qt_plugin_sha="bf1c24aff6d749b5cf423afad6f15abd4440f81dec1aab95706b25f6667cdcf1"
               appimagetool_sha="f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158"
+              runtime_sha="00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444"
               ;;
             *)
               echo "Unsupported Linux arch for AppImage tools: $arch"
@@ -354,13 +359,17 @@ jobs:
             -o "$HOME/.local/bin/linuxdeploy-plugin-qt"
           curl -fL "https://github.com/AppImage/appimagetool/releases/download/${appimagetool_version}/appimagetool-${appimg_arch}.AppImage" \
             -o "$HOME/.local/bin/appimagetool"
+          curl -fL "https://github.com/AppImage/type2-runtime/releases/download/${runtime_version}/runtime-${appimg_arch}" \
+            -o "$HOME/.local/bin/appimage-runtime"
           echo "${linuxdeploy_sha}  $HOME/.local/bin/linuxdeploy" | sha256sum --check --strict
           echo "${qt_plugin_sha}  $HOME/.local/bin/linuxdeploy-plugin-qt" | sha256sum --check --strict
           echo "${appimagetool_sha}  $HOME/.local/bin/appimagetool" | sha256sum --check --strict
+          echo "${runtime_sha}  $HOME/.local/bin/appimage-runtime" | sha256sum --check --strict
           chmod +x "$HOME/.local/bin/linuxdeploy" \
                    "$HOME/.local/bin/linuxdeploy-plugin-qt" \
                    "$HOME/.local/bin/appimagetool"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "APPIMAGE_RUNTIME_FILE=$HOME/.local/bin/appimage-runtime" >> "$GITHUB_ENV"
 
       - name: Install Snapcraft
         run: |
@@ -399,6 +408,7 @@ jobs:
             --workdir "$GITHUB_WORKSPACE" \
             --env APPIMAGE_EXTRACT_AND_RUN=1 \
             --env APPIMAGE_UPDATE_INFORMATION \
+            --env APPIMAGE_RUNTIME_FILE \
             --env OPENSCP_UPDATE_PUBLIC_KEY \
             --env OPENSCP_ENFORCE_RECOMMENDED_QT_VERSION=ON \
             --env OPENSCP_MAX_GLIBC_VERSION=2.34 \
