@@ -1029,6 +1029,7 @@ main() {
       -S "$REPO_DIR"
       -B "$BUILD_DIR"
       -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_OSX_SYSROOT=macosx
       "-DCMAKE_PREFIX_PATH=${cmake_prefix_path}"
       "-DQt6_DIR=${qt_cfg_dir}"
       "-DBUNDLE_ID=${BUNDLE_ID}"
@@ -1061,6 +1062,7 @@ main() {
       -S "$REPO_DIR"
       -B "$BUILD_DIR"
       -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_OSX_SYSROOT=macosx
       "-DBUNDLE_ID=${BUNDLE_ID}"
       "-DCMAKE_OSX_ARCHITECTURES=${ARCHS}"
       "-DCMAKE_OSX_DEPLOYMENT_TARGET=${MINIMUM_SYSTEM_VERSION}"

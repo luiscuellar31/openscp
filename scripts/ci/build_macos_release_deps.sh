@@ -47,6 +47,16 @@ trap cleanup EXIT
 
 jobs="$(sysctl -n hw.logicalcpu 2>/dev/null || printf '2')"
 common_cflags="-mmacosx-version-min=${DEPLOYMENT_TARGET}"
+common_cmake_args=(
+  -DCMAKE_BUILD_TYPE=Release
+  "-DCMAKE_INSTALL_PREFIX=${PREFIX}"
+  "-DCMAKE_OSX_ARCHITECTURES=${ARCH}"
+  "-DCMAKE_OSX_DEPLOYMENT_TARGET=${DEPLOYMENT_TARGET}"
+  # Without an explicit SDK, Apple's compiler looks in /usr/local/include
+  # first, where Homebrew keeps its own OpenSSL headers on Intel Macs.
+  -DCMAKE_OSX_SYSROOT=macosx
+  -DBUILD_SHARED_LIBS=ON
+)
 
 download_verified() {
   local url="$1"
@@ -75,8 +85,9 @@ tar -xzf "$work_dir/openssl.tar.gz" -C "$work_dir"
 openssl_target="darwin64-${ARCH}-cc"
 (
   cd "$work_dir/openssl-${OPENSSL_VERSION}"
+  # CFLAGS replaces OpenSSL's own flags, so it has to ask for optimization.
   env MACOSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
-    CFLAGS="$common_cflags" \
+    CFLAGS="-O3 $common_cflags" \
     CXXFLAGS="$common_cflags" \
     LDFLAGS="$common_cflags" \
     ./Configure "$openssl_target" \
@@ -91,12 +102,7 @@ log "Building tinyxml2 ${TINYXML2_VERSION}"
 tar -xzf "$work_dir/tinyxml2.tar.gz" -C "$work_dir"
 cmake -S "$work_dir/tinyxml2-${TINYXML2_VERSION}" \
   -B "$work_dir/tinyxml2-build" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-  -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
-  -DBUILD_SHARED_LIBS=ON \
-  -DBUILD_STATIC_LIBS=OFF \
+  "${common_cmake_args[@]}" \
   -Dtinyxml2_BUILD_TESTING=OFF
 cmake --build "$work_dir/tinyxml2-build" --parallel "$jobs"
 cmake --install "$work_dir/tinyxml2-build"
@@ -109,20 +115,16 @@ if [[ -n "$LIBSSH2_PATCH" ]]; then
 fi
 cmake -S "$work_dir/libssh2-${LIBSSH2_VERSION}" \
   -B "$work_dir/libssh2-build" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+  "${common_cmake_args[@]}" \
   -DCMAKE_PREFIX_PATH="$PREFIX" \
   -DOPENSSL_ROOT_DIR="$PREFIX" \
-  -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
-  -DBUILD_SHARED_LIBS=ON \
+  -DBUILD_STATIC_LIBS=OFF \
   -DBUILD_EXAMPLES=OFF \
   -DBUILD_TESTING=OFF \
   -DCRYPTO_BACKEND=OpenSSL \
   -DENABLE_ZLIB_COMPRESSION=OFF
 cmake --build "$work_dir/libssh2-build" --parallel "$jobs"
 cmake --install "$work_dir/libssh2-build"
-
 
 log "Verifying architecture and deployment target of installed libraries"
 validated_count=0
