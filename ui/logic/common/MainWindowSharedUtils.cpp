@@ -20,6 +20,19 @@
 #include <filesystem>
 #include <utility>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#else
+#include <cerrno>
+#include <dirent.h>
+#include <fcntl.h>
+#include <memory>
+#include <string>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <vector>
+#endif
+
 namespace {
 
 std::filesystem::path localFilesystemPath(const QString &path) {
@@ -27,6 +40,14 @@ std::filesystem::path localFilesystemPath(const QString &path) {
     return std::filesystem::path(path.toStdWString());
 #else
     return std::filesystem::path(QFile::encodeName(path).constData());
+#endif
+}
+
+QString nativePathText(const std::filesystem::path &path) {
+#ifdef Q_OS_WIN
+    return QDir::toNativeSeparators(QString::fromStdWString(path.wstring()));
+#else
+    return QFile::decodeName(path.c_str());
 #endif
 }
 
@@ -227,48 +248,213 @@ LocalRenameResult renameLocalEntry(const QString &sourcePath,
     return LocalRenameResult::Failed;
 }
 
-#ifdef Q_OS_WIN
 namespace {
+
+// The first failure is the one that explains the rest.
+bool removalFailed(QString &error, const std::filesystem::path &path,
+                   const std::error_code &reason) {
+    if (error.isEmpty())
+        error = QString(QCoreApplication::translate(
+                            "MainWindow", "Could not delete: %1 (%2)"))
+                    .arg(nativePathText(path),
+                         QString::fromStdString(reason.message()));
+    return false;
+}
+
+bool removalRefused(QString &error, const std::filesystem::path &path) {
+    if (error.isEmpty())
+        error = QString(QCoreApplication::translate(
+                            "MainWindow", "Cannot delete a whole disk or the "
+                                          "home folder: %1"))
+                    .arg(nativePathText(path));
+    return false;
+}
+
+bool isWholeDisk(const QString &path) {
+#ifdef Q_OS_WIN
+    // So is a shared folder, "//server/share".
+    if (path.startsWith(QLatin1String("//")) &&
+        path.count(QLatin1Char('/')) < 4)
+        return true;
+#endif
+    return QDir(path).isRoot();
+}
+
+// Whether the folder at `path` is the home folder or holds it. It compares the
+// folders themselves, so another way to write the path makes no difference.
+bool holdsHome(const std::filesystem::path &path) {
+    std::error_code error;
+    std::filesystem::path folder = std::filesystem::canonical(
+        localFilesystemPath(QDir::homePath()), error);
+    while (!error) {
+        if (std::filesystem::equivalent(path, folder, error))
+            return true;
+        if (folder == folder.parent_path())
+            break;
+        folder = folder.parent_path();
+    }
+    return false;
+}
+
+// What no command may delete, move or replace.
+bool isNeverRemoved(const QString &path) {
+    const QFileInfo info(path);
+    return isWholeDisk(path) || (isLocalFolder(info) && !isLocalLink(info) &&
+                                 holdsHome(localFilesystemPath(path)));
+}
+
+#ifdef Q_OS_WIN
+// Whether the folder itself can go: Windows checks the right to delete it, and
+// that no program keeps it open, when it opens it for that.
+bool canRemoveFolder(const std::filesystem::path &path,
+                     std::error_code &error) {
+    const HANDLE folder = ::CreateFileW(
+        path.c_str(), DELETE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (folder == INVALID_HANDLE_VALUE) {
+        error.assign(static_cast<int>(::GetLastError()),
+                     std::system_category());
+        return false;
+    }
+    ::CloseHandle(folder);
+    return true;
+}
 
 // Removes a tree one level at a time. symlink_status() reports a junction as
 // a junction, not a directory, and remove() deletes a link or junction
 // itself, and a read-only file too, so nothing outside the tree is touched.
-bool removeNativeTree(const std::filesystem::path &path) {
-    std::error_code error;
-    const auto status = std::filesystem::symlink_status(path, error);
+bool removeNativeTree(const std::filesystem::path &path,
+                      const std::function<bool()> &shouldCancel,
+                      QString &error) {
+    if (copyCanceled(shouldCancel, error))
+        return false;
+    std::error_code failure;
+    const auto status = std::filesystem::symlink_status(path, failure);
     if (status.type() == std::filesystem::file_type::not_found)
         return true;
-    if (error)
-        return false;
-    bool removed = true;
+    if (failure)
+        return removalFailed(error, path, failure);
     if (status.type() == std::filesystem::file_type::directory) {
-        std::filesystem::directory_iterator entry(path, error);
-        for (; !error && entry != std::filesystem::directory_iterator();
-             entry.increment(error))
-            removed = removeNativeTree(entry->path()) && removed;
-        if (error)
+        if (!canRemoveFolder(path, failure))
+            return removalFailed(error, path, failure);
+        bool emptied = true;
+        std::filesystem::directory_iterator entry(path, failure);
+        for (; !failure && entry != std::filesystem::directory_iterator();
+             entry.increment(failure))
+            emptied =
+                removeNativeTree(entry->path(), shouldCancel, error) && emptied;
+        if (failure)
+            return removalFailed(error, path, failure);
+        if (!emptied)
             return false;
     }
-    std::filesystem::remove(path, error);
-    return removed && !error;
+    std::filesystem::remove(path, failure);
+    return !failure || removalFailed(error, path, failure);
 }
+#else
+struct CloseFolder {
+    void operator()(DIR *folder) const { ::closedir(folder); }
+};
+using OpenFolder = std::unique_ptr<DIR, CloseFolder>;
 
-} // namespace
+// Removes the entry at `path`, which the open folder `parent` holds. What
+// fails stays, and the rest goes on. Each step starts from the folder already
+// open, so a link put in the place of a folder meanwhile leads nowhere.
+bool removeNativeTree(DIR *parent, const std::filesystem::path &path,
+                      const std::function<bool()> &shouldCancel,
+                      QString &error) {
+    if (copyCanceled(shouldCancel, error))
+        return false;
+    const auto failed = [&](int code) {
+        return removalFailed(error, path,
+                             std::error_code(code, std::generic_category()));
+    };
+    const int above = ::dirfd(parent);
+    const std::string name = path.filename().string();
+    struct stat info {};
+    if (::fstatat(above, name.c_str(), &info, AT_SYMLINK_NOFOLLOW) != 0)
+        return errno == ENOENT || failed(errno);
+    if (!S_ISDIR(info.st_mode))
+        return ::unlinkat(above, name.c_str(), 0) == 0 || errno == ENOENT ||
+               failed(errno);
+
+    // Tried before the folder is emptied. The system says why it cannot go
+    // before saying that it is not empty, so such a folder keeps all it holds.
+    // Only a Samba server can miss that its own permissions keep the folder.
+    if (::unlinkat(above, name.c_str(), AT_REMOVEDIR) == 0 || errno == ENOENT)
+        return true;
+    const int reason = errno;
+    // Another disk is mounted there.
+    if (reason == EBUSY)
+        return removalRefused(error, path);
+    // sshfs gives EPERM for a folder that is not empty.
+    const bool notEmptyOnSshfs =
+        reason == EPERM && QStorageInfo(nativePathText(path.parent_path()))
+                               .fileSystemType()
+                               .contains("fuse");
+    if (reason != ENOTEMPTY && reason != EEXIST && !notEmptyOnSshfs)
+        return failed(reason);
+
+    const int descriptor = ::openat(
+        above, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (descriptor < 0)
+        return errno == ENOENT || failed(errno);
+    const OpenFolder folder(::fdopendir(descriptor));
+    if (!folder) {
+        const int openError = errno;
+        ::close(descriptor);
+        return failed(openError);
+    }
+    struct stat aboveInfo {};
+    if (::fstat(above, &aboveInfo) != 0 || ::fstat(descriptor, &info) != 0)
+        return failed(errno);
+    if (info.st_dev != aboveInfo.st_dev)
+        return removalRefused(error, path);
+
+    // All the names first: removing entries while reading can skip some.
+    std::vector<std::string> children;
+    while (const dirent *child = ::readdir(folder.get())) {
+        const std::string childName = child->d_name;
+        if (childName != "." && childName != "..")
+            children.push_back(childName);
+    }
+    bool emptied = true;
+    for (const std::string &child : children)
+        emptied =
+            removeNativeTree(folder.get(), path / child, shouldCancel, error) &&
+            emptied;
+    if (!emptied)
+        return false;
+    return ::unlinkat(above, name.c_str(), AT_REMOVEDIR) == 0 ||
+           errno == ENOENT || failed(errno);
+}
 #endif
 
-bool removeLocalEntry(const QString &path) {
+} // namespace
+
+bool removeLocalEntry(const QString &path, QString *error,
+                      const std::function<bool()> &shouldCancel) {
+    QString ignored;
+    QString &problem = error ? *error : ignored;
+    problem.clear();
+    const std::filesystem::path entry = localFilesystemPath(path);
+    // "" or ".." would count from the folder where the program started.
+    if (!QDir::isAbsolutePath(path) || QDir::cleanPath(path) != path)
+        return removalFailed(problem, entry,
+                             std::make_error_code(std::errc::invalid_argument));
+    if (isNeverRemoved(path))
+        return removalRefused(problem, entry);
 #ifdef Q_OS_WIN
-    // QDir::removeRecursively() descends into junctions.
-    return removeNativeTree(localFilesystemPath(path));
+    return removeNativeTree(entry, shouldCancel, problem);
 #else
-    const QFileInfo info(path);
-    if (!info.exists() && !info.isSymLink())
-        return true;
-    // isDir() follows links, and removeRecursively() on a link to a folder
-    // would empty the target.
-    if (info.isDir() && !info.isSymLink())
-        return QDir(path).removeRecursively();
-    return QFile::remove(path);
+    const OpenFolder parent(::opendir(entry.parent_path().c_str()));
+    if (!parent)
+        return errno == ENOENT ||
+               removalFailed(problem, entry,
+                             std::error_code(errno, std::generic_category()));
+    return removeNativeTree(parent.get(), entry, shouldCancel, problem);
 #endif
 }
 
@@ -276,6 +462,8 @@ bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
                     QString &error, const std::function<bool()> &shouldCancel) {
     if (copyCanceled(shouldCancel, error))
         return false;
+    if (isNeverRemoved(dstPath))
+        return removalRefused(error, localFilesystemPath(dstPath));
     const QString destinationParent = QFileInfo(dstPath).dir().absolutePath();
     if (!QDir().mkpath(destinationParent)) {
         error = QString(QCoreApplication::translate(
@@ -352,6 +540,10 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
     if (QDir::cleanPath(QFileInfo(srcPath).absoluteFilePath()) ==
         QDir::cleanPath(QFileInfo(dstPath).absoluteFilePath())) {
         return true;
+    }
+    for (const QString &path : {srcPath, dstPath}) {
+        if (isNeverRemoved(path))
+            return removalRefused(error, localFilesystemPath(path));
     }
 
     const bool hadDestination = localEntryExists(dstPath);

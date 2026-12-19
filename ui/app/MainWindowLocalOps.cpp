@@ -465,17 +465,24 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
     localFsPool_.start([self, paths, canceled = localFsCanceled_]() {
         int deletedCount = 0;
         int failedCount = 0;
+        QString lastError;
         for (const QString &path : paths) {
             if (canceled->load())
                 break;
-            removeLocalEntry(path) ? ++deletedCount : ++failedCount;
+            QString error;
+            if (removeLocalEntry(path, &error)) {
+                ++deletedCount;
+            } else {
+                ++failedCount;
+                lastError = error;
+            }
         }
         QObject *const app = QCoreApplication::instance();
         if (!app)
             return;
         QMetaObject::invokeMethod(
             app,
-            [self, deletedCount, failedCount]() {
+            [self, deletedCount, failedCount, lastError]() {
                 if (!self)
                     return;
                 --self->localFsJobsInFlight_;
@@ -484,10 +491,12 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
                 if (!self->rightIsRemote_)
                     self->setRightRoot(self->rightPath_->path());
                 self->refreshActionStates();
-                self->statusBar()->showMessage(tr("Deleted: %1  |  Failed: %2")
-                                                   .arg(deletedCount)
-                                                   .arg(failedCount),
-                                               5000);
+                QString message = tr("Deleted: %1  |  Failed: %2")
+                                      .arg(deletedCount)
+                                      .arg(failedCount);
+                if (!lastError.isEmpty())
+                    message += "\n" + tr("Last error: ") + lastError;
+                self->statusBar()->showMessage(message, 6000);
             },
             Qt::QueuedConnection);
     });

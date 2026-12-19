@@ -31,13 +31,21 @@ LocalRenameResult renameLocalEntry(const QString &sourcePath,
 
 // Removes a file, a directory tree, or a symbolic link. A link is removed
 // itself, never through its target. A missing entry counts as removed.
-bool removeLocalEntry(const QString &path);
+//
+// This is the last barrier before files are gone, so it does not trust its
+// caller: it refuses a path that is not absolute, a whole disk, and the home
+// folder or one that holds it. A folder that cannot be removed itself keeps
+// all it holds, and other disks mounted inside one are left alone.
+// `shouldCancel` is asked before each entry.
+bool removeLocalEntry(const QString &path, QString *error = nullptr,
+                      const std::function<bool()> &shouldCancel = {});
 
 // Copies a file, folder tree, or link through a staged sibling and replaces an
 // existing destination only once the copy is complete. Hidden entries are
-// included and links are recreated, not followed. Special files and copying a
-// folder into itself fail. `shouldCancel` is asked before each entry; a
-// canceled copy removes what it staged and leaves the destination as it was.
+// included and links are recreated, not followed. Special files, copying a
+// folder into itself and replacing what removeLocalEntry() refuses to delete
+// fail. `shouldCancel` is asked before each entry; a canceled copy removes what
+// it staged and leaves the destination as it was.
 bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
                     QString &error,
                     const std::function<bool()> &shouldCancel = {});

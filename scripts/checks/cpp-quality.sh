@@ -96,6 +96,20 @@ if [[ -n "$uncatalogued_settings_keys" ]]; then
     exit 1
 fi
 
+# These skip the checks of removeLocalEntry(), and for an empty path
+# removeRecursively() empties the folder where the program started.
+unchecked_removals="$(
+    grep -rEn 'removeRecursively|remove_all' core/src core/include ui \
+        --include='*.cpp' --include='*.h' --include='*.hpp' \
+        --include='*.mm' || true
+)"
+if [[ -n "$unchecked_removals" ]]; then
+    printf '%s\n' \
+        "Folders must be deleted with removeLocalEntry():" \
+        "$unchecked_removals" >&2
+    exit 1
+fi
+
 find_llvm17_tool() {
     local tool_name="$1"
     local candidate=""

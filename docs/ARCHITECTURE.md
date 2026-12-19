@@ -504,6 +504,14 @@ the drop is over, since a dialog during it would hold the application the
 files come from; replacing a folder replaces it whole, which the question
 says.
 
+Every local deletion goes through `removeLocalEntry()`, the last barrier if a
+command is ever handed the wrong path. It refuses a path that is not absolute, a
+whole disk, and the home folder or one that holds it, and a folder that cannot
+be removed itself keeps all it holds. It never follows a link or enters another
+disk. Except on Windows, it works from the folders it keeps open, so a link put
+in the place of one meanwhile leads nowhere. Copies and moves refuse to replace
+what it refuses to delete, and moves to take it elsewhere.
+
 Synchronization has three steps:
 
 1. `SyncCoordinator` collects bounded local and remote snapshots.

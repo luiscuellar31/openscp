@@ -405,7 +405,7 @@ void DragAwareTreeView::finishRemoteDragEnumeration() {
                     : tr("Nothing to drag") + QStringLiteral("  |  ") + skipped,
                 8000);
         }
-        QDir(currentBatchDir_).removeRecursively();
+        openscpui::removeStagingBatch(currentBatchDir_);
         logBatchResult(
             currentBatchId_, 0, 0,
             QStringLiteral("result=empty enumMs=%1 symlinkSkipped=%2 "

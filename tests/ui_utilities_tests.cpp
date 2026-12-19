@@ -15,6 +15,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLocale>
+#ifdef __APPLE__
+#include <QProcess>
+#endif
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -215,8 +218,15 @@ OPENSCP_TEST(testLocalRemoveKeepsLinkTargets, test) {
         test.skip("removing a dangling link needs symbolic links");
     }
 
+    const QString outside = root.filePath(QStringLiteral("outside"));
+    test.check(root.mkpath(QStringLiteral("outside/kept")) &&
+                   openscp::testsupport::createLocalLink(
+                       outside, root.filePath(QStringLiteral("target/link"))),
+               "the local remove fixture should link out of the tree");
     test.check(removeLocalEntry(target) && !QFileInfo::exists(target),
                "removing a folder should remove its whole tree");
+    test.check(QDir(outside + QStringLiteral("/kept")).exists(),
+               "a link inside the tree should keep the linked folder intact");
     test.check(removeLocalEntry(target),
                "removing a missing entry should count as removed");
 }
@@ -235,6 +245,137 @@ QByteArray readLocalFile(const QString &path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
+
+OPENSCP_TEST(testLocalRemoveRefusesWhatNobodyChose, test) {
+    QTemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString home = root.filePath(QStringLiteral("home"));
+    const QString data = root.filePath(QStringLiteral("home/data.txt"));
+    const bool ready = temporary.isValid() &&
+                       root.mkpath(QStringLiteral("home/folder")) &&
+                       writeLocalFile(data, "payload");
+    test.check(ready, "the refused removals should have files to lose");
+    if (!ready)
+        return;
+    const auto refuses = [&](const QString &path) {
+        QString error;
+        return !removeLocalEntry(path, &error) && !error.isEmpty() &&
+               QFile::exists(data);
+    };
+
+    // A relative path counts from the folder where the program started, which
+    // is the temporary one here.
+    const QString startedIn = QDir::currentPath();
+    if (QDir::setCurrent(root.path())) {
+        for (const char *path : {"", ".", "home", "home/..", "./home"}) {
+            test.check(refuses(QString::fromLatin1(path)),
+                       std::string("a removal should refuse \"") + path +
+                           "\", which is not absolute");
+        }
+        QDir::setCurrent(startedIn);
+    }
+    test.check(refuses(root.filePath(QStringLiteral("home/folder/.."))),
+               "a removal should refuse a path that climbs");
+#ifdef Q_OS_WIN
+    test.skip("Windows does not let a test choose the home folder");
+#else
+    const QByteArray realHome = qgetenv("HOME");
+    qputenv("HOME", QFile::encodeName(home));
+    test.check(refuses(home), "a removal should refuse the home folder");
+    test.check(refuses(root.path()),
+               "a removal should refuse a folder that holds the home folder");
+    const QString link = root.filePath(QStringLiteral("link"));
+    test.check(openscp::testsupport::createLocalLink(home, link) &&
+                   removeLocalEntry(link) && QFile::exists(data),
+               "a link to the home folder should go alone");
+    // Replacing one renamed it first, and then deleted it under that name.
+    const QString other = root.filePath(QStringLiteral("other"));
+    test.check(root.mkpath(other), "another folder should take its place");
+    QString error;
+    for (const auto operation : {copyLocalEntry, moveLocalEntry}) {
+        test.check(!operation(other, home, error, {}) && error.contains(home) &&
+                       QFile::exists(data),
+                   "nothing should replace the home folder: " +
+                       error.toStdString());
+    }
+    test.check(
+        !moveLocalEntry(home, root.filePath(QStringLiteral("moved")), error) &&
+            QFile::exists(data),
+        "the home folder should not be moved");
+    qputenv("HOME", realHome);
+#endif
+}
+
+OPENSCP_TEST(testLocalRemoveStopsWhenCanceled, test) {
+    QTemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString folder = root.filePath(QStringLiteral("folder"));
+    bool ready = temporary.isValid() && root.mkpath(folder);
+    for (const char *name : {"a", "b", "c"})
+        ready = ready &&
+                writeLocalFile(QDir(folder).filePath(QLatin1String(name)), "x");
+    test.check(ready, "the canceled removal should have files");
+    if (!ready)
+        return;
+
+    // The folder itself, the first file, and then no more.
+    int asked = 0;
+    QString error;
+    test.check(!removeLocalEntry(folder, &error, [&] { return ++asked > 2; }) &&
+                   !error.isEmpty() &&
+                   QDir(folder).entryList(QDir::Files).size() == 2,
+               "a canceled removal should leave the rest");
+    test.check(removeLocalEntry(folder, &error) && error.isEmpty() &&
+                   !QFileInfo::exists(folder),
+               "the same removal should end when nothing cancels it");
+}
+
+#ifndef _WIN32
+// Emptying a folder that then could not go is how deleting "/opt" lost all it
+// held.
+OPENSCP_TEST(testLocalRemoveKeepsAFolderThatCannotGoWhole, test) {
+    if (::geteuid() == 0) {
+        test.skip("nothing keeps root from removing a folder");
+        return;
+    }
+    QTemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString locked = root.filePath(QStringLiteral("locked"));
+    const QString folder = root.filePath(QStringLiteral("locked/folder"));
+    const QString data = root.filePath(QStringLiteral("locked/folder/data"));
+    const bool ready = temporary.isValid() && root.mkpath(folder) &&
+                       writeLocalFile(data, "payload");
+    test.check(ready, "the folder that cannot go should have a file");
+    if (!ready)
+        return;
+
+    const QByteArray lockedPath = QFile::encodeName(locked);
+    ::chmod(lockedPath.constData(), 0555);
+    for (const QString &path : {folder, locked}) {
+        QString error;
+        test.check(!removeLocalEntry(path, &error) && QFile::exists(data) &&
+                       error.contains(folder),
+                   "a folder that cannot go should keep its files: " +
+                       error.toStdString());
+    }
+    ::chmod(lockedPath.constData(), 0755);
+#ifdef __APPLE__
+    // As macOS does with Documents.
+    const auto rule = [&](const QStringList &change) {
+        return QProcess::execute(QStringLiteral("/bin/chmod"),
+                                 change + QStringList{folder}) == 0;
+    };
+    test.check(
+        rule({QStringLiteral("+a"), QStringLiteral("everyone deny delete")}) &&
+            !removeLocalEntry(folder) && QFile::exists(data),
+        "a folder that the system protects should keep its files");
+    test.check(rule({QStringLiteral("-N")}),
+               "the rule should go before the folder");
+#endif
+    test.check(removeLocalEntry(locked) && !QFileInfo::exists(locked),
+               "the same folder should go once nothing keeps it");
+}
+#endif
 
 bool createRelativeLink(const QString &linkPath, const char *target) {
     std::error_code error;

@@ -3,6 +3,7 @@
 #include "TestHarness.hpp"
 #include "app/MainWindow.hpp"
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/StagingStore.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/remote/RemoteModel.hpp"
@@ -2231,9 +2232,8 @@ int main(int argc, char **argv) {
     const int result = harness.run(argc, argv);
     openscp::testsupport::drainThreadPool();
     // Test mode keeps its own data folder, which is the test's to remove.
-    (void)QDir(
-        QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
-        .removeRecursively();
+    (void)removeLocalEntry(
+        QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
     return result;
 }
 
