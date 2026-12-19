@@ -621,14 +621,7 @@ void MainWindow::deleteRightSelected() {
         return;
     }
 
-    const QVector<QFileInfo> entries = localEntries(rightLocalModel_, rows);
-    if (UiAlerts::warning(
-            this, tr("Confirm delete"),
-            tr("This will permanently delete on local disk.\nContinue?"),
-            QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
-        return;
-    }
-    runLocalDelete(entries);
+    runLocalDelete(localEntries(rightLocalModel_, rows));
 }
 
 // Show context menu for the right pane based on current state.

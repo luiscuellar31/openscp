@@ -38,6 +38,14 @@ clave de otro tipo que la guardada. Si sabes por qué cambió, borra la clave
 guardada con `ssh-keygen -R servidor`, o `ssh-keygen -R '[servidor]:puerto'` si
 el puerto no es el 22, y conéctate de nuevo para comprobar la nueva huella.
 
+## Borrado
+
+Borrar es definitivo: nada va a la Papelera. La pregunta nombra el elemento, o
+dice cuántos se borrarían y de qué carpeta. En este equipo, OpenSCP nunca borra,
+mueve ni reemplaza un disco completo, la carpeta personal ni una carpeta que la
+contenga, y no toca otros discos montados dentro de una carpeta borrada. Una
+carpeta que el sistema no permite borrar conserva todo su contenido.
+
 ## Transferencias
 
 Las descargas locales rechazan los enlaces simbólicos en las carpetas

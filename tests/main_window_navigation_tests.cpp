@@ -1613,19 +1613,39 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
     test.check(listed, "the entries to delete should be listed");
     if (!listed)
         return;
+    // Yes only to a question about both entries of this folder, so that a
+    // failure deletes nothing else.
+    const auto askToDelete = [&] {
+        QString question;
+        QTimer::singleShot(0, &window, [&question, &panel] {
+            auto *box =
+                qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (!box)
+                return;
+            question = box->text();
+            const bool both =
+                question.contains(QStringLiteral("2 items")) &&
+                question.contains(u'\n' + QDir::toNativeSeparators(panel) +
+                                  u'\n');
+            box->done(both ? QMessageBox::Yes : QMessageBox::No);
+        });
+        QMetaObject::invokeMethod(&window, "deleteFromLeft");
+        return question;
+    };
     parts.leftView->selectionModel()->select(
         model->index(victim),
         QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    QString question = askToDelete();
+    test.check(question.contains(QDir::toNativeSeparators(victim)),
+               "the question should name the only item: " +
+                   question.toStdString());
     parts.leftView->selectionModel()->select(model->index(link),
                                              QItemSelectionModel::Select |
                                                  QItemSelectionModel::Rows);
-
-    QTimer::singleShot(0, &window, [] {
-        if (auto *box =
-                qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
-            box->done(QMessageBox::Yes);
-    });
-    QMetaObject::invokeMethod(&window, "deleteFromLeft");
+    question = askToDelete();
+    test.check(question.contains(QDir::toNativeSeparators(panel)),
+               "the question should count the items and name their folder: " +
+                   question.toStdString());
     test.check(openscp::testsupport::waitUntil(
                    [&] {
                        return !QFileInfo::exists(victim) &&
@@ -1723,8 +1743,17 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
                 openscp::testsupport::waitUntil([&] { return lists(40); });
             test.check(replaced, name + " should list the new files");
             if (auto *box = qobject_cast<QMessageBox *>(
-                    QApplication::activeModalWidget()))
-                box->done(replaced ? QMessageBox::Yes : QMessageBox::No);
+                    QApplication::activeModalWidget())) {
+                // A deletion says from which folder.
+                const bool here =
+                    name == "moveLeftToRight" ||
+                    box->text().contains(QDir::toNativeSeparators(
+                        QStringLiteral("\n") + folder.path() + u'\n'));
+                test.check(here, name + " should name the folder: " +
+                                     box->text().toStdString());
+                box->done(replaced && here ? QMessageBox::Yes
+                                           : QMessageBox::No);
+            }
         });
         window.statusBar()->clearMessage();
         QMetaObject::invokeMethod(&window, command.slot);

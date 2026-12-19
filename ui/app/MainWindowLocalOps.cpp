@@ -3,6 +3,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/remote/RemoteModel.hpp"
 #include "logic/remote/RemoteOperationController.hpp"
@@ -442,18 +443,25 @@ void MainWindow::deleteFromLeft() {
                               tr("No entries selected in the left panel."));
         return;
     }
-    const QVector<QFileInfo> entries = localEntries(leftModel_, rows);
-    if (UiAlerts::warning(this, tr("Confirm delete"),
-                          tr("This will permanently delete the selected "
-                             "items in the left panel.\nContinue?"),
-                          QMessageBox::Yes | QMessageBox::No) !=
-        QMessageBox::Yes)
-        return;
-    runLocalDelete(entries);
+    runLocalDelete(localEntries(leftModel_, rows));
 }
 
 void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
     if (entries.isEmpty())
+        return;
+    const QFileInfo &first = entries.front();
+    const QString question =
+        entries.size() == 1
+            ? tr("This will permanently delete this item from this "
+                 "computer:\n%1\nContinue?")
+                  .arg(QDir::toNativeSeparators(first.absoluteFilePath()))
+            : tr("This will permanently delete %n items from this folder on "
+                 "this computer:\n%1\nContinue?",
+                 nullptr, pluralCount(entries.size()))
+                  .arg(QDir::toNativeSeparators(first.absolutePath()));
+    if (UiAlerts::warning(this, tr("Confirm delete"), question,
+                          QMessageBox::Yes | QMessageBox::No) !=
+        QMessageBox::Yes)
         return;
     QStringList paths;
     for (const QFileInfo &entry : entries)

@@ -37,6 +37,15 @@ of another type than the saved one. If you know why it changed, remove the saved
 key with `ssh-keygen -R server`, or `ssh-keygen -R '[server]:port'` for a port
 other than 22, and connect again to check the new fingerprint.
 
+## Deleting
+
+Deleting is permanent: nothing goes to the Trash or the Recycle Bin. The
+question names the item, or says how many would go and from which folder. On
+this computer, OpenSCP never deletes, moves or replaces a whole disk, the home
+folder, or a folder that holds it, and it leaves other disks mounted inside a
+deleted folder alone. A folder that the system does not let you delete keeps all
+it holds.
+
 ## Transfers
 
 Local downloads reject symbolic links in user-writable destination parent

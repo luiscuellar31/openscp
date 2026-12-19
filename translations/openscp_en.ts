@@ -133,6 +133,34 @@
             <numerusform>%n selected</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="458"/>
+        <source>This will permanently delete %n items from this folder on this computer:
+%1
+Continue?</source>
+        <translation>
+            <numerusform>This will permanently delete %n item from this folder on this computer:
+%1
+Continue?</numerusform>
+            <numerusform>This will permanently delete %n items from this folder on this computer:
+%1
+Continue?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="203"/>
+        <source>This will permanently delete %n items from this folder on the server:
+%1
+Continue?</source>
+        <translation>
+            <numerusform>This will permanently delete %n item from this folder on the server:
+%1
+Continue?</numerusform>
+            <numerusform>This will permanently delete %n items from this folder on the server:
+%1
+Continue?</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>SyncCoordinator</name>

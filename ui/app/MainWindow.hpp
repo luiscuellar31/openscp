@@ -344,8 +344,8 @@ class MainWindow : public QMainWindow {
                                            const QModelIndexList &rows);
     void runLocalFsSelection(const QVector<QFileInfo> &sources,
                              const QDir &destination, bool deleteSource);
-    // Deletes local entries on the local pool, never through a link, and
-    // reports the result; closing the window waits for it as for copies.
+    // Asks, naming what would go, and deletes the entries of one local folder
+    // on the local pool; closing the window waits for it as for copies.
     void runLocalDelete(const QVector<QFileInfo> &entries);
     // `onFinished` runs on the UI thread once the job ends, told whether
     // every pair succeeded.

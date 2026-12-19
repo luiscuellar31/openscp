@@ -128,6 +128,41 @@ OPENSCP_TEST(testALostConnectionIsReportedOnce, test) {
                "box about the folder");
 }
 
+// The only words that tell a wrong folder or a selection too large.
+OPENSCP_TEST(testADeletionSaysWhatWouldGo, test) {
+    const std::atomic_bool online{true};
+    RemoteOperationController operations;
+    operations.installSession(std::make_unique<LosingClient>(online));
+    openscpui::RemoteActionController actions;
+    openscpui::RemoteActionController::Context context;
+    context.operations = &operations;
+    actions.setContext(context);
+    test.check(waitUntil([&] { return operations.hasRequestedSession(); }),
+               "the session should start");
+    const auto question =
+        [&](const QVector<openscpui::RemoteActionController::Entry> &entries) {
+            QString text;
+            QTimer::singleShot(0, &actions, [&text] {
+                if (auto *box = qobject_cast<QMessageBox *>(
+                        QApplication::activeModalWidget())) {
+                    text = box->text();
+                    box->done(QMessageBox::No);
+                }
+            });
+            actions.remove(QStringLiteral("/srv"), entries);
+            return text;
+        };
+    const QString one = question({{QStringLiteral("app"), true}});
+    test.check(one.contains(QStringLiteral("/srv/app\n")),
+               "the question should name the only item: " + one.toStdString());
+    const QString several = question(
+        {{QStringLiteral("app"), true}, {QStringLiteral("log"), false}});
+    test.check(several.contains(QStringLiteral("2 items")) &&
+                   several.contains(QStringLiteral("/srv\n")),
+               "the question should count the items and name their folder: " +
+                   several.toStdString());
+}
+
 } // namespace
 
 int main(int argc, char **argv) {

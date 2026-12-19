@@ -2,6 +2,7 @@
 
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/remote/RemoteOperationController.hpp"
 
@@ -193,14 +194,22 @@ void RemoteActionController::remove(const QString &basePath,
                                     const QVector<Entry> &entries) {
     if (!isReady() || entries.isEmpty())
         return;
+    const QString question =
+        entries.size() == 1
+            ? QCoreApplication::translate(
+                  "MainWindow", "This will permanently delete this item from "
+                                "the server:\n%1\nContinue?")
+                  .arg(joinRemotePath(basePath, entries.front().name))
+            : QCoreApplication::translate(
+                  "MainWindow",
+                  "This will permanently delete %n items from this folder on "
+                  "the server:\n%1\nContinue?",
+                  nullptr, pluralCount(entries.size()))
+                  .arg(basePath);
     if (UiAlerts::warning(
             context_.dialogParent,
             QCoreApplication::translate("MainWindow", "Confirm delete"),
-            QCoreApplication::translate(
-                "MainWindow",
-                "This will permanently delete items on the remote "
-                "server.\nContinue?"),
-            QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+            question, QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
 
