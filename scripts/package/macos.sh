@@ -1261,7 +1261,6 @@ main() {
     dmg_path="${DIST_DIR}/${APP_NAME}-${version}-${arch_suffix}-UNSIGNED.dmg"
     log "Creating DMG: $dmg_path"
     create_dmg "$dmg_path" "$APP_NAME" "$APP_DIR"
-    write_sha256 "$dmg_path"
     produced+=("$dmg_path")
 
     # Notarize and staple — completely skipped when SKIP_NOTARIZATION=1
@@ -1270,6 +1269,8 @@ main() {
     else
       warn "Skipping notarization (SKIP_CODESIGN or SKIP_NOTARIZATION enabled)"
     fi
+    # Stapling the ticket changes the file, so the hash comes after it.
+    write_sha256 "$dmg_path"
 
     # Print release notes snippet for GitHub Releases (unsigned app instructions)
     local sha
