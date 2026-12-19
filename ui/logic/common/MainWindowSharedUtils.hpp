@@ -40,22 +40,23 @@ LocalRenameResult renameLocalEntry(const QString &sourcePath,
 bool removeLocalEntry(const QString &path, QString *error = nullptr,
                       const std::function<bool()> &shouldCancel = {});
 
-// Copies a file, folder tree, or link through a staged sibling and replaces an
-// existing destination only once the copy is complete. Hidden entries are
-// included and links are recreated, not followed. Special files, copying a
-// folder into itself and replacing what removeLocalEntry() refuses to delete
-// fail. `shouldCancel` is asked before each entry; a canceled copy removes what
-// it staged and leaves the destination as it was.
+// Copies a file, folder tree, or link through a staged sibling. Once the copy
+// is complete it replaces an existing destination, or fails without `replace`.
+// Hidden entries are included and links are recreated, not followed. Special
+// files, copying a folder into itself and replacing what removeLocalEntry()
+// refuses to delete fail. `shouldCancel` is asked before each entry; a canceled
+// copy removes what it staged and leaves the destination as it was.
 bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
                     QString &error,
-                    const std::function<bool()> &shouldCancel = {});
+                    const std::function<bool()> &shouldCancel = {},
+                    bool replace = false);
 
-// Renames the entry, replacing an existing destination. Across volumes it
-// falls back to copyLocalEntry() and removes the source only after the copy
-// succeeds.
+// Renames the entry, with `replace` as in copyLocalEntry(). Across volumes it
+// falls back to that one and removes the source only after the copy succeeds.
 bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
                     QString &error,
-                    const std::function<bool()> &shouldCancel = {});
+                    const std::function<bool()> &shouldCancel = {},
+                    bool replace = false);
 
 // Whether a local panel showing `path` can go up. Windows has no single root
 // above its drives, so there a drive or share root goes up to a choice of
@@ -92,6 +93,13 @@ struct LeftOutEntries {
 // was left out.
 QString leftOutSummary(const LeftOutEntries &leftOut);
 
-QVector<QPair<QString, QString>> buildLocalDestinationPairsWithOverwritePrompt(
+struct LocalFsPair {
+    QString sourcePath;
+    QString targetPath;
+    // The user agreed to replace what is at the target. Without it, what shows
+    // up there later is kept.
+    bool replace = false;
+};
+QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
     QWidget *parent, const QVector<QFileInfo> &sources,
     const QDir &destinationDir, int *skippedCount = nullptr);

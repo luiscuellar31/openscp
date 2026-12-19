@@ -293,8 +293,8 @@ OPENSCP_TEST(testLocalRemoveRefusesWhatNobodyChose, test) {
     test.check(root.mkpath(other), "another folder should take its place");
     QString error;
     for (const auto operation : {copyLocalEntry, moveLocalEntry}) {
-        test.check(!operation(other, home, error, {}) && error.contains(home) &&
-                       QFile::exists(data),
+        test.check(!operation(other, home, error, {}, true) &&
+                       error.contains(home) && QFile::exists(data),
                    "nothing should replace the home folder: " +
                        error.toStdString());
     }
@@ -598,6 +598,36 @@ OPENSCP_TEST(testLocalCopyStopsWhenCanceled, test) {
     test.check(leftovers.isEmpty(),
                "a canceled copy should remove what it staged: " +
                    leftovers.join(QLatin1Char(',')).toStdString());
+}
+
+OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
+    // The question came before a long copy, and what showed up meanwhile at
+    // the destination was replaced without another word.
+    QTemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString source = root.filePath(QStringLiteral("source"));
+    const QString target = root.filePath(QStringLiteral("target"));
+    for (const auto operation : {copyLocalEntry, moveLocalEntry}) {
+        const bool move = operation == moveLocalEntry;
+        const std::string name = move ? "a move" : "a copy";
+        test.check(writeLocalFile(source, "new") &&
+                       writeLocalFile(target, "kept"),
+                   name + " should have its files");
+        QString error;
+        test.check(!operation(source, target, error, {}, false) &&
+                       error.contains(target) &&
+                       readLocalFile(target) == "kept" &&
+                       readLocalFile(source) == "new" &&
+                       root.entryList(QDir::Files | QDir::Hidden).size() == 2,
+                   name + " should keep a file nobody agreed to replace");
+        test.check(operation(source, target, error, {}, true) &&
+                       readLocalFile(target) == "new" &&
+                       QFile::exists(source) != move &&
+                       root.entryList(QDir::Files | QDir::Hidden).size() ==
+                           (move ? 1 : 2),
+                   name + " should replace a file when agreed: " +
+                       error.toStdString());
+    }
 }
 
 OPENSCP_TEST(testLocalCopyRejectsUnsafeSources, test) {

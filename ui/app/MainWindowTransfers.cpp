@@ -1166,7 +1166,7 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                     const auto pairs =
                         buildLocalDestinationPairsWithOverwritePrompt(
                             this, sources, dst, &skipped);
-                    runLocalFsOperation(toLocalFsPairs(pairs), false, skipped);
+                    runLocalFsOperation(pairs, false, skipped);
                 });
                 acceptDropAsCopy(dropEvent);
                 return true;
@@ -1235,8 +1235,7 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                 const auto pairs =
                     buildLocalDestinationPairsWithOverwritePrompt(
                         this, sources, dst, &skipped);
-                runLocalFsOperation(toLocalFsPairs(pairs), false, skipped,
-                                    removeBatch);
+                runLocalFsOperation(pairs, false, skipped, removeBatch);
             });
             acceptDropAsCopy(dropEvent);
             refreshActionStates();

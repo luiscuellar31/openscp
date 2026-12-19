@@ -46,6 +46,7 @@ class UpdateController;
 class MacUpdater;
 struct UpdateRelease;
 } // namespace openscpui
+struct LocalFsPair;
 struct SiteEntry;  // fwd
 class QModelIndex; // fwd for slot signatures
 class QFileInfo;
@@ -332,12 +333,6 @@ class MainWindow : public QMainWindow {
     void maybePersistQuickConnectSite(const openscp::SessionOptions &opt,
                                       const PendingSiteSaveRequest &req,
                                       bool connectionEstablished);
-    struct LocalFsPair {
-        QString sourcePath;
-        QString targetPath;
-    };
-    static QVector<LocalFsPair>
-    toLocalFsPairs(const QVector<QPair<QString, QString>> &pairs);
     // The entries at those rows. Read them before asking anything: the folder
     // can change while a question is open, and its rows are then others.
     static QVector<QFileInfo> localEntries(const QFileSystemModel *model,

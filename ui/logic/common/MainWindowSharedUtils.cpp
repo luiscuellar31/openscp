@@ -14,6 +14,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QSet>
 #include <QStorageInfo>
 #include <QUuid>
 
@@ -251,6 +252,13 @@ LocalRenameResult renameLocalEntry(const QString &sourcePath,
 namespace {
 
 // The first failure is the one that explains the rest.
+bool destinationExists(const QString &path, QString &error) {
+    error = QString(QCoreApplication::translate(
+                        "MainWindow", "The destination already exists: %1"))
+                .arg(path);
+    return false;
+}
+
 bool removalFailed(QString &error, const std::filesystem::path &path,
                    const std::error_code &reason) {
     if (error.isEmpty())
@@ -459,7 +467,8 @@ bool removeLocalEntry(const QString &path, QString *error,
 }
 
 bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
-                    QString &error, const std::function<bool()> &shouldCancel) {
+                    QString &error, const std::function<bool()> &shouldCancel,
+                    bool replace) {
     if (copyCanceled(shouldCancel, error))
         return false;
     if (isNeverRemoved(dstPath))
@@ -501,6 +510,10 @@ bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
     }
 
     const bool hadDestination = localEntryExists(dstPath);
+    if (hadDestination && !replace) {
+        (void)removeLocalEntry(stagedPath);
+        return destinationExists(dstPath, error);
+    }
     if (hadDestination && !renameEntry(dstPath, backupPath)) {
         (void)removeLocalEntry(stagedPath);
         error = QString(QCoreApplication::translate(
@@ -534,7 +547,8 @@ bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
 }
 
 bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
-                    QString &error, const std::function<bool()> &shouldCancel) {
+                    QString &error, const std::function<bool()> &shouldCancel,
+                    bool replace) {
     if (copyCanceled(shouldCancel, error))
         return false;
     if (QDir::cleanPath(QFileInfo(srcPath).absoluteFilePath()) ==
@@ -547,6 +561,8 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
     }
 
     const bool hadDestination = localEntryExists(dstPath);
+    if (hadDestination && !replace)
+        return destinationExists(dstPath, error);
     QString backupPath;
     if (hadDestination) {
         const QString token =
@@ -591,7 +607,7 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
         return false;
     }
 
-    if (!copyLocalEntry(srcPath, dstPath, error, shouldCancel))
+    if (!copyLocalEntry(srcPath, dstPath, error, shouldCancel, replace))
         return false;
     if (removeLocalEntry(srcPath))
         return true;
@@ -807,21 +823,29 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
     return message;
 }
 
-QVector<QPair<QString, QString>> buildLocalDestinationPairsWithOverwritePrompt(
+QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
     QWidget *parent, const QVector<QFileInfo> &sources,
     const QDir &destinationDir, int *skippedCount) {
     enum class OverwritePolicy { Ask, OverwriteAll, SkipAll };
     OverwritePolicy policy = OverwritePolicy::Ask;
 
     int skipped = 0;
-    QVector<QPair<QString, QString>> pairs;
+    QVector<LocalFsPair> pairs;
     pairs.reserve(sources.size());
+    // Two sources can have one target. The second must not replace the copy of
+    // the first.
+    QSet<QString> replaced;
 
     for (const QFileInfo &sourceInfo : sources) {
         const QString targetPath =
             destinationDir.filePath(sourceInfo.fileName());
         const QFileInfo targetInfo(targetPath);
-        if (targetInfo.exists()) {
+        const QString existing = isLocalLink(targetInfo)
+                                     ? targetPath
+                                     : localCanonicalPath(targetInfo);
+        const bool replace =
+            localEntryExists(targetPath) && !replaced.contains(existing);
+        if (replace) {
             if (policy == OverwritePolicy::Ask) {
                 // The copy replaces a folder whole, so its own files go.
                 const bool folder =
@@ -858,7 +882,9 @@ QVector<QPair<QString, QString>> buildLocalDestinationPairsWithOverwritePrompt(
                 continue;
             }
         }
-        pairs.push_back({sourceInfo.absoluteFilePath(), targetPath});
+        if (replace)
+            replaced.insert(existing);
+        pairs.push_back({sourceInfo.absoluteFilePath(), targetPath, replace});
     }
 
     if (skippedCount)

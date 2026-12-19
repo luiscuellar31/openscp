@@ -107,15 +107,6 @@ QString MainWindow::preferredLocalHomePath() const {
     return QDir::rootPath();
 }
 
-QVector<MainWindow::LocalFsPair>
-MainWindow::toLocalFsPairs(const QVector<QPair<QString, QString>> &pairs) {
-    QVector<LocalFsPair> localFsPairs;
-    localFsPairs.reserve(pairs.size());
-    for (const auto &pair : pairs)
-        localFsPairs.push_back({pair.first, pair.second});
-    return localFsPairs;
-}
-
 QVector<QFileInfo> MainWindow::localEntries(const QFileSystemModel *model,
                                             const QModelIndexList &rows) {
     QVector<QFileInfo> entries;
@@ -145,7 +136,7 @@ void MainWindow::runLocalFsSelection(const QVector<QFileInfo> &sources,
     int skipped = 0;
     const auto selectedPairs = buildLocalDestinationPairsWithOverwritePrompt(
         this, sources, destination, &skipped);
-    runLocalFsOperation(toLocalFsPairs(selectedPairs), deleteSource, skipped);
+    runLocalFsOperation(selectedPairs, deleteSource, skipped);
 }
 
 void MainWindow::chooseLeftDir() {
@@ -218,9 +209,9 @@ void MainWindow::runLocalFsOperation(
                               const std::function<bool()> &shouldCancel) {
         const LocalFsPair &pair = pairs[index];
         return deleteSource ? moveLocalEntry(pair.sourcePath, pair.targetPath,
-                                             error, shouldCancel)
+                                             error, shouldCancel, pair.replace)
                             : copyLocalEntry(pair.sourcePath, pair.targetPath,
-                                             error, shouldCancel);
+                                             error, shouldCancel, pair.replace);
     };
     job.summary = [deleteSource, skippedCount](int succeeded, int failed) {
         return buildLocalFsSummaryMessage(deleteSource, succeeded, failed,

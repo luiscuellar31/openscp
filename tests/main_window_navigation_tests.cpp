@@ -1080,6 +1080,31 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
             prompts.size() == 1 && !QFileInfo::exists(leftOnly),
         "accepting for all should replace the file and the folder, as F5 "
         "does");
+
+    // Neither was there to ask about when the drop began.
+    prompts.clear();
+    const QString twin = root.filePath(QStringLiteral("left/twin.txt"));
+    const QStringList twins{root.filePath(QStringLiteral("one/twin.txt")),
+                            root.filePath(QStringLiteral("two/twin.txt"))};
+    test.check(write(twins[0], "first") && write(twins[1], "second"),
+               "two folders should have a file with the same name");
+    const auto onlyFirstCopied = [&] {
+        return openscp::testsupport::waitUntil([&] {
+                   return window.statusBar()->currentMessage().startsWith(
+                       QStringLiteral("Copied: 1  |  Failed: 1"));
+               }) &&
+               read(twin) == "first";
+    };
+    drop(parts.leftView, twins);
+    test.check(onlyFirstCopied() && prompts.isEmpty(),
+               "the second file should not replace the first");
+
+    // The first replaces what is there now, but the second still does not.
+    window.statusBar()->clearMessage();
+    test.check(write(twin, "older"), "the target should exist this time");
+    drop(parts.leftView, twins);
+    test.check(onlyFirstCopied() && prompts.size() == 1,
+               "agreeing to replace a file should cover one copy");
 }
 
 OPENSCP_TEST(testPanelsRefuseDragsWithoutLocalFiles, test) {
