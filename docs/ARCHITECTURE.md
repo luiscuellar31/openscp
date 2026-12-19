@@ -486,6 +486,8 @@ folders it left, so `selectedRows()` is the only way to read a selection: it
 takes the rows of the folder in view, and none while a local panel has no
 folder. Opening another local folder also clears the selection.
 
+After a session, the right panel opens the local folder it had before.
+
 Copies, moves and deletions between local folders run on a pool of two
 threads that `MainWindow` owns, apart from the global pool the connection and
 the disconnect cleanup use. They stop at the next entry when canceled,

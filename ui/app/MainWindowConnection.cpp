@@ -395,11 +395,10 @@ void MainWindow::applyDisconnectLocalUiState() {
     uploadStatJobs_.clear();
     applyDefaultPanelColumns(rightView_, false);
     restoreRightHeaderState(false);
-    if (QDir(rightPath_->path()).exists()) {
-        setRightRoot(rightPath_->path());
-    } else {
-        setRightRoot(QDir::homePath());
-    }
+    // Back to the folder from before connecting. The path field still has the
+    // server's, which can be a folder of this computer too, such as "/".
+    const QString localFolder = rightLocalModel_->rootPath();
+    setRightRoot(QDir(localFolder).exists() ? localFolder : QDir::homePath());
     sessionController_->clearOptions();
     sessionNoHostVerification_ = false;
     updateHostPolicyRiskBanner();
