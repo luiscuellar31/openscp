@@ -72,7 +72,7 @@ while IFS= read -r source_file; do
         ;;
     esac
 done < <(
-    find core ui tests -type f \
+    find core fuzz ui tests -type f \
         \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' \
         -o -name '*.h' -o -name '*.hh' -o -name '*.hpp' \) \
         -print | LC_ALL=C sort
@@ -261,5 +261,5 @@ if [[ "$RUN_CPPCHECK" -eq 1 ]]; then
         --suppress=unknownMacro \
         --suppress=uninitMemberVarNoCtor \
         --quiet \
-        core/include core/src ui tests
+        core/include core/src fuzz ui tests
 fi

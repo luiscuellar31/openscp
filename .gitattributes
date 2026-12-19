@@ -7,6 +7,9 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
+# Fuzzing seeds keep the line endings that servers send.
+fuzz/corpus/** -text -whitespace
+
 # Patches in vcpkg ports may hold whitespace that belongs to the patched
 # content, as vcpkg itself declares.
 vcpkg-ports/**/*.patch -whitespace
