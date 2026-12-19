@@ -872,7 +872,7 @@ void SyncDialog::selectAllActionable(bool selected) {
 void SyncDialog::requestChecksums() {
     QSet<QString> paths;
     const QModelIndexList selectedRows =
-        openscpui::selectedRows(previewTable_->selectionModel());
+        openscpui::selectedRows(*previewTable_);
     for (const QModelIndex &proxyIndex : selectedRows) {
         const QModelIndex sourceIndex = sortProxy_->mapToSource(proxyIndex);
         if (!sourceIndex.isValid() ||

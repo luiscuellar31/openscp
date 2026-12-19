@@ -617,8 +617,7 @@ void MainWindow::initializePanels(const QString &home) {
         connect(scF7, &QShortcut::activated, this, [this] {
             if (!rightIsRemote_)
                 return; // only when remote
-            auto sel = rightView_->selectionModel();
-            if (openscpui::selectedRows(sel).isEmpty()) {
+            if (openscpui::selectedRows(*rightView_).isEmpty()) {
                 statusBar()->showMessage(tr("Select items to download"), 2000);
                 return;
             }
@@ -1177,7 +1176,7 @@ void MainWindow::initializeRuntimeState() {
             int scrollValue = 0;
             if (activeRemoteListIsRefresh_ && rightView_->selectionModel()) {
                 const QModelIndexList selected =
-                    openscpui::selectedRows(rightView_->selectionModel());
+                    openscpui::selectedRows(*rightView_);
                 for (const QModelIndex &index : selected) {
                     const QString name = rightRemoteModel_->nameAt(index);
                     if (!name.isEmpty())
@@ -1499,8 +1498,7 @@ QString MainWindow::panelSummary(const QTreeView &view) const {
     const auto *remote = qobject_cast<const RemoteModel *>(view.model());
     if ((!local && !remote) || (remote && remote->isLoading()))
         return {};
-    const QModelIndexList selected =
-        openscpui::selectedRows(view.selectionModel());
+    const QModelIndexList selected = openscpui::selectedRows(view);
     qint64 bytes = 0;
     bool hasFiles = false;
     for (const QModelIndex &row : selected) {

@@ -64,6 +64,7 @@
 #include <chrono>
 #include <functional>
 #include <future>
+#include <initializer_list>
 #include <iostream>
 #include <memory>
 #include <stop_token>
@@ -1737,6 +1738,79 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
     }
 }
 #endif
+
+// The click that opens a folder also selects it, and it stayed selected out of
+// view: "Delete" inside a folder deleted that whole folder. No answer is ever
+// Yes here, so not even a failure can delete anything.
+OPENSCP_TEST(testCommandsTakeOnlyTheFolderInView, test) {
+    QTemporaryDir temporary;
+    const QDir base(temporary.path());
+    const QString listed = base.filePath(QStringLiteral("listed"));
+    const QString opened = QDir(listed).filePath(QStringLiteral("opened"));
+    const QString other = base.filePath(QStringLiteral("other"));
+    QFile inside(QDir(opened).filePath(QStringLiteral("inside.txt")));
+    const bool created = QDir().mkpath(opened) && QDir().mkpath(other) &&
+                         inside.open(QIODevice::WriteOnly);
+    test.check(created, "the panels need their folders");
+    if (!created)
+        return;
+    inside.close();
+
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    struct Panel {
+        openscpui::PathNavigationBar *path;
+        openscpui::PathNavigationBar *otherPath;
+        DragAwareTreeView *view;
+        std::initializer_list<const char *> commands;
+    };
+    for (const Panel &panel :
+         {Panel{parts.leftPath,
+                parts.rightPath,
+                parts.leftView,
+                {"deleteFromLeft", "renameLeftSelected", "copyLeftToRight",
+                 "moveLeftToRight"}},
+          Panel{parts.rightPath,
+                parts.leftPath,
+                parts.rightView,
+                {"deleteRightSelected", "renameRightSelected",
+                 "copyRightToLeft", "moveRightToLeft"}}}) {
+        panel.otherPath->pathRequested(other);
+        panel.path->pathRequested(listed);
+        const auto *files =
+            qobject_cast<QFileSystemModel *>(panel.view->model());
+        const QModelIndex row = files->index(opened);
+        panel.view->selectionModel()->setCurrentIndex(
+            row,
+            QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        panel.view->activated(row);
+        test.check(panel.path->path() == opened &&
+                       !panel.view->selectionModel()->hasSelection(),
+                   "opening a folder should leave nothing selected");
+
+        for (const char *command : panel.commands) {
+            bool asked = false;
+            QTimer::singleShot(0, &window, [&asked] {
+                if (auto *box = qobject_cast<QDialog *>(
+                        QApplication::activeModalWidget())) {
+                    const auto *message = qobject_cast<QMessageBox *>(box);
+                    asked = !message ||
+                            message->standardButtons() != QMessageBox::Ok;
+                    box->reject();
+                }
+            });
+            QMetaObject::invokeMethod(&window, command);
+            flushUiEvents();
+            test.check(!asked,
+                       std::string(command) + " should find nothing selected");
+        }
+    }
+    test.check(inside.exists() && QDir(other).isEmpty(),
+               "nothing should have been touched");
+}
 
 OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
     QTemporaryDir temporary;

@@ -1,6 +1,8 @@
 #include "logic/common/RowSelection.hpp"
 
 #include <QAbstractItemModel>
+#include <QAbstractItemView>
+#include <QFileSystemModel>
 #include <QItemSelectionModel>
 
 #include <algorithm>
@@ -34,15 +36,21 @@ QItemSelection rowSelection(const QAbstractItemModel &model,
     return selection;
 }
 
-QModelIndexList selectedRows(const QItemSelectionModel *selectionModel) {
+QModelIndexList selectedRows(const QAbstractItemView &view) {
     QModelIndexList rows;
-    if (!selectionModel)
+    const QModelIndex folder = view.rootIndex();
+    // A local panel that loses its folder shows the whole disk instead.
+    const bool lostFolder =
+        !folder.isValid() &&
+        qobject_cast<const QFileSystemModel *>(view.model());
+    if (!view.selectionModel() || lostFolder)
         return rows;
-    const QItemSelection selection = selectionModel->selection();
+    const QItemSelection selection = view.selectionModel()->selection();
     for (const QItemSelectionRange &range : selection) {
+        if (range.parent() != folder)
+            continue;
         for (int row = range.top(); row <= range.bottom(); ++row) {
-            const QModelIndex index =
-                range.model()->index(row, 0, range.parent());
+            const QModelIndex index = range.model()->index(row, 0, folder);
             if (index.flags().testFlag(Qt::ItemIsSelectable))
                 rows.push_back(index);
         }

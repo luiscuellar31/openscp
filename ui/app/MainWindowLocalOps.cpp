@@ -81,6 +81,19 @@ createLocalFsProgress(QWidget *parent, const QString &title,
     return progress;
 }
 
+// Shows a folder in a local panel. What was selected in the previous one, such
+// as the folder that a click selects and opens, would stay selected unseen.
+void showLocalFolder(QTreeView &view, QFileSystemModel &model,
+                     const QString &path) {
+    const QPersistentModelIndex previous(view.rootIndex());
+    // index() alone finds no folder inside a hidden one, such as AppData
+    // or ~/.config, once the model has listed it while hidden entries
+    // are filtered out; setRootPath() makes the path visible.
+    view.setRootIndex(model.setRootPath(path));
+    if (view.rootIndex() != previous)
+        view.selectionModel()->clear();
+}
+
 } // namespace
 
 QString MainWindow::preferredLocalHomePath() const {
@@ -140,10 +153,7 @@ void MainWindow::setLeftRoot(const QString &path) {
     if (QDir(path).exists()) {
         const QString normalized = QDir(path).absolutePath();
         leftPath_->setPath(normalized);
-        // index() alone finds no folder inside a hidden one, such as AppData
-        // or ~/.config, once the model has listed it while hidden entries
-        // are filtered out; setRootPath() makes the path visible.
-        leftView_->setRootIndex(leftModel_->setRootPath(normalized));
+        showLocalFolder(*leftView_, *leftModel_, normalized);
         addRecentLocalPath(normalized);
         refreshLeftPathNavigation();
         refreshActionStates();
@@ -161,8 +171,7 @@ void MainWindow::setRightRoot(const QString &path) {
     if (QDir(path).exists()) {
         const QString normalized = QDir(path).absolutePath();
         rightPath_->setPath(normalized);
-        // See setLeftRoot().
-        rightView_->setRootIndex(rightLocalModel_->setRootPath(normalized));
+        showLocalFolder(*rightView_, *rightLocalModel_, normalized);
         addRecentLocalPath(normalized);
         refreshRightPathNavigation();
         refreshActionStates();
@@ -305,12 +314,7 @@ void MainWindow::copyLeftToRight() {
         }
 
         // Selection on the left panel (local source)
-        auto selectionModel = leftView_->selectionModel();
-        if (!selectionModel) {
-            UiAlerts::warning(this, tr("Copy"), tr("No selection available."));
-            return;
-        }
-        const auto rows = openscpui::selectedRows(selectionModel);
+        const auto rows = openscpui::selectedRows(*leftView_);
         if (rows.isEmpty()) {
             UiAlerts::information(this, tr("Copy"),
                                   tr("No entries selected in the left panel."));
@@ -364,12 +368,7 @@ void MainWindow::copyLeftToRight() {
         return;
     }
 
-    auto selectionModel = leftView_->selectionModel();
-    if (!selectionModel) {
-        UiAlerts::warning(this, tr("Copy"), tr("No selection available."));
-        return;
-    }
-    const auto rows = openscpui::selectedRows(selectionModel);
+    const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Copy"),
                               tr("No entries selected in the left panel."));
@@ -387,8 +386,7 @@ void MainWindow::moveLeftToRight() {
                               tr("No active remote session."));
             return;
         }
-        auto *selection = leftView_->selectionModel();
-        const auto rows = openscpui::selectedRows(selection);
+        const auto rows = openscpui::selectedRows(*leftView_);
         if (rows.isEmpty()) {
             UiAlerts::information(this, tr("Move"),
                                   tr("No entries selected in the left panel."));
@@ -421,7 +419,7 @@ void MainWindow::moveLeftToRight() {
                           tr("Destination folder does not exist."));
         return;
     }
-    const auto rows = openscpui::selectedRows(leftView_->selectionModel());
+    const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Move"),
                               tr("No entries selected in the left panel."));
@@ -438,7 +436,7 @@ void MainWindow::moveLeftToRight() {
 }
 
 void MainWindow::deleteFromLeft() {
-    const auto rows = openscpui::selectedRows(leftView_->selectionModel());
+    const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Delete"),
                               tr("No entries selected in the left panel."));
@@ -590,10 +588,7 @@ bool MainWindow::renameLocalSelectedEntry(const QFileInfo &selectedFileInfo) {
 }
 
 void MainWindow::renameLeftSelected() {
-    auto selectionModel = leftView_->selectionModel();
-    if (!selectionModel)
-        return;
-    const auto rows = openscpui::selectedRows(selectionModel);
+    const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.size() != 1) {
         UiAlerts::information(this, tr("Rename"),
                               tr("Select exactly one item."));

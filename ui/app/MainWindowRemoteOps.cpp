@@ -350,8 +350,7 @@ void MainWindow::downloadRightToLeft() {
         UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
         return;
     }
-    QModelIndexList rows =
-        openscpui::selectedRows(rightView_->selectionModel());
+    QModelIndexList rows = openscpui::selectedRows(*rightView_);
     if (rows.isEmpty()) {
         // Download everything visible (first level) if there is no selection
         int rowCount = rightRemoteModel_ ? rightRemoteModel_->rowCount() : 0;
@@ -396,12 +395,7 @@ void MainWindow::copyRightToLeft() {
             tr("The destination folder (left panel) does not exist."));
         return;
     }
-    auto selectionModel = rightView_->selectionModel();
-    if (!selectionModel) {
-        UiAlerts::warning(this, tr("Copy"), tr("No selection."));
-        return;
-    }
-    const auto rows = openscpui::selectedRows(selectionModel);
+    const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Copy"), tr("Nothing selected."));
         return;
@@ -424,7 +418,7 @@ void MainWindow::copyRightToLeft() {
 // - Remote -> download with progress and delete remotely on success.
 // - Local  -> local copy and delete the source.
 void MainWindow::moveRightToLeft() {
-    const auto rows = openscpui::selectedRows(rightView_->selectionModel());
+    const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Move"), tr("Nothing selected."));
         return;
@@ -576,10 +570,7 @@ void MainWindow::newFileRight() {
 
 // Rename the selected entry on the right pane (local or remote).
 void MainWindow::renameRightSelected() {
-    auto selectionModel = rightView_->selectionModel();
-    if (!selectionModel)
-        return;
-    const auto rows = openscpui::selectedRows(selectionModel);
+    const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.size() != 1) {
         UiAlerts::information(this, tr("Rename"),
                               tr("Select exactly one item."));
@@ -612,10 +603,7 @@ void MainWindow::renameRightSelected() {
 }
 
 void MainWindow::deleteRightSelected() {
-    auto *selectionModel = rightView_->selectionModel();
-    if (!selectionModel)
-        return;
-    const auto rows = openscpui::selectedRows(selectionModel);
+    const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Delete"), tr("Nothing selected."));
         return;
@@ -753,10 +741,7 @@ void MainWindow::changeRemotePermissions() {
             tr("Permissions are not supported for the active protocol."));
         return;
     }
-    auto *selectionModel = rightView_->selectionModel();
-    if (!selectionModel)
-        return;
-    const auto rows = openscpui::selectedRows(selectionModel);
+    const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.size() != 1) {
         UiAlerts::information(this, tr("Permissions"),
                               tr("Select only one item."));

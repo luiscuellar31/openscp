@@ -480,6 +480,12 @@ up a drag that is still downloading its batch. The panels take only drags that
 carry local files; text, web links and files that exist only inside another
 application, such as e-mail attachments, are refused.
 
+A panel command acts only on what its panel shows. `QFileSystemModel` holds
+every folder listed so far, and a view keeps selected what was selected in the
+folders it left, so `selectedRows()` is the only way to read a selection: it
+takes the rows of the folder in view, and none while a local panel has no
+folder. Opening another local folder also clears the selection.
+
 Copies, moves and deletions between local folders run on a pool of two
 threads that `MainWindow` owns, apart from the global pool the connection and
 the disconnect cleanup use. They stop at the next entry when canceled,

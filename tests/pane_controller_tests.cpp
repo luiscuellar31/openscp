@@ -1,5 +1,6 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "logic/common/RowSelection.hpp"
 #include "logic/navigation/PaneController.hpp"
 #include "logic/remote/RemoteModel.hpp"
 #include "logic/remote/RemoteOperationController.hpp"
@@ -10,6 +11,8 @@
 #include <QDialog>
 #include <QDir>
 #include <QFile>
+#include <QFileSystemModel>
+#include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QStandardItemModel>
@@ -17,6 +20,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QTreeView>
+#include <QVector>
 
 #include <algorithm>
 #include <memory>
@@ -205,6 +209,71 @@ OPENSCP_TEST(testSearchInRemoteSubfolders, test) {
             found.join(QStringLiteral(", ")).toStdString());
     test.check(activities == 1,
                "a finished search should count as activity of the session");
+}
+
+// Qt's selectedRows() took 145 ms for 5000 separate rows, and the panel's
+// summary asked for them after every change of the selection.
+OPENSCP_TEST(testSelectedRowsMatchesQt, test) {
+    QStandardItemModel rows(10, 3);
+    QTreeView view;
+    test.check(openscpui::selectedRows(view).isEmpty(),
+               "a view without rows should give none");
+    view.setModel(&rows);
+    test.check(openscpui::selectedRows(view).isEmpty(),
+               "no selection should give no rows");
+    for (const QVector<int> &chosen :
+         {QVector<int>{2, 3, 4}, QVector<int>{0, 2, 4, 5, 9}}) {
+        view.selectionModel()->select(openscpui::rowSelection(rows, {}, chosen),
+                                      QItemSelectionModel::ClearAndSelect);
+        test.check(openscpui::selectedRows(view) ==
+                           view.selectionModel()->selectedRows() &&
+                       openscpui::selectedRows(view).size() == chosen.size(),
+                   "the rows should be the ones Qt gives");
+    }
+
+    RemoteModel remote;
+    remote.setLoading(QStringLiteral("/"));
+    view.setModel(&remote);
+    view.selectionModel()->select(openscpui::rowSelection(remote, {}, {0}),
+                                  QItemSelectionModel::ClearAndSelect);
+    test.check(openscpui::selectedRows(view).isEmpty(),
+               "the loading row cannot be selected");
+}
+
+// Commands take these rows. One of a folder that is not in view, or the disk
+// itself in a panel that lost its folder, would be deleted or moved unseen.
+OPENSCP_TEST(testSelectedRowsKeepToTheFolderInView, test) {
+    QTemporaryDir temporary;
+    const QDir base(temporary.path());
+    const QString shown = base.filePath(QStringLiteral("shown"));
+    const QString other = base.filePath(QStringLiteral("other"));
+    test.check(base.mkpath(QStringLiteral("shown/chosen")) &&
+                   base.mkpath(QStringLiteral("other/unseen")),
+               "the panel needs its folders");
+    QFileSystemModel files;
+    QTreeView view;
+    view.setModel(&files);
+    view.setRootIndex(files.setRootPath(shown));
+    const auto select = [&](const QString &path) {
+        view.selectionModel()->select(files.index(path),
+                                      QItemSelectionModel::Select |
+                                          QItemSelectionModel::Rows);
+    };
+    const QString chosen = QDir(shown).filePath(QStringLiteral("chosen"));
+    select(chosen);
+    select(QDir(other).filePath(QStringLiteral("unseen")));
+    select(shown);
+    test.check(view.selectionModel()->selectedRows().size() == 3,
+               "rows of three folders should be selected");
+    test.check(openscpui::selectedRows(view) ==
+                   QModelIndexList{files.index(chosen)},
+               "only the row of the folder in view should count");
+
+    view.setRootIndex({});
+    select(QDir::rootPath());
+    test.check(!view.selectionModel()->selectedRows().isEmpty() &&
+                   openscpui::selectedRows(view).isEmpty(),
+               "a panel without its folder should give no rows");
 }
 
 } // namespace

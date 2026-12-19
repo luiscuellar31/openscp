@@ -223,7 +223,7 @@ void DragAwareTreeView::hideScrollBars() {
     updatingScrollBarVisibility_ = false;
 }
 
-void DragAwareTreeView::startDrag(Qt::DropActions supportedActions) {
+void DragAwareTreeView::startDrag(Qt::DropActions) {
     if (dragInProgress_) {
         if (auto *mainWindow = qobject_cast<QMainWindow *>(window())) {
             mainWindow->statusBar()->showMessage(
@@ -237,17 +237,10 @@ void DragAwareTreeView::startDrag(Qt::DropActions supportedActions) {
         return;
     }
 
-    // Fallback to default behavior (local models)
-    QModelIndexList indexes = selectedIndexes();
-    if (indexes.isEmpty()) {
-        QTreeView::startDrag(supportedActions);
+    const QModelIndexList rows = openscpui::selectedRows(*this);
+    QMimeData *mimeData = rows.isEmpty() ? nullptr : model()->mimeData(rows);
+    if (!mimeData)
         return;
-    }
-    QMimeData *mimeData = model()->mimeData(indexes);
-    if (!mimeData) {
-        QTreeView::startDrag(supportedActions);
-        return;
-    }
     auto drag = new QDrag(this);
     drag->setMimeData(mimeData);
     drag->exec(Qt::CopyAction);
@@ -352,7 +345,7 @@ void DragAwareTreeView::updateOverlayGeometry() {
 
 QModelIndexList DragAwareTreeView::collectRemoteSelectedRows() const {
     auto *selection = selectionModel();
-    QModelIndexList rows = openscpui::selectedRows(selection);
+    QModelIndexList rows = openscpui::selectedRows(*this);
     if (!rows.isEmpty() || !selection)
         return rows;
 

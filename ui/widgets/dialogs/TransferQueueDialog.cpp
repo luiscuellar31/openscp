@@ -1709,10 +1709,10 @@ void TransferQueueDialog::updateSummary() {
 
 QVector<quint64> TransferQueueDialog::selectedTaskIds() const {
     QVector<quint64> ids;
-    if (!table_ || !table_->selectionModel())
+    if (!table_)
         return ids;
 
-    const auto rows = openscpui::selectedRows(table_->selectionModel());
+    const auto rows = openscpui::selectedRows(*table_);
     ids.reserve(rows.size());
     for (const QModelIndex &idx : rows) {
         const QVariant raw = idx.data(TransferTaskTableModel::TaskIdRole);
