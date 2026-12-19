@@ -344,8 +344,22 @@ class MainWindow : public QMainWindow {
                                            const QModelIndexList &rows);
     void runLocalFsSelection(const QVector<QFileInfo> &sources,
                              const QDir &destination, bool deleteSource);
-    // Asks, naming what would go, and deletes the entries of one local folder
-    // on the local pool; closing the window waits for it as for copies.
+    // One operation on local entries. `step` runs on the local pool with the
+    // index of each path, and the rest on the UI thread.
+    struct LocalFsJob {
+        QString title;
+        QString label;
+        QStringList paths;
+        std::function<bool(qsizetype index, QString &error,
+                           const std::function<bool()> &shouldCancel)>
+            step;
+        std::function<QString(int succeeded, int failed)> summary;
+        std::function<void(bool allSucceeded)> onFinished;
+    };
+    // Shows its progress, which can cancel it, and then its result; closing
+    // the window waits for it.
+    void runLocalFsJob(const LocalFsJob &job);
+    // Asks, naming what would go, and deletes the entries of one local folder.
     void runLocalDelete(const QVector<QFileInfo> &entries);
     // `onFinished` runs on the UI thread once the job ends, told whether
     // every pair succeeded.
@@ -426,7 +440,7 @@ class MainWindow : public QMainWindow {
     QPointer<class QProgressDialog> connectProgress_;
     bool connectProgressDimmed_ = false;
     std::atomic<int> localFsJobsInFlight_{0};
-    // Local copies and moves stop at their next entry once this is set, as
+    // Local operations stop at their next entry once this is set, as
     // closing the window asks.
     std::shared_ptr<std::atomic_bool> localFsCanceled_ =
         std::make_shared<std::atomic_bool>(false);

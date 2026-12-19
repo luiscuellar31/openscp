@@ -1572,6 +1572,26 @@ OPENSCP_TEST(testDragOutNumbersNamesWithPercentSigns, test) {
 #endif
 }
 
+// Asks to delete the selection of the left panel, and says Yes only when the
+// question has both texts, so that a failure deletes nothing else.
+QString askToDeleteFromLeft(MainWindow &window, const QString &what,
+                            const QString &path) {
+    QString question;
+    QTimer::singleShot(0, &window, [&] {
+        auto *box =
+            qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box)
+            return;
+        question = box->text();
+        const bool expected =
+            question.contains(what) &&
+            question.contains(u'\n' + QDir::toNativeSeparators(path) + u'\n');
+        box->done(expected ? QMessageBox::Yes : QMessageBox::No);
+    });
+    QMetaObject::invokeMethod(&window, "deleteFromLeft");
+    return question;
+}
+
 OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
     QTemporaryDir temporary;
     test.check(temporary.isValid(), "the delete test needs a folder");
@@ -1613,24 +1633,8 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
     test.check(listed, "the entries to delete should be listed");
     if (!listed)
         return;
-    // Yes only to a question about both entries of this folder, so that a
-    // failure deletes nothing else.
     const auto askToDelete = [&] {
-        QString question;
-        QTimer::singleShot(0, &window, [&question, &panel] {
-            auto *box =
-                qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-            if (!box)
-                return;
-            question = box->text();
-            const bool both =
-                question.contains(QStringLiteral("2 items")) &&
-                question.contains(u'\n' + QDir::toNativeSeparators(panel) +
-                                  u'\n');
-            box->done(both ? QMessageBox::Yes : QMessageBox::No);
-        });
-        QMetaObject::invokeMethod(&window, "deleteFromLeft");
-        return question;
+        return askToDeleteFromLeft(window, QStringLiteral("2 items"), panel);
     };
     parts.leftView->selectionModel()->select(
         model->index(victim),
@@ -1656,6 +1660,53 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
                "the selected folder and link should be deleted");
     test.check(QFileInfo::exists(QDir(outside).filePath("kept.txt")),
                "deleting a link should keep its target's contents");
+}
+
+OPENSCP_TEST(testALocalDeleteCanBeCanceledFromItsProgress, test) {
+    QTemporaryDir temporary;
+    const QString panel = QDir(temporary.path()).filePath("panel");
+    const QString tree = QDir(panel).filePath("tree");
+    bool created = temporary.isValid() && QDir().mkpath(tree);
+    for (int index = 0; created && index < 500; ++index) {
+        QFile file(QDir(tree).filePath(QString::number(index)));
+        created = file.open(QIODevice::WriteOnly);
+    }
+    test.check(created, "the deletion needs its files");
+    if (!created)
+        return;
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    parts.leftPath->pathRequested(panel);
+    auto *model = qobject_cast<QFileSystemModel *>(parts.leftView->model());
+    const bool listed = openscp::testsupport::waitUntil(
+        [&] { return model->index(tree).isValid(); });
+    test.check(listed, "the folder to delete should be listed");
+    if (!listed)
+        return;
+    parts.leftView->selectionModel()->select(
+        model->index(tree),
+        QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    askToDeleteFromLeft(window, QStringLiteral("this item"), tree);
+    auto *progress = window.findChild<QProgressDialog *>(
+        QStringLiteral("localOperationProgress"));
+    auto *cancel = progress ? progress->findChild<QPushButton *>() : nullptr;
+    test.check(cancel != nullptr, "a local deletion should show its progress");
+    if (!cancel)
+        return;
+    cancel->click();
+    const auto message = [&] { return window.statusBar()->currentMessage(); };
+    test.check(openscp::testsupport::waitUntil([&] {
+                   return message().startsWith(QStringLiteral("Deleted: "));
+               }),
+               "the deletion should stop");
+    const bool some = !QDir(tree).isEmpty();
+    test.check(message().contains(QStringLiteral("Failed: 0")) &&
+                   message().contains(QStringLiteral("Canceled")) == some,
+               "the result should say that the deletion was canceled: " +
+                   message().toStdString());
 }
 
 // Windows does not let a test choose the home folder.

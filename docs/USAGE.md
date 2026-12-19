@@ -44,7 +44,8 @@ question names the item, or says how many would go and from which folder. On
 this computer, OpenSCP never deletes, moves or replaces a whole disk, the home
 folder, or a folder that holds it, and it leaves other disks mounted inside a
 deleted folder alone. A folder that the system does not let you delete keeps all
-it holds.
+it holds. A deletion that takes more than a second shows its progress, and
+Cancel stops it before the next file.
 
 ## Transfers
 

@@ -491,9 +491,9 @@ After a session, the right panel opens the local folder it had before.
 Copies, moves and deletions between local folders run on a pool of two
 threads that `MainWindow` owns, apart from the global pool the connection and
 the disconnect cleanup use. They stop at the next entry when canceled,
-removing what they staged; closing the window while one runs asks first. A
-copy or move that takes more than a second shows its progress, whose Cancel
-stops it the same way; a file being copied finishes first. Copies keep the
+removing what they staged; closing the window while one runs asks first. One
+that takes more than a second shows its progress, whose Cancel stops it the
+same way; a file being copied finishes first. Copies keep the
 date of their source and, except on Windows, the permissions of its folders,
 which each gets as soon as it is created.
 Closing stops nothing before the window is sure to close: connected, it

@@ -193,21 +193,41 @@ void MainWindow::runLocalFsOperation(
         return;
     }
 
+    LocalFsJob job;
+    job.title = deleteSource ? tr("Move") : tr("Copy");
+    job.label = deleteSource ? tr("Moving selected items...")
+                             : tr("Copying selected items...");
+    for (const LocalFsPair &pair : pairs)
+        job.paths.push_back(pair.sourcePath);
+    job.step = [pairs,
+                deleteSource](qsizetype index, QString &error,
+                              const std::function<bool()> &shouldCancel) {
+        const LocalFsPair &pair = pairs[index];
+        return deleteSource ? moveLocalEntry(pair.sourcePath, pair.targetPath,
+                                             error, shouldCancel)
+                            : copyLocalEntry(pair.sourcePath, pair.targetPath,
+                                             error, shouldCancel);
+    };
+    job.summary = [deleteSource, skippedCount](int succeeded, int failed) {
+        return buildLocalFsSummaryMessage(deleteSource, succeeded, failed,
+                                          skippedCount);
+    };
+    job.onFinished = std::move(onFinished);
+    runLocalFsJob(job);
+}
+
+void MainWindow::runLocalFsJob(const LocalFsJob &job) {
     ++localFsJobsInFlight_;
-    const QString label = deleteSource ? tr("Moving selected items...")
-                                       : tr("Copying selected items...");
-    statusBar()->showMessage(label, 1500);
+    statusBar()->showMessage(job.label, 1500);
 
     // Canceling stops before the next entry; a file being copied finishes
     // first.
     auto operationCanceled = std::make_shared<std::atomic_bool>(false);
-    const QPointer<QProgressDialog> progressDialog(
-        createLocalFsProgress(this, deleteSource ? tr("Move") : tr("Copy"),
-                              label, pairs.size(), operationCanceled));
+    const QPointer<QProgressDialog> progressDialog(createLocalFsProgress(
+        this, job.title, job.label, job.paths.size(), operationCanceled));
 
     QPointer<MainWindow> self(this);
-    localFsPool_.start([self, pairs, deleteSource, skippedCount, onFinished,
-                        label, progressDialog, operationCanceled,
+    localFsPool_.start([self, job, progressDialog, operationCanceled,
                         canceled = localFsCanceled_]() {
         int successCount = 0;
         int failureCount = 0;
@@ -217,18 +237,17 @@ void MainWindow::runLocalFsOperation(
         };
 
         bool wasCanceled = false;
-        for (qsizetype index = 0; index < pairs.size(); ++index) {
+        for (qsizetype index = 0; index < job.paths.size(); ++index) {
             if (shouldCancel()) {
                 wasCanceled = true;
                 break;
             }
-            const LocalFsPair &pair = pairs[index];
             if (QObject *const app = QCoreApplication::instance()) {
                 QMetaObject::invokeMethod(
                     app,
                     [progressDialog, index,
-                     text = label + QLatin1Char('\n') +
-                            QFileInfo(pair.sourcePath).fileName()] {
+                     text = job.label + QLatin1Char('\n') +
+                            QFileInfo(job.paths[index]).fileName()] {
                         if (!progressDialog)
                             return;
                         progressDialog->setLabelText(text);
@@ -238,15 +257,10 @@ void MainWindow::runLocalFsOperation(
                     Qt::QueuedConnection);
             }
             QString operationError;
-            const bool succeeded =
-                deleteSource ? moveLocalEntry(pair.sourcePath, pair.targetPath,
-                                              operationError, shouldCancel)
-                             : copyLocalEntry(pair.sourcePath, pair.targetPath,
-                                              operationError, shouldCancel);
-            if (succeeded) {
+            if (job.step(index, operationError, shouldCancel)) {
                 ++successCount;
             } else if (shouldCancel()) {
-                // A canceled entry is left as it was, not failed.
+                // A canceled entry did not fail.
                 wasCanceled = true;
                 break;
             } else {
@@ -260,16 +274,16 @@ void MainWindow::runLocalFsOperation(
             return;
         QMetaObject::invokeMethod(
             app,
-            [self, successCount, failureCount, skippedCount, lastError,
-             deleteSource, onFinished, progressDialog, wasCanceled]() {
+            [self, job, successCount, failureCount, lastError, progressDialog,
+             wasCanceled]() {
                 if (progressDialog)
                     progressDialog->deleteLater();
                 if (!self)
                     return;
 
                 --self->localFsJobsInFlight_;
-                if (onFinished)
-                    onFinished(failureCount == 0 && !wasCanceled);
+                if (job.onFinished)
+                    job.onFinished(failureCount == 0 && !wasCanceled);
 
                 // Refreshing the panels shows their paths, so the result,
                 // with its errors, comes after.
@@ -279,8 +293,7 @@ void MainWindow::runLocalFsOperation(
                 }
                 self->refreshActionStates();
 
-                QString statusMessage = buildLocalFsSummaryMessage(
-                    deleteSource, successCount, failureCount, skippedCount);
+                QString statusMessage = job.summary(successCount, failureCount);
                 if (wasCanceled) {
                     statusMessage +=
                         QStringLiteral("  |  ") +
@@ -463,51 +476,21 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
                           QMessageBox::Yes | QMessageBox::No) !=
         QMessageBox::Yes)
         return;
-    QStringList paths;
+
+    // A large tree, or a network volume, can take long to delete.
+    LocalFsJob job;
+    job.title = tr("Delete");
+    job.label = tr("Deleting selected items...");
     for (const QFileInfo &entry : entries)
-        paths.push_back(entry.absoluteFilePath());
-    // A large tree, or a network volume, can take long to delete, so it runs
-    // on the local pool rather than on the UI thread.
-    ++localFsJobsInFlight_;
-    QPointer<MainWindow> self(this);
-    localFsPool_.start([self, paths, canceled = localFsCanceled_]() {
-        int deletedCount = 0;
-        int failedCount = 0;
-        QString lastError;
-        for (const QString &path : paths) {
-            if (canceled->load())
-                break;
-            QString error;
-            if (removeLocalEntry(path, &error)) {
-                ++deletedCount;
-            } else {
-                ++failedCount;
-                lastError = error;
-            }
-        }
-        QObject *const app = QCoreApplication::instance();
-        if (!app)
-            return;
-        QMetaObject::invokeMethod(
-            app,
-            [self, deletedCount, failedCount, lastError]() {
-                if (!self)
-                    return;
-                --self->localFsJobsInFlight_;
-                // As after a copy, the result comes after the refresh.
-                self->setLeftRoot(self->leftPath_->path());
-                if (!self->rightIsRemote_)
-                    self->setRightRoot(self->rightPath_->path());
-                self->refreshActionStates();
-                QString message = tr("Deleted: %1  |  Failed: %2")
-                                      .arg(deletedCount)
-                                      .arg(failedCount);
-                if (!lastError.isEmpty())
-                    message += "\n" + tr("Last error: ") + lastError;
-                self->statusBar()->showMessage(message, 6000);
-            },
-            Qt::QueuedConnection);
-    });
+        job.paths.push_back(entry.absoluteFilePath());
+    job.step = [paths = job.paths](qsizetype index, QString &error,
+                                   const std::function<bool()> &shouldCancel) {
+        return removeLocalEntry(paths[index], &error, shouldCancel);
+    };
+    job.summary = [](int deleted, int failed) {
+        return tr("Deleted: %1  |  Failed: %2").arg(deleted).arg(failed);
+    };
+    runLocalFsJob(job);
 }
 
 void MainWindow::goUpLeft() {

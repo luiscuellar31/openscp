@@ -44,7 +44,9 @@ Borrar es definitivo: nada va a la Papelera. La pregunta nombra el elemento, o
 dice cuántos se borrarían y de qué carpeta. En este equipo, OpenSCP nunca borra,
 mueve ni reemplaza un disco completo, la carpeta personal ni una carpeta que la
 contenga, y no toca otros discos montados dentro de una carpeta borrada. Una
-carpeta que el sistema no permite borrar conserva todo su contenido.
+carpeta que el sistema no permite borrar conserva todo su contenido. Un borrado
+que tarda más de un segundo muestra su progreso, y Cancelar lo detiene antes del
+siguiente archivo.
 
 ## Transferencias
 

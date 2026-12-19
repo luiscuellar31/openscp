@@ -1635,10 +1635,10 @@ void MainWindow::closeEvent(QCloseEvent *e) {
     }
     if (localFsJobsInFlight_.load() > 0) {
         if (UiAlerts::question(
-                this, tr("Local copies running"),
-                tr("Local copies or moves are still running. Stop them and "
-                   "quit?\n\nWhat they did not finish stays as it was.")) !=
-            QMessageBox::Yes) {
+                this, tr("Local operations running"),
+                tr("Local copies, moves or deletions are still running. Stop "
+                   "them and quit?\n\nWhat they already did is not undone, "
+                   "and the rest stays as it was.")) != QMessageBox::Yes) {
             e->ignore();
             return;
         }
