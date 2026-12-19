@@ -92,7 +92,7 @@ INFO_PLIST_OUT="${CONTENTS_DIR}/Info.plist"
 QTPREFIX=""
 MACDEPLOYQT_PATH=""
 QT_HOST_WRAP_DIR=""
-# Temporary files: the notarization key and the icon, PKG and DMG staging.
+# Temporary files: the notarization key and the PKG and DMG staging.
 WORK_DIR=""
 
 source "${REPO_DIR}/scripts/lib/macos/signing.sh"
@@ -167,8 +167,6 @@ discover_macdeployqt() {
   fi
   die "macdeployqt not found. Install Qt 6 and ensure macdeployqt is available (or set QT_PREFIX/Qt6_DIR)."
 }
-
-year() { date +%Y; }
 
 version_key() {
   local v="${1:-0}"
@@ -267,23 +265,6 @@ write_sha256() {
   elif command -v openssl >/dev/null 2>&1; then
     openssl dgst -sha256 -r "$artifact" | awk '{print $1}' > "${artifact}.sha256"
   fi
-}
-
-generate_icns_from_png() {
-  local src_png="$1"; local dst_icns="$2"
-  ensure_cmd sips; ensure_cmd iconutil
-  local tmp_iconset
-  tmp_iconset="$(mktemp -d "${WORK_DIR:?package work directory is not set}/iconset.XXXXXX")"/icon.iconset
-  mkdir -p "$tmp_iconset"
-  # Required sizes for macOS iconset
-  local sizes=(16 32 64 128 256 512)
-  for sz in "${sizes[@]}"; do
-    sips -z "$sz" "$sz" "$src_png" --out "$tmp_iconset/icon_${sz}x${sz}.png" >/dev/null
-    local dbl=$((sz*2))
-    sips -z "$dbl" "$dbl" "$src_png" --out "$tmp_iconset/icon_${sz}x${sz}@2x.png" >/dev/null
-  done
-  iconutil -c icns "$tmp_iconset" -o "$dst_icns"
-  rm -rf "$(dirname "$tmp_iconset")"
 }
 
 list_deps() {
@@ -1052,7 +1033,6 @@ main() {
       -DOPENSCP_ENABLE_DEMO_MODE=OFF
     )
     if [[ -n "$QT_HOST_WRAP_DIR" ]]; then
-      cmake_args+=("-DCMAKE_AUTOUIC_EXECUTABLE=${QT_HOST_WRAP_DIR}/uic")
       cmake_args+=("-DCMAKE_AUTORCC_EXECUTABLE=${QT_HOST_WRAP_DIR}/rcc")
       cmake_args+=("-DCMAKE_AUTOMOC_EXECUTABLE=${QT_HOST_WRAP_DIR}/moc")
       cmake_args+=("-DOPENSCP_QT_HOST_TOOLS_DIR=${QT_HOST_WRAP_DIR}")
@@ -1113,15 +1093,8 @@ main() {
     cp "$QT_CONF_SRC" "$RESOURCES_DIR/qt.conf"
   fi
 
-  # App icon: ensure exists in Resources (generate if missing)
-  if [[ ! -f "$ICON_ICNS_PATH" ]]; then
-    if [[ -f "${REPO_DIR}/assets/macos/${ICON_BASENAME}.icns" ]]; then
-      cp "${REPO_DIR}/assets/macos/${ICON_BASENAME}.icns" "$ICON_ICNS_PATH"
-    elif [[ -f "${REPO_DIR}/assets/icons/app/macos-light/openscp-1024.png" ]]; then
-      log "Generating ${ICON_BASENAME}.icns from PNG"
-      generate_icns_from_png "${REPO_DIR}/assets/icons/app/macos-light/openscp-1024.png" "$ICON_ICNS_PATH"
-    fi
-  fi
+  # CMake puts the app icon in the bundle.
+  [[ -f "$ICON_ICNS_PATH" ]] || die "App icon not found: $ICON_ICNS_PATH"
 
   # Copy licenses inside the bundle for user visibility
   if [[ -d "${REPO_DIR}/docs/credits/LICENSES" ]]; then

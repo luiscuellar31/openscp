@@ -84,7 +84,6 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
 endif()
 
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -282,21 +281,6 @@ message(STATUS
     "OpenSCP: Qt ${Qt6_VERSION} (official artifact baseline: "
     "${OPENSCP_RECOMMENDED_QT_VERSION})")
 include(GNUInstallDirs)
-
-add_custom_target(openscp_format_check
-    COMMAND "${CMAKE_SOURCE_DIR}/scripts/checks/cpp-quality.sh" --format
-    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Checking all first-party C++ files with clang-format 17"
-    VERBATIM
-)
-
-add_custom_target(openscp_static_analysis
-    COMMAND "${CMAKE_SOURCE_DIR}/scripts/checks/cpp-quality.sh"
-            --tidy --cppcheck --build-dir "${CMAKE_BINARY_DIR}"
-    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Running clang-tidy and cppcheck on first-party C++ code"
-    VERBATIM
-)
 
 # Some universal Qt SDKs cannot execute their arm64 host-tool slice on every
 # supported development Mac even though the generated application is valid for

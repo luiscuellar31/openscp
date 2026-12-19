@@ -40,7 +40,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            binutils cmake g++ ninja-build pkg-config ripgrep \
+            binutils cmake g++ ninja-build pkg-config \
             libssh2-1-dev libssl-dev libcurl4-openssl-dev libtinyxml2-dev libsecret-1-dev \
             qt6-base-dev libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
             libgl1-mesa-dev
@@ -211,7 +211,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            binutils cmake ninja-build pkg-config ripgrep shellcheck \
+            binutils cmake ninja-build pkg-config shellcheck \
             libssh2-1-dev libssl-dev libcurl4-openssl-dev libtinyxml2-dev libsecret-1-dev \
             qt6-base-dev libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
             libgl1-mesa-dev
@@ -256,7 +256,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            binutils cmake ninja-build pkg-config ripgrep \
+            binutils cmake ninja-build pkg-config \
             libssh2-1-dev libssl-dev libcurl4-openssl-dev libtinyxml2-dev libsecret-1-dev \
             qt6-base-dev libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
             libgl1-mesa-dev

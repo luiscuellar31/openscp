@@ -126,23 +126,7 @@ appimage_arch() {
 prepare_desktop() {
   local dst="$1"
   mkdir -p "$(dirname "$dst")"
-  if [[ -f "${REPO_DIR}/assets/linux/openscp.desktop" ]]; then
-    cp "${REPO_DIR}/assets/linux/openscp.desktop" "$dst"
-    return
-  fi
-  cat > "$dst" << 'EOF'
-[Desktop Entry]
-Type=Application
-Name=OpenSCP
-GenericName=Remote File Transfer Client
-Comment=Lightweight two-panel client for remote file transfers
-Exec=openscp
-Icon=openscp
-Terminal=false
-Categories=Network;FileTransfer;
-Keywords=Remote;File;Transfer;Client;Network;
-StartupWMClass=OpenSCP
-EOF
+  cp "${REPO_DIR}/assets/linux/openscp.desktop" "$dst"
 }
 
 # Stages the standard icon at every size scripts/icons generates, as the
@@ -257,7 +241,6 @@ ensure_optional_qt_desktop_theme_plugins() {
   fi
 
   # Keep Linux look closer to host desktop theme when these plugins are available.
-  copy_optional_qt_plugin "$plugin_root" "styles" "qgtk3"
   copy_optional_qt_plugin "$plugin_root" "platformthemes" "qgtk3"
   copy_optional_qt_plugin "$plugin_root" "platformthemes" "qxdgdesktopportal"
 }

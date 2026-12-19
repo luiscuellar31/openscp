@@ -130,9 +130,7 @@ jobs:
           py7zrversion: "==1.1.0"
 
       - name: Install macOS build tools
-        run: |
-          brew install pkg-config openssl@3
-          echo "OPENSSL_BIN=$(brew --prefix openssl@3)/bin/openssl" >> "$GITHUB_ENV"
+        run: brew install pkg-config
 
       - name: Build pinned macOS dependencies for the deployment target
         env:
