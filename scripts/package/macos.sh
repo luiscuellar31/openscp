@@ -935,6 +935,18 @@ sanitize_qt_plugins_linkage() {
   find "$PLUGINS_DIR" -type d -empty -delete 2>/dev/null || true
 }
 
+# Qt and Sparkle come as universal binaries. Without this, a package for one
+# architecture would be almost twice as large for code that it never runs.
+remove_other_architectures() {
+  [[ "$ARCHS" != *";"* ]] || return 0
+  local binary=""
+  while IFS= read -r -d '' binary; do
+    if /usr/bin/file -b "$binary" | grep -q 'universal binary'; then
+      lipo "$binary" -thin "$ARCHS" -output "$binary"
+    fi
+  done < <(find "$FRAMEWORKS_DIR" "$PLUGINS_DIR" -type f -print0)
+}
+
 main() {
   if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     usage
@@ -1192,6 +1204,7 @@ main() {
   # Final pass: prune optional plugins that still leak external references.
   log "Sanitizing bundled Qt plugins"
   sanitize_qt_plugins_linkage
+  remove_other_architectures
 
   # Validate and fix any lingering Homebrew/Conda refs
   log "Validating linkage for internal libraries"

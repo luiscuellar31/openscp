@@ -26,7 +26,7 @@ create_dmg() {
   local maximum_attempts=3
   while (( attempt <= maximum_attempts )); do
     if hdiutil create -ov -fs HFS+ -volname "$volume_name" \
-      -srcfolder "$staging" -format UDZO -imagekey zlib-level=9 \
+      -srcfolder "$staging" -format ULMO \
       "$dmg_path"; then
       break
     fi

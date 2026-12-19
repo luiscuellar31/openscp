@@ -175,7 +175,7 @@ jobs:
 
       - name: Verify macOS bundle linkage
         run: |
-          MAX_BUNDLE_SIZE_MIB=80 \
+          MAX_BUNDLE_SIZE_MIB=45 \
             bash ./scripts/verify/macos-bundle.sh build-macos-package/OpenSCP.app
 
       - name: Collect macOS artifacts
