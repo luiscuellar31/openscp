@@ -48,6 +48,9 @@ carpeta que el sistema no permite borrar conserva todo su contenido. Un borrado
 que tarda más de un segundo muestra su progreso, y Cancelar lo detiene antes del
 siguiente archivo.
 
+Mover también pregunta antes, desde cualquiera de los dos paneles, y dice el
+origen y el destino.
+
 ## Transferencias
 
 Las descargas locales rechazan los enlaces simbólicos en las carpetas

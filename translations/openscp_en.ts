@@ -31,8 +31,8 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="279"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="341"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="280"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="342"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="174"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="265"/>
         <source>Queued: %n downloads</source>
@@ -42,7 +42,21 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="487"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="387"/>
+        <source>Download %n items and delete them from the server?
+Source: %1
+Destination: %2</source>
+        <translation>
+            <numerusform>Download %n item and delete it from the server?
+Source: %1
+Destination: %2</numerusform>
+            <numerusform>Download %n items and delete them from the server?
+Source: %1
+Destination: %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="499"/>
         <source>Queued: %n uploads</source>
         <translation>
             <numerusform>Queued: %n upload</numerusform>
@@ -134,7 +148,38 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="471"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="136"/>
+        <source>Move %n items?
+Source: %1
+Destination: %2
+Items on another volume will be copied and then removed.</source>
+        <translation>
+            <numerusform>Move %n item?
+Source: %1
+Destination: %2
+Items on another volume will be copied and then removed.</numerusform>
+            <numerusform>Move %n items?
+Source: %1
+Destination: %2
+Items on another volume will be copied and then removed.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="437"/>
+        <source>Upload %n items and delete them from this computer?
+Source: %1
+Destination: %2</source>
+        <translation>
+            <numerusform>Upload %n item and delete it from this computer?
+Source: %1
+Destination: %2</numerusform>
+            <numerusform>Upload %n items and delete them from this computer?
+Source: %1
+Destination: %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="485"/>
         <source>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</source>

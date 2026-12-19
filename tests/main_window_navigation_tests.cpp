@@ -1736,8 +1736,8 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
     const QString chosen = QStringLiteral("chosen");
     // Before the window lists the home folder: a listing without them that
     // arrived later would take them out of the panels.
-    for (const char *name :
-         {"deleteFromLeft", "moveLeftToRight", "deleteRightSelected"}) {
+    for (const char *name : {"deleteFromLeft", "moveLeftToRight",
+                             "deleteRightSelected", "moveRightToLeft"}) {
         const QString folder = base.filePath(QString::fromLatin1(name));
         const bool created = QDir().mkpath(folder) &&
                              QDir().mkpath(folder + QStringLiteral("-other")) &&
@@ -1763,6 +1763,8 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
           Command{"moveLeftToRight", parts.leftPath, parts.rightPath,
                   parts.leftView},
           Command{"deleteRightSelected", parts.rightPath, parts.leftPath,
+                  parts.rightView},
+          Command{"moveRightToLeft", parts.rightPath, parts.leftPath,
                   parts.rightView}}) {
         const std::string name = command.slot;
         const QDir folder(base.filePath(QString::fromLatin1(command.slot)));
@@ -1795,11 +1797,8 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
             test.check(replaced, name + " should list the new files");
             if (auto *box = qobject_cast<QMessageBox *>(
                     QApplication::activeModalWidget())) {
-                // A deletion says from which folder.
-                const bool here =
-                    name == "moveLeftToRight" ||
-                    box->text().contains(QDir::toNativeSeparators(
-                        QStringLiteral("\n") + folder.path() + u'\n'));
+                const bool here = box->text().contains(
+                    QDir::toNativeSeparators(folder.path()) + u'\n');
                 test.check(here, name + " should name the folder: " +
                                      box->text().toStdString());
                 box->done(replaced && here ? QMessageBox::Yes

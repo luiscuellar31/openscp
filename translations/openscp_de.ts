@@ -874,27 +874,27 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
         <translation>Elemente suchen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="197"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="333"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="387"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="400"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="211"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="347"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="401"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="412"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="197"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="405"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="438"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="423"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="211"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="419"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="459"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="435"/>
         <source>Move</source>
         <translation>Verschieben</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="475"/>
         <location filename="../ui/app/MainWindow.cpp" line="571"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="455"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="482"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="608"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="469"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="496"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="620"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="236"/>
         <source>Delete</source>
         <translation>Löschen</translation>
@@ -912,26 +912,26 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="480"/>
         <location filename="../ui/app/MainWindow.cpp" line="565"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="631"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="532"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="645"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="544"/>
         <source>New folder</source>
         <translation>Neuer Ordner</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="482"/>
         <location filename="../ui/app/MainWindow.cpp" line="568"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="572"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="593"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="575"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="586"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="586"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="607"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="587"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="598"/>
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="485"/>
         <location filename="../ui/app/MainWindow.cpp" line="574"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="643"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="555"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="657"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="567"/>
         <source>New file</source>
         <translation>Neue Datei</translation>
     </message>
@@ -941,10 +941,10 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="541"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="296"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="321"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="336"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="360"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="297"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="322"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="337"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="361"/>
         <source>Download</source>
         <translation>Herunterladen</translation>
     </message>
@@ -960,9 +960,9 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="559"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="84"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="110"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="120"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="85"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="111"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="121"/>
         <source>Open in terminal</source>
         <translation>Im Terminal öffnen</translation>
     </message>
@@ -1369,22 +1369,22 @@ Für Downloads muss ein Remote-Dateipfad eingegeben werden.</translation>
         <translation>Aktuellen Pfad aus Favoriten entfernen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="584"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="606"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="621"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="598"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="620"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="635"/>
         <source>Local</source>
         <translation>Lokal</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="319"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="325"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="399"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="301"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="350"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="411"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="439"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="455"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="471"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="333"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="339"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="413"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="302"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="351"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="423"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="451"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="467"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="483"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="138"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="645"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="400"/>
@@ -2078,12 +2078,12 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation>Kopiert: %1  |  Fehlgeschlagen: %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="139"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="153"/>
         <source>Select left folder</source>
         <translation>Linken Ordner auswählen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="147"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="161"/>
         <source>Select right folder</source>
         <translation>Rechten Ordner auswählen</translation>
     </message>
@@ -2092,14 +2092,14 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation type="vanished">Links: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="162"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="180"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="176"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="194"/>
         <source>Invalid path</source>
         <translation>Ungültiger Pfad</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="163"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="181"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="177"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="195"/>
         <source>Folder does not exist.</source>
         <translation>Ordner ist nicht vorhanden.</translation>
     </message>
@@ -2108,20 +2108,19 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation type="vanished">Rechts: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="198"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="212"/>
         <source>Moving selected items...</source>
         <translation>Ausgewählte Elemente werden verschoben...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="199"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="213"/>
         <source>Copying selected items...</source>
         <translation>Ausgewählte Elemente werden kopiert...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="445"/>
         <source>Move the selected items to the other panel?
 Items on another volume will be copied and then removed.</source>
-        <translation>Ausgewählte Elemente in den anderen Bereich verschieben?
+        <translation type="vanished">Ausgewählte Elemente in den anderen Bereich verschieben?
 Elemente auf einem anderen Datenträger werden kopiert und anschließend entfernt.</translation>
     </message>
     <message>
@@ -2130,22 +2129,22 @@ Elemente auf einem anderen Datenträger werden kopiert und anschließend entfern
         <translation>Quelle konnte nicht gelöscht werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="304"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="318"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="289"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="287"/>
         <source>Last error: </source>
         <translation>Letzter Fehler: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="320"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="326"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="400"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="301"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="350"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="411"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="439"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="455"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="472"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="334"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="340"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="414"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="302"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="351"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="423"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="451"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="467"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="484"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="138"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="645"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="401"/>
@@ -2157,59 +2156,59 @@ Elemente auf einem anderen Datenträger werden kopiert und anschließend entfern
         <translation type="vanished">Keine Auswahl verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="334"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="388"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="406"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="439"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="456"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="348"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="402"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="420"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="460"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="470"/>
         <source>No entries selected in the left panel.</source>
         <translation>Im linken Bereich sind keine Einträge ausgewählt.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="739"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="363"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="449"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="496"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="377"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="461"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="508"/>
         <source>Upload</source>
         <translation>Hochladen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="364"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="378"/>
         <source>Transfer-only mode currently supports uploading files only.</source>
         <translation>Der reine Übertragungsmodus unterstützt derzeit nur das Hochladen von Dateien.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="368"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="382"/>
         <source>Preparing uploads; folders skipped in transfer-only mode: %1</source>
         <translation>Uploads werden vorbereitet; im reinen Übertragungsmodus übersprungene Ordner: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="380"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="432"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="312"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="394"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="429"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="394"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="453"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="313"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="406"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="441"/>
         <source>Invalid destination</source>
         <translation>Ungültiges Ziel</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="381"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="433"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="313"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="395"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="454"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="314"/>
         <source>Destination folder does not exist.</source>
         <translation>Zielordner ist nicht vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="418"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="444"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="141"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="441"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="392"/>
         <source>Confirm move</source>
         <translation>Verschieben bestätigen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="419"/>
         <source>This will upload to the server and delete the local source.
 Continue?</source>
-        <translation>Dadurch wird die Datei auf den Server hochgeladen und die lokale Quelle gelöscht.
+        <translation type="vanished">Dadurch wird die Datei auf den Server hochgeladen und die lokale Quelle gelöscht.
 Fortfahren?</translation>
     </message>
     <message>
@@ -2219,7 +2218,7 @@ Continue?</source>
 Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="475"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="489"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="211"/>
         <source>Confirm delete</source>
         <translation>Löschen bestätigen</translation>
@@ -2231,67 +2230,98 @@ Continue?</source>
 Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="491"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="505"/>
         <source>Deleted: %1  |  Failed: %2</source>
         <translation>Gelöscht: %1  |  Fehlgeschlagen: %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="516"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="530"/>
         <source>Open location</source>
         <translation>Speicherort öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="538"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="552"/>
         <source>Opening preference</source>
         <translation>Öffnungsoption</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="539"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="553"/>
         <source>How do you want to open this file?</source>
         <translation>Wie möchten Sie diese Datei öffnen?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="540"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="554"/>
         <source>Open file</source>
         <translation>Datei öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="542"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="556"/>
         <source>Show folder</source>
         <translation>Ordner anzeigen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="594"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="576"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="608"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="588"/>
         <source>Select exactly one item.</source>
         <translation>Wählen Sie genau ein Element aus.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="572"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="586"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="586"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="598"/>
         <source>New name:</source>
         <translation>Neuer Name:</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="584"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="598"/>
         <source>Could not rename.</source>
         <translation>Umbenennen fehlgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="631"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="643"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="532"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="555"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="645"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="657"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="544"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="567"/>
         <source>Name:</source>
         <translation>Name:</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="606"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="620"/>
         <source>Could not create folder.</source>
         <translation>Ordner konnte nicht erstellt werden.</translation>
     </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="136"/>
+        <source>Move %n items?
+Source: %1
+Destination: %2
+Items on another volume will be copied and then removed.</source>
+        <translation>
+            <numerusform>%n Element verschieben?
+Quelle: %1
+Ziel: %2
+Elemente auf einem anderen Datenträger werden kopiert und anschließend entfernt.</numerusform>
+            <numerusform>%n Elemente verschieben?
+Quelle: %1
+Ziel: %2
+Elemente auf einem anderen Datenträger werden kopiert und anschließend entfernt.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="437"/>
+        <source>Upload %n items and delete them from this computer?
+Source: %1
+Destination: %2</source>
+        <translation>
+            <numerusform>%n Element hochladen und von diesem Computer löschen?
+Quelle: %1
+Ziel: %2</numerusform>
+            <numerusform>%n Elemente hochladen und von diesem Computer löschen?
+Quelle: %1
+Ziel: %2</numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="468"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="482"/>
         <source>This will permanently delete this item from this computer:
 %1
 Continue?</source>
@@ -2300,7 +2330,7 @@ Continue?</source>
 Fortfahren?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="471"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="485"/>
         <source>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</source>
@@ -2314,18 +2344,18 @@ Fortfahren?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="483"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="497"/>
         <source>Deleting selected items...</source>
         <translation>Ausgewählte Elemente werden gelöscht...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="613"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="627"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="159"/>
         <source>File exists</source>
         <translation>Datei ist bereits vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="614"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="628"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="160"/>
         <source>«%1» already exists.
 Overwrite?</source>
@@ -2333,13 +2363,13 @@ Overwrite?</source>
 Überschreiben?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="621"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="635"/>
         <source>Could not create file.</source>
         <translation>Datei konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="650"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="566"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="664"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="578"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="117"/>
         <source>File created: </source>
         <translation>Datei erstellt: </translation>
@@ -2355,85 +2385,85 @@ Overwrite?</source>
         <translation>In den rechten Bereich verschieben</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="85"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="86"/>
         <source>The right panel must be connected as remote.</source>
         <translation>Der rechte Bereich muss als Remote-Bereich verbunden sein.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="111"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="112"/>
         <source>Could not prepare the terminal command.
 %1</source>
         <translation>Der Terminalbefehl konnte nicht vorbereitet werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="113"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="122"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="114"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="123"/>
         <source>Unknown error.</source>
         <translation>Unbekannter Fehler.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="121"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="122"/>
         <source>Could not open a remote terminal.
 %1</source>
         <translation>Ein Remote-Terminal konnte nicht geöffnet werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="132"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="133"/>
         <source>Opening remote terminal at %1</source>
         <translation>Remote-Terminal wird unter %1 geöffnet</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="134"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="135"/>
         <source> (interactive login required)</source>
         <translation> (interaktive Anmeldung erforderlich)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="137"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="138"/>
         <source> (password may be requested by OpenSSH for security)</source>
         <translation> (OpenSSH kann aus Sicherheitsgründen nach dem Passwort fragen)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="140"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="141"/>
         <source> (auto-fallback to SFTP CLI enabled)</source>
         <translation> (automatischer Rückgriff auf die SFTP-CLI aktiviert)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="154"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="155"/>
         <source>Remote path: %1</source>
         <translation>Remote-Pfad: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="165"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="166"/>
         <source>Refresh is not available in transfer-only mode.</source>
         <translation>Aktualisieren ist im reinen Übertragungsmodus nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="177"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="178"/>
         <source>Remote control connection is not available</source>
         <translation>Remote-Steuerverbindung ist nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="219"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="220"/>
         <source>Refreshing remote folder…</source>
         <translation>Remote-Ordner wird aktualisiert…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="220"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="221"/>
         <source>Opening remote folder…</source>
         <translation>Remote-Ordner wird geöffnet…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="262"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="592"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="263"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="723"/>
         <source>Invalid name</source>
         <translation>Ungültiger Name</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="279"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="341"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="280"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="342"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="174"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="265"/>
         <source>Queued: %n downloads</source>
@@ -2443,7 +2473,21 @@ Overwrite?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="487"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="387"/>
+        <source>Download %n items and delete them from the server?
+Source: %1
+Destination: %2</source>
+        <translation>
+            <numerusform>%n Element herunterladen und vom Server löschen?
+Quelle: %1
+Ziel: %2</numerusform>
+            <numerusform>%n Elemente herunterladen und vom Server löschen?
+Quelle: %1
+Ziel: %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="499"/>
         <source>Queued: %n uploads</source>
         <translation>
             <numerusform>Eingereiht: %n Upload</numerusform>
@@ -2455,38 +2499,38 @@ Overwrite?</source>
         <translation type="vanished">Eingereiht: %1 Downloads</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="284"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="285"/>
         <source>Download already queued</source>
         <translation>Download bereits eingereiht</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="297"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="298"/>
         <source>The right panel is not remote.</source>
         <translation>Der rechte Bereich ist kein Remote-Bereich.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="305"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="306"/>
         <source>Select destination folder (local)</source>
         <translation>Zielordner auswählen (lokal)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="322"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="323"/>
         <source>Remote file path (absolute or relative to %1):</source>
         <translation>Remote-Dateipfad (absolut oder relativ zu %1):</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="337"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="338"/>
         <source>Enter a valid remote file path.</source>
         <translation>Geben Sie einen gültigen Remote-Dateipfad ein.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="361"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="362"/>
         <source>Nothing to download.</source>
         <translation>Keine Dateien zum Herunterladen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="395"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="430"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="407"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="442"/>
         <source>The destination folder (left panel) does not exist.</source>
         <translation>Der Zielordner (linker Bereich) ist nicht vorhanden.</translation>
     </message>
@@ -2495,19 +2539,19 @@ Overwrite?</source>
         <translation type="vanished">Keine Auswahl.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="400"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="423"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="608"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="412"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="435"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="620"/>
         <source>Nothing selected.</source>
         <translation>Nichts ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="450"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="462"/>
         <source>The right panel is not remote or there is no active session.</source>
         <translation>Der rechte Bereich ist kein Remote-Bereich oder es besteht keine aktive Sitzung.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="466"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="478"/>
         <source>Select files to upload</source>
         <translation>Dateien zum Hochladen auswählen</translation>
     </message>
@@ -2516,12 +2560,12 @@ Overwrite?</source>
         <translation type="vanished">Eingereiht: %1 Uploads</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="494"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="506"/>
         <source>Select files or folders to upload</source>
         <translation>Dateien oder Ordner zum Hochladen auswählen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="518"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="530"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="649"/>
         <source>Nothing to upload.</source>
         <translation>Keine Dateien zum Hochladen.</translation>
@@ -2533,13 +2577,13 @@ Continue?</source>
 Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="687"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="699"/>
         <source>Change permissions…</source>
         <translation>Berechtigungen ändern…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="733"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="739"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="745"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="751"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="358"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="386"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="437"/>
@@ -2547,12 +2591,12 @@ Fortfahren?</translation>
         <translation>Berechtigungen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="734"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="746"/>
         <source>Permissions are not supported for the active protocol.</source>
         <translation>Berechtigungen werden vom aktiven Protokoll nicht unterstützt.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="740"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="752"/>
         <source>Select only one item.</source>
         <translation>Wählen Sie nur ein Element aus.</translation>
     </message>
@@ -2778,7 +2822,7 @@ Ohne dieses Limit weiter scannen?</translation>
         <translation>Erreichte Tiefenlimits: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="300"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="314"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="285"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="140"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="283"/>

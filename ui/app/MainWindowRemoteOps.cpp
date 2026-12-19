@@ -4,6 +4,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/connections/TerminalCommandBuilder.hpp"
 #include "logic/remote/RemoteActionController.hpp"
@@ -380,6 +381,17 @@ void MainWindow::downloadRemoteRows(const QModelIndexList &rows,
         seeds.push_back({joinRemotePath(remoteBase, name),
                          destination.filePath(name),
                          rightRemoteModel_->isDir(row)});
+    }
+    if (moveSources && !seeds.isEmpty()) {
+        const QString question =
+            tr("Download %n items and delete them from the server?\n"
+               "Source: %1\nDestination: %2",
+               nullptr, pluralCount(seeds.size()))
+                .arg(seeds.size() == 1 ? seeds.front().remotePath : remoteBase,
+                     QDir::toNativeSeparators(destination.path()));
+        if (UiAlerts::question(this, tr("Confirm move"), question) !=
+            QMessageBox::Yes)
+            return;
     }
     runRemoteDownloadPrescan(seeds, skippedInvalidCount, moveSources);
 }

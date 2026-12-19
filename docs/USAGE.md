@@ -47,6 +47,9 @@ deleted folder alone. A folder that the system does not let you delete keeps all
 it holds. A deletion that takes more than a second shows its progress, and
 Cancel stops it before the next file.
 
+Moving also asks first, from either panel, and names the source and the
+destination.
+
 ## Transfers
 
 Local downloads reject symbolic links in user-writable destination parent

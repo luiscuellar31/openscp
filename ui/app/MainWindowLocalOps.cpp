@@ -128,6 +128,20 @@ QVector<QFileInfo> MainWindow::localEntries(const QFileSystemModel *model,
 void MainWindow::runLocalFsSelection(const QVector<QFileInfo> &sources,
                                      const QDir &destination,
                                      bool deleteSource) {
+    if (deleteSource) {
+        const QFileInfo &first = sources.front();
+        const QString from = sources.size() == 1 ? first.absoluteFilePath()
+                                                 : first.absolutePath();
+        const QString question =
+            tr("Move %n items?\nSource: %1\nDestination: %2\n"
+               "Items on another volume will be copied and then removed.",
+               nullptr, pluralCount(sources.size()))
+                .arg(QDir::toNativeSeparators(from),
+                     QDir::toNativeSeparators(destination.path()));
+        if (UiAlerts::question(this, tr("Confirm move"), question) !=
+            QMessageBox::Yes)
+            return;
+    }
     int skipped = 0;
     const auto selectedPairs = buildLocalDestinationPairsWithOverwritePrompt(
         this, sources, destination, &skipped);
@@ -415,11 +429,18 @@ void MainWindow::moveLeftToRight() {
             roots.push_back({source.absoluteFilePath(),
                              joinRemotePath(remoteBase, source.fileName())});
         }
-        if (UiAlerts::question(this, tr("Confirm move"),
-                               tr("This will upload to the server and "
-                                  "delete the local source.\nContinue?")) !=
-            QMessageBox::Yes) {
-            return;
+        if (!roots.isEmpty()) {
+            const QString &first = roots.front().first;
+            const QString from =
+                roots.size() == 1 ? first : QFileInfo(first).absolutePath();
+            const QString question =
+                tr("Upload %n items and delete them from this computer?\n"
+                   "Source: %1\nDestination: %2",
+                   nullptr, pluralCount(roots.size()))
+                    .arg(QDir::toNativeSeparators(from), remoteBase);
+            if (UiAlerts::question(this, tr("Confirm move"), question) !=
+                QMessageBox::Yes)
+                return;
         }
         startLocalUploadDiscovery(roots, true);
         return;
@@ -439,14 +460,7 @@ void MainWindow::moveLeftToRight() {
                               tr("No entries selected in the left panel."));
         return;
     }
-    const QVector<QFileInfo> sources = localEntries(leftModel_, rows);
-    if (UiAlerts::question(
-            this, tr("Confirm move"),
-            tr("Move the selected items to the other panel?\n"
-               "Items on another volume will be copied and then removed.")) !=
-        QMessageBox::Yes)
-        return;
-    runLocalFsSelection(sources, dstDir, true);
+    runLocalFsSelection(localEntries(leftModel_, rows), dstDir, true);
 }
 
 void MainWindow::deleteFromLeft() {
