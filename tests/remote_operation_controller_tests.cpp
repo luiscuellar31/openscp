@@ -414,7 +414,7 @@ OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
     controller.submit(RemoteOperationController::DeleteRequest{
         "/old.txt", RemoteOperationController::DeleteKind::File, false, {}});
     RemoteOperationController::DeleteRequest emptyDirectoryCleanup{
-        "/", RemoteOperationController::DeleteKind::Directory, true, {}};
+        "/docs", RemoteOperationController::DeleteKind::Directory, true, {}};
     emptyDirectoryCleanup.emptyDirectoriesOnly = true;
     controller.submit(emptyDirectoryCleanup);
     controller.submit(
@@ -443,8 +443,6 @@ OPENSCP_TEST(testTypedOperationsAreSerialized, test) {
     {
         std::lock_guard lock(state->mutex);
         const bool cleanupDeletedFile =
-            std::find(state->calls.cbegin(), state->calls.cend(),
-                      "removeFile:/alpha.txt") != state->calls.cend() ||
             std::find(state->calls.cbegin(), state->calls.cend(),
                       "removeFile:/docs/beta.txt") != state->calls.cend();
         test.check(!cleanupDeletedFile,
@@ -573,6 +571,39 @@ OPENSCP_TEST(testRecursiveDeleteRemovesLinksWithoutFollowingThem, test) {
     test.check(!called("list:/links/current") &&
                    !called("removeFile:/links/current/link-target.txt"),
                "a recursive delete must never follow a link");
+}
+
+OPENSCP_TEST(testNoRequestReachesTheWholeServer, test) {
+    RemoteOperationController controller;
+    const auto state = std::make_shared<FakeState>();
+    int refused = 0;
+    QObject::connect(
+        &controller, &RemoteOperationController::jobFinished, &controller,
+        [&](const RemoteOperationController::Completion &finished) {
+            refused += finished.result.outcome ==
+                       RemoteOperationController::Outcome::Failed;
+        });
+    controller.installSession(makeConnectedClient(state));
+    int submitted = 0;
+    for (const char *path : {"/", "", "/links/.."}) {
+        RemoteOperationController::DeleteRequest deletion;
+        deletion.path = QString::fromLatin1(path);
+        deletion.kind = RemoteOperationController::DeleteKind::Directory;
+        for (const bool recursive : {true, false}) {
+            deletion.recursive = recursive;
+            controller.submit(deletion);
+            ++submitted;
+        }
+        RemoteOperationController::ChmodRequest permissions;
+        permissions.path = deletion.path;
+        permissions.recursive = true;
+        controller.submit(permissions);
+        ++submitted;
+    }
+    test.check(waitUntil([&] { return refused == submitted; }),
+               "deleting or changing the whole server should be refused");
+    std::lock_guard lock(state->mutex);
+    test.check(state->calls.empty(), "nothing should reach the server");
 }
 
 OPENSCP_TEST(testRecursiveMutationsThrottleTheirProgress, test) {

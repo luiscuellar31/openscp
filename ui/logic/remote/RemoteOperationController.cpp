@@ -816,12 +816,15 @@ class RemoteOperationController::Impl {
     RunSummary execute(const Job &job, const DeleteRequest &request,
                        std::stop_token stopToken) {
         const QString path = normalizeRemotePath(request.path);
-        if (request.kind == DeleteKind::File || !request.recursive) {
+        // Never everything on the server, whatever the caller asked for.
+        const bool refused = path == QLatin1String("/");
+        if (refused || request.kind == DeleteKind::File || !request.recursive) {
             std::string rawError;
             const bool ok =
-                request.kind == DeleteKind::File
-                    ? client_->removeFile(path.toStdString(), rawError)
-                    : client_->removeDir(path.toStdString(), rawError);
+                !refused &&
+                (request.kind == DeleteKind::File
+                     ? client_->removeFile(path.toStdString(), rawError)
+                     : client_->removeDir(path.toStdString(), rawError));
             RunSummary summary = mutationSummary(
                 job, stopToken, ok, rawError,
                 QCoreApplication::translate("RemoteOperationController",
@@ -837,10 +840,12 @@ class RemoteOperationController::Impl {
     RunSummary execute(const Job &job, const ChmodRequest &request,
                        std::stop_token stopToken) {
         const QString path = normalizeRemotePath(request.path);
-        if (!request.recursive) {
+        // As for a deletion: never everything on the server.
+        const bool refused = request.recursive && path == QLatin1String("/");
+        if (refused || !request.recursive) {
             std::string rawError;
-            const bool ok =
-                client_->chmod(path.toStdString(), request.mode, rawError);
+            const bool ok = !refused && client_->chmod(path.toStdString(),
+                                                       request.mode, rawError);
             RunSummary summary =
                 mutationSummary(job, stopToken, ok, rawError,
                                 QCoreApplication::translate(

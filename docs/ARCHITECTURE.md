@@ -513,7 +513,9 @@ whole disk, and the home folder or one that holds it, and a folder that cannot
 be removed itself keeps all it holds. It never follows a link or enters another
 disk. Except on Windows, it works from the folders it keeps open, so a link put
 in the place of one meanwhile leads nowhere. Copies and moves refuse to replace
-what it refuses to delete, and moves to take it elsewhere.
+what it refuses to delete, and moves to take it elsewhere. On the server,
+`RemoteOperationController` refuses to delete `/`, or to change the permissions
+of everything in it.
 
 Synchronization has three steps:
 
