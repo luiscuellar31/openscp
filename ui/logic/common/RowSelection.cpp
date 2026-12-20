@@ -6,6 +6,8 @@
 #include <QItemSelectionModel>
 
 #include <algorithm>
+#include <memory>
+#include <utility>
 
 namespace openscpui {
 
@@ -56,6 +58,34 @@ QModelIndexList selectedRows(const QAbstractItemView &view) {
         }
     }
     return rows;
+}
+
+void keepSelectionWhenSorted(QAbstractItemView &view,
+                             const QFileSystemModel &files) {
+    const auto chosen = std::make_shared<QList<QPersistentModelIndex>>();
+    QObject::connect(
+        &files, &QAbstractItemModel::layoutAboutToBeChanged, &view,
+        [&view, &files, chosen] {
+            // While connected, the right panel shows another model.
+            const QModelIndexList rows =
+                view.model() == &files ? selectedRows(view) : QModelIndexList();
+            *chosen = QList<QPersistentModelIndex>(rows.cbegin(), rows.cend());
+        });
+    QObject::connect(
+        &files, &QAbstractItemModel::layoutChanged, &view,
+        [&view, &files, chosen] {
+            if (chosen->isEmpty())
+                return;
+            QVector<int> rows;
+            rows.reserve(chosen->size());
+            for (const QPersistentModelIndex &row : std::as_const(*chosen))
+                rows.push_back(row.row());
+            chosen->clear();
+            view.selectionModel()->clearSelection();
+            view.selectionModel()->select(
+                rowSelection(files, view.rootIndex(), std::move(rows)),
+                QItemSelectionModel::Select);
+        });
 }
 
 } // namespace openscpui

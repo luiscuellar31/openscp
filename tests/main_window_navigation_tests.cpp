@@ -4,6 +4,7 @@
 #include "app/MainWindow.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
+#include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/remote/RemoteModel.hpp"
@@ -1913,6 +1914,80 @@ OPENSCP_TEST(testCommandsTakeOnlyTheFolderInView, test) {
     }
     test.check(inside.exists() && QDir(other).isEmpty(),
                "nothing should have been touched");
+}
+
+// A selected block kept only its two ends when Qt sorted the panel, as it also
+// does after each new file, and everything between them became selected.
+OPENSCP_TEST(testSortingAPanelKeepsTheFilesChosen, test) {
+    QTemporaryDir temporary;
+    test.check(temporary.isValid(), "the panels need a folder");
+    if (!temporary.isValid())
+        return;
+    const auto create = [](const QDir &folder, const char *name, int size) {
+        QFile file(folder.filePath(QString::fromLatin1(name)));
+        return file.open(QIODevice::WriteOnly) &&
+               file.write(QByteArray(size, 'x')) == size;
+    };
+
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    for (const bool right : {false, true}) {
+        const QDir folder(QDir(temporary.path())
+                              .filePath(right ? QStringLiteral("right")
+                                              : QStringLiteral("left")));
+        // By size they are b e a f d c.
+        test.check(folder.mkpath(QStringLiteral(".")) &&
+                       create(folder, "a", 300) && create(folder, "b", 100) &&
+                       create(folder, "c", 600) && create(folder, "d", 500) &&
+                       create(folder, "e", 200) && create(folder, "f", 400),
+                   "the panel needs its files");
+        auto *view = right ? parts.rightView : parts.leftView;
+        const auto *files = qobject_cast<QFileSystemModel *>(view->model());
+        const auto shown = [&] {
+            QString names;
+            for (int row = 0; row < files->rowCount(view->rootIndex()); ++row)
+                names +=
+                    files->fileName(files->index(row, 0, view->rootIndex())) +
+                    u' ';
+            return names;
+        };
+        const auto keepsChosen = [&] {
+            QStringList names;
+            for (const QModelIndex &row : openscpui::selectedRows(*view))
+                names.append(files->fileName(row));
+            names.sort();
+            return names.join(u' ') == QStringLiteral("b c d");
+        };
+        const auto fileAt = [&](const char *name) {
+            return files->index(folder.filePath(QString::fromLatin1(name)));
+        };
+
+        (right ? parts.rightPath : parts.leftPath)
+            ->pathRequested(folder.path());
+        test.check(openscp::testsupport::waitUntil([&] {
+                       return shown() == QStringLiteral("a b c d e f ") &&
+                              files->size(fileAt("c")) == 600;
+                   }),
+                   "the panel should list its files");
+        view->selectionModel()->select(QItemSelection(fileAt("b"), fileAt("d")),
+                                       QItemSelectionModel::ClearAndSelect |
+                                           QItemSelectionModel::Rows);
+        test.check(keepsChosen(), "the three files should be selected");
+
+        test.check(create(folder, "bb", 1) &&
+                       openscp::testsupport::waitUntil([&] {
+                           return shown() == QStringLiteral("a b bb c d e f ");
+                       }),
+                   "the new file should take its place among them");
+        test.check(keepsChosen(), "a new file should not become selected");
+        view->sortByColumn(1, Qt::AscendingOrder);
+        test.check(shown().endsWith(QStringLiteral("a f d c ")),
+                   "the panel should sort its files by size");
+        test.check(keepsChosen(), "sorting should not select other files");
+    }
 }
 
 OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {

@@ -484,7 +484,9 @@ A panel command acts only on what its panel shows. `QFileSystemModel` holds
 every folder listed so far, and a view keeps selected what was selected in the
 folders it left, so `selectedRows()` is the only way to read a selection: it
 takes the rows of the folder in view, and none while a local panel has no
-folder. Opening another local folder also clears the selection.
+folder. Opening another local folder also clears the selection. That model also
+sorts itself after each new file, and a view then selects entries that nobody
+chose, so `keepSelectionWhenSorted()` selects the chosen ones again.
 
 After a session, the right panel opens the local folder it had before.
 

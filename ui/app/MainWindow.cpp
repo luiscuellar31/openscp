@@ -343,6 +343,8 @@ void MainWindow::initializePanels(const QString &home) {
     configurePanelTreeView(leftView_, leftModel_, leftModel_->index(home));
     configurePanelTreeView(rightView_, rightLocalModel_,
                            rightLocalModel_->index(home));
+    openscpui::keepSelectionWhenSorted(*leftView_, *leftModel_);
+    openscpui::keepSelectionWhenSorted(*rightView_, *rightLocalModel_);
     applyDefaultPanelColumns(leftView_, false);
     applyDefaultPanelColumns(rightView_, false);
     configurePanelDropTarget(rightView_, this);
