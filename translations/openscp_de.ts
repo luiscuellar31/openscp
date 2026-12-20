@@ -1992,78 +1992,83 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation type="vanished">OpenSCP – lokal/remote (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="158"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="171"/>
         <source>Could not copy file: %1</source>
         <translation>Datei konnte nicht kopiert werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="169"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="478"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="182"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="509"/>
         <source>Could not create destination folder: %1</source>
         <translation>Zielordner konnte nicht erstellt werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="201"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="215"/>
         <source>Could not create destination subfolder: %1</source>
         <translation>Zielunterordner konnte nicht erstellt werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="211"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="225"/>
         <source>Failed to copy: %1</source>
         <translation>Kopieren fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="231"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="245"/>
         <source>Source entry is neither file nor folder.</source>
         <translation>Der Quelleintrag ist weder eine Datei noch ein Ordner.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="256"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="270"/>
         <source>The destination already exists: %1</source>
         <translation>Das Ziel ist bereits vorhanden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="265"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="279"/>
         <source>Could not delete: %1 (%2)</source>
         <translation>Konnte nicht gelöscht werden: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="274"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="288"/>
         <source>Cannot delete a whole disk or the home folder: %1</source>
         <translation>Ein ganzer Datenträger oder das Home-Verzeichnis kann nicht gelöscht werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="519"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="550"/>
         <source>Could not preserve existing destination: %1</source>
         <translation>Vorhandenes Ziel konnte nicht gesichert werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="533"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="564"/>
         <source>Could not publish completed copy: %1</source>
         <translation>Fertiggestellte Kopie konnte nicht am Ziel bereitgestellt werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="536"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="567"/>
         <source>Could not publish completed copy or restore the previous destination. Recovery copy: %1</source>
         <translation>Fertiggestellte Kopie konnte nicht am Ziel bereitgestellt und das vorherige Ziel nicht wiederhergestellt werden. Sicherungskopie: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="575"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="624"/>
         <source>Could not preserve existing destination: %1 (%2)</source>
         <translation>Das vorhandene Ziel konnte nicht gesichert werden: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="595"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="644"/>
         <source>Could not move the source or restore the previous destination. Recovery copy: %1</source>
         <translation>Die Quelle konnte nicht verschoben und das vorherige Ziel nicht wiederhergestellt werden. Wiederherstellungskopie: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="604"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="653"/>
         <source>Could not move entry: %1 (%2)</source>
         <translation>Der Eintrag konnte nicht verschoben werden: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="710"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="676"/>
+        <source>The source was kept, because this changed during the move: %1</source>
+        <translation>Die Quelle bleibt erhalten, da sich dies während des Verschiebens geändert hat: %1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="779"/>
         <source>Invalid name for this computer: Windows does not allow the characters &lt; &gt; : &quot; | ? *, a final dot or space, or device names such as CON, NUL or COM1, and can read a name such as REPORT~1.TXT as another file&apos;s short name.</source>
         <translation>Ungültiger Name für diesen Computer: Windows lässt die Zeichen &lt; &gt; : &quot; | ? *, einen Punkt oder ein Leerzeichen am Ende sowie Gerätenamen wie CON, NUL oder COM1 nicht zu und kann einen Namen wie REPORT~1.TXT als Kurznamen einer anderen Datei lesen.</translation>
     </message>
@@ -2129,9 +2134,8 @@ Items on another volume will be copied and then removed.</source>
 Elemente auf einem anderen Datenträger werden kopiert und anschließend entfernt.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="614"/>
         <source>Could not delete source: %1</source>
-        <translation>Quelle konnte nicht gelöscht werden: %1</translation>
+        <translation type="vanished">Quelle konnte nicht gelöscht werden: %1</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="309"/>
@@ -2462,7 +2466,7 @@ Overwrite?</source>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="263"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="739"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="808"/>
         <source>Invalid name</source>
         <translation>Ungültiger Name</translation>
     </message>
@@ -2778,7 +2782,7 @@ Ohne dieses Limit weiter scannen?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="177"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="750"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="819"/>
         <source>Skipped invalid: %1</source>
         <translation>Ungültige Elemente übersprungen: %1</translation>
     </message>
@@ -2807,7 +2811,7 @@ Ohne dieses Limit weiter scannen?</translation>
         <translation>Ordner eingereiht: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="755"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="824"/>
         <source>Folders not listed: %1</source>
         <translation>Nicht aufgelistete Ordner: %1</translation>
     </message>
@@ -2817,19 +2821,19 @@ Ohne dieses Limit weiter scannen?</translation>
         <translation>Unbekannte Größen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="760"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="829"/>
         <source>Symbolic links skipped: %1</source>
         <translation>Übersprungene symbolische Links: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="765"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="834"/>
         <source>Depth limits reached: %1</source>
         <translation>Erreichte Tiefenlimits: %1</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="305"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="285"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="141"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="142"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="283"/>
         <source>Canceled</source>
         <translation>Abgebrochen</translation>
@@ -3017,32 +3021,32 @@ Mit der Vorbereitung fortfahren?</translation>
         <translation>Das Remote-Verzeichnis ist schreibgeschützt; hier kann nichts hochgeladen werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="75"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="76"/>
         <source>Could not copy link: %1 (%2)</source>
         <translation>Symbolischer Link konnte nicht kopiert werden: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="219"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="233"/>
         <source>Cannot copy special file: %1</source>
         <translation>Spezialdatei kann nicht kopiert werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="491"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="522"/>
         <source>Cannot copy a folder into itself: %1</source>
         <translation>Ein Ordner kann nicht in sich selbst kopiert werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="674"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="743"/>
         <source>Invalid name: cannot be &apos;.&apos; or &apos;..&apos;.</source>
         <translation>Ungültiger Name: Darf nicht ».« oder »..« sein.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="681"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="750"/>
         <source>Invalid name: cannot contain separators (&apos;/&apos; or &apos;\\&apos;).</source>
         <translation>Ungültiger Name: Darf keine Trennzeichen (»/« oder »\«) enthalten.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="691"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="760"/>
         <source>Invalid name: cannot contain control characters.</source>
         <translation>Ungültiger Name: Darf keine Steuerzeichen enthalten.</translation>
     </message>
@@ -3051,59 +3055,59 @@ Mit der Vorbereitung fortfahren?</translation>
         <translation type="vanished">Ungültiger Name für diesen Computer: Windows lässt die Zeichen &lt; &gt; : &quot; | ? *, einen Punkt oder ein Leerzeichen am Ende sowie Gerätenamen wie CON, NUL oder COM1 nicht zu.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="780"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="849"/>
         <source>Permission denied.</source>
         <translation>Zugriff verweigert.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="783"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="852"/>
         <source>Location is read-only.</source>
         <translation>Speicherort ist schreibgeschützt.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="787"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="856"/>
         <source>File or folder does not exist.</source>
         <translation>Datei oder Ordner ist nicht vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="791"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="860"/>
         <source>Connection timed out.</source>
         <translation>Zeitüberschreitung der Verbindung.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="797"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="866"/>
         <source>Could not resolve the server hostname.</source>
         <translation>Der Hostname des Servers konnte nicht aufgelöst werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="801"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="870"/>
         <source>Connection refused by the server.</source>
         <translation>Der Server hat die Verbindung abgelehnt.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="806"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="875"/>
         <source>Network unavailable or host unreachable.</source>
         <translation>Netzwerk nicht verfügbar oder Host nicht erreichbar.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="811"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="880"/>
         <source>Authentication failed.</source>
         <translation>Authentifizierung fehlgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="854"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="925"/>
         <source>The folder “%1” already exists at destination. Overwriting replaces it, and deletes the files that only it holds.
 Overwrite?</source>
         <translation>Der Ordner „%1“ ist am Ziel bereits vorhanden. Überschreiben ersetzt ihn und löscht die Dateien, die nur er enthält.
 Überschreiben?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="866"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="937"/>
         <source>Conflict</source>
         <translation>Konflikt</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="860"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="931"/>
         <source>“%1” already exists at destination.
 Overwrite?</source>
         <translation>„%1“ ist am Ziel bereits vorhanden.

@@ -48,7 +48,9 @@ it holds. A deletion that takes more than a second shows its progress, and
 Cancel stops it before the next file.
 
 Moving also asks first, from either panel, and names the source and the
-destination.
+destination. A move to another disk copies and then deletes the source. When
+another program adds or changes something there meanwhile, the copy does not
+have it, so the whole source stays.
 
 ## Transfers
 

@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QHash>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
@@ -142,10 +143,22 @@ bool copyCanceled(const std::function<bool()> &shouldCancel, QString &error) {
     return true;
 }
 
+// Each entry a copy read, as it was then, by the text of its native path.
+using CopiedEntries = QHash<QString, QFileInfo>;
+
 bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                                  QString &error,
-                                 const std::function<bool()> &shouldCancel) {
+                                 const std::function<bool()> &shouldCancel,
+                                 CopiedEntries *copied) {
+    const auto remember = [copied](QFileInfo info) {
+        if (!copied)
+            return;
+        info.stat();
+        copied->insert(
+            nativePathText(localFilesystemPath(info.absoluteFilePath())), info);
+    };
     QFileInfo srcInfo(srcPath);
+    remember(srcInfo);
 
     // isFile() and isDir() follow links, so check for a link first.
     if (isLocalLink(srcInfo))
@@ -185,6 +198,7 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                 return false;
             dirIterator.next();
             const QFileInfo entryFileInfo = dirIterator.fileInfo();
+            remember(entryFileInfo);
             const QString relativePath = QDir(srcPath).relativeFilePath(
                 entryFileInfo.absoluteFilePath());
             const QString target = QDir(dstPath).filePath(relativePath);
@@ -278,6 +292,12 @@ bool removalRefused(QString &error, const std::filesystem::path &path) {
     return false;
 }
 
+// Asked before each entry of a removal. Returns true, and why, for one that
+// has to stay. One that is gone by then is not asked about: on some disks macOS
+// deletes the "._" file of an entry with it.
+using KeepEntry =
+    std::function<bool(const std::filesystem::path &path, QString &error)>;
+
 bool isWholeDisk(const QString &path) {
 #ifdef Q_OS_WIN
     // So is a shared folder, "//server/share".
@@ -333,17 +353,16 @@ bool canRemoveFolder(const std::filesystem::path &path,
 // Removes a tree one level at a time. symlink_status() reports a junction as
 // a junction, not a directory, and remove() deletes a link or junction
 // itself, and a read-only file too, so nothing outside the tree is touched.
-bool removeNativeTree(const std::filesystem::path &path,
-                      const std::function<bool()> &shouldCancel,
+bool removeNativeTree(const std::filesystem::path &path, const KeepEntry &keep,
                       QString &error) {
-    if (copyCanceled(shouldCancel, error))
-        return false;
     std::error_code failure;
     const auto status = std::filesystem::symlink_status(path, failure);
     if (status.type() == std::filesystem::file_type::not_found)
         return true;
     if (failure)
         return removalFailed(error, path, failure);
+    if (keep(path, error))
+        return false;
     if (status.type() == std::filesystem::file_type::directory) {
         if (!canRemoveFolder(path, failure))
             return removalFailed(error, path, failure);
@@ -351,8 +370,7 @@ bool removeNativeTree(const std::filesystem::path &path,
         std::filesystem::directory_iterator entry(path, failure);
         for (; !failure && entry != std::filesystem::directory_iterator();
              entry.increment(failure))
-            emptied =
-                removeNativeTree(entry->path(), shouldCancel, error) && emptied;
+            emptied = removeNativeTree(entry->path(), keep, error) && emptied;
         if (failure)
             return removalFailed(error, path, failure);
         if (!emptied)
@@ -371,10 +389,7 @@ using OpenFolder = std::unique_ptr<DIR, CloseFolder>;
 // fails stays, and the rest goes on. Each step starts from the folder already
 // open, so a link put in the place of a folder meanwhile leads nowhere.
 bool removeNativeTree(DIR *parent, const std::filesystem::path &path,
-                      const std::function<bool()> &shouldCancel,
-                      QString &error) {
-    if (copyCanceled(shouldCancel, error))
-        return false;
+                      const KeepEntry &keep, QString &error) {
     const auto failed = [&](int code) {
         return removalFailed(error, path,
                              std::error_code(code, std::generic_category()));
@@ -384,6 +399,8 @@ bool removeNativeTree(DIR *parent, const std::filesystem::path &path,
     struct stat info {};
     if (::fstatat(above, name.c_str(), &info, AT_SYMLINK_NOFOLLOW) != 0)
         return errno == ENOENT || failed(errno);
+    if (keep(path, error))
+        return false;
     if (!S_ISDIR(info.st_mode))
         return ::unlinkat(above, name.c_str(), 0) == 0 || errno == ENOENT ||
                failed(errno);
@@ -430,9 +447,8 @@ bool removeNativeTree(DIR *parent, const std::filesystem::path &path,
     }
     bool emptied = true;
     for (const std::string &child : children)
-        emptied =
-            removeNativeTree(folder.get(), path / child, shouldCancel, error) &&
-            emptied;
+        emptied = removeNativeTree(folder.get(), path / child, keep, error) &&
+                  emptied;
     if (!emptied)
         return false;
     return ::unlinkat(above, name.c_str(), AT_REMOVEDIR) == 0 ||
@@ -440,12 +456,27 @@ bool removeNativeTree(DIR *parent, const std::filesystem::path &path,
 }
 #endif
 
-} // namespace
+// Whether `keep` wants any entry of the tree at `path` to stay.
+bool anyEntryStays(const std::filesystem::path &path, const KeepEntry &keep,
+                   QString &error) {
+    std::error_code failure;
+    const auto type = std::filesystem::symlink_status(path, failure).type();
+    if (type == std::filesystem::file_type::not_found)
+        return false;
+    if (keep(path, error))
+        return true;
+    if (type != std::filesystem::file_type::directory)
+        return false;
+    std::filesystem::directory_iterator entry(path, failure);
+    for (; !failure && entry != std::filesystem::directory_iterator();
+         entry.increment(failure)) {
+        if (anyEntryStays(entry->path(), keep, error))
+            return true;
+    }
+    return failure && !removalFailed(error, path, failure);
+}
 
-bool removeLocalEntry(const QString &path, QString *error,
-                      const std::function<bool()> &shouldCancel) {
-    QString ignored;
-    QString &problem = error ? *error : ignored;
+bool removeEntry(const QString &path, QString &problem, const KeepEntry &keep) {
     problem.clear();
     const std::filesystem::path entry = localFilesystemPath(path);
     // "" or ".." would count from the folder where the program started.
@@ -455,20 +486,20 @@ bool removeLocalEntry(const QString &path, QString *error,
     if (isNeverRemoved(path))
         return removalRefused(problem, entry);
 #ifdef Q_OS_WIN
-    return removeNativeTree(entry, shouldCancel, problem);
+    return removeNativeTree(entry, keep, problem);
 #else
     const OpenFolder parent(::opendir(entry.parent_path().c_str()));
     if (!parent)
         return errno == ENOENT ||
                removalFailed(problem, entry,
                              std::error_code(errno, std::generic_category()));
-    return removeNativeTree(parent.get(), entry, shouldCancel, problem);
+    return removeNativeTree(parent.get(), entry, keep, problem);
 #endif
 }
 
-bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
-                    QString &error, const std::function<bool()> &shouldCancel,
-                    bool replace) {
+bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
+               const std::function<bool()> &shouldCancel, bool replace,
+               CopiedEntries *copied = nullptr) {
     if (copyCanceled(shouldCancel, error))
         return false;
     if (isNeverRemoved(dstPath))
@@ -502,8 +533,8 @@ bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
         QDir(destinationParent)
             .filePath(QStringLiteral(".openscp-backup-") + token);
 
-    if (!copyEntryToEmptyDestination(srcPath, stagedPath, error,
-                                     shouldCancel) ||
+    if (!copyEntryToEmptyDestination(srcPath, stagedPath, error, shouldCancel,
+                                     copied) ||
         copyCanceled(shouldCancel, error)) {
         (void)removeLocalEntry(stagedPath);
         return false;
@@ -544,6 +575,24 @@ bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
     if (hadDestination)
         (void)removeLocalEntry(backupPath);
     return true;
+}
+
+} // namespace
+
+bool removeLocalEntry(const QString &path, QString *error,
+                      const std::function<bool()> &shouldCancel) {
+    QString ignored;
+    return removeEntry(
+        path, error ? *error : ignored,
+        [&shouldCancel](const std::filesystem::path &, QString &reason) {
+            return copyCanceled(shouldCancel, reason);
+        });
+}
+
+bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
+                    QString &error, const std::function<bool()> &shouldCancel,
+                    bool replace) {
+    return copyEntry(srcPath, dstPath, error, shouldCancel, replace);
 }
 
 bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
@@ -607,14 +656,34 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
         return false;
     }
 
-    if (!copyLocalEntry(srcPath, dstPath, error, shouldCancel, replace))
+    CopiedEntries copied;
+    if (!copyEntry(srcPath, dstPath, error, shouldCancel, replace, &copied))
         return false;
-    if (removeLocalEntry(srcPath))
-        return true;
-    error = QString(QCoreApplication::translate("MainWindow",
-                                                "Could not delete source: %1"))
-                .arg(srcPath);
-    return false;
+    // The copy can take long, and what was added or changed meanwhile is not
+    // in it.
+    const KeepEntry notCopied = [&copied](const std::filesystem::path &path,
+                                          QString &reason) {
+        const QFileInfo now(nativePathText(path));
+        const auto then = copied.constFind(nativePathText(path));
+        const bool kept =
+            then == copied.cend() ||
+            (isLocalLink(now)
+                 ? !isLocalLink(*then)
+                 : !isLocalFolder(now) &&
+                       (now.size() != then->size() ||
+                        now.lastModified() != then->lastModified()));
+        if (kept && reason.isEmpty())
+            reason = QString(QCoreApplication::translate(
+                                 "MainWindow",
+                                 "The source was kept, because this changed "
+                                 "during the move: %1"))
+                         .arg(nativePathText(path));
+        return kept;
+    };
+    // One difference keeps the whole source. If only the difference stayed,
+    // moving it again would replace the complete copy with it.
+    return !anyEntryStays(localFilesystemPath(srcPath), notCopied, error) &&
+           removeEntry(srcPath, error, notCopied);
 }
 
 bool PathDepthComparator::operator()(const QString &left,

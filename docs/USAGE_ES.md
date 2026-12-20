@@ -49,7 +49,9 @@ que tarda más de un segundo muestra su progreso, y Cancelar lo detiene antes de
 siguiente archivo.
 
 Mover también pregunta antes, desde cualquiera de los dos paneles, y dice el
-origen y el destino.
+origen y el destino. Al mover a otro disco, OpenSCP copia y después borra el
+origen. Si otro programa añade o cambia algo ahí mientras tanto, la copia no lo
+tiene, así que el origen se conserva entero.
 
 ## Transferencias
 

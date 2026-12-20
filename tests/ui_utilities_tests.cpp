@@ -20,6 +20,7 @@
 #endif
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QTranslator>
 
@@ -27,7 +28,9 @@
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <initializer_list>
+#include <iterator>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -628,6 +631,62 @@ OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
                    name + " should replace a file when agreed: " +
                        error.toStdString());
     }
+}
+
+// The source went once the copy ended, also what another program had written
+// there meanwhile. Later only that stayed, and moving it again replaced the
+// complete copy with it.
+OPENSCP_TEST(testAMoveToAnotherDiskDeletesOnlyWhatItCopied, test) {
+    QTemporaryDir temporary;
+    QTemporaryDir other(QStringLiteral("/dev/shm/openscp-XXXXXX"));
+    if (!other.isValid() ||
+        QStorageInfo(temporary.path()) == QStorageInfo(other.path())) {
+        test.skip("only Linux always has a second disk, in memory");
+        return;
+    }
+    const QDir source(temporary.filePath(QStringLiteral("source")));
+    const QString moved = other.filePath(QStringLiteral("moved"));
+    const auto count = [](const QString &folder) {
+        std::error_code error;
+        return std::distance(
+            std::filesystem::directory_iterator(nativePath(folder), error),
+            std::filesystem::directory_iterator());
+    };
+    test.check(QDir().mkpath(source.path()) &&
+                   writeLocalFile(source.filePath("changed"), "1") &&
+                   writeLocalFile(source.filePath("same"), "1"),
+               "the move should have its files");
+
+    QString error;
+    // Qt cannot write the last name, so that file looked unchanged and went.
+    for (const char *name : {"changed", "added", "caf\xE9"}) {
+        const auto before = count(source.path());
+        const auto file = nativePath(source.path()) / name;
+        const auto after = before + (std::filesystem::exists(file) ? 0 : 1);
+        // It is asked before each entry and once they are all copied.
+        bool written = false;
+        const auto meanwhile = [&] {
+            const QStringList staged =
+                QDir(other.path())
+                    .entryList({QStringLiteral(".openscp-stage-*")},
+                               QDir::Dirs | QDir::Hidden);
+            if (!written && !staged.isEmpty() &&
+                count(other.filePath(staged.front())) == before)
+                written = bool(std::ofstream(file) << "later");
+            return false;
+        };
+        test.check(
+            !moveLocalEntry(source.path(), moved, error, meanwhile, true) &&
+                written && error.contains(source.path()) &&
+                count(moved) == before && count(source.path()) == after,
+            "a move should keep its source when it changed: " +
+                error.toStdString());
+    }
+    test.check(std::filesystem::remove(nativePath(source.path()) / "caf\xE9") &&
+                   moveLocalEntry(source.path(), moved, error, {}, true) &&
+                   !source.exists() && count(moved) == 3,
+               "a move should leave nothing when all was copied: " +
+                   error.toStdString());
 }
 
 OPENSCP_TEST(testLocalCopyRejectsUnsafeSources, test) {

@@ -52,7 +52,8 @@ bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
                     bool replace = false);
 
 // Renames the entry, with `replace` as in copyLocalEntry(). Across volumes it
-// falls back to that one and removes the source only after the copy succeeds.
+// falls back to that one and removes the source only after the copy succeeds
+// and while nothing was added or changed there meanwhile.
 bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
                     QString &error,
                     const std::function<bool()> &shouldCancel = {},

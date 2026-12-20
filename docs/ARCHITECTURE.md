@@ -504,7 +504,8 @@ the drop is over, since a dialog during it would hold the application the
 files come from. Replacing a folder replaces it whole, so it has its own
 question, also after a "Yes to All" for files. Each `LocalFsPair` carries the
 answer, so an entry that shows up at the destination later is kept, and that
-copy fails.
+copy fails. A move to another disk deletes the source only if nothing was added
+or changed there since the copy read it; otherwise all of it stays.
 
 Every local deletion goes through `removeLocalEntry()`, the last barrier if a
 command is ever handed the wrong path. It refuses a path that is not absolute, a
