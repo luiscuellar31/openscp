@@ -1616,6 +1616,13 @@ QString askToDeleteFromLeft(MainWindow &window, const QString &what,
     return question;
 }
 
+// Whether a local panel lists the folder that its path names.
+bool showsItsFolder(const openscpui::PathNavigationBar *path,
+                    const QTreeView *view) {
+    const auto *files = qobject_cast<const QFileSystemModel *>(view->model());
+    return files && files->filePath(view->rootIndex()) == path->path();
+}
+
 OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
     QTemporaryDir temporary;
     test.check(temporary.isValid(), "the delete test needs a folder");
@@ -1646,6 +1653,7 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
     if (!parts.leftPath || !parts.leftView)
         return;
     parts.leftPath->pathRequested(panel);
+    parts.rightPath->pathRequested(victim);
     auto *model = qobject_cast<QFileSystemModel *>(parts.leftView->model());
     const bool listed =
         model && openscp::testsupport::waitUntil(
@@ -1684,6 +1692,11 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
                "the selected folder and link should be deleted");
     test.check(QFileInfo::exists(QDir(outside).filePath("kept.txt")),
                "deleting a link should keep its target's contents");
+    test.check(openscp::testsupport::waitUntil([&] {
+                   return parts.rightPath->path() == panel &&
+                          showsItsFolder(parts.rightPath, parts.rightView);
+               }),
+               "the panel that showed the folder should open the one above");
 }
 
 OPENSCP_TEST(testALocalDeleteCanBeCanceledFromItsProgress, test) {
@@ -1987,6 +2000,109 @@ OPENSCP_TEST(testSortingAPanelKeepsTheFilesChosen, test) {
         test.check(shown().endsWith(QStringLiteral("a f d c ")),
                    "the panel should sort its files by size");
         test.check(keepsChosen(), "sorting should not select other files");
+    }
+}
+
+// Qt keeps the folder it had when it remembers that the new one did not exist,
+// as behind a link to a disk connected later. The panel then listed one folder
+// under the path of another.
+OPENSCP_TEST(testAPanelListsTheFolderItsPathNames, test) {
+    QTemporaryDir temporary;
+    const QDir base(temporary.path());
+    const QString disk = base.filePath(QStringLiteral("disk"));
+    const QString other = base.filePath(QStringLiteral("other"));
+    const QString links = base.filePath(QStringLiteral("links"));
+    const QString link = QDir(links).filePath(QStringLiteral("link"));
+    const bool created = temporary.isValid() && QDir().mkpath(disk) &&
+                         QDir().mkpath(other) && QDir().mkpath(links) &&
+                         openscp::testsupport::createLocalLink(disk, link);
+    test.check(created, "the panels need their folders");
+    if (!created)
+        return;
+
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    for (const bool right : {false, true}) {
+        auto *path = right ? parts.rightPath : parts.leftPath;
+        auto *view = right ? parts.rightView : parts.leftView;
+        test.check(QDir().rmdir(disk), "the disk should go away");
+        path->pathRequested(links);
+        // Qt reads a folder in another thread, and tells nothing of the link.
+        openscp::testsupport::waitUntil([] { return false; },
+                                        std::chrono::milliseconds(300));
+        path->pathRequested(other);
+        test.check(QDir().mkpath(disk), "the disk should come back");
+        path->pathRequested(link);
+        test.check(path->path() != other && showsItsFolder(path, view),
+                   "the panel should list what its path names");
+        test.check(openscp::testsupport::waitUntil([&] {
+                       path->pathRequested(link);
+                       return path->path() == link &&
+                              showsItsFolder(path, view);
+                   }),
+                   "the folder behind the link should open");
+        path->pathRequested(other);
+    }
+}
+
+// Qt forgets the folder of a panel when it is missing from a list of the one
+// above it, and the panel then showed the whole disk: "Select all" took "/".
+OPENSCP_TEST(testPanelsOpenAgainTheFolderQtForgets, test) {
+    QTemporaryDir temporary;
+    const QDir base(temporary.path());
+    const QString shown = base.filePath(QStringLiteral("shown"));
+    const QString away = base.filePath(QStringLiteral("away"));
+    const bool created = QDir().mkpath(shown + QStringLiteral("/inside"));
+    test.check(created, "the panels need a folder");
+    if (!created)
+        return;
+
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    for (const bool right : {false, true}) {
+        auto *path = right ? parts.rightPath : parts.leftPath;
+        auto *view = right ? parts.rightView : parts.leftView;
+        auto *files = qobject_cast<QFileSystemModel *>(view->model());
+        const auto shows = [&](const QString &folder, int rows) {
+            return path->path() == folder &&
+                   files->filePath(view->rootIndex()) == folder &&
+                   files->rowCount(view->rootIndex()) == rows;
+        };
+        // The folder is away while the one above is read, and back as soon
+        // as the panel loses it when `returns`.
+        for (const bool returns : {true, false}) {
+            path->pathRequested(shown);
+            test.check(openscp::testsupport::waitUntil(
+                           [&] { return shows(shown, 1); }),
+                       "the panel should list its folder");
+            bool lost = false;
+            const auto watch = QObject::connect(
+                files, &QAbstractItemModel::rowsRemoved, view, [&] {
+                    if (view->rootIndex().isValid())
+                        return;
+                    lost = true;
+                    if (returns)
+                        QDir().rename(away, shown);
+                });
+            QDir().rename(shown, away);
+            files->setRootPath(base.path());
+            test.check(openscp::testsupport::waitUntil([&] { return lost; }),
+                       "Qt should forget the folder");
+            QObject::disconnect(watch);
+            test.check(
+                openscp::testsupport::waitUntil([&] {
+                    return returns ? shows(shown, 1) : shows(base.path(), 1);
+                }),
+                returns ? "the panel should open its folder again"
+                        : "without it, the panel should open the one above");
+            QDir().rename(away, shown);
+        }
     }
 }
 

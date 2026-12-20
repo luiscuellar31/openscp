@@ -171,7 +171,14 @@ class MainWindow : public QMainWindow {
     openscpui::NavigationStore navigationStore_;
 
     void setLeftRoot(const QString &path);
-    void setRightRoot(const QString &path);       // local
+    void setRightRoot(const QString &path); // local
+    // Shows again the folder of each local panel, or the closest one above it
+    // when it is gone, as after deleting the folder that the other one shows.
+    void reloadLocalPanels();
+    // Qt drops the folder of a panel from its model when a list of the folder
+    // above that was read before this one existed arrives late, or when a
+    // hidden folder changes. The panel then shows the whole disk.
+    void reopenLostLocalFolders();
     void setRightRemoteRoot(const QString &path); // remote
     bool createLocalDirectory(const QDir &base, const QString &name);
     bool createLocalFile(const QDir &base, const QString &name);
@@ -389,6 +396,8 @@ class MainWindow : public QMainWindow {
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                 const QVector<quint64> &removedIds);
     QString preferredLocalHomePath() const;
+    // `path`, or the closest folder above it that exists.
+    QString closestLocalFolder(QString path) const;
 
     // Whether the protocol can change the server's files. The permissions of
     // a path are left to each operation: probing them with a temporary folder

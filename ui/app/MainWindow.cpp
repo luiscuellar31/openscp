@@ -1487,6 +1487,7 @@ void MainWindow::schedulePanelSummary() {
         return;
     QTimer::singleShot(0, this, [this] {
         panelSummaryScheduled_ = false;
+        reopenLostLocalFolders();
         leftFooter_->setText(panelSummary(*leftView_));
         // SCP cannot list what the server has.
         rightFooter_->setText(isScpTransferMode() ? QString()

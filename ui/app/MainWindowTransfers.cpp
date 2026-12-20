@@ -756,7 +756,7 @@ void MainWindow::startLocalUploadDiscovery(
         std::sort(directories.begin(), directories.end(),
                   PathDepthComparator{.deepestFirst = true});
         if (directories.isEmpty()) {
-            setLeftRoot(leftPath_->path());
+            reloadLocalPanels();
             return;
         }
         QPointer<MainWindow> safeThis(this);
@@ -771,7 +771,7 @@ void MainWindow::startLocalUploadDiscovery(
                     [safeThis] {
                         if (!safeThis)
                             return;
-                        safeThis->setLeftRoot(safeThis->leftPath_->path());
+                        safeThis->reloadLocalPanels();
                     },
                     Qt::QueuedConnection);
             });

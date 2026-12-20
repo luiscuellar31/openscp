@@ -397,8 +397,7 @@ void MainWindow::applyDisconnectLocalUiState() {
     restoreRightHeaderState(false);
     // Back to the folder from before connecting. The path field still has the
     // server's, which can be a folder of this computer too, such as "/".
-    const QString localFolder = rightLocalModel_->rootPath();
-    setRightRoot(QDir(localFolder).exists() ? localFolder : QDir::homePath());
+    setRightRoot(closestLocalFolder(rightLocalModel_->rootPath()));
     sessionController_->clearOptions();
     sessionNoHostVerification_ = false;
     updateHostPolicyRiskBanner();

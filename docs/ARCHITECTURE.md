@@ -488,7 +488,14 @@ folder. Opening another local folder also clears the selection. That model also
 sorts itself after each new file, and a view then selects entries that nobody
 chose, so `keepSelectionWhenSorted()` selects the chosen ones again.
 
-After a session, the right panel opens the local folder it had before.
+That model can drop the folder of a panel: when a list of the folder above it,
+read before it existed, arrives late, or when a hidden folder changes. The view
+would then show the whole disk, so `reopenLostLocalFolders()` opens the folder
+again, or the closest one above it that is still there. It can also refuse to
+open a folder that it remembers as missing, such as one behind a link to a disk
+connected later. The path of a panel always names the folder in its list, so in
+that case both go to the closest one above that opens. After a session, the
+right panel opens the local folder it had before.
 
 Copies, moves and deletions between local folders run on a pool of two
 threads that `MainWindow` owns, apart from the global pool the connection and

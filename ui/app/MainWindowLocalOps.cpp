@@ -82,17 +82,39 @@ createLocalFsProgress(QWidget *parent, const QString &title,
     return progress;
 }
 
-// Shows a folder in a local panel. What was selected in the previous one, such
-// as the folder that a click selects and opens, would stay selected unseen.
-void showLocalFolder(QTreeView &view, QFileSystemModel &model,
-                     const QString &path) {
+// Shows a folder in a local panel, or the closest one above it that Qt opens,
+// and returns the one it shows. What was selected in the previous one, such as
+// the folder that a click selects and opens, would stay selected unseen.
+QString showLocalFolder(QTreeView &view, QFileSystemModel &model,
+                        QString path) {
     const QPersistentModelIndex previous(view.rootIndex());
-    // index() alone finds no folder inside a hidden one, such as AppData
-    // or ~/.config, once the model has listed it while hidden entries
-    // are filtered out; setRootPath() makes the path visible.
-    view.setRootIndex(model.setRootPath(path));
+    const auto open = [&model](const QString &wanted) {
+        // index() alone finds no folder inside a hidden one, such as AppData
+        // or ~/.config, once the model has listed it while hidden entries
+        // are filtered out; setRootPath() makes the path visible.
+        QModelIndex folder = model.setRootPath(wanted);
+        // It does so only for a path other than the one it has, and gives the
+        // folder it had when it remembers that the new one did not exist, as
+        // behind a link to a disk connected later.
+        if (QFileInfo(model.filePath(folder)) != QFileInfo(wanted)) {
+            model.setRootPath({});
+            folder = model.setRootPath(wanted);
+        }
+        return folder;
+    };
+    QModelIndex folder = open(path);
+    while (!folder.isValid()) {
+        // Listing the folder above also makes Qt look at this one again.
+        const QString above = QFileInfo(path).absolutePath();
+        if (above == path)
+            break;
+        path = above;
+        folder = open(path);
+    }
+    view.setRootIndex(folder);
     if (view.rootIndex() != previous)
         view.selectionModel()->clear();
+    return path;
 }
 
 } // namespace
@@ -105,6 +127,14 @@ QString MainWindow::preferredLocalHomePath() const {
             return absoluteHome;
     }
     return QDir::rootPath();
+}
+
+QString MainWindow::closestLocalFolder(QString path) const {
+    while (!path.isEmpty() && !QDir(path).exists()) {
+        const QString above = QFileInfo(path).absolutePath();
+        path = above == path ? QString() : above;
+    }
+    return path.isEmpty() ? preferredLocalHomePath() : path;
 }
 
 QVector<QFileInfo> MainWindow::localEntries(const QFileSystemModel *model,
@@ -156,11 +186,12 @@ void MainWindow::chooseRightDir() {
 
 // Set the left pane root, validating the path and updating view/status.
 void MainWindow::setLeftRoot(const QString &path) {
-    if (QDir(path).exists()) {
-        const QString normalized = QDir(path).absolutePath();
-        leftPath_->setPath(normalized);
-        showLocalFolder(*leftView_, *leftModel_, normalized);
-        addRecentLocalPath(normalized);
+    // An empty path would be the folder where the program started.
+    if (!path.isEmpty() && QDir(path).exists()) {
+        const QString folder =
+            showLocalFolder(*leftView_, *leftModel_, QDir(path).absolutePath());
+        leftPath_->setPath(folder);
+        addRecentLocalPath(folder);
         refreshLeftPathNavigation();
         refreshActionStates();
     } else {
@@ -174,17 +205,30 @@ void MainWindow::setRightRoot(const QString &path) {
     // A connection can be made while a dialog of the local panel is open.
     if (rightIsRemote_)
         return;
-    if (QDir(path).exists()) {
-        const QString normalized = QDir(path).absolutePath();
-        rightPath_->setPath(normalized);
-        showLocalFolder(*rightView_, *rightLocalModel_, normalized);
-        addRecentLocalPath(normalized);
+    if (!path.isEmpty() && QDir(path).exists()) {
+        const QString folder = showLocalFolder(*rightView_, *rightLocalModel_,
+                                               QDir(path).absolutePath());
+        rightPath_->setPath(folder);
+        addRecentLocalPath(folder);
         refreshRightPathNavigation();
         refreshActionStates();
     } else {
         UiAlerts::warning(this, tr("Invalid path"),
                           tr("Folder does not exist."));
     }
+}
+
+void MainWindow::reloadLocalPanels() {
+    setLeftRoot(closestLocalFolder(leftPath_->path()));
+    if (!rightIsRemote_)
+        setRightRoot(closestLocalFolder(rightPath_->path()));
+}
+
+void MainWindow::reopenLostLocalFolders() {
+    if (!leftView_->rootIndex().isValid())
+        setLeftRoot(closestLocalFolder(leftPath_->path()));
+    if (!rightIsRemote_ && !rightView_->rootIndex().isValid())
+        setRightRoot(closestLocalFolder(rightPath_->path()));
 }
 
 void MainWindow::runLocalFsOperation(
@@ -292,10 +336,7 @@ void MainWindow::runLocalFsJob(const LocalFsJob &job) {
 
                 // Refreshing the panels shows their paths, so the result,
                 // with its errors, comes after.
-                self->setLeftRoot(self->leftPath_->path());
-                if (!self->rightIsRemote_) {
-                    self->setRightRoot(self->rightPath_->path());
-                }
+                self->reloadLocalPanels();
                 self->refreshActionStates();
 
                 QString statusMessage = job.summary(successCount, failureCount);
