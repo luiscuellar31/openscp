@@ -501,9 +501,10 @@ disconnects first, where the user may still choose to stay connected, and asks
 about the local copies once the disconnect ends. A
 drop on a local panel asks before replacing an entry, as F5 and F6 do, once
 the drop is over, since a dialog during it would hold the application the
-files come from; replacing a folder replaces it whole, which the question
-says. Each `LocalFsPair` carries the answer, so an entry that shows up at the
-destination later is kept, and that copy fails.
+files come from. Replacing a folder replaces it whole, so it has its own
+question, also after a "Yes to All" for files. Each `LocalFsPair` carries the
+answer, so an entry that shows up at the destination later is kept, and that
+copy fails.
 
 Every local deletion goes through `removeLocalEntry()`, the last barrier if a
 command is ever handed the wrong path. It refuses a path that is not absolute, a

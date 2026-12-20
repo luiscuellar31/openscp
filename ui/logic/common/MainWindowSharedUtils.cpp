@@ -826,7 +826,7 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
 QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
     QWidget *parent, const QVector<QFileInfo> &sources,
     const QDir &destinationDir, int *skippedCount) {
-    enum class OverwritePolicy { Ask, OverwriteAll, SkipAll };
+    enum class OverwritePolicy { Ask, OverwriteFiles, OverwriteAll, SkipAll };
     OverwritePolicy policy = OverwritePolicy::Ask;
 
     int skipped = 0;
@@ -846,10 +846,12 @@ QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
         const bool replace =
             localEntryExists(targetPath) && !replaced.contains(existing);
         if (replace) {
-            if (policy == OverwritePolicy::Ask) {
-                // The copy replaces a folder whole, so its own files go.
-                const bool folder =
-                    !isLocalLink(targetInfo) && isLocalFolder(targetInfo);
+            // The copy replaces a folder whole, so its own files go. A "Yes to
+            // All" given for a file does not cover that.
+            const bool folder =
+                !isLocalLink(targetInfo) && isLocalFolder(targetInfo);
+            if (policy == OverwritePolicy::Ask ||
+                (folder && policy == OverwritePolicy::OverwriteFiles)) {
                 const QString text =
                     folder ? QCoreApplication::translate(
                                  "MainWindow",
@@ -868,7 +870,8 @@ QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
                     QMessageBox::Yes | QMessageBox::No | QMessageBox::YesToAll |
                         QMessageBox::NoToAll);
                 if (decision == QMessageBox::YesToAll)
-                    policy = OverwritePolicy::OverwriteAll;
+                    policy = folder ? OverwritePolicy::OverwriteAll
+                                    : OverwritePolicy::OverwriteFiles;
                 else if (decision == QMessageBox::NoToAll)
                     policy = OverwritePolicy::SkipAll;
 

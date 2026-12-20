@@ -1069,17 +1069,15 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
     prompts.clear();
     answer = QMessageBox::YesToAll;
     drop(parts.leftView, dropped);
-    test.check(
-        openscp::testsupport::waitUntil(
-            [&] {
-                return read(leftReport) == "dropped" &&
-                       QFileInfo::exists(
-                           root.filePath(QStringLiteral("left/src/other.txt")));
-            },
-            std::chrono::milliseconds(5000)) &&
-            prompts.size() == 1 && !QFileInfo::exists(leftOnly),
-        "accepting for all should replace the file and the folder, as F5 "
-        "does");
+    test.check(openscp::testsupport::waitUntil(
+                   [&] {
+                       return read(leftReport) == "dropped" &&
+                              QFileInfo::exists(root.filePath(
+                                  QStringLiteral("left/src/other.txt")));
+                   },
+                   std::chrono::milliseconds(5000)) &&
+                   prompts.size() == 2 && !QFileInfo::exists(leftOnly),
+               "accepting for all the files should still ask about the folder");
 
     // Neither was there to ask about when the drop began.
     prompts.clear();
