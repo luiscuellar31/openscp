@@ -43,9 +43,10 @@ bool removeLocalEntry(const QString &path, QString *error = nullptr,
 // Copies a file, folder tree, or link through a staged sibling. Once the copy
 // is complete it replaces an existing destination, or fails without `replace`.
 // Hidden entries are included and links are recreated, not followed. Special
-// files, copying a folder into itself and replacing what removeLocalEntry()
-// refuses to delete fail. `shouldCancel` is asked before each entry; a canceled
-// copy removes what it staged and leaves the destination as it was.
+// files, copying a folder into itself, replacing what removeLocalEntry()
+// refuses to delete and whatever cannot be read fail. `shouldCancel` is asked
+// before each entry; a canceled or failed copy removes what it staged and
+// leaves the destination as it was.
 bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
                     QString &error,
                     const std::function<bool()> &shouldCancel = {},

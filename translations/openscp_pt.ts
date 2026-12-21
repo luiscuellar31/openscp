@@ -805,103 +805,108 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         <translation>A abertura no terminal não está disponível com proxies autenticados, pois os argumentos do comando poderiam expor a senha do proxy.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="550"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="614"/>
         <source>Could not preserve existing destination: %1</source>
         <translation>Não foi possível preservar o destino existente: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="564"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="628"/>
         <source>Could not publish completed copy: %1</source>
         <translation>Não foi possível publicar a cópia concluída: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="567"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="631"/>
         <source>Could not publish completed copy or restore the previous destination. Recovery copy: %1</source>
         <translation>Não foi possível publicar a cópia concluída nem restaurar o destino anterior. Cópia de recuperação: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="171"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="210"/>
         <source>Could not copy file: %1</source>
         <translation>Não foi possível copiar arquivo: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="76"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="87"/>
         <source>Could not copy link: %1 (%2)</source>
         <translation>Não foi possível copiar o link simbólico: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="182"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="509"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="221"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="573"/>
         <source>Could not create destination folder: %1</source>
         <translation>Não foi possível criar pasta de destino: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="215"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="255"/>
         <source>Could not create destination subfolder: %1</source>
         <translation>Não foi possível criar subpasta de destino: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="225"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="268"/>
         <source>Failed to copy: %1</source>
         <translation>Falha ao copiar: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="233"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="276"/>
         <source>Cannot copy special file: %1</source>
         <translation>Não é possível copiar o arquivo especial: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="245"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="283"/>
+        <source>Could not read folder: %1 (%2)</source>
+        <translation>Não foi possível ler a pasta: %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="295"/>
         <source>Source entry is neither file nor folder.</source>
         <translation>A entrada de origem não é arquivo nem pasta.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="270"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="320"/>
         <source>The destination already exists: %1</source>
         <translation>O destino já existe: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="279"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="329"/>
         <source>Could not delete: %1 (%2)</source>
         <translation>Não foi possível excluir: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="288"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="338"/>
         <source>Cannot delete a whole disk or the home folder: %1</source>
         <translation>Não é possível excluir um disco inteiro nem a pasta pessoal: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="522"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="586"/>
         <source>Cannot copy a folder into itself: %1</source>
         <translation>Não é possível copiar uma pasta para dentro dela mesma: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="676"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="732"/>
         <source>The source was kept, because this changed during the move: %1</source>
         <translation>A origem foi mantida porque isto mudou durante a movimentação: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="743"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="799"/>
         <source>Invalid name: cannot be &apos;.&apos; or &apos;..&apos;.</source>
         <translation>Nome inválido: não pode ser &apos;.&apos; nem &apos;..&apos;.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="750"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="806"/>
         <source>Invalid name: cannot contain separators (&apos;/&apos; or &apos;\\&apos;).</source>
         <translation>Nome inválido: não pode conter separadores (&apos;/&apos; ou &apos;\\&apos;).</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="760"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="816"/>
         <source>Invalid name: cannot contain control characters.</source>
         <translation>Nome inválido: não pode conter caracteres de controle.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="779"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="835"/>
         <source>Invalid name for this computer: Windows does not allow the characters &lt; &gt; : &quot; | ? *, a final dot or space, or device names such as CON, NUL or COM1, and can read a name such as REPORT~1.TXT as another file&apos;s short name.</source>
         <translation>Nome inválido para este computador: o Windows não permite os caracteres &lt; &gt; : &quot; | ? *, um ponto ou espaço no final, nem nomes de dispositivo como CON, NUL ou COM1, e pode ler um nome como REPORT~1.TXT como o nome curto de outro arquivo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="925"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="988"/>
         <source>The folder “%1” already exists at destination. Overwriting replaces it, and deletes the files that only it holds.
 Overwrite?</source>
         <translation>A pasta «%1» já existe no destino. Sobrescrevê-la a substitui e apaga os arquivos que só ela contém.
@@ -912,42 +917,42 @@ Sobrescrever?</translation>
         <translation type="vanished">Nome inválido para este computador: o Windows não permite os caracteres &lt; &gt; : &quot; | ? *, um ponto ou espaço no final, nem nomes de dispositivo como CON, NUL ou COM1.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="849"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="905"/>
         <source>Permission denied.</source>
         <translation>Permissão negada.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="852"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="908"/>
         <source>Location is read-only.</source>
         <translation>Local em modo somente leitura.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="856"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="912"/>
         <source>File or folder does not exist.</source>
         <translation>O arquivo ou pasta não existe.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="860"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="916"/>
         <source>Connection timed out.</source>
         <translation>Tempo limite de conexão atingido.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="866"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="922"/>
         <source>Could not resolve the server hostname.</source>
         <translation>Não foi possível resolver o nome do servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="870"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="926"/>
         <source>Connection refused by the server.</source>
         <translation>Conexão recusada pelo servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="875"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="931"/>
         <source>Network unavailable or host unreachable.</source>
         <translation>Rede indisponível ou host inacessível.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="880"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="936"/>
         <source>Authentication failed.</source>
         <translation>Falha na autenticação.</translation>
     </message>
@@ -1746,12 +1751,12 @@ O que não terminou fica como estava.</translation>
         <translation>A pasta de destino não existe.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="937"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1000"/>
         <source>Conflict</source>
         <translation>Conflito</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="931"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="994"/>
         <source>“%1” already exists at destination.
 Overwrite?</source>
         <translation>«%1» já existe no destino.
@@ -1781,7 +1786,7 @@ Os itens em outro volume serão copiados e depois removidos.</numerusform>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="351"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="289"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="302"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="287"/>
         <source>Last error: </source>
         <translation>Último erro: </translation>
@@ -1904,7 +1909,7 @@ Deseja continuar?</translation>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="263"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="808"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="864"/>
         <source>Invalid name</source>
         <translation>Nome inválido</translation>
     </message>
@@ -1938,8 +1943,8 @@ Deseja continuar?</translation>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="177"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="819"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="190"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="875"/>
         <source>Skipped invalid: %1</source>
         <translation>Ignorados inválidos: %1</translation>
     </message>
@@ -1992,7 +1997,7 @@ Deseja continuar?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="530"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="649"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="662"/>
         <source>Nothing to upload.</source>
         <translation>Nada para enviar.</translation>
     </message>
@@ -2057,17 +2062,17 @@ Sobrescrever?</translation>
         <translation>Não foi possível criar arquivo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="624"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="686"/>
         <source>Could not preserve existing destination: %1 (%2)</source>
         <translation>Não foi possível preservar o destino existente: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="644"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="706"/>
         <source>Could not move the source or restore the previous destination. Recovery copy: %1</source>
         <translation>Não foi possível mover a origem nem restaurar o destino anterior. Cópia de recuperação: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="653"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="715"/>
         <source>Could not move entry: %1 (%2)</source>
         <translation>Não foi possível mover o item: %1 (%2)</translation>
     </message>
@@ -2322,8 +2327,8 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="66"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="39"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="185"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="231"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="701"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="244"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="714"/>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="170"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="281"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="232"/>
@@ -2342,7 +2347,7 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation>Conexão cancelada: impressão digital não aceita</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1111"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1123"/>
         <source>Remote directory is read-only; cannot upload here</source>
         <translation>Diretório remoto somente leitura; não é possível enviar aqui</translation>
     </message>
@@ -2516,22 +2521,22 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation type="vanished">Não foi possível excluir a origem: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="142"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="155"/>
         <source>A remote scan is already in progress</source>
         <translation>Já há uma varredura remota em andamento</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="150"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="163"/>
         <source>Nothing queued. Skipped invalid: %1</source>
         <translation>Nada foi enfileirado. Inválidos ignorados: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="231"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="244"/>
         <source>Preparing remote download queue...</source>
         <translation>Preparando fila de download remoto...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="232"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="245"/>
         <source>Preparing queue</source>
         <translation>Preparando fila</translation>
     </message>
@@ -2540,12 +2545,12 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation type="vanished">Varrendo pastas remotas... %1 pastas, %2 arquivos encontrados</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="259"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="272"/>
         <source>Remote scan canceled</source>
         <translation>Varredura remota cancelada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="824"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="880"/>
         <source>Folders not listed: %1</source>
         <translation>Pastas não listadas: %1</translation>
     </message>
@@ -2655,7 +2660,7 @@ Edit the site and keep only one transport.</source>
 Edite o site e mantenha apenas um transporte.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1102"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1114"/>
         <source>Drop ignored: remote-origin drag cannot be dropped back into the same remote panel</source>
         <translation>Soltar ignorado: arrasto de origem remota não pode ser solto novamente no mesmo painel remoto</translation>
     </message>
@@ -2762,8 +2767,8 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="451"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="467"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="483"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="138"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="645"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="151"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="658"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="400"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="75"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="144"/>
@@ -2781,8 +2786,8 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="451"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="467"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="484"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="138"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="645"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="151"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="658"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="401"/>
         <source>No active remote session.</source>
         <translation>Nenhuma sessão remota ativa.</translation>
@@ -2834,8 +2839,8 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
     <message numerus="yes">
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="280"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="342"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="174"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="265"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="187"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
         <source>Queued: %n downloads</source>
         <translation>
             <numerusform>Enfileirado: %n download</numerusform>
@@ -3090,20 +3095,20 @@ Confiar nesta chave? As conexões seguintes recusarão qualquer outra chave.</tr
         <translation>Abrindo pasta remota…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="269"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="282"/>
         <source>Folders queued: %1</source>
         <translation>Pastas na fila: %1</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="347"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="285"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="142"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="298"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="153"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="283"/>
         <source>Canceled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="704"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="717"/>
         <source>Preparing upload</source>
         <translation>Preparando upload</translation>
     </message>
@@ -3202,12 +3207,12 @@ Atualizados: %2  |  Falhas: %3</translation>
         <translation>Lendo permissões remotas…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="500"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="513"/>
         <source>Very large transfer</source>
         <translation>Transferência muito grande</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="501"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="514"/>
         <source>The scan has found more than the safe review threshold:
 
 %1 items
@@ -3222,12 +3227,12 @@ Continue preparing this batch?</source>
 Continuar preparando este lote?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="282"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="295"/>
         <source>Unknown sizes: %1</source>
         <translation>Tamanhos desconhecidos: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="263"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="276"/>
         <source>Queued: %n downloads (move)</source>
         <translation>
             <numerusform>Enfileirado: %n download (mover)</numerusform>
@@ -3235,28 +3240,28 @@ Continuar preparando este lote?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="829"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="885"/>
         <source>Symbolic links skipped: %1</source>
         <translation>Links simbólicos ignorados: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="834"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="890"/>
         <source>Depth limits reached: %1</source>
         <translation>Limites de profundidade atingidos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="371"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="384"/>
         <source>Scanning remote folders...</source>
         <translation>Verificando pastas remotas...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="567"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="580"/>
         <source>Scanning remote folders... %1, %2 found</source>
         <translation>Varrendo pastas remotas... %1, %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="568"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="985"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="581"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="998"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n pasta</numerusform>
@@ -3264,7 +3269,7 @@ Continuar preparando este lote?</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="570"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="583"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n arquivo</numerusform>
@@ -3272,54 +3277,54 @@ Continuar preparando este lote?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="700"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="713"/>
         <source>Preparing local upload queue…</source>
         <translation>Preparando a fila local de uploads…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="703"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="716"/>
         <source>Preparing move</source>
         <translation>Preparando movimentação</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="727"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="740"/>
         <source>symlinks skipped: %1</source>
         <translation>links simbólicos ignorados: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="730"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="743"/>
         <source>depth limits: %1</source>
         <translation>limites de profundidade: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="734"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="747"/>
         <source>inaccessible: %1</source>
         <translation>inacessíveis: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="737"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="750"/>
         <source>invalid names: %1</source>
         <translation>nomes inválidos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="740"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="753"/>
         <source>unknown sizes: %1</source>
         <translation>tamanhos desconhecidos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="930"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="943"/>
         <source>Scanning local items: %1
 %2</source>
         <translation>Verificando itens locais: %1
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="945"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="958"/>
         <source>Large upload</source>
         <translation>Upload grande</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="946"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="959"/>
         <source>This upload contains more than 100,000 items or 100 GiB of known data.
 
 Discovered so far: %1 items, %2.
@@ -3330,7 +3335,7 @@ Descobertos até agora: %1 itens, %2.
 Continuar a preparação?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="983"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="996"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>
@@ -3338,17 +3343,17 @@ Continuar a preparação?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="988"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1001"/>
         <source>Queued: %1, %2 (DND)</source>
         <translation>Na fila: %1, %2 (DND)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="989"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1002"/>
         <source>Queued: %1, %2 (move)</source>
         <translation>Na fila: %1, %2 (mover)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="990"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1003"/>
         <source>Queued: %1, %2</source>
         <translation>Na fila: %1, %2</translation>
     </message>
@@ -3365,12 +3370,12 @@ Continuar a preparação?</translation>
         <translation type="vanished">Enfileirados: %1 uploads, %2 pastas</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1015"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1028"/>
         <source>Upload preparation canceled.</source>
         <translation>Preparação do upload cancelada.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1074"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1087"/>
         <source>Files that exist only inside another application, such as e-mail attachments, cannot be dropped here. Save them to a folder first.</source>
         <translation>Arquivos que existem apenas dentro de outro aplicativo, como anexos de e-mail, não podem ser soltos aqui. Salve-os primeiro em uma pasta.</translation>
     </message>
@@ -3382,7 +3387,7 @@ Visited: %2  |  Matches: %3</source>
 Visitados: %2  |  Correspondências: %3</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="554"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="567"/>
         <source>Queue backpressure: waiting for pending tasks to drop below 1,000…</source>
         <translation>Fila saturada: aguardando até que as tarefas pendentes fiquem abaixo de 1.000…</translation>
     </message>

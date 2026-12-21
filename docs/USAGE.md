@@ -50,7 +50,8 @@ Cancel stops it before the next file.
 Moving also asks first, from either panel, and names the source and the
 destination. A move to another disk copies and then deletes the source. When
 another program adds or changes something there meanwhile, the copy does not
-have it, so the whole source stays.
+have it, so the whole source stays. A copy or move that cannot read something
+fails and names it, rather than leaving it out.
 
 ## Transfers
 

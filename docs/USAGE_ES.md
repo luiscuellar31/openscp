@@ -51,7 +51,8 @@ siguiente archivo.
 Mover también pregunta antes, desde cualquiera de los dos paneles, y dice el
 origen y el destino. Al mover a otro disco, OpenSCP copia y después borra el
 origen. Si otro programa añade o cambia algo ahí mientras tanto, la copia no lo
-tiene, así que el origen se conserva entero.
+tiene, así que el origen se conserva entero. Una copia o un movimiento que no
+puede leer algo falla y dice qué es, en vez de dejarlo fuera.
 
 ## Transferencias
 

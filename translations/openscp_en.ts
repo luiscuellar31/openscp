@@ -33,8 +33,8 @@
     <message numerus="yes">
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="280"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="342"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="174"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="265"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="187"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
         <source>Queued: %n downloads</source>
         <translation>
             <numerusform>Queued: %n download</numerusform>
@@ -83,7 +83,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="263"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="276"/>
         <source>Queued: %n downloads (move)</source>
         <translation>
             <numerusform>Queued: %n download (move)</numerusform>
@@ -91,8 +91,8 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="568"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="985"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="581"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="998"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -100,7 +100,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="570"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="583"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -108,7 +108,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="983"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="996"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>

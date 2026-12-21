@@ -662,6 +662,44 @@ OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
     }
 }
 
+#ifndef _WIN32
+// A copy left out what it could not list and said that all went well.
+OPENSCP_TEST(testLocalCopiesLeaveNothingOut, test) {
+    if (::geteuid() == 0) {
+        test.skip("root can read every folder");
+        return;
+    }
+    QTemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString source = root.filePath(QStringLiteral("source"));
+    const QString locked = root.filePath(QStringLiteral("source/locked"));
+    const QString copy = root.filePath(QStringLiteral("copy"));
+    test.check(root.mkpath(locked) &&
+                   writeLocalFile(locked + QStringLiteral("/data"), "x"),
+               "the copy should have a folder to read");
+    const QByteArray lockedPath = QFile::encodeName(locked);
+    QString error;
+    ::chmod(lockedPath.constData(), 0);
+    test.check(!copyLocalEntry(source, copy, error) && error.contains(locked) &&
+                   !QFileInfo::exists(copy),
+               "a copy should name the folder that it cannot read: " +
+                   error.toStdString());
+    ::chmod(lockedPath.constData(), 0700);
+    test.check(copyLocalEntry(source, copy, error) &&
+                   readLocalFile(copy + QStringLiteral("/locked/data")) == "x",
+               "a folder that can be read should be copied whole: " +
+                   error.toStdString());
+
+    // Not every disk takes a name like this one, which Qt cannot write.
+    if (std::ofstream(nativePath(source) / "caf\xE9")) {
+        test.check(!copyLocalEntry(source, copy, error, {}, true) &&
+                       error.contains(QStringLiteral("caf")),
+                   "a copy should name the file that it cannot copy: " +
+                       error.toStdString());
+    }
+}
+#endif
+
 // It would show a question, and fail without a window system, for an entry
 // that has a place at the destination.
 OPENSCP_TEST(testLocalCopiesSkipWhatHasNoPlaceAtTheDestination, test) {

@@ -8,9 +8,7 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
-#include <QHash>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
@@ -19,7 +17,11 @@
 #include <QStorageInfo>
 #include <QUuid>
 
+#include <cstdint>
 #include <filesystem>
+#include <optional>
+#include <string>
+#include <unordered_map>
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -29,7 +31,6 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <memory>
-#include <string>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -153,22 +154,50 @@ bool copyCanceled(const std::function<bool()> &shouldCancel, QString &error) {
     return true;
 }
 
-// Each entry a copy read, as it was then, by the text of its native path.
-using CopiedEntries = QHash<QString, QFileInfo>;
+// What tells whether an entry is still as a copy read it.
+struct EntryState {
+    std::filesystem::file_type type = std::filesystem::file_type::none;
+    std::uintmax_t size = 0;
+    std::filesystem::file_time_type date;
+    std::filesystem::path linkTarget;
+
+    bool operator==(const EntryState &) const = default;
+};
+
+// Empty when it cannot be read.
+std::optional<EntryState> entryState(const std::filesystem::path &path) {
+    std::error_code error;
+    EntryState state;
+    state.type = std::filesystem::symlink_status(path, error).type();
+    if (!error && state.type == std::filesystem::file_type::symlink)
+        state.linkTarget = std::filesystem::read_symlink(path, error);
+    if (!error && state.type == std::filesystem::file_type::regular) {
+        state.size = std::filesystem::file_size(path, error);
+        if (!error)
+            state.date = std::filesystem::last_write_time(path, error);
+    }
+    if (error)
+        return std::nullopt;
+    return state;
+}
+
+// Each entry a copy read, as it was then, by its native path.
+using CopiedEntries =
+    std::unordered_map<std::filesystem::path::string_type, EntryState>;
 
 bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                                  QString &error,
                                  const std::function<bool()> &shouldCancel,
                                  CopiedEntries *copied) {
-    const auto remember = [copied](QFileInfo info) {
+    const auto remember = [copied](const std::filesystem::path &path) {
         if (!copied)
             return;
-        info.stat();
-        copied->insert(
-            nativePathText(localFilesystemPath(info.absoluteFilePath())), info);
+        if (const auto state = entryState(path))
+            copied->emplace(path.native(), *state);
     };
-    QFileInfo srcInfo(srcPath);
-    remember(srcInfo);
+    const QFileInfo srcInfo(srcPath);
+    const std::filesystem::path source = localFilesystemPath(srcPath);
+    remember(source);
 
     // isFile() and isDir() follow links, so check for a link first.
     if (isLocalLink(srcInfo))
@@ -197,23 +226,24 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
         }
         // Writing in a folder changes its date, so those come at the end.
         QStringList copiedFolders{QStringLiteral(".")};
-        // Iterate recursively. Without Hidden and System, the iterator skips
-        // dotfiles and dangling links that removing the source would delete.
-        QDirIterator dirIterator(srcPath,
-                                 QDir::NoDotAndDotDot | QDir::AllEntries |
-                                     QDir::Hidden | QDir::System,
-                                 QDirIterator::Subdirectories);
-        while (dirIterator.hasNext()) {
+        // Listed without Qt, which would leave out, and not say so, a folder
+        // that it cannot read or a name that is not valid text.
+        QString lastFolder = srcPath;
+        std::error_code listError;
+        std::filesystem::recursive_directory_iterator entry(source, listError);
+        for (; !listError &&
+               entry != std::filesystem::recursive_directory_iterator();
+             entry.increment(listError)) {
             if (copyCanceled(shouldCancel, error))
                 return false;
-            dirIterator.next();
-            const QFileInfo entryFileInfo = dirIterator.fileInfo();
-            remember(entryFileInfo);
-            const QString relativePath = QDir(srcPath).relativeFilePath(
-                entryFileInfo.absoluteFilePath());
+            const QFileInfo entryFileInfo(nativePathText(entry->path()));
+            remember(entry->path());
+            const QString relativePath = QDir::fromNativeSeparators(
+                nativePathText(entry->path().lexically_relative(source)));
             const QString target = QDir(dstPath).filePath(relativePath);
 
             if (isLocalLink(entryFileInfo)) {
+                entry.disable_recursion_pending();
                 QDir().mkpath(QFileInfo(target).dir().absolutePath());
                 if (!copyLink(entryFileInfo.absoluteFilePath(), target, error))
                     return false;
@@ -229,7 +259,10 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                     return false;
                 }
                 copiedFolders.append(relativePath);
-            } else if (isLocalFile(entryFileInfo)) {
+                lastFolder = entryFileInfo.absoluteFilePath();
+            } else if (isLocalFile(entryFileInfo) || !entryFileInfo.exists()) {
+                // Qt finds nothing under a name that is not valid text, and
+                // that copy fails here.
                 QDir().mkpath(QFileInfo(target).dir().absolutePath());
                 if (!copyFile(entryFileInfo.absoluteFilePath(), target)) {
                     error = QString(QCoreApplication::translate(
@@ -245,6 +278,13 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                         .arg(entryFileInfo.absoluteFilePath());
                 return false;
             }
+        }
+        if (listError) {
+            error = QString(QCoreApplication::translate(
+                                "MainWindow", "Could not read folder: %1 (%2)"))
+                        .arg(lastFolder,
+                             QString::fromStdString(listError.message()));
+            return false;
         }
         for (const QString &folder : std::as_const(copiedFolders))
             copyDate(QDir(srcPath).filePath(folder),
@@ -685,15 +725,9 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
     // in it.
     const KeepEntry notCopied = [&copied](const std::filesystem::path &path,
                                           QString &reason) {
-        const QFileInfo now(nativePathText(path));
-        const auto then = copied.constFind(nativePathText(path));
+        const auto then = copied.find(path.native());
         const bool kept =
-            then == copied.cend() ||
-            (isLocalLink(now)
-                 ? !isLocalLink(*then)
-                 : !isLocalFolder(now) &&
-                       (now.size() != then->size() ||
-                        now.lastModified() != then->lastModified()));
+            then == copied.end() || entryState(path) != then->second;
         if (kept && reason.isEmpty())
             reason = QString(QCoreApplication::translate(
                                  "MainWindow",
