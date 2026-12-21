@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <stop_token>
 #include <string>
 
@@ -163,16 +164,54 @@ OPENSCP_TEST(testADeletionSaysWhatWouldGo, test) {
                    several.toStdString());
 }
 
-// The name alone does not say in which folder a file would be emptied.
-OPENSCP_TEST(testANewFileNamesTheOneItWouldReplace, test) {
+std::unique_ptr<openscp::MockSftpClient>
+connectedClient(openscp::test::TestContext &test) {
     auto client = std::make_unique<openscp::MockSftpClient>();
     openscp::SessionOptions options;
     options.host = "demo.example";
     options.username = "tester";
     std::string error;
     test.check(client->connect(options, error), error);
+    return client;
+}
+
+// A link to "/" would change the permissions of the whole server.
+OPENSCP_TEST(testPermissionsDoNotGoThroughALink, test) {
     RemoteOperationController operations;
-    operations.installSession(std::move(client));
+    operations.installSession(connectedClient(test));
+    openscpui::RemoteActionController actions;
+    openscpui::RemoteActionController::Context context;
+    context.operations = &operations;
+    std::optional<bool> offeredAsFolder;
+    context.requestPermissions = [&](const QString &, std::uint32_t,
+                                     bool isDirectory) {
+        offeredAsFolder = isDirectory;
+        return openscpui::RemoteActionController::PermissionSelection{0700,
+                                                                      true};
+    };
+    actions.setContext(context);
+    std::optional<quint64> changed;
+    QObject::connect(
+        &operations, &RemoteOperationController::mutationCompleted, &actions,
+        [&](const RemoteOperationController::MutationResult &result) {
+            changed = result.affectedEntries;
+        });
+    const auto change = [&](bool isDirectory) {
+        changed.reset();
+        actions.changePermissions(QStringLiteral("/home"),
+                                  {QStringLiteral("demo"), isDirectory});
+        return waitUntil([&] { return changed.has_value(); });
+    };
+    test.check(change(true) && offeredAsFolder == true && changed > 1U,
+               "a folder should be changed with all it holds");
+    test.check(change(false) && offeredAsFolder == false && changed == 1U,
+               "a link to a folder should change only that folder");
+}
+
+// The name alone does not say in which folder a file would be emptied.
+OPENSCP_TEST(testANewFileNamesTheOneItWouldReplace, test) {
+    RemoteOperationController operations;
+    operations.installSession(connectedClient(test));
     openscpui::RemoteActionController actions;
     openscpui::RemoteActionController::Context context;
     context.operations = &operations;

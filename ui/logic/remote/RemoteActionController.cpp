@@ -343,8 +343,9 @@ void RemoteActionController::changePermissions(const QString &basePath,
     auto statConnection = std::make_shared<QMetaObject::Connection>();
     *statConnection = connect(
         context_.operations, &RemoteOperationController::statCompleted, this,
-        [this, statJob, statConnection, path,
-         basePath](const RemoteOperationController::StatResult &result) {
+        [this, statJob, statConnection, path, basePath,
+         listedAsFolder = entry.isDirectory](
+            const RemoteOperationController::StatResult &result) {
             if (result.result.job.id != *statJob)
                 return;
             QObject::disconnect(*statConnection);
@@ -366,13 +367,16 @@ void RemoteActionController::changePermissions(const QString &basePath,
                 return;
             }
 
+            // The stat follows a link, and what is behind one is not below
+            // this folder: it could be the whole server.
+            const bool isFolder = listedAsFolder && result.info.is_dir;
             const auto selection = context_.requestPermissions(
-                path, result.info.mode & 0777u, result.info.is_dir);
+                path, result.info.mode & 0777u, isFolder);
             if (!selection)
                 return;
             const std::uint32_t newMode =
                 (result.info.mode & ~0777u) | (selection->mode & 0777u);
-            const bool recursive = selection->recursive && result.info.is_dir;
+            const bool recursive = selection->recursive && isFolder;
 
             QPointer<QProgressDialog> progress;
             if (recursive) {
