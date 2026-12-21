@@ -380,6 +380,35 @@ OPENSCP_TEST(testLocalRemoveKeepsAFolderThatCannotGoWhole, test) {
 }
 #endif
 
+#ifdef _WIN32
+// Windows drops a final dot, so deleting "name." deleted "name". And it does
+// not find a path over 260 characters, which counted as already deleted.
+OPENSCP_TEST(testLocalRemoveTakesWindowsPathsAsTheyAre, test) {
+    QTemporaryDir temporary;
+    const QString plain = temporary.filePath(QStringLiteral("name"));
+    const QString dotted = plain + QLatin1Char('.');
+    // Only this way of writing the path can create such a folder.
+    const std::filesystem::path exact(
+        L"\\\\?\\" + QDir::toNativeSeparators(dotted).toStdWString());
+    std::error_code error;
+    test.check(writeLocalFile(plain, "kept") &&
+                   std::filesystem::create_directory(exact, error),
+               "both names should exist");
+    test.check(removeLocalEntry(dotted) && readLocalFile(plain) == "kept" &&
+                   !std::filesystem::exists(exact, error),
+               "deleting a name with a final dot should leave the other one");
+
+    const QString top = temporary.filePath(QString(100, QLatin1Char('a')));
+    const QString deep =
+        QStringLiteral("%1/%2/%2").arg(top, QString(100, QLatin1Char('b')));
+    test.check(QDir().mkpath(deep) &&
+                   writeLocalFile(deep + QStringLiteral("/data"), "x"),
+               "the deep folder should have a file");
+    test.check(removeLocalEntry(top) && !QFileInfo::exists(top),
+               "a folder with long paths should go whole");
+}
+#endif
+
 bool createRelativeLink(const QString &linkPath, const char *target) {
     std::error_code error;
     std::filesystem::create_symlink(target, nativePath(linkPath), error);

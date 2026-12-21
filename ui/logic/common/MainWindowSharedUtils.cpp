@@ -39,7 +39,15 @@ namespace {
 
 std::filesystem::path localFilesystemPath(const QString &path) {
 #ifdef Q_OS_WIN
-    return std::filesystem::path(path.toStdWString());
+    // With this prefix Windows takes the path as it is. Without it, it does not
+    // find a path over 260 characters, and drops a final dot or space, which
+    // can name another entry.
+    QString native = QDir::toNativeSeparators(path);
+    if (native.startsWith(QLatin1String("\\\\")))
+        native.replace(0, 1, QStringLiteral("\\\\?\\UNC"));
+    else if (QDir::isAbsolutePath(path))
+        native.prepend(QStringLiteral("\\\\?\\"));
+    return std::filesystem::path(native.toStdWString());
 #else
     return std::filesystem::path(QFile::encodeName(path).constData());
 #endif
@@ -47,7 +55,9 @@ std::filesystem::path localFilesystemPath(const QString &path) {
 
 QString nativePathText(const std::filesystem::path &path) {
 #ifdef Q_OS_WIN
-    return QDir::toNativeSeparators(QString::fromStdWString(path.wstring()));
+    // fromNativeSeparators() takes the prefix of localFilesystemPath() out.
+    return QDir::toNativeSeparators(
+        QDir::fromNativeSeparators(QString::fromStdWString(path.wstring())));
 #else
     return QFile::decodeName(path.c_str());
 #endif
@@ -500,12 +510,13 @@ bool removeEntry(const QString &path, QString &problem, const KeepEntry &keep) {
 // Whether both paths name one entry, also when linked folders lead to it. A
 // copy that replaced it would delete the original.
 bool isSameEntry(const QString &left, const QString &right) {
-    const std::filesystem::path leftPath = localFilesystemPath(left);
-    const std::filesystem::path rightPath = localFilesystemPath(right);
+    const QFileInfo leftInfo(left);
+    const QFileInfo rightInfo(right);
     std::error_code error;
-    return leftPath.filename() == rightPath.filename() &&
-           std::filesystem::equivalent(leftPath.parent_path(),
-                                       rightPath.parent_path(), error);
+    return leftInfo.fileName() == rightInfo.fileName() &&
+           std::filesystem::equivalent(
+               localFilesystemPath(leftInfo.absolutePath()),
+               localFilesystemPath(rightInfo.absolutePath()), error);
 }
 
 bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
