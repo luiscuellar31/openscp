@@ -1083,11 +1083,11 @@ void MainWindow::initializeRuntimeState() {
     remoteActionContext.remoteActivitySucceeded = [this] {
         sessionHealthMonitor_.recordActivity();
     };
-    remoteActionContext.requestPermissions = [this](std::uint32_t currentMode,
-                                                    bool isDirectory)
+    remoteActionContext.requestPermissions =
+        [this](const QString &path, std::uint32_t currentMode, bool isDirectory)
         -> std::optional<
             openscpui::RemoteActionController::PermissionSelection> {
-        PermissionsDialog dialog(this);
+        PermissionsDialog dialog(path, this);
         dialog.setMode(currentMode);
         if (dialog.exec() != QDialog::Accepted)
             return std::nullopt;

@@ -7,10 +7,18 @@
 #include <QGridLayout>
 #include <QLabel>
 #include <QSignalBlocker>
+#include <QVBoxLayout>
 
-PermissionsDialog::PermissionsDialog(QWidget *parent) : QDialog(parent) {
+PermissionsDialog::PermissionsDialog(const QString &path, QWidget *parent)
+    : QDialog(parent) {
     setWindowTitle(tr("Change permissions"));
-    auto *lay = new QGridLayout(this);
+    auto *outer = new QVBoxLayout(this);
+    auto *pathLabel = new QLabel(path, this);
+    pathLabel->setTextFormat(Qt::PlainText);
+    pathLabel->setWordWrap(true);
+    outer->addWidget(pathLabel);
+    auto *lay = new QGridLayout;
+    outer->addLayout(lay);
     const QString classes[]{tr("User"), tr("Group"), tr("Others")};
     const QString rights[]{tr("Read"), tr("Write"), tr("Execute")};
     for (int column = 0; column < 3; ++column)

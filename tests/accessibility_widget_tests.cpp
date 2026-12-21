@@ -150,9 +150,17 @@ class SettingsDialogFixture final {
 };
 
 OPENSCP_TEST(testPermissionsDialogShowsEveryMode, test) {
-    PermissionsDialog dialog;
+    const QString path = QStringLiteral("/srv/<b>app</b>");
+    PermissionsDialog dialog(path);
     dialog.show();
     flushUiEvents();
+    const auto labels = dialog.findChildren<QLabel *>();
+    test.check(std::any_of(labels.begin(), labels.end(),
+                           [&path](const QLabel *label) {
+                               return label->text() == path &&
+                                      label->textFormat() == Qt::PlainText;
+                           }),
+               "the dialog should say what gets the permissions");
     bool kept = true;
     for (unsigned int mode = 0; mode <= 0777; ++mode) {
         dialog.setMode(mode);
@@ -1987,7 +1995,7 @@ OPENSCP_TEST(testEveryControlHasAName, test) {
     sync.show();
     flushUiEvents();
     check(sync, "the synchronization dialog");
-    PermissionsDialog permissions;
+    PermissionsDialog permissions(QStringLiteral("/srv/app"));
     permissions.show();
     flushUiEvents();
     check(permissions, "the permissions dialog");

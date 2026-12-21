@@ -131,7 +131,7 @@ void RemoteActionController::createFile(const QString &basePath,
     *statConnection = connect(
         context_.operations, &RemoteOperationController::statCompleted, this,
         [this, statJob, statConnection, submitCreate,
-         name](const RemoteOperationController::StatResult &result) {
+         remotePath](const RemoteOperationController::StatResult &result) {
             if (result.result.job.id != *statJob)
                 return;
             QObject::disconnect(*statConnection);
@@ -159,7 +159,7 @@ void RemoteActionController::createFile(const QString &basePath,
                     QCoreApplication::translate("MainWindow", "File exists"),
                     QCoreApplication::translate(
                         "MainWindow", "«%1» already exists.\nOverwrite?")
-                        .arg(name),
+                        .arg(remotePath),
                     QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
                 return;
             }
@@ -367,7 +367,7 @@ void RemoteActionController::changePermissions(const QString &basePath,
             }
 
             const auto selection = context_.requestPermissions(
-                result.info.mode & 0777u, result.info.is_dir);
+                path, result.info.mode & 0777u, result.info.is_dir);
             if (!selection)
                 return;
             const std::uint32_t newMode =

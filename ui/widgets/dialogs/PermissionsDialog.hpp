@@ -10,7 +10,8 @@ class QComboBox;
 class PermissionsDialog : public QDialog {
     Q_OBJECT
     public:
-    explicit PermissionsDialog(QWidget *parent = nullptr);
+    // `path` is what gets the permissions; the dialog shows it.
+    explicit PermissionsDialog(const QString &path, QWidget *parent = nullptr);
     void setMode(unsigned int mode);
     unsigned int mode() const;
     bool recursive() const;

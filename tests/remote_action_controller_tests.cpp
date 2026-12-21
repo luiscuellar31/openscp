@@ -163,6 +163,37 @@ OPENSCP_TEST(testADeletionSaysWhatWouldGo, test) {
                    several.toStdString());
 }
 
+// The name alone does not say in which folder a file would be emptied.
+OPENSCP_TEST(testANewFileNamesTheOneItWouldReplace, test) {
+    auto client = std::make_unique<openscp::MockSftpClient>();
+    openscp::SessionOptions options;
+    options.host = "demo.example";
+    options.username = "tester";
+    std::string error;
+    test.check(client->connect(options, error), error);
+    RemoteOperationController operations;
+    operations.installSession(std::move(client));
+    openscpui::RemoteActionController actions;
+    openscpui::RemoteActionController::Context context;
+    context.operations = &operations;
+    actions.setContext(context);
+    QString question;
+    QTimer answers;
+    QObject::connect(&answers, &QTimer::timeout, &actions, [&question] {
+        if (auto *box = qobject_cast<QMessageBox *>(
+                QApplication::activeModalWidget())) {
+            question = box->text();
+            box->done(QMessageBox::No);
+        }
+    });
+    answers.start(5);
+    actions.createFile(QStringLiteral("/home"), QStringLiteral("notes.md"));
+    test.check(waitUntil([&] { return !question.isEmpty(); }) &&
+                   question.contains(QStringLiteral("/home/notes.md")),
+               "the question should name the whole path: " +
+                   question.toStdString());
+}
+
 } // namespace
 
 int main(int argc, char **argv) {

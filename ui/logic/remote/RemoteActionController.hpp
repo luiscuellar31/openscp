@@ -48,7 +48,7 @@ class RemoteActionController final : public QObject {
         std::function<void(const QString &)> refreshPath;
         std::function<void()> remoteActivitySucceeded;
         std::function<std::optional<PermissionSelection>(
-            std::uint32_t currentMode, bool isDirectory)>
+            const QString &path, std::uint32_t currentMode, bool isDirectory)>
             requestPermissions;
     };
 
