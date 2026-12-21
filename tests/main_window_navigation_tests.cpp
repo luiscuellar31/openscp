@@ -2003,6 +2003,57 @@ OPENSCP_TEST(testSortingAPanelKeepsTheFilesChosen, test) {
     }
 }
 
+// A new file with the name of a link emptied the file that the link leads to.
+OPENSCP_TEST(testANewFileReplacesALinkAndNotItsTarget, test) {
+    QTemporaryDir temporary;
+    const QDir base(temporary.path());
+    const QString panel = base.filePath(QStringLiteral("panel"));
+    const QString link = QDir(panel).filePath(QStringLiteral("notes.txt"));
+    QFile target(base.filePath(QStringLiteral("target.txt")));
+    const bool created = temporary.isValid() && QDir().mkpath(panel) &&
+                         target.open(QIODevice::WriteOnly) &&
+                         target.write("kept") == 4;
+    test.check(created, "the new file needs a folder");
+    if (!created)
+        return;
+    target.close();
+    if (!openscp::testsupport::createLocalLink(target.fileName(), link)) {
+        test.skip("this system does not let a test link to a file");
+        return;
+    }
+
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    focusParts(window).leftPath->pathRequested(panel);
+    QString question;
+    QTimer answers;
+    QObject::connect(&answers, &QTimer::timeout, &window, [&] {
+        QWidget *dialog = QApplication::activeModalWidget();
+        if (auto *prompt = qobject_cast<QInputDialog *>(dialog)) {
+            prompt->setTextValue(QFileInfo(link).fileName());
+            prompt->accept();
+        } else if (auto *box = qobject_cast<QMessageBox *>(dialog)) {
+            question = box->text();
+            box->done(question.contains(QDir::toNativeSeparators(link))
+                          ? QMessageBox::Yes
+                          : QMessageBox::No);
+        }
+    });
+    answers.start(5);
+    QMetaObject::invokeMethod(&window, "newFileLeft");
+    answers.stop();
+    test.check(question.contains(QDir::toNativeSeparators(link)),
+               "the question should name the whole path: " +
+                   question.toStdString());
+    const QFileInfo made(link);
+    test.check(!made.isSymLink() && made.isFile() && made.size() == 0,
+               "the new file should take the place of the link");
+    test.check(target.open(QIODevice::ReadOnly) && target.readAll() == "kept",
+               "the file that the link led to should be kept");
+}
+
 // Qt keeps the folder it had when it remembers that the new one did not exist,
 // as behind a link to a disk connected later. The panel then listed one folder
 // under the path of another.

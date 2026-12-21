@@ -1,5 +1,6 @@
 // MainWindow local-side filesystem operations and local navigation.
 #include "app/MainWindow.hpp"
+#include "logic/common/LocalLinks.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/UiAlerts.hpp"
@@ -655,15 +656,20 @@ bool MainWindow::createLocalDirectory(const QDir &base, const QString &name) {
 
 bool MainWindow::createLocalFile(const QDir &base, const QString &name) {
     const QString path = base.filePath(name);
-    if (QFileInfo::exists(path) &&
-        UiAlerts::question(this, tr("File exists"),
-                           tr("«%1» already exists.\nOverwrite?").arg(name),
-                           QMessageBox::Yes | QMessageBox::No) !=
-            QMessageBox::Yes) {
-        return false;
+    const QFileInfo existing(path);
+    if (existing.exists() || isLocalLink(existing)) {
+        if (UiAlerts::question(this, tr("File exists"),
+                               tr("«%1» already exists.\nOverwrite?")
+                                   .arg(QDir::toNativeSeparators(path)),
+                               QMessageBox::Yes | QMessageBox::No) !=
+            QMessageBox::Yes)
+            return false;
+        // Opening a link would empty the file it leads to.
+        QFile::remove(path);
     }
+    // One that shows up meanwhile stays: nobody agreed to replace it.
     QFile newFile(path);
-    if (!newFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    if (!newFile.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
         UiAlerts::critical(this, tr("Local"), tr("Could not create file."));
         return false;
     }
@@ -673,11 +679,12 @@ bool MainWindow::createLocalFile(const QDir &base, const QString &name) {
 
 // Create a new directory in the left (local) pane.
 void MainWindow::newDirLeft() {
+    // The panel can change folders while the name is typed.
+    const QDir base(leftPath_->path());
     QString name;
     if (!promptValidEntryName(this, tr("New folder"), tr("Name:"), {}, name,
                               EntryNameTarget::Local))
         return;
-    QDir base(leftPath_->path());
     if (!createLocalDirectory(base, name))
         return;
     setLeftRoot(base.absolutePath());
@@ -685,11 +692,12 @@ void MainWindow::newDirLeft() {
 
 // Create a new empty file in the left (local) pane.
 void MainWindow::newFileLeft() {
+    // See newDirLeft().
+    const QDir base(leftPath_->path());
     QString name;
     if (!promptValidEntryName(this, tr("New file"), tr("Name:"), {}, name,
                               EntryNameTarget::Local))
         return;
-    QDir base(leftPath_->path());
     if (!createLocalFile(base, name))
         return;
     setLeftRoot(base.absolutePath());
