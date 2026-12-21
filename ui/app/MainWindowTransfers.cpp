@@ -64,6 +64,19 @@ bool carriesLocalFiles(const QMimeData *mimeData) {
                        [](const QUrl &url) { return url.isLocalFile(); });
 }
 
+// The files and folders of this computer that a drop brings. macOS writes a
+// folder with a final "/", after which QFileInfo finds no name for it.
+QVector<QFileInfo> droppedEntries(const QMimeData &mimeData) {
+    QVector<QFileInfo> entries;
+    const QList<QUrl> urls = mimeData.urls();
+    for (const QUrl &url : urls) {
+        const QString path = url.toLocalFile();
+        if (!path.isEmpty())
+            entries.push_back(QFileInfo(QDir::cleanPath(path)));
+    }
+    return entries;
+}
+
 // Whether a drag brings files that exist only inside the application they
 // come from, as Outlook attachments do on Windows: they have no path either.
 bool carriesVirtualFiles(const QMimeData *mimeData) {
@@ -1095,7 +1108,6 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
             auto *dropEvent = static_cast<QDropEvent *>(event);
             const QString stagingBatchDir =
                 extractStagingBatchDir(dropEvent->mimeData());
-            const auto urls = dropEvent->mimeData()->urls();
             if (rightIsRemote_) {
                 if (!stagingBatchDir.isEmpty()) {
                     statusBar()->showMessage(
@@ -1120,13 +1132,12 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                 }
                 const QString remoteBase = rightRemoteModel_->rootPath();
                 QVector<QPair<QString, QString>> roots;
-                roots.reserve(urls.size());
-                for (const QUrl &url : urls) {
-                    const QString localPath = url.toLocalFile();
-                    if (localPath.isEmpty())
-                        continue;
-                    const QFileInfo localFileInfo(localPath);
-                    if (!localFileInfo.isDir() && !localFileInfo.isFile()) {
+                const auto entries = droppedEntries(*dropEvent->mimeData());
+                roots.reserve(entries.size());
+                for (const QFileInfo &localFileInfo : entries) {
+                    // A whole disk has no name to give it on the server.
+                    if ((!localFileInfo.isDir() && !localFileInfo.isFile()) ||
+                        localFileInfo.fileName().isEmpty()) {
                         continue;
                     }
                     roots.push_back(
@@ -1145,11 +1156,8 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                     return true;
                 }
                 QVector<QFileInfo> sources;
-                for (const QUrl &url : urls) {
-                    const QString localPath = url.toLocalFile();
-                    if (localPath.isEmpty())
-                        continue;
-                    QFileInfo localFileInfo(localPath);
+                for (const QFileInfo &localFileInfo :
+                     droppedEntries(*dropEvent->mimeData())) {
                     const QString target =
                         dst.filePath(localFileInfo.fileName());
                     // Avoid copying onto itself if same directory/file
@@ -1192,7 +1200,6 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                 stagingBatchDir = openscpui::stagingBatchPathForCleanup(
                     settings, extractStagingBatchDir(dropEvent->mimeData()));
             }
-            const auto urls = dropEvent->mimeData()->urls();
             // Local copy towards the left panel
             QDir dst(leftPath_->path());
             if (!dst.exists()) {
@@ -1200,11 +1207,8 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                 return true;
             }
             QVector<QFileInfo> sources;
-            for (const QUrl &url : urls) {
-                const QString localPath = url.toLocalFile();
-                if (localPath.isEmpty())
-                    continue;
-                QFileInfo localFileInfo(localPath);
+            for (const QFileInfo &localFileInfo :
+                 droppedEntries(*dropEvent->mimeData())) {
                 const QString target = dst.filePath(localFileInfo.fileName());
                 // Avoid self-drop: same file/folder and same destination
                 if (localFileInfo.absoluteFilePath() == target) {

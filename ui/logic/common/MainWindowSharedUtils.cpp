@@ -906,6 +906,12 @@ QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
     QSet<QString> replaced;
 
     for (const QFileInfo &sourceInfo : sources) {
+        // A whole disk has no name, and would replace the destination folder
+        // itself.
+        if (sourceInfo.fileName().isEmpty()) {
+            ++skipped;
+            continue;
+        }
         const QString targetPath =
             destinationDir.filePath(sourceInfo.fileName());
         const QFileInfo targetInfo(targetPath);

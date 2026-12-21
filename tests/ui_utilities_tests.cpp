@@ -633,6 +633,18 @@ OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
     }
 }
 
+// It would show a question, and fail without a window system, for an entry
+// that has a place at the destination.
+OPENSCP_TEST(testLocalCopiesSkipWhatHasNoPlaceAtTheDestination, test) {
+    QTemporaryDir temporary;
+    int skipped = 0;
+    const auto pairs = buildLocalDestinationPairsWithOverwritePrompt(
+        nullptr, {QFileInfo(QDir::rootPath())}, QDir(temporary.path()),
+        &skipped);
+    test.check(pairs.isEmpty() && skipped == 1,
+               "a whole disk should not replace the destination folder");
+}
+
 // The source went once the copy ended, also what another program had written
 // there meanwhile. Later only that stayed, and moving it again replaced the
 // complete copy with it.

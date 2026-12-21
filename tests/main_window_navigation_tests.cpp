@@ -1030,9 +1030,11 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
                          Qt::NoModifier);
         static_cast<QObject &>(window).eventFilter(view->viewport(), &event);
     };
+    // macOS ends the path of a dropped folder with "/". Its name was then
+    // empty, and it replaced the folder that the panel shows.
     const QStringList dropped{
         root.filePath(QStringLiteral("source/report.txt")),
-        root.filePath(QStringLiteral("source/src"))};
+        root.filePath(QStringLiteral("source/src/"))};
 
     drop(parts.leftView, dropped);
     test.check(
@@ -1041,6 +1043,7 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
         "a drop on the left panel should ask about each entry there");
     test.check(prompts.size() == 2 &&
                    !prompts[0].contains(QStringLiteral("deletes")) &&
+                   prompts[1].contains(QStringLiteral("“src”")) &&
                    prompts[1].contains(QStringLiteral("deletes")),
                "the prompt for a folder should say that replacing it "
                "deletes what only it holds");
