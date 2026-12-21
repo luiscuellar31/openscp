@@ -1155,17 +1155,7 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                     acceptDropAsCopy(dropEvent);
                     return true;
                 }
-                QVector<QFileInfo> sources;
-                for (const QFileInfo &localFileInfo :
-                     droppedEntries(*dropEvent->mimeData())) {
-                    const QString target =
-                        dst.filePath(localFileInfo.fileName());
-                    // Avoid copying onto itself if same directory/file
-                    if (localFileInfo.absoluteFilePath() == target) {
-                        continue;
-                    }
-                    sources.push_back(localFileInfo);
-                }
+                const auto sources = droppedEntries(*dropEvent->mimeData());
                 // As F5 does, ask before replacing an entry, once the drop is
                 // over: a dialog during it would hold the application the
                 // files come from.
@@ -1206,16 +1196,7 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                 acceptDropAsCopy(dropEvent);
                 return true;
             }
-            QVector<QFileInfo> sources;
-            for (const QFileInfo &localFileInfo :
-                 droppedEntries(*dropEvent->mimeData())) {
-                const QString target = dst.filePath(localFileInfo.fileName());
-                // Avoid self-drop: same file/folder and same destination
-                if (localFileInfo.absoluteFilePath() == target) {
-                    continue;
-                }
-                sources.push_back(localFileInfo);
-            }
+            const auto sources = droppedEntries(*dropEvent->mimeData());
             std::function<void(bool)> removeBatch;
             if (!stagingBatchDir.isEmpty()) {
                 // The batch goes once this copy ends; if part of it

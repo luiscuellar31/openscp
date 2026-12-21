@@ -497,11 +497,24 @@ bool removeEntry(const QString &path, QString &problem, const KeepEntry &keep) {
 #endif
 }
 
+// Whether both paths name one entry, also when linked folders lead to it. A
+// copy that replaced it would delete the original.
+bool isSameEntry(const QString &left, const QString &right) {
+    const std::filesystem::path leftPath = localFilesystemPath(left);
+    const std::filesystem::path rightPath = localFilesystemPath(right);
+    std::error_code error;
+    return leftPath.filename() == rightPath.filename() &&
+           std::filesystem::equivalent(leftPath.parent_path(),
+                                       rightPath.parent_path(), error);
+}
+
 bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
                const std::function<bool()> &shouldCancel, bool replace,
                CopiedEntries *copied = nullptr) {
     if (copyCanceled(shouldCancel, error))
         return false;
+    if (isSameEntry(srcPath, dstPath))
+        return true;
     if (isNeverRemoved(dstPath))
         return removalRefused(error, localFilesystemPath(dstPath));
     const QString destinationParent = QFileInfo(dstPath).dir().absolutePath();
@@ -600,10 +613,8 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
                     bool replace) {
     if (copyCanceled(shouldCancel, error))
         return false;
-    if (QDir::cleanPath(QFileInfo(srcPath).absoluteFilePath()) ==
-        QDir::cleanPath(QFileInfo(dstPath).absoluteFilePath())) {
+    if (isSameEntry(srcPath, dstPath))
         return true;
-    }
     for (const QString &path : {srcPath, dstPath}) {
         if (isNeverRemoved(path))
             return removalRefused(error, localFilesystemPath(path));
@@ -906,14 +917,15 @@ QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
     QSet<QString> replaced;
 
     for (const QFileInfo &sourceInfo : sources) {
+        const QString targetPath =
+            destinationDir.filePath(sourceInfo.fileName());
         // A whole disk has no name, and would replace the destination folder
-        // itself.
-        if (sourceInfo.fileName().isEmpty()) {
+        // itself. What is already in that folder would replace itself.
+        if (sourceInfo.fileName().isEmpty() ||
+            isSameEntry(sourceInfo.absoluteFilePath(), targetPath)) {
             ++skipped;
             continue;
         }
-        const QString targetPath =
-            destinationDir.filePath(sourceInfo.fileName());
         const QFileInfo targetInfo(targetPath);
         const QString existing = isLocalLink(targetInfo)
                                      ? targetPath

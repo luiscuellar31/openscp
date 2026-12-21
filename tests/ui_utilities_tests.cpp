@@ -637,12 +637,38 @@ OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
 // that has a place at the destination.
 OPENSCP_TEST(testLocalCopiesSkipWhatHasNoPlaceAtTheDestination, test) {
     QTemporaryDir temporary;
+    const QDir root(temporary.path());
     int skipped = 0;
-    const auto pairs = buildLocalDestinationPairsWithOverwritePrompt(
-        nullptr, {QFileInfo(QDir::rootPath())}, QDir(temporary.path()),
-        &skipped);
+    auto pairs = buildLocalDestinationPairsWithOverwritePrompt(
+        nullptr, {QFileInfo(QDir::rootPath())}, root, &skipped);
     test.check(pairs.isEmpty() && skipped == 1,
                "a whole disk should not replace the destination folder");
+
+    // With one folder in both panels, F5 and Yes replaced a file with its own
+    // copy.
+    const QString folder = root.filePath(QStringLiteral("folder"));
+    const QString file = root.filePath(QStringLiteral("folder/file"));
+    const QString link = root.filePath(QStringLiteral("link"));
+    test.check(root.mkpath(folder) && writeLocalFile(file, "original"),
+               "the file should exist");
+    if (!openscp::testsupport::createLocalLink(folder, link)) {
+        test.skip("this account cannot create links");
+        return;
+    }
+    pairs = buildLocalDestinationPairsWithOverwritePrompt(
+        nullptr, {QFileInfo(file)}, QDir(link), &skipped);
+    test.check(pairs.isEmpty() && skipped == 1,
+               "a file should be skipped in the folder it is in");
+    for (const auto operation : {copyLocalEntry, moveLocalEntry}) {
+        QString error;
+        int asked = 0;
+        // It is asked once more when the copy is made.
+        test.check(operation(
+                       file, QDir(link).filePath(QStringLiteral("file")), error,
+                       [&asked] { return ++asked > 1; }, true) &&
+                       readLocalFile(file) == "original",
+                   "a file should not replace itself: " + error.toStdString());
+    }
 }
 
 // The source went once the copy ended, also what another program had written
