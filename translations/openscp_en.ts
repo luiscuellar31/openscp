@@ -23,7 +23,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="508"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="507"/>
         <source>%n transfers are still active for this session.</source>
         <translation>
             <numerusform>%n transfer is still active for this session.</numerusform>
@@ -132,7 +132,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1514"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1517"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -140,7 +140,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1518"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1521"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -148,7 +148,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="127"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="158"/>
         <source>Move %n items?
 Source: %1
 Destination: %2
@@ -165,7 +165,7 @@ Items on another volume will be copied and then removed.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="428"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="470"/>
         <source>Upload %n items and delete them from this computer?
 Source: %1
 Destination: %2</source>
@@ -179,7 +179,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="476"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="518"/>
         <source>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</source>

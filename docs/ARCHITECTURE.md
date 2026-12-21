@@ -555,7 +555,9 @@ An entry present on one side only whose name matches the other side except for
 letter case or Unicode normalization is a conflict, because many destinations
 treat both names as one entry. So are source entries missing from the
 destination whose names match each other that way, which would be copied to
-one entry.
+one entry. What the source has where the destination has a link, or below it,
+is a conflict too: the scan leaves links out, and a copy would land in what the
+link leads to.
 
 ## Application updates
 

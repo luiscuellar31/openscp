@@ -97,6 +97,10 @@ with a backslash or control characters, which uploads also refuse. A name that
 differs from one on the other side only in letter case or Unicode normalization
 appears as a conflict and is neither copied nor deleted.
 
+Links in the destination are not followed either. What the source has with the
+name of such a link, or inside it, appears as a conflict and is not copied. To
+synchronize the folder that a link leads to, open it in the panel first.
+
 Mirror proposes deletions only where the source scan verified that items are
 absent. Skipped links, unreadable folders, and depth limits keep destination
 items in those unverified subtrees.

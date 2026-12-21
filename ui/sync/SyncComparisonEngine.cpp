@@ -241,7 +241,7 @@ SyncComparisonItem classifyItem(const QString &relativePath,
                                 std::optional<SyncSnapshotEntry> destination,
                                 const SyncComparisonOptions &options,
                                 bool sourceUnscanned, bool aliasOnOtherSide,
-                                bool aliasInSource) {
+                                bool aliasInSource, bool behindLink) {
     SyncComparisonItem item;
     item.relativePath = relativePath;
     item.source = std::move(source);
@@ -263,6 +263,15 @@ SyncComparisonItem classifyItem(const QString &relativePath,
         item.reason = QCoreApplication::translate(
             "SyncDialog", "The source also has this name with different letter "
                           "case or Unicode form");
+        return item;
+    }
+    // A copy would land in what the link leads to, which is not the folder
+    // being compared.
+    if (behindLink) {
+        item.action = SyncAction::Conflict;
+        item.reason = QCoreApplication::translate(
+            "SyncDialog", "The destination has a symbolic link here, which is "
+                          "not followed");
         return item;
     }
 
@@ -471,6 +480,17 @@ SyncComparisonEngine::compare(const QVector<SyncSnapshotEntry> &localSnapshot,
         unscannedSourceAncestors(unscannedPaths, stopToken);
     if (stopToken.stop_requested())
         return {};
+    const bool toRemote = options.direction == SyncDirection::LocalToRemote;
+    const EntryIndex &destinationIndex = toRemote ? remote : local;
+    const QSet<QString> &destinationUnscannedPaths =
+        toRemote ? coverage.remoteUnscannedPaths : coverage.localUnscannedPaths;
+    // A scan leaves links out and only reports where they are. Any other path
+    // it reports is the root or a folder that it did list.
+    QSet<QString> destinationLinks;
+    for (const QString &path : destinationUnscannedPaths) {
+        if (!path.isEmpty() && !destinationIndex.contains(path))
+            destinationLinks.insert(aliasKey(path));
+    }
 
     QSet<QString> allPaths;
     allPaths.reserve(local.size() + remote.size());
@@ -561,11 +581,14 @@ SyncComparisonEngine::compare(const QVector<SyncSnapshotEntry> &localSnapshot,
         const bool aliasOnOtherSide =
             (onlyRemote && localAliases.contains(alias)) ||
             (onlyLocal && remoteAliases.contains(alias));
+        const bool onlyInSource = source && !destination;
         const bool aliasInSource =
-            source && !destination && sourceRepeatedAliases.contains(alias);
+            onlyInSource && sourceRepeatedAliases.contains(alias);
+        const bool behindLink =
+            onlyInSource && sourcePathUnscanned(alias, destinationLinks, {});
         result.push_back(classifyItem(
             path, std::move(source), std::move(destination), options,
-            sourceUnscanned, aliasOnOtherSide, aliasInSource));
+            sourceUnscanned, aliasOnOtherSide, aliasInSource, behindLink));
     }
     if (stopToken.stop_requested())
         return {};

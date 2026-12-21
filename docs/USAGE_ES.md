@@ -101,6 +101,11 @@ rechazan. Un nombre que solo se diferencia de otro del lado contrario en
 mayúsculas o normalización Unicode aparece como conflicto y no se copia ni se
 borra.
 
+Los enlaces del destino tampoco se siguen. Lo que el origen tiene con el nombre
+de uno de esos enlaces, o dentro de él, aparece como conflicto y no se copia.
+Para sincronizar la carpeta a la que lleva un enlace, ábrela primero en el
+panel.
+
 El modo espejo solo propone borrar donde el recorrido del origen comprobó que
 los elementos no existen. Los enlaces omitidos, las carpetas ilegibles y los
 límites de profundidad conservan los elementos del destino en esos subárboles
