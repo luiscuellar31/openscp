@@ -41,6 +41,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
+#ifdef __APPLE__
+#include <sys/xattr.h>
+#endif
 
 namespace {
 
@@ -661,6 +664,33 @@ OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
                        error.toStdString());
     }
 }
+
+#ifdef __APPLE__
+// An alias made in Finder is a file, but it was taken for a symbolic link, and
+// a copy with one inside failed.
+OPENSCP_TEST(testLocalCopiesTakeAliasesAsFiles, test) {
+    QTemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString alias = root.filePath(QStringLiteral("source/alias"));
+    test.check(root.mkpath(QStringLiteral("source")) &&
+                   writeLocalFile(alias, "bookmark"),
+               "the copy should have its file");
+    // The flag that Finder gives to an alias.
+    QByteArray finderInfo(32, '\0');
+    finderInfo[8] = '\x80';
+    test.check(::setxattr(QFile::encodeName(alias).constData(),
+                          "com.apple.FinderInfo", finderInfo.constData(), 32, 0,
+                          0) == 0 &&
+                   QFileInfo(alias).isAlias(),
+               "the file should be an alias");
+    const QString copy = root.filePath(QStringLiteral("copy"));
+    QString error;
+    test.check(
+        copyLocalEntry(root.filePath(QStringLiteral("source")), copy, error) &&
+            readLocalFile(copy + QStringLiteral("/alias")) == "bookmark",
+        "an alias should be copied as a file: " + error.toStdString());
+}
+#endif
 
 #ifndef _WIN32
 // A copy left out what it could not list and said that all went well.
