@@ -1,6 +1,7 @@
 #include "PlatformTestSupport.hpp"
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "TestTrash.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
@@ -49,6 +50,7 @@
 namespace {
 
 using openscp::testsupport::TemporaryDir;
+using openscp::testsupport::TestTrash;
 
 OPENSCP_TEST(testRemotePaths, test) {
     test.check(normalizeRemotePath(QString()) == QStringLiteral("/"),
@@ -303,6 +305,110 @@ OPENSCP_TEST(testLocalRemoveRefusesWhatNobodyChose, test) {
             QFile::exists(data),
         "the home folder should not be moved");
     qputenv("HOME", realHome);
+#endif
+}
+
+OPENSCP_TEST(testLocalTrashTakesTheEntryItself, test) {
+    TemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QDir trash(root.filePath(QStringLiteral("trash")));
+    const QString folder = root.filePath(QStringLiteral("folder"));
+    const QString data = root.filePath(QStringLiteral("folder/data.txt"));
+    const QString link = root.filePath(QStringLiteral("link"));
+    const bool ready = root.mkpath(folder) && root.mkpath(trash.path()) &&
+                       writeLocalFile(data, "payload") &&
+                       openscp::testsupport::createLocalLink(folder, link);
+    test.check(ready, "the Trash should have entries to take");
+    if (!ready)
+        return;
+
+    QString error;
+    TestTrash::reset();
+    test.check(trashLocalEntry(folder, &error) == LocalTrashResult::Failed &&
+                   error.contains(QDir::toNativeSeparators(folder)) &&
+                   readLocalFile(data) == "payload",
+               "without a Trash the entry should stay: " + error.toStdString());
+    moveToSystemTrash = [](const QString &) { return true; };
+    test.check(trashLocalEntry(folder) == LocalTrashResult::Failed,
+               "an entry that stayed should not count as moved");
+    moveToSystemTrash = &TestTrash::take;
+#ifndef _WIN32
+    if (::geteuid() != 0) {
+        const QByteArray holder = QFile::encodeName(folder);
+        ::chmod(holder.constData(), 0);
+        test.check(trashLocalEntry(data) == LocalTrashResult::Failed,
+                   "an entry that cannot be read should not count as moved");
+        ::chmod(holder.constData(), 0755);
+    }
+#endif
+
+    TestTrash::reset(trash.path());
+    test.check(trashLocalEntry(link, &error) == LocalTrashResult::Moved &&
+                   error.isEmpty() && !QFileInfo(link).isSymLink() &&
+                   readLocalFile(data) == "payload",
+               "a link should go to the Trash without what it leads to");
+    test.check(trashLocalEntry(folder, &error) == LocalTrashResult::Moved &&
+                   !QFileInfo::exists(folder) &&
+                   readLocalFile(trash.filePath(
+                       QStringLiteral("folder/data.txt"))) == "payload",
+               "a folder should go to the Trash with all it holds");
+    test.check(TestTrash::asked == QStringList({link, folder}),
+               "the Trash should be asked for each entry once");
+
+    TestTrash::reset(trash.path());
+    test.check(trashLocalEntry(folder) == LocalTrashResult::Moved &&
+                   TestTrash::asked.isEmpty(),
+               "an entry that is gone should count as moved");
+    TestTrash::reset();
+}
+
+// The Trash takes a folder with the disks mounted inside, and emptying it could
+// then empty them.
+OPENSCP_TEST(testLocalTrashIsNotAskedForWhatMustStay, test) {
+    TemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString home = root.filePath(QStringLiteral("home"));
+    const bool ready = root.mkpath(QStringLiteral("home/folder"));
+    test.check(ready, "the Trash should have folders to refuse");
+    if (!ready)
+        return;
+    // It takes nothing here, so not even a failure moves anything.
+    TestTrash::reset();
+    const auto refuses = [](const QString &path) {
+        QString error;
+        return trashLocalEntry(path, &error) == LocalTrashResult::Refused &&
+               !error.isEmpty() && TestTrash::asked.isEmpty();
+    };
+    for (const char *path : {"", ".", "home"}) {
+        test.check(refuses(QString::fromLatin1(path)),
+                   std::string("the Trash should not be asked for \"") + path +
+                       "\", which is not absolute");
+    }
+    test.check(refuses(root.filePath(QStringLiteral("home/folder/.."))),
+               "the Trash should not be asked for a path that climbs");
+    test.check(refuses(QDir::rootPath()),
+               "the Trash should not be asked for a whole disk");
+#ifdef Q_OS_WIN
+    const QString dotted = root.filePath(QStringLiteral("home/name."));
+    const std::filesystem::path exact(
+        L"\\\\?\\" + QDir::toNativeSeparators(dotted).toStdWString());
+    std::error_code error;
+    test.check(std::filesystem::create_directory(exact, error) &&
+                   trashLocalEntry(dotted) == LocalTrashResult::Failed &&
+                   TestTrash::asked.isEmpty() && removeLocalEntry(dotted),
+               "the Trash should not be asked for a name that Windows changes");
+#else
+    const QByteArray realHome = qgetenv("HOME");
+    qputenv("HOME", QFile::encodeName(home));
+    test.check(refuses(home) && refuses(root.path()),
+               "the Trash should not be asked for the home folder");
+    qputenv("HOME", realHome);
+    test.check(refuses(QStringLiteral("/dev")),
+               "the Trash should not be asked for a mounted disk");
+#ifdef Q_OS_MACOS
+    test.check(refuses(QStringLiteral("/System/Volumes")),
+               "the Trash should not be asked for a folder with disks inside");
+#endif
 #endif
 }
 
@@ -1346,6 +1452,7 @@ OPENSCP_TEST(testRowSelectionIgnoresRowsOutsideTheModel, test) {
 } // namespace
 
 int main(int argc, char **argv) {
+    moveToSystemTrash = &TestTrash::take;
     const SettingsFolders &folders = settingsFolders();
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,

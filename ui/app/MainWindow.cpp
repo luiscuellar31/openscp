@@ -1929,6 +1929,9 @@ void MainWindow::applyPreferences() {
         openBehaviorMode = QStringLiteral("ask");
     }
     prefOpenBehaviorMode_ = openBehaviorMode;
+    prefDeleteToTrash_ =
+        settings.value(openscpui::settingskeys::kUiLocalDeleteMode)
+            .toString() != QStringLiteral("permanent");
     prefShowQueueOnEnqueue_ =
         settings.value(openscpui::settingskeys::kUiShowQueueOnEnqueue, true)
             .toBool();

@@ -39,13 +39,20 @@ other than 22, and connect again to check the new fingerprint.
 
 ## Deleting
 
-Deleting is permanent: nothing goes to the Trash or the Recycle Bin. The
-question names the item, or says how many would go and from which folder. On
+On this computer, Delete moves the selection to the Trash, or to the Recycle Bin
+on Windows. **Settings → General → On local delete** can make it permanent
+instead. What the Trash does not take is deleted permanently only after a second
+question, which names up to five items. That happens on many network disks, with
+links in the Flatpak, and with links, folders and read-only files in the Snap.
+On a server, and in a synchronization, deleting is always permanent.
+
+The question names the item, or says how many would go and from which folder. On
 this computer, OpenSCP never deletes, moves or replaces a whole disk, the home
-folder, or a folder that holds it, and it leaves other disks mounted inside a
-deleted folder alone. A folder that the system does not let you delete keeps all
-it holds. A deletion that takes more than a second shows its progress, and
-Cancel stops it before the next file.
+folder, or a folder that holds it. A folder with another disk mounted inside
+does not go to the Trash, and deleting it permanently leaves that disk alone. A
+folder that the system does not let you delete keeps all it holds. A deletion
+that takes more than a second shows its progress, and Cancel stops it before the
+next item.
 
 Moving also asks first, from either panel, and names the source and the
 destination. A move to another disk copies and then deletes the source. When

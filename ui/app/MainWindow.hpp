@@ -356,13 +356,17 @@ class MainWindow : public QMainWindow {
                            const std::function<bool()> &shouldCancel)>
             step;
         std::function<QString(int succeeded, int failed)> summary;
-        std::function<void(bool allSucceeded)> onFinished;
+        std::function<void(bool allSucceeded, bool canceled)> onFinished;
     };
     // Shows its progress, which can cancel it, and then its result; closing
     // the window waits for it.
     void runLocalFsJob(const LocalFsJob &job);
-    // Asks, naming what would go, and deletes the entries of one local folder.
+    // Asks, naming what would go, and moves the entries of one local folder to
+    // the Trash or deletes them, as Settings say. What the Trash does not take
+    // is only deleted after a second question.
     void runLocalDelete(const QVector<QFileInfo> &entries);
+    // Asks `question` and deletes the entries at `paths` for good.
+    void deleteLocalEntries(const QStringList &paths, const QString &question);
     // `onFinished` runs on the UI thread once the job ends, told whether
     // every pair succeeded.
     void
@@ -420,6 +424,7 @@ class MainWindow : public QMainWindow {
     bool prefShowHidden_ = false;
     bool prefSingleClick_ = false;
     QString prefOpenBehaviorMode_ = QStringLiteral("ask"); // ask|reveal|open
+    bool prefDeleteToTrash_ = true;
     bool prefShowQueueOnEnqueue_ = true;
     int prefGlobalSpeedKBps_ = 0;
     int prefNoHostVerificationTtlMin_ = 15;

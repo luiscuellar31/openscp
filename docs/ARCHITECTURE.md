@@ -529,6 +529,15 @@ what it refuses to delete, and moves to take it elsewhere. On the server,
 `RemoteOperationController` refuses to delete `/`, or to change the permissions
 of everything in it.
 
+Delete in a local panel moves to the Trash with `trashLocalEntry()`, unless the
+setting `UI/localDeleteMode` is `permanent`. It has the same refusals, and one
+for a folder with a disk mounted inside, which the system would take along and
+emptying the Trash could empty. It never deletes: `MainWindow` hands what the
+Trash did not take to `removeLocalEntry()`, after asking again. In a Flatpak or
+Snap it asks the desktop portal, since Qt would use a Trash inside the sandbox.
+From a Snap the portal only takes files that it can write. The test programs
+replace `moveToSystemTrash`, so none of them can reach the real Trash.
+
 Synchronization has three steps:
 
 1. `SyncCoordinator` collects bounded local and remote snapshots.

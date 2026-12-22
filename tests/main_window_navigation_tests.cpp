@@ -1,6 +1,7 @@
 #include "PlatformTestSupport.hpp"
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "TestTrash.hpp"
 #include "app/MainWindow.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
@@ -76,6 +77,7 @@ namespace {
 QString settingsRootPath;
 using openscp::testsupport::flushUiEvents;
 using openscp::testsupport::TemporaryDir;
+using openscp::testsupport::TestTrash;
 
 void configureMainWindowSettings(const QString &runtimeRoot) {
     openscpui::AppSettings settings;
@@ -88,6 +90,12 @@ void configureMainWindowSettings(const QString &runtimeRoot) {
     settings.setValue(openscpui::settingskeys::kStagingRoot,
                       QDir(runtimeRoot).filePath(QStringLiteral("staging")));
     settings.sync();
+}
+
+void chooseToDeletePermanently() {
+    openscpui::AppSettings().setValue(
+        openscpui::settingskeys::kUiLocalDeleteMode,
+        QStringLiteral("permanent"));
 }
 
 void sendTab(QWidget *target, bool forward = true) {
@@ -1633,9 +1641,142 @@ bool showsItsFolder(const openscpui::PathNavigationBar *path,
     return files && files->filePath(view->rootIndex()) == path->path();
 }
 
+OPENSCP_TEST(testLocalDeleteGoesToTheTrash, test) {
+    TemporaryDir temporary;
+    const QDir base(temporary.path());
+    const QDir panel(base.filePath(QStringLiteral("panel")));
+    const QDir trash(base.filePath(QStringLiteral("trash")));
+    const auto resetTrash = qScopeGuard([] { TestTrash::reset(); });
+    TestTrash::reset(trash.path());
+    bool created =
+        panel.mkpath(QStringLiteral(".")) && trash.mkpath(QStringLiteral("."));
+    for (const char *name : {"one", "two", "three"}) {
+        QFile file(panel.filePath(QString::fromLatin1(name)));
+        created = created && file.open(QIODevice::WriteOnly);
+    }
+    test.check(created, "the deletion needs its files");
+    if (!created)
+        return;
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    if (!openFolder(test, parts.leftPath, panel.path()))
+        return;
+    const auto *model =
+        qobject_cast<QFileSystemModel *>(parts.leftView->model());
+    const auto deleteFiles = [&](std::initializer_list<const char *> names) {
+        const bool listed = openscp::testsupport::waitUntil([&] {
+            return std::all_of(
+                names.begin(), names.end(), [&](const char *name) {
+                    return model->index(panel.filePath(name)).isValid();
+                });
+        });
+        test.check(listed, "the files to delete should be listed");
+        parts.leftView->selectionModel()->clear();
+        for (const char *name : names) {
+            parts.leftView->selectionModel()->select(
+                model->index(panel.filePath(name)),
+                QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        }
+        QMetaObject::invokeMethod(&window, "deleteFromLeft");
+    };
+
+    // Says Yes only to a question about the files of the test.
+    QStringList questions;
+    int yesLeft = 0;
+    QTimer answerer;
+    answerer.setInterval(10);
+    QObject::connect(&answerer, &QTimer::timeout, &window, [&] {
+        auto *box =
+            qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box)
+            return;
+        questions.push_back(box->text());
+        const bool ours =
+            box->text().contains(QDir::toNativeSeparators(panel.path()));
+        box->done(ours && yesLeft-- > 0 ? QMessageBox::Yes : QMessageBox::No);
+    });
+    answerer.start();
+    const auto result = [&](const char *text) {
+        return openscp::testsupport::waitUntil([&] {
+            return window.statusBar()->currentMessage().startsWith(
+                QString::fromLatin1(text));
+        });
+    };
+
+    yesLeft = 1;
+    deleteFiles({"one"});
+    test.check(result("Moved to the Trash: 1  |  Failed: 0") &&
+                   !panel.exists(QStringLiteral("one")) &&
+                   trash.exists(QStringLiteral("one")),
+               "a deleted file should be in the Trash");
+    test.check(questions.size() == 1 &&
+                   questions[0].contains(QStringLiteral("to the Trash?")) &&
+                   questions[0].endsWith(
+                       QDir::toNativeSeparators(panel.filePath("one"))),
+               "the question should name the file and where it goes: " +
+                   questions.join(u'|').toStdString());
+
+    // Canceling while an entry fails to go asks nothing else.
+    moveToSystemTrash = [](const QString &path) {
+        QMetaObject::invokeMethod(
+            qApp,
+            [] {
+                for (QWidget *widget : QApplication::topLevelWidgets()) {
+                    if (qobject_cast<QProgressDialog *>(widget))
+                        widget->findChild<QPushButton *>()->click();
+                }
+            },
+            Qt::BlockingQueuedConnection);
+        return TestTrash::take(path);
+    };
+    TestTrash::reset();
+    questions.clear();
+    yesLeft = 1;
+    deleteFiles({"two"});
+    test.check(result("Moved to the Trash: 0  |  Failed: 0  |  Canceled"),
+               "the canceled deletion should say so: " +
+                   window.statusBar()->currentMessage().toStdString());
+    flushUiEvents();
+    test.check(questions.size() == 1 && panel.exists(QStringLiteral("two")),
+               "a canceled deletion should not ask to delete for good: " +
+                   questions.join(u'|').toStdString());
+    moveToSystemTrash = &TestTrash::take;
+
+    // Without a Trash, as on many network disks, nothing goes for good before
+    // a second question.
+    TestTrash::reset();
+    questions.clear();
+    yesLeft = 1;
+    deleteFiles({"two", "three"});
+    test.check(
+        openscp::testsupport::waitUntil([&] { return questions.size() == 2; }),
+        "what the Trash does not take should be asked about again");
+    test.check(questions.size() == 2 &&
+                   questions[1].contains(QStringLiteral("permanently")) &&
+                   questions[1].contains(
+                       QDir::toNativeSeparators(panel.filePath("two"))) &&
+                   questions[1].contains(
+                       QDir::toNativeSeparators(panel.filePath("three"))),
+               "that question should name each file: " +
+                   questions.join(u'|').toStdString());
+    flushUiEvents();
+    test.check(panel.exists(QStringLiteral("two")) &&
+                   panel.exists(QStringLiteral("three")),
+               "a No should leave what the Trash did not take");
+
+    yesLeft = 2;
+    deleteFiles({"two", "three"});
+    test.check(result("Deleted: 2  |  Failed: 0") && panel.isEmpty(),
+               "a second Yes should delete what the Trash did not take");
+}
+
 OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
     TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
+    chooseToDeletePermanently();
     const QDir base(temporary.path());
     const QString panel = base.filePath(QStringLiteral("panel"));
     const QString victim = QDir(panel).filePath(QStringLiteral("victim"));
@@ -1720,6 +1861,7 @@ OPENSCP_TEST(testALocalDeleteCanBeCanceledFromItsProgress, test) {
     if (!created)
         return;
     configureMainWindowSettings(settingsRootPath);
+    chooseToDeletePermanently();
     MainWindow window;
     window.show();
     flushUiEvents();
@@ -1790,6 +1932,7 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
             return;
     }
     configureMainWindowSettings(settingsRootPath);
+    chooseToDeletePermanently();
     MainWindow window;
     window.show();
     flushUiEvents();
@@ -2563,6 +2706,7 @@ OPENSCP_TEST(testTransferQueueUsesSupportedModelessWindowLifecycle, test) {
 } // namespace
 
 int main(int argc, char **argv) {
+    moveToSystemTrash = &TestTrash::take;
     QApplication application(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("OpenSCP-tests"));
     QApplication::setApplicationName(

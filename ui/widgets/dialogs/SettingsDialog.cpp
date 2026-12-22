@@ -421,6 +421,8 @@ SettingsDialog::buildSettingBindings() const {
         },
     });
 
+    addStringCombo(openscpui::settingskeys::kUiLocalDeleteMode,
+                   QStringLiteral("trash"), localDeleteMode_);
     addBool(openscpui::settingskeys::kUiShowQueueOnEnqueue, true,
             showQueueOnEnqueue_);
     addShortcut(openscpui::settingskeys::kShortcutOpenTransfers,
@@ -1117,6 +1119,15 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
                   {{tr("Always ask"), QStringLiteral("ask")},
                    {tr("Show folder"), QStringLiteral("reveal")},
                    {tr("Open file"), QStringLiteral("open")}});
+    localDeleteMode_ =
+        addComboRow(behaviorForm, generalPage, tr("On local delete:"));
+    localDeleteMode_->setObjectName(QStringLiteral("settingsLocalDeleteMode"));
+    localDeleteMode_->setToolTip(
+        tr("For the files of this computer. Servers have no Trash, so deleting "
+           "there is always permanent."));
+    addComboItems(localDeleteMode_,
+                  {{tr("Move to the Trash"), QStringLiteral("trash")},
+                   {tr("Delete permanently"), QStringLiteral("permanent")}});
     addTrackedCheckRows(
         behaviorForm, generalPage,
         {{&showHidden_, tr("Show hidden files")},
@@ -1508,9 +1519,9 @@ void SettingsDialog::connectDirtyTracking() {
 
     for (QComboBox *combo :
          {langCombo_, appIconStyle_, clickMode_, openBehaviorMode_,
-          defaultProtocol_, scpModeDefault_, defaultKnownHostsPolicy_,
-          defaultIntegrityPolicy_, localFileDurability_,
-          queueAutoClearModeDefault_}) {
+          localDeleteMode_, defaultProtocol_, scpModeDefault_,
+          defaultKnownHostsPolicy_, defaultIntegrityPolicy_,
+          localFileDurability_, queueAutoClearModeDefault_}) {
         bindDirtyFlag(combo, qOverload<int>(&QComboBox::currentIndexChanged));
     }
     for (QCheckBox *check :

@@ -40,6 +40,18 @@ LocalRenameResult renameLocalEntry(const QString &sourcePath,
 bool removeLocalEntry(const QString &path, QString *error = nullptr,
                       const std::function<bool()> &shouldCancel = {});
 
+enum class LocalTrashResult { Moved, Failed, Refused };
+
+// Moves a file, a folder, or a link itself to the Trash of the system. It
+// refuses what removeLocalEntry() refuses, and a folder with another disk
+// mounted inside, which emptying the Trash could then empty. `Failed` leaves
+// the entry where it was, as on a disk without a Trash, and never deletes it.
+LocalTrashResult trashLocalEntry(const QString &path, QString *error = nullptr);
+
+// How trashLocalEntry() asks the system. The tests set their own, so that none
+// of them can reach the real Trash.
+extern bool (*moveToSystemTrash)(const QString &path);
+
 // Copies a file, folder tree, or link through a staged sibling. Once the copy
 // is complete it replaces an existing destination, or fails without `replace`.
 // Hidden entries are included and links are recreated, not followed. Special

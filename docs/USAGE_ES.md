@@ -40,13 +40,21 @@ el puerto no es el 22, y conéctate de nuevo para comprobar la nueva huella.
 
 ## Borrado
 
-Borrar es definitivo: nada va a la Papelera. La pregunta nombra el elemento, o
-dice cuántos se borrarían y de qué carpeta. En este equipo, OpenSCP nunca borra,
-mueve ni reemplaza un disco completo, la carpeta personal ni una carpeta que la
-contenga, y no toca otros discos montados dentro de una carpeta borrada. Una
-carpeta que el sistema no permite borrar conserva todo su contenido. Un borrado
-que tarda más de un segundo muestra su progreso, y Cancelar lo detiene antes del
-siguiente archivo.
+En este equipo, Eliminar mueve la selección a la Papelera. En **Ajustes →
+General → Al eliminar en este equipo** se puede elegir que sea definitivo. Lo
+que la Papelera no acepta solo se borra para siempre después de una segunda
+pregunta, que nombra hasta cinco elementos. Eso pasa en muchos discos de red,
+con los enlaces en el Flatpak, y con los enlaces, las carpetas y los archivos de
+solo lectura en el Snap. En un servidor, y en una sincronización, borrar siempre
+es definitivo.
+
+La pregunta nombra el elemento, o dice cuántos se borrarían y de qué carpeta. En
+este equipo, OpenSCP nunca borra, mueve ni reemplaza un disco completo, la
+carpeta personal ni una carpeta que la contenga. Una carpeta con otro disco
+montado dentro no va a la Papelera, y borrarla para siempre deja ese disco
+intacto. Una carpeta que el sistema no permite borrar conserva todo su
+contenido. Un borrado que tarda más de un segundo muestra su progreso, y
+Cancelar lo detiene antes del siguiente elemento.
 
 Mover también pregunta antes, desde cualquiera de los dos paneles, y dice el
 origen y el destino. Al mover a otro disco, OpenSCP copia y después borra el

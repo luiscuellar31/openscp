@@ -31,8 +31,8 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="280"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="342"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="290"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="349"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="187"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
         <source>Queued: %n downloads</source>
@@ -42,7 +42,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="387"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="414"/>
         <source>Download %n items and delete them from the server?
 Source: %1
 Destination: %2</source>
@@ -56,7 +56,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="499"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="526"/>
         <source>Queued: %n uploads</source>
         <translation>
             <numerusform>Queued: %n upload</numerusform>
@@ -124,7 +124,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="377"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="386"/>
         <source>Found %n matches in %1.</source>
         <translation>
             <numerusform>Found %n match in %1.</numerusform>
@@ -148,7 +148,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="158"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="159"/>
         <source>Move %n items?
 Source: %1
 Destination: %2
@@ -165,7 +165,7 @@ Items on another volume will be copied and then removed.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="470"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="476"/>
         <source>Upload %n items and delete them from this computer?
 Source: %1
 Destination: %2</source>
@@ -179,7 +179,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="518"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="531"/>
         <source>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</source>
@@ -190,6 +190,31 @@ Continue?</numerusform>
             <numerusform>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="540"/>
+        <source>Move %n items from this folder to the Trash?
+%1</source>
+        <translation>
+            <numerusform>Move %n item from this folder to the Trash?
+%1</numerusform>
+            <numerusform>Move %n items from this folder to the Trash?
+%1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="576"/>
+        <source>%n items could not be moved to the Trash:
+%1
+Delete them permanently?</source>
+        <translation>
+            <numerusform>%n item could not be moved to the Trash:
+%1
+Delete it permanently?</numerusform>
+            <numerusform>%n items could not be moved to the Trash:
+%1
+Delete them permanently?</numerusform>
         </translation>
     </message>
     <message numerus="yes">

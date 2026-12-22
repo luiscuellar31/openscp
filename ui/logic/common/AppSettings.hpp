@@ -27,6 +27,8 @@ inline constexpr char kUiOpenSiteManagerOnDisconnect[] =
     "UI/openSiteManagerOnDisconnect";
 inline constexpr char kUiSingleClick[] = "UI/singleClick";
 inline constexpr char kUiOpenBehaviorMode[] = "UI/openBehaviorMode";
+// "trash" or "permanent", for what Delete does on this computer.
+inline constexpr char kUiLocalDeleteMode[] = "UI/localDeleteMode";
 inline constexpr char kUiShowQueueOnEnqueue[] = "UI/showQueueOnEnqueue";
 inline constexpr char kUiDefaultDownloadDir[] = "UI/defaultDownloadDir";
 inline constexpr char kMainWindowGeometry[] = "UI/mainWindow/geometry";

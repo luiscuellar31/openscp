@@ -23,6 +23,7 @@
 #include <QPushButton>
 #include <QStatusBar>
 #include <QThreadPool>
+#include <QTimer>
 #include <QToolBar>
 
 #include <algorithm>
@@ -262,7 +263,11 @@ void MainWindow::runLocalFsOperation(
         return buildLocalFsSummaryMessage(deleteSource, succeeded, failed,
                                           skippedCount);
     };
-    job.onFinished = std::move(onFinished);
+    job.onFinished = [onFinished = std::move(onFinished)](bool allSucceeded,
+                                                          bool) {
+        if (onFinished)
+            onFinished(allSucceeded);
+    };
     runLocalFsJob(job);
 }
 
@@ -333,7 +338,8 @@ void MainWindow::runLocalFsJob(const LocalFsJob &job) {
 
                 --self->localFsJobsInFlight_;
                 if (job.onFinished)
-                    job.onFinished(failureCount == 0 && !wasCanceled);
+                    job.onFinished(failureCount == 0 && !wasCanceled,
+                                   wasCanceled);
 
                 // Refreshing the panels shows their paths, so the result,
                 // with its errors, comes after.
@@ -510,15 +516,74 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
     if (entries.isEmpty())
         return;
     const QFileInfo &first = entries.front();
+    const bool one = entries.size() == 1;
+    const QString what = QDir::toNativeSeparators(one ? first.absoluteFilePath()
+                                                      : first.absolutePath());
+    const int count = pluralCount(entries.size());
+    QStringList paths;
+    for (const QFileInfo &entry : entries)
+        paths.push_back(entry.absoluteFilePath());
+
+    if (!prefDeleteToTrash_) {
+        const QString question =
+            one ? tr("This will permanently delete this item from this "
+                     "computer:\n%1\nContinue?")
+                : tr("This will permanently delete %n items from this folder "
+                     "on this computer:\n%1\nContinue?",
+                     nullptr, count);
+        deleteLocalEntries(paths, question.arg(what));
+        return;
+    }
+
     const QString question =
-        entries.size() == 1
-            ? tr("This will permanently delete this item from this "
-                 "computer:\n%1\nContinue?")
-                  .arg(QDir::toNativeSeparators(first.absoluteFilePath()))
-            : tr("This will permanently delete %n items from this folder on "
-                 "this computer:\n%1\nContinue?",
-                 nullptr, pluralCount(entries.size()))
-                  .arg(QDir::toNativeSeparators(first.absolutePath()));
+        one ? tr("Move this item to the Trash?\n%1")
+            : tr("Move %n items from this folder to the Trash?\n%1", nullptr,
+                 count);
+    if (UiAlerts::question(this, tr("Confirm delete"), question.arg(what)) !=
+        QMessageBox::Yes)
+        return;
+
+    LocalFsJob job;
+    job.title = tr("Delete");
+    job.label = tr("Moving selected items to the Trash...");
+    job.paths = paths;
+    const auto notMoved = std::make_shared<QStringList>();
+    job.step = [paths, notMoved](qsizetype index, QString &error,
+                                 const std::function<bool()> &) {
+        const LocalTrashResult result = trashLocalEntry(paths[index], &error);
+        if (result == LocalTrashResult::Failed)
+            notMoved->push_back(paths[index]);
+        return result == LocalTrashResult::Moved;
+    };
+    job.summary = [](int moved, int failed) {
+        return tr("Moved to the Trash: %1  |  Failed: %2")
+            .arg(moved)
+            .arg(failed);
+    };
+    job.onFinished = [this, notMoved](bool, bool canceled) {
+        // Who canceled wanted nothing else to go.
+        if (canceled || notMoved->isEmpty())
+            return;
+        // Once the panels show what is left.
+        QTimer::singleShot(0, this, [this, paths = *notMoved] {
+            // Nothing else tells which ones they are.
+            constexpr qsizetype kNamedPaths = 5;
+            QStringList named = paths.mid(0, kNamedPaths);
+            for (QString &path : named)
+                path = QDir::toNativeSeparators(path);
+            if (paths.size() > kNamedPaths)
+                named.push_back(QStringLiteral("…"));
+            deleteLocalEntries(paths, tr("%n items could not be moved to the "
+                                         "Trash:\n%1\nDelete them permanently?",
+                                         nullptr, pluralCount(paths.size()))
+                                          .arg(named.join(QLatin1Char('\n'))));
+        });
+    };
+    runLocalFsJob(job);
+}
+
+void MainWindow::deleteLocalEntries(const QStringList &paths,
+                                    const QString &question) {
     if (UiAlerts::warning(this, tr("Confirm delete"), question,
                           QMessageBox::Yes | QMessageBox::No) !=
         QMessageBox::Yes)
@@ -528,10 +593,9 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
     LocalFsJob job;
     job.title = tr("Delete");
     job.label = tr("Deleting selected items...");
-    for (const QFileInfo &entry : entries)
-        job.paths.push_back(entry.absoluteFilePath());
-    job.step = [paths = job.paths](qsizetype index, QString &error,
-                                   const std::function<bool()> &shouldCancel) {
+    job.paths = paths;
+    job.step = [paths](qsizetype index, QString &error,
+                       const std::function<bool()> &shouldCancel) {
         return removeLocalEntry(paths[index], &error, shouldCancel);
     };
     job.summary = [](int deleted, int failed) {

@@ -1584,6 +1584,29 @@ OPENSCP_TEST(testSettingsOpensWithoutResettlingWrappedRows, test) {
                "they keep");
 }
 
+OPENSCP_TEST(testSettingsChooseHowLocalFilesAreDeleted, test) {
+    const auto stored = [] {
+        return openscpui::AppSettings()
+            .value(openscpui::settingskeys::kUiLocalDeleteMode)
+            .toString();
+    };
+    openscpui::AppSettings().remove(
+        openscpui::settingskeys::kUiLocalDeleteMode);
+    SettingsDialogFixture fixture;
+    auto *mode = fixture.dialog.findChild<QComboBox *>(
+        QStringLiteral("settingsLocalDeleteMode"));
+    auto *apply = fixture.dialog.findChild<QPushButton *>(
+        QStringLiteral("settingsApplyButton"));
+    test.check(mode && apply && mode->currentData() == QStringLiteral("trash"),
+               "Delete should use the Trash until another way is chosen");
+    if (!mode || !apply)
+        return;
+    mode->setCurrentIndex(mode->findData(QStringLiteral("permanent")));
+    apply->click();
+    test.check(stored() == QStringLiteral("permanent"),
+               "the way chosen should be saved: " + stored().toStdString());
+}
+
 OPENSCP_TEST(testSettingsLabelsAndFieldsShareAxes, test) {
     SettingsDialogFixture fixture;
     test.check(fixture.valid(),

@@ -475,6 +475,10 @@ if(WIN32)
     # ShellExecuteExW starts the update setup elevated for all-users
     # installations; Urlmon maps a download's source to its security zone.
     target_link_libraries(openscp_ui_logic PRIVATE Shell32 Ole32 Urlmon)
+elseif(NOT APPLE)
+    # The desktop portal; Qt's own GUI library uses Qt D-Bus too.
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_link_libraries(openscp_ui_logic PRIVATE Qt6::DBus)
 endif()
 
 if(OPENSCP_ENABLE_SPARKLE)

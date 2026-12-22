@@ -3,6 +3,7 @@
 
 #include "logic/common/LocalLinks.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/updates/UpdateMetadata.hpp"
 #include "openscp/SafeLocalFile.hpp"
 
 #include <QCoreApplication>
@@ -18,6 +19,7 @@
 #include <QUuid>
 
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -38,6 +40,14 @@
 #ifdef Q_OS_MACOS
 #include <copyfile.h>
 #include <sys/mount.h>
+#elif !defined(Q_OS_WIN)
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusReply>
+#include <QDBusUnixFileDescriptor>
+
+#include <cstdio>
+#include <mntent.h>
 #endif
 
 namespace {
@@ -589,15 +599,21 @@ bool anyEntryStays(const std::filesystem::path &path, const KeepEntry &keep,
     return failure && !removalFailed(error, path, failure);
 }
 
-bool removeEntry(const QString &path, QString &problem, const KeepEntry &keep) {
-    problem.clear();
+// Whether the entry at `path` may go, whoever asks for it.
+bool mayBeRemoved(const QString &path, QString &problem) {
     const std::filesystem::path entry = localFilesystemPath(path);
     // "" or ".." would count from the folder where the program started.
     if (!QDir::isAbsolutePath(path) || QDir::cleanPath(path) != path)
         return removalFailed(problem, entry,
                              std::make_error_code(std::errc::invalid_argument));
-    if (isNeverRemoved(path))
-        return removalRefused(problem, entry);
+    return !isNeverRemoved(path) || removalRefused(problem, entry);
+}
+
+bool removeEntry(const QString &path, QString &problem, const KeepEntry &keep) {
+    problem.clear();
+    if (!mayBeRemoved(path, problem))
+        return false;
+    const std::filesystem::path entry = localFilesystemPath(path);
 #ifdef Q_OS_WIN
     return removeNativeTree(entry, keep, problem);
 #else
@@ -608,6 +624,61 @@ bool removeEntry(const QString &path, QString &problem, const KeepEntry &keep) {
                              std::error_code(errno, std::generic_category()));
     return removeNativeTree(parent.get(), entry, keep, problem);
 #endif
+}
+
+// The folders where a disk is mounted. The root is always one of them, unless
+// they cannot be read.
+QStringList mountedFolders() {
+    QStringList folders;
+#ifdef Q_OS_WIN
+    std::wstring disk(MAX_PATH, L'\0');
+    std::wstring names(32 * 1024, L'\0');
+    const HANDLE disks =
+        ::FindFirstVolumeW(disk.data(), static_cast<DWORD>(disk.size()));
+    if (disks == INVALID_HANDLE_VALUE)
+        return folders;
+    do {
+        DWORD length = 0;
+        if (!::GetVolumePathNamesForVolumeNameW(
+                disk.c_str(), names.data(), static_cast<DWORD>(names.size()),
+                &length)) {
+            folders.clear();
+            break;
+        }
+        const QStringList found =
+            QString::fromWCharArray(names.data(),
+                                    static_cast<qsizetype>(length))
+                .split(QChar(QChar::Null), Qt::SkipEmptyParts);
+        for (const QString &folder : found)
+            folders.append(QDir::cleanPath(QDir::fromNativeSeparators(folder)));
+    } while (
+        ::FindNextVolumeW(disks, disk.data(), static_cast<DWORD>(disk.size())));
+    ::FindVolumeClose(disks);
+#elif defined(Q_OS_MACOS)
+    struct statfs *disks = nullptr;
+    const int count = ::getmntinfo_r_np(&disks, MNT_NOWAIT);
+    for (int index = 0; index < count; ++index)
+        folders.append(QFile::decodeName(disks[index].f_mntonname));
+    std::free(disks);
+#else
+    if (FILE *const table = ::setmntent("/proc/self/mounts", "re")) {
+        struct mntent disk {};
+        std::vector<char> text(64 * 1024);
+        while (::getmntent_r(table, &disk, text.data(),
+                             static_cast<int>(text.size())))
+            folders.append(QFile::decodeName(disk.mnt_dir));
+        ::endmntent(table);
+    }
+#endif
+    return folders;
+}
+
+// Whether the system says that nothing is there. A disk that fails to answer
+// does not say so.
+bool isGone(const QString &path) {
+    std::error_code failure;
+    return std::filesystem::symlink_status(localFilesystemPath(path), failure)
+               .type() == std::filesystem::file_type::not_found;
 }
 
 // Whether both paths name one entry, also when linked folders lead to it. A
@@ -704,6 +775,31 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
     return true;
 }
 
+#ifdef Q_OS_LINUX
+// In a sandbox Qt would use a Trash inside it, which no file manager shows. The
+// desktop portal takes no links, but would take what one leads to, so what was
+// opened, with `access`, has to be the entry itself.
+bool moveToPortalTrash(const QString &path, int access) {
+    const QByteArray name = QFile::encodeName(path);
+    QDBusUnixFileDescriptor entry;
+    entry.giveFileDescriptor(::open(name.constData(), access | O_CLOEXEC));
+    struct stat opened {};
+    struct stat named {};
+    if (!entry.isValid() || ::fstat(entry.fileDescriptor(), &opened) != 0 ||
+        ::lstat(name.constData(), &named) != 0 ||
+        opened.st_dev != named.st_dev || opened.st_ino != named.st_ino)
+        return false;
+    QDBusMessage request = QDBusMessage::createMethodCall(
+        QStringLiteral("org.freedesktop.portal.Desktop"),
+        QStringLiteral("/org/freedesktop/portal/desktop"),
+        QStringLiteral("org.freedesktop.portal.Trash"),
+        QStringLiteral("TrashFile"));
+    request << QVariant::fromValue(entry);
+    const QDBusReply<uint> moved = QDBusConnection::sessionBus().call(request);
+    return moved.isValid() && moved.value() == 1;
+}
+#endif
+
 } // namespace
 
 bool removeLocalEntry(const QString &path, QString *error,
@@ -714,6 +810,67 @@ bool removeLocalEntry(const QString &path, QString *error,
         [&shouldCancel](const std::filesystem::path &, QString &reason) {
             return copyCanceled(shouldCancel, reason);
         });
+}
+
+bool (*moveToSystemTrash)(const QString &) = [](const QString &path) {
+#ifdef Q_OS_LINUX
+    using openscpui::UpdateInstallation;
+    const UpdateInstallation package = openscpui::detectUpdateInstallation();
+    if (package == UpdateInstallation::Flatpak)
+        return moveToPortalTrash(path, O_PATH);
+    // From a Snap the portal only takes what the Snap can write, which leaves
+    // folders out.
+    if (package == UpdateInstallation::Snap)
+        return moveToPortalTrash(path, O_RDWR);
+#endif
+    return QFile::moveToTrash(path);
+};
+
+LocalTrashResult trashLocalEntry(const QString &path, QString *error) {
+    QString ignored;
+    QString &problem = error ? *error : ignored;
+    problem.clear();
+    if (!mayBeRemoved(path, problem))
+        return LocalTrashResult::Refused;
+    if (isGone(path))
+        return LocalTrashResult::Moved;
+    std::error_code failure;
+    // Whether nothing else can go with it.
+    bool goesAlone = true;
+    Qt::CaseSensitivity letterCase = Qt::CaseSensitive;
+#ifdef Q_OS_WIN
+    // The system would take a name with a final dot, or one such as "CON", for
+    // that of another entry.
+    const std::filesystem::path plain(
+        QDir::toNativeSeparators(path).toStdWString());
+    goesAlone = std::filesystem::absolute(plain, failure) == plain;
+    letterCase = Qt::CaseInsensitive;
+#endif
+    // Windows shows a folder where a disk is mounted as a junction, so only
+    // symbolic links are left out.
+    const QFileInfo info(path);
+    if (goesAlone && info.isDir() && !info.isSymbolicLink()) {
+        const QString folder = QDir::fromNativeSeparators(
+                                   nativePathText(std::filesystem::canonical(
+                                       localFilesystemPath(path), failure))) +
+                               QLatin1Char('/');
+        const QStringList disks = mountedFolders();
+        goesAlone = !failure && !disks.isEmpty();
+        for (const QString &disk : disks) {
+            if (goesAlone &&
+                (disk + QLatin1Char('/')).startsWith(folder, letterCase)) {
+                (void)removalRefused(problem, localFilesystemPath(disk));
+                return LocalTrashResult::Refused;
+            }
+        }
+    }
+    // On Windows Qt does not check whether the system gave up on the entry.
+    if (goesAlone && moveToSystemTrash(path) && isGone(path))
+        return LocalTrashResult::Moved;
+    problem = QString(QCoreApplication::translate(
+                          "MainWindow", "Could not move to the Trash: %1"))
+                  .arg(QDir::toNativeSeparators(path));
+    return LocalTrashResult::Failed;
 }
 
 bool copyLocalEntry(const QString &srcPath, const QString &dstPath,
