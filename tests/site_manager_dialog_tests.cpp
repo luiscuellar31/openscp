@@ -15,7 +15,6 @@
 #include <QSettings>
 #include <QStackedWidget>
 #include <QStyleOptionViewItem>
-#include <QTemporaryDir>
 #include <QTimer>
 
 #include <functional>
@@ -24,6 +23,8 @@
 #include <utility>
 
 namespace {
+
+using openscp::testsupport::TemporaryDir;
 
 void clearSavedSites() {
     QSettings().clear();
@@ -434,10 +435,7 @@ OPENSCP_TEST(testRemovingASiteAsksFirst, test) {
 
 OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {
     clearSavedSites();
-    QTemporaryDir directory;
-    test.check(directory.isValid(), "the host key test needs a folder");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     const QString knownHosts =
         directory.filePath(QStringLiteral("known_hosts"));
     const auto writeKnownHosts = [&knownHosts] {

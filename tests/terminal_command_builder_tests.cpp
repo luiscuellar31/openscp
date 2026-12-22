@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/connections/TerminalCommandBuilder.hpp"
 
@@ -9,12 +10,13 @@
 #include <QProcessEnvironment>
 #include <QStandardPaths>
 #include <QStringList>
-#include <QTemporaryDir>
 
 #include <functional>
 #include <utility>
 
 namespace {
+
+using openscp::testsupport::TemporaryDir;
 
 openscp::SessionOptions session() {
     openscp::SessionOptions options;
@@ -303,14 +305,12 @@ QString describe(const QList<QStringList> &programs) {
 // Copies of the argument probe as ssh.exe and sftp.exe, in a folder whose
 // name needs quoting both in PowerShell and on a command line.
 struct ProbeTools {
-    QTemporaryDir root;
+    TemporaryDir root;
     QString ssh;
     QString sftp;
     QString log;
 
     bool create() {
-        if (!root.isValid())
-            return false;
         const QString tools =
             QDir(root.path()).filePath(QStringLiteral("O'Brien\u2019s tools"));
         ssh = QDir(tools).filePath(QStringLiteral("ssh.exe"));
@@ -557,10 +557,7 @@ OPENSCP_TEST(testCommandsRunUnderCshLoginShells, test) {
     const QString tcsh = QStandardPaths::findExecutable(QStringLiteral("tcsh"));
     if (tcsh.isEmpty())
         return;
-    QTemporaryDir root;
-    test.check(root.isValid(), "the shell test should have a temporary folder");
-    if (!root.isValid())
-        return;
+    TemporaryDir root;
 
     const QString target =
         QDir(root.path()).filePath(QStringLiteral("it's $HOME"));

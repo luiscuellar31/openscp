@@ -18,7 +18,6 @@
 #include <QMessageBox>
 #include <QStandardItemModel>
 #include <QStatusBar>
-#include <QTemporaryDir>
 #include <QTimer>
 #include <QTreeView>
 #include <QVector>
@@ -28,6 +27,7 @@
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
 using openscp::testsupport::waitUntil;
 
 // Searches the subfolders for `pattern` and returns the paths of the results,
@@ -112,7 +112,7 @@ OPENSCP_TEST(testInvalidExpression, test) {
 }
 
 OPENSCP_TEST(testSearchInLocalSubfolders, test) {
-    QTemporaryDir folder;
+    TemporaryDir folder;
     const QDir base(folder.path());
     test.check(base.mkpath(QStringLiteral("docs/reports")),
                "the search needs its folders");
@@ -155,7 +155,7 @@ OPENSCP_TEST(testLocalSearchHidesWhatThePanelHides, test) {
 #ifdef Q_OS_WIN
     test.skip("a dot does not hide a file on Windows");
 #else
-    QTemporaryDir folder;
+    TemporaryDir folder;
     const QDir base(folder.path());
     test.check(base.mkpath(QStringLiteral(".cache")), "a hidden folder");
     for (const char *name : {".report", ".cache/report", "report"}) {
@@ -282,7 +282,7 @@ OPENSCP_TEST(testSelectedRowsMatchesQt, test) {
 // Commands take these rows. One of a folder that is not in view, or the disk
 // itself in a panel that lost its folder, would be deleted or moved unseen.
 OPENSCP_TEST(testSelectedRowsKeepToTheFolderInView, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir base(temporary.path());
     const QString shown = base.filePath(QStringLiteral("shown"));
     const QString other = base.filePath(QStringLiteral("other"));

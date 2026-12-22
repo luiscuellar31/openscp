@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/updates/AppImageInstaller.hpp"
@@ -18,7 +19,6 @@
 #include <QList>
 #include <QNetworkReply>
 #include <QSettings>
-#include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
 #include <QTranslator>
@@ -43,6 +43,7 @@
 
 namespace {
 using namespace openscpui;
+using openscp::testsupport::TemporaryDir;
 using Key = std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)>;
 struct SigningFixture {
     // Deterministic test key, never used by production or release scripts.
@@ -145,7 +146,7 @@ class MarkingTranslator final : public QTranslator {
 
 OPENSCP_TEST(testUpdateAndSettingsErrorsAreTranslated, test) {
     // They were English literals, so a translated dialog went on in English.
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString blocker = directory.filePath(QStringLiteral("blocker"));
     {
         QFile file(blocker);
@@ -275,7 +276,7 @@ class FakeNetwork : public QNetworkAccessManager {
 };
 
 OPENSCP_TEST(testCheckOptInLimitsAndCancellation, test) {
-    QTemporaryDir settingsDir;
+    TemporaryDir settingsDir;
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
                        settingsDir.path());
@@ -465,11 +466,10 @@ OPENSCP_TEST(testWindowsSetupScopeFromUninstallKey, test) {
 }
 
 OPENSCP_TEST(testWindowsSetupStartsOnlyTheCheckedFile, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString setup = directory.filePath("openscp-setup-test.exe");
     const QString log = directory.filePath("programs.log");
-    test.check(directory.isValid() &&
-                   QFile::copy(QStringLiteral(OPENSCP_ARGV_PROBE), setup),
+    test.check(QFile::copy(QStringLiteral(OPENSCP_ARGV_PROBE), setup),
                "the test setup should be created");
     const UpdateArtifact artifact{
         "OpenSCP-1.2.0-x64-setup.exe", QUrl("https://github.com/setup"),
@@ -545,7 +545,7 @@ QByteArray readFile(const QString &path) {
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 OPENSCP_TEST(testAtomicAppImageInstallAndFailurePreservation, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString original = directory.filePath("OpenSCP.AppImage");
     const QString download = directory.filePath("download");
     const auto before = image("original");
@@ -606,7 +606,7 @@ OPENSCP_TEST(testAtomicAppImageInstallAndFailurePreservation, test) {
 }
 
 OPENSCP_TEST(testAppImageDownloadThroughVerifiedMetadata, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString original = directory.filePath("OpenSCP.AppImage");
     const auto before = image("original");
     const auto after = image("updated") + QByteArray(1024 * 1024, 'x');

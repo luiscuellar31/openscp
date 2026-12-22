@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "widgets/common/AppIcon.hpp"
@@ -16,12 +17,12 @@
 #include <QPixmap>
 #include <QSettings>
 #include <QSize>
-#include <QTemporaryDir>
 
 #include <string>
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
 using openscpui::AppIconStyle;
 
 constexpr AppIconStyle kStyles[] = {
@@ -55,11 +56,7 @@ OPENSCP_TEST(testDefaultStyleFollowsPlatform, test) {
 }
 
 OPENSCP_TEST(testSavedStyle, test) {
-    QTemporaryDir directory;
-    test.check(directory.isValid(),
-               "the saved style should have a temporary settings directory");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     QSettings settings(directory.filePath(QStringLiteral("settings.ini")),
                        QSettings::IniFormat);
 
@@ -100,10 +97,9 @@ QColor centerOf(const QPixmap &pixmap) {
 }
 
 OPENSCP_TEST(testActionIconsTakeTheThemesTextColor, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString path = directory.filePath(QStringLiteral("square.svg"));
-    test.check(directory.isValid() && writeSquare(path, "currentColor"),
-               "the icon needs its file");
+    test.check(writeSquare(path, "currentColor"), "the icon needs its file");
     const QPalette original = QGuiApplication::palette();
     QPalette palette = original;
     palette.setColor(QPalette::Active, QPalette::WindowText,
@@ -146,10 +142,9 @@ OPENSCP_TEST(testActionIconsTakeTheThemesTextColor, test) {
 }
 
 OPENSCP_TEST(testIconsWithTheirOwnColorKeepIt, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString path = directory.filePath(QStringLiteral("star.svg"));
-    test.check(directory.isValid() && writeSquare(path, "#edd400"),
-               "the icon needs its file");
+    test.check(writeSquare(path, "#edd400"), "the icon needs its file");
     // On macOS the text lets some of the background through.
     const QPalette original = QGuiApplication::palette();
     QPalette palette = original;
@@ -205,12 +200,12 @@ OPENSCP_TEST(testFilesShowTheIconOfTheirKind, test) {
 }
 
 OPENSCP_TEST(testLocalFilesShowTheSameIcons, test) {
-    const QTemporaryDir directory;
+    const TemporaryDir directory;
     const QDir root(directory.path());
     QFile file(root.filePath(QStringLiteral("manual.pdf")));
     // On Windows, Qt makes a shortcut, which has to be named as one.
     const QString link = root.filePath(QStringLiteral("manual.lnk"));
-    test.check(directory.isValid() && root.mkdir(QStringLiteral("src")) &&
+    test.check(root.mkdir(QStringLiteral("src")) &&
                    file.open(QIODevice::WriteOnly) && file.link(link),
                "the icons need a folder, a file and a link");
     const openscpui::LocalFileIcons icons;

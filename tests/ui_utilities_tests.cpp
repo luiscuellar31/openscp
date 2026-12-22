@@ -1,4 +1,5 @@
 #include "PlatformTestSupport.hpp"
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
@@ -21,7 +22,6 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStorageInfo>
-#include <QTemporaryDir>
 #include <QTranslator>
 
 #include <algorithm>
@@ -47,6 +47,8 @@
 #endif
 
 namespace {
+
+using openscp::testsupport::TemporaryDir;
 
 OPENSCP_TEST(testRemotePaths, test) {
     test.check(normalizeRemotePath(QString()) == QStringLiteral("/"),
@@ -152,11 +154,7 @@ OPENSCP_TEST(testLeftOutSummaryHasOneOrder, test) {
 }
 
 OPENSCP_TEST(testLocalRenameUsesTheFilesystemMove, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(),
-               "the local rename test should have a temporary directory");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
 
     const QString source = temporary.filePath(QStringLiteral("source.txt"));
     const QString destination =
@@ -189,11 +187,7 @@ OPENSCP_TEST(testLocalRenameUsesTheFilesystemMove, test) {
 }
 
 OPENSCP_TEST(testLocalRemoveKeepsLinkTargets, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(),
-               "the local remove test should have a temporary directory");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
 
     const QDir root(temporary.path());
     const QString target = root.filePath(QStringLiteral("target"));
@@ -254,12 +248,11 @@ QByteArray readLocalFile(const QString &path) {
 }
 
 OPENSCP_TEST(testLocalRemoveRefusesWhatNobodyChose, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString home = root.filePath(QStringLiteral("home"));
     const QString data = root.filePath(QStringLiteral("home/data.txt"));
-    const bool ready = temporary.isValid() &&
-                       root.mkpath(QStringLiteral("home/folder")) &&
+    const bool ready = root.mkpath(QStringLiteral("home/folder")) &&
                        writeLocalFile(data, "payload");
     test.check(ready, "the refused removals should have files to lose");
     if (!ready)
@@ -314,10 +307,10 @@ OPENSCP_TEST(testLocalRemoveRefusesWhatNobodyChose, test) {
 }
 
 OPENSCP_TEST(testLocalRemoveStopsWhenCanceled, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString folder = root.filePath(QStringLiteral("folder"));
-    bool ready = temporary.isValid() && root.mkpath(folder);
+    bool ready = root.mkpath(folder);
     for (const char *name : {"a", "b", "c"})
         ready = ready &&
                 writeLocalFile(QDir(folder).filePath(QLatin1String(name)), "x");
@@ -345,13 +338,12 @@ OPENSCP_TEST(testLocalRemoveKeepsAFolderThatCannotGoWhole, test) {
         test.skip("nothing keeps root from removing a folder");
         return;
     }
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString locked = root.filePath(QStringLiteral("locked"));
     const QString folder = root.filePath(QStringLiteral("locked/folder"));
     const QString data = root.filePath(QStringLiteral("locked/folder/data"));
-    const bool ready = temporary.isValid() && root.mkpath(folder) &&
-                       writeLocalFile(data, "payload");
+    const bool ready = root.mkpath(folder) && writeLocalFile(data, "payload");
     test.check(ready, "the folder that cannot go should have a file");
     if (!ready)
         return;
@@ -388,7 +380,7 @@ OPENSCP_TEST(testLocalRemoveKeepsAFolderThatCannotGoWhole, test) {
 // Windows drops a final dot, so deleting "name." deleted "name". And it does
 // not find a path over 260 characters, which counted as already deleted.
 OPENSCP_TEST(testLocalRemoveTakesWindowsPathsAsTheyAre, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QString plain = temporary.filePath(QStringLiteral("name"));
     const QString dotted = plain + QLatin1Char('.');
     // Only this way of writing the path can create such a folder.
@@ -427,11 +419,7 @@ QString linkText(const QString &linkPath) {
 }
 
 OPENSCP_TEST(testLocalCopyKeepsHiddenEntriesAndLinks, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(),
-               "the local copy test should have a temporary directory");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
 
     const QDir root(temporary.path());
     const QString source = root.filePath(QStringLiteral("source"));
@@ -491,7 +479,7 @@ OPENSCP_TEST(testLocalCopyKeepsHiddenEntriesAndLinks, test) {
 OPENSCP_TEST(testWindowsLocalCopyKeepsShortcutsAsFiles, test) {
     // Qt's isDir() and isFile() describe the entry a shortcut leads to, but
     // the shortcut is an ordinary file, which Explorer copies as it is.
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString source = root.filePath(QStringLiteral("source"));
     const QString target = root.filePath(QStringLiteral("target"));
@@ -534,7 +522,7 @@ OPENSCP_TEST(testWindowsLocalCopyKeepsShortcutsAsFiles, test) {
 OPENSCP_TEST(testLocalCopyKeepsPermissionsAndDates, test) {
     // Everyone could read the copy of a private folder, and moving a folder
     // to another disk gave the date of the move to all of it.
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath(QStringLiteral("source"));
     const QString copy = root.filePath(QStringLiteral("copy"));
     test.check(
@@ -602,7 +590,7 @@ OPENSCP_TEST(testLocalCopyKeepsPermissionsAndDates, test) {
 }
 
 OPENSCP_TEST(testLocalCopyStopsWhenCanceled, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath(QStringLiteral("source"));
     const QString destination = root.filePath(QStringLiteral("destination"));
     test.check(QDir().mkpath(source + QStringLiteral("/nested")),
@@ -639,7 +627,7 @@ OPENSCP_TEST(testLocalCopyStopsWhenCanceled, test) {
 OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
     // The question came before a long copy, and what showed up meanwhile at
     // the destination was replaced without another word.
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString source = root.filePath(QStringLiteral("source"));
     const QString target = root.filePath(QStringLiteral("target"));
@@ -670,7 +658,7 @@ OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
 // An alias made in Finder is a file, but it was taken for a symbolic link, and
 // a copy with one inside failed.
 OPENSCP_TEST(testLocalCopiesTakeAliasesAsFiles, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString alias = root.filePath(QStringLiteral("source/alias"));
     test.check(root.mkpath(QStringLiteral("source")) &&
@@ -695,7 +683,7 @@ OPENSCP_TEST(testLocalCopiesTakeAliasesAsFiles, test) {
 // Copies lost the tags of Finder, and a locked file could not be copied and
 // left its staged copy behind.
 OPENSCP_TEST(testLocalCopiesKeepTagsAndTakeLockedFiles, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QString source = temporary.filePath(QStringLiteral("source"));
     const QString copy = temporary.filePath(QStringLiteral("copy"));
     const QString file = QStringLiteral("/file");
@@ -734,7 +722,7 @@ OPENSCP_TEST(testLocalCopiesLeaveNothingOut, test) {
         test.skip("root can read every folder");
         return;
     }
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString source = root.filePath(QStringLiteral("source"));
     const QString locked = root.filePath(QStringLiteral("source/locked"));
@@ -768,7 +756,7 @@ OPENSCP_TEST(testLocalCopiesLeaveNothingOut, test) {
 // It would show a question, and fail without a window system, for an entry
 // that has a place at the destination.
 OPENSCP_TEST(testLocalCopiesSkipWhatHasNoPlaceAtTheDestination, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     int skipped = 0;
     auto pairs = buildLocalDestinationPairsWithOverwritePrompt(
@@ -807,13 +795,14 @@ OPENSCP_TEST(testLocalCopiesSkipWhatHasNoPlaceAtTheDestination, test) {
 // there meanwhile. Later only that stayed, and moving it again replaced the
 // complete copy with it.
 OPENSCP_TEST(testAMoveToAnotherDiskDeletesOnlyWhatItCopied, test) {
-    QTemporaryDir temporary;
-    QTemporaryDir other(QStringLiteral("/dev/shm/openscp-XXXXXX"));
-    if (!other.isValid() ||
-        QStorageInfo(temporary.path()) == QStorageInfo(other.path())) {
+    TemporaryDir temporary;
+    const QString memory = QStringLiteral("/dev/shm");
+    if (!QFileInfo(memory).isWritable() ||
+        QStorageInfo(temporary.path()) == QStorageInfo(memory)) {
         test.skip("only Linux always has a second disk, in memory");
         return;
     }
+    TemporaryDir other(memory + QStringLiteral("/openscp-XXXXXX"));
     const QDir source(temporary.filePath(QStringLiteral("source")));
     const QString moved = other.filePath(QStringLiteral("moved"));
     const auto count = [](const QString &folder) {
@@ -860,11 +849,7 @@ OPENSCP_TEST(testAMoveToAnotherDiskDeletesOnlyWhatItCopied, test) {
 }
 
 OPENSCP_TEST(testLocalCopyRejectsUnsafeSources, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(),
-               "the unsafe copy test should have a temporary directory");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
 
     const QDir root(temporary.path());
     const QString source = root.filePath(QStringLiteral("source"));
@@ -929,10 +914,7 @@ OPENSCP_TEST(testStagingRootFollowsTheDownloadsFolder, test) {
 #ifdef Q_OS_LINUX
     // XDG can name that folder in the user's language; releases before 1.3.0
     // used ~/Downloads anyway.
-    QTemporaryDir config;
-    test.check(config.isValid(), "the XDG test needs a folder");
-    if (!config.isValid())
-        return;
+    TemporaryDir config;
     QFile userDirs(
         QDir(config.path()).filePath(QStringLiteral("user-dirs.dirs")));
     test.check(userDirs.open(QIODevice::WriteOnly) &&
@@ -967,10 +949,7 @@ OPENSCP_TEST(testStagingRootFollowsTheDownloadsFolder, test) {
 }
 
 OPENSCP_TEST(testStagingBatchRemovalTakesAnEmptyRoot, test) {
-    QTemporaryDir directory;
-    test.check(directory.isValid(), "the staging test needs a folder");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     const QString root =
         QDir(directory.path()).filePath(QStringLiteral("OpenSCP-Dragged"));
     const QString first = QDir(root).filePath(openscpui::newStagingBatchName());
@@ -1000,10 +979,7 @@ OPENSCP_TEST(testStagingBatchRemovalTakesAnEmptyRoot, test) {
 }
 
 OPENSCP_TEST(testExpiredStagingBatchesAreRemoved, test) {
-    QTemporaryDir directory;
-    test.check(directory.isValid(), "the staging test needs a folder");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     const QDir base(directory.path());
     const QString root = base.filePath(QStringLiteral("OpenSCP-Dragged"));
     const QString oldBatch =
@@ -1055,10 +1031,7 @@ OPENSCP_TEST(testExpiredStagingBatchesAreRemoved, test) {
 }
 
 OPENSCP_TEST(testOnlyStagingBatchesAreCleanedAfterADrop, test) {
-    QTemporaryDir directory;
-    test.check(directory.isValid(), "the staging test needs a folder");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     const QDir base(directory.path());
     const QString root = base.filePath(QStringLiteral("staging"));
     const QString batch = QDir(root).filePath(openscpui::newStagingBatchName());
@@ -1105,8 +1078,8 @@ OPENSCP_TEST(testOnlyStagingBatchesAreCleanedAfterADrop, test) {
 // that pointed them at folders of its own would leave every later test on
 // folders that no longer exist.
 struct SettingsFolders {
-    QTemporaryDir user;
-    QTemporaryDir machine;
+    TemporaryDir user;
+    TemporaryDir machine;
 };
 
 SettingsFolders &settingsFolders() {
@@ -1118,12 +1091,6 @@ OPENSCP_TEST(testSettingsReadOnlyTheUsersOwnFile, test) {
     // With IniFormat, QSettings would read a key missing from the user's file
     // from the organization-wide file and from the machine-wide one, which on
     // Windows sits under C:\ProgramData, where any user may write.
-    const SettingsFolders &folders = settingsFolders();
-    test.check(folders.user.isValid() && folders.machine.isValid(),
-               "the settings folders should be created");
-    if (!folders.user.isValid() || !folders.machine.isValid())
-        return;
-
     QString organization;
     QString application;
     {
@@ -1159,7 +1126,7 @@ OPENSCP_TEST(testSettingsReadOnlyTheUsersOwnFile, test) {
 OPENSCP_TEST(testReadingSettingsLeavesTheirFileAlone, test) {
     // Settings are opened and closed for every read; making an already
     // private file private again changed its metadata each time.
-    QTemporaryDir folder;
+    TemporaryDir folder;
     const QString path = folder.filePath(QStringLiteral("settings.ini"));
     {
         openscpui::AppSettings store(path, QSettings::IniFormat);
@@ -1204,7 +1171,7 @@ OPENSCP_TEST(testNewSettingsFilesAreNeverReadableByOthers, test) {
     // What the app uses outside Windows: the same INI file.
     formats.push_back(QSettings::NativeFormat);
 #endif
-    QTemporaryDir folder;
+    TemporaryDir folder;
     for (const QSettings::Format format : formats) {
         bool exposed = false;
         for (int round = 0; round < 10 && !exposed; ++round) {

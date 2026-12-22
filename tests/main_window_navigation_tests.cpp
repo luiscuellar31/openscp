@@ -55,7 +55,6 @@
 #include <QSplitterHandle>
 #include <QStandardPaths>
 #include <QStatusBar>
-#include <QTemporaryDir>
 #include <QTextDocument>
 #include <QThreadPool>
 #include <QTimer>
@@ -76,6 +75,7 @@ namespace {
 
 QString settingsRootPath;
 using openscp::testsupport::flushUiEvents;
+using openscp::testsupport::TemporaryDir;
 
 void configureMainWindowSettings(const QString &runtimeRoot) {
     openscpui::AppSettings settings;
@@ -181,6 +181,16 @@ bool hasAllFocusParts(const MainWindowFocusParts &parts) {
            parts.scpDownload;
 }
 
+// Opens `folder` in a panel, which starts in the real home folder. A test that
+// changes files through the panel ends when this is false.
+bool openFolder(TestContext &test, openscpui::PathNavigationBar *path,
+                const QString &folder) {
+    path->pathRequested(folder);
+    const bool opened = path->path() == folder;
+    test.check(opened, "the panel should open the folder of the test");
+    return opened;
+}
+
 // On macOS, which scrolls by pixel, a 50 000-entry listing froze the window
 // for over a second while the view measured each of its rows.
 OPENSCP_TEST(testFilePanelsGiveEveryRowOneHeight, test) {
@@ -241,10 +251,7 @@ OPENSCP_TEST(testMainToolbarGroupsItsActions, test) {
 
 // The Transfers button gave no sign of the work still in the queue.
 OPENSCP_TEST(testTransfersButtonCountsUnfinishedTransfers, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the download needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
     MainWindow window;
     const MainWindowFocusParts parts = focusParts(window);
@@ -320,10 +327,10 @@ OPENSCP_TEST(testSavingSettingsKeepsTheSpeedLimitOfTheQueue, test) {
 // "--" for a folder and arrows to unfold one, none of which the remote panel
 // shows.
 OPENSCP_TEST(testLocalPanelShowsWhatTheRemoteOneShows, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     QFile file(root.filePath(QStringLiteral("report.txt")));
-    test.check(temporary.isValid() && root.mkdir(QStringLiteral("assets")) &&
+    test.check(root.mkdir(QStringLiteral("assets")) &&
                    file.open(QIODevice::WriteOnly) &&
                    file.write(QByteArray(4321, 'x')) == 4321,
                "the panel needs a file and a folder");
@@ -447,10 +454,9 @@ OPENSCP_TEST(testPanelMenuSharesTheCommandsOfTheKeys, test) {
         parts.leftView
             ? qobject_cast<QFileSystemModel *>(parts.leftView->model())
             : nullptr;
-    QTemporaryDir folder;
-    test.check(menuAction && files && folder.isValid(),
-               "the menu needs an entry of the panel");
-    if (!menuAction || !files || !folder.isValid())
+    TemporaryDir folder;
+    test.check(menuAction && files, "the menu needs an entry of the panel");
+    if (!menuAction || !files)
         return;
     parts.leftView->selectionModel()->select(files->index(folder.path()),
                                              QItemSelectionModel::Select |
@@ -515,7 +521,7 @@ OPENSCP_TEST(testFavoriteStarSitsInThePathField, test) {
 OPENSCP_TEST(testDismissingTheOpenQuestionOpensNothing, test) {
     // Esc used to count as "Open file", also for a file just downloaded.
     configureMainWindowSettings(settingsRootPath);
-    QTemporaryDir folder;
+    TemporaryDir folder;
     QFile program(folder.filePath(QStringLiteral("setup.exe")));
     test.check(program.open(QIODevice::WriteOnly), "the file should be there");
     program.close();
@@ -908,10 +914,7 @@ OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
 }
 
 OPENSCP_TEST(testForeignStagingDropCopiesWithoutDeleting, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the staging drop needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
     // Another application can start a drag with OpenSCP's staging type; its
     // folder is copied like any other, never deleted afterwards.
@@ -922,10 +925,12 @@ OPENSCP_TEST(testForeignStagingDropCopiesWithoutDeleting, test) {
     const QString destination =
         QDir(temporary.path()).filePath(QStringLiteral("destination"));
     QFile payloadFile(payload);
-    test.check(QDir().mkpath(batch) && QDir().mkpath(destination) &&
-                   payloadFile.open(QIODevice::WriteOnly) &&
-                   payloadFile.write("data") == 4,
-               "the staging drop fixture should be created");
+    const bool created = QDir().mkpath(batch) && QDir().mkpath(destination) &&
+                         payloadFile.open(QIODevice::WriteOnly) &&
+                         payloadFile.write("data") == 4;
+    test.check(created, "the staging drop fixture should be created");
+    if (!created)
+        return;
     payloadFile.close();
 
     MainWindow window;
@@ -936,7 +941,8 @@ OPENSCP_TEST(testForeignStagingDropCopiesWithoutDeleting, test) {
                "the staging drop needs the local panel");
     if (!parts.leftPath || !parts.leftView)
         return;
-    parts.leftPath->pathRequested(destination);
+    if (!openFolder(test, parts.leftPath, destination))
+        return;
     flushUiEvents();
 
     QMimeData mime;
@@ -964,10 +970,7 @@ OPENSCP_TEST(testForeignStagingDropCopiesWithoutDeleting, test) {
 }
 
 OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the local drop needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
     const QDir root(temporary.path());
     const auto write = [](const QString &path, const QByteArray &data) {
@@ -985,13 +988,14 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
         root.filePath(QStringLiteral("left/src/local-only.txt"));
     const QString rightReport =
         root.filePath(QStringLiteral("right/report.txt"));
-    test.check(
+    const bool created =
         write(root.filePath(QStringLiteral("source/report.txt")), "dropped") &&
-            write(root.filePath(QStringLiteral("source/src/other.txt")),
-                  "other") &&
-            write(leftReport, "left edit") && write(leftOnly, "kept") &&
-            write(rightReport, "right edit"),
-        "the local drop fixture should be created");
+        write(root.filePath(QStringLiteral("source/src/other.txt")), "other") &&
+        write(leftReport, "left edit") && write(leftOnly, "kept") &&
+        write(rightReport, "right edit");
+    test.check(created, "the local drop fixture should be created");
+    if (!created)
+        return;
 
     MainWindow window;
     window.show();
@@ -1003,8 +1007,11 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
     if (!parts.leftPath || !parts.rightPath || !parts.leftView ||
         !parts.rightView)
         return;
-    parts.leftPath->pathRequested(root.filePath(QStringLiteral("left")));
-    parts.rightPath->pathRequested(root.filePath(QStringLiteral("right")));
+    if (!openFolder(test, parts.leftPath,
+                    root.filePath(QStringLiteral("left"))) ||
+        !openFolder(test, parts.rightPath,
+                    root.filePath(QStringLiteral("right"))))
+        return;
     flushUiEvents();
 
     // Answers every prompt with `answer` and keeps its text.
@@ -1112,10 +1119,7 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
 OPENSCP_TEST(testPanelsRefuseDragsWithoutLocalFiles, test) {
     // Text, a web link or an Outlook attachment has no path to copy; dropped
     // on the left panel, it downloaded what the remote panel had selected.
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the drag needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
     MainWindow window;
     window.show();
@@ -1169,10 +1173,7 @@ OPENSCP_TEST(testPanelsRefuseDragsWithoutLocalFiles, test) {
 // The status bar said "Ready", and "Left: …" or "Right: …" after each
 // navigation, instead of what the panels hold.
 OPENSCP_TEST(testEachPanelCountsWhatItHolds, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the panel needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const auto write = [&](const QString &name, int size) {
         QFile file(root.filePath(name));
@@ -1250,21 +1251,19 @@ OPENSCP_TEST(testEachPanelCountsWhatItHolds, test) {
 OPENSCP_TEST(testLocalCopyResultStaysInTheStatusBar, test) {
     // Refreshing the panels after a copy, move or deletion showed "Left: …"
     // and "Right: …" over its result, failures included.
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the local copy needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
     const QDir root(temporary.path());
-    test.check(QDir().mkpath(root.filePath(QStringLiteral("left"))) &&
-                   QDir().mkpath(root.filePath(QStringLiteral("right"))),
-               "the panels need their folders");
     const QString source = root.filePath(QStringLiteral("report.txt"));
-    {
-        QFile file(source);
-        test.check(file.open(QIODevice::WriteOnly) && file.write("data") == 4,
-                   "the copy needs a file");
-    }
+    QFile file(source);
+    const bool created =
+        QDir().mkpath(root.filePath(QStringLiteral("left"))) &&
+        QDir().mkpath(root.filePath(QStringLiteral("right"))) &&
+        file.open(QIODevice::WriteOnly) && file.write("data") == 4;
+    test.check(created, "the copy needs a file and the folders of the panels");
+    if (!created)
+        return;
+    file.close();
 
     MainWindow window;
     window.show();
@@ -1274,8 +1273,11 @@ OPENSCP_TEST(testLocalCopyResultStaysInTheStatusBar, test) {
                "the copy needs both local panels");
     if (!parts.leftPath || !parts.rightPath || !parts.rightView)
         return;
-    parts.leftPath->pathRequested(root.filePath(QStringLiteral("left")));
-    parts.rightPath->pathRequested(root.filePath(QStringLiteral("right")));
+    if (!openFolder(test, parts.leftPath,
+                    root.filePath(QStringLiteral("left"))) ||
+        !openFolder(test, parts.rightPath,
+                    root.filePath(QStringLiteral("right"))))
+        return;
     flushUiEvents();
 
     QMimeData mime;
@@ -1301,17 +1303,16 @@ OPENSCP_TEST(testLocalCopyResultStaysInTheStatusBar, test) {
 OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
     // A long local copy showed no progress, and only closing the window
     // could stop it.
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the local copy needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
     const QDir root(temporary.path());
     const QString right = root.filePath(QStringLiteral("right"));
     const QString source = root.filePath(QStringLiteral("tree"));
-    test.check(QDir().mkpath(root.filePath(QStringLiteral("left"))) &&
-                   QDir().mkpath(right) && QDir().mkpath(source),
-               "the copy needs its folders");
+    const bool created = QDir().mkpath(root.filePath(QStringLiteral("left"))) &&
+                         QDir().mkpath(right) && QDir().mkpath(source);
+    test.check(created, "the copy needs its folders");
+    if (!created)
+        return;
     // Enough files that the copy is still running when it is canceled.
     for (int index = 0; index < 2000; ++index) {
         QFile file(
@@ -1330,8 +1331,10 @@ OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
                "the copy needs both local panels");
     if (!parts.leftPath || !parts.rightPath || !parts.rightView)
         return;
-    parts.leftPath->pathRequested(root.filePath(QStringLiteral("left")));
-    parts.rightPath->pathRequested(right);
+    if (!openFolder(test, parts.leftPath,
+                    root.filePath(QStringLiteral("left"))) ||
+        !openFolder(test, parts.rightPath, right))
+        return;
     flushUiEvents();
 
     QMimeData mime;
@@ -1627,10 +1630,7 @@ bool showsItsFolder(const openscpui::PathNavigationBar *path,
 }
 
 OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the delete test needs a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     configureMainWindowSettings(settingsRootPath);
     const QDir base(temporary.path());
     const QString panel = base.filePath(QStringLiteral("panel"));
@@ -1655,8 +1655,9 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
                "the delete test needs the local panel");
     if (!parts.leftPath || !parts.leftView)
         return;
-    parts.leftPath->pathRequested(panel);
-    parts.rightPath->pathRequested(victim);
+    if (!openFolder(test, parts.leftPath, panel) ||
+        !openFolder(test, parts.rightPath, victim))
+        return;
     auto *model = qobject_cast<QFileSystemModel *>(parts.leftView->model());
     const bool listed =
         model && openscp::testsupport::waitUntil(
@@ -1703,10 +1704,10 @@ OPENSCP_TEST(testLocalDeleteRunsOffTheUiThread, test) {
 }
 
 OPENSCP_TEST(testALocalDeleteCanBeCanceledFromItsProgress, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QString panel = QDir(temporary.path()).filePath("panel");
     const QString tree = QDir(panel).filePath("tree");
-    bool created = temporary.isValid() && QDir().mkpath(tree);
+    bool created = QDir().mkpath(tree);
     for (int index = 0; created && index < 500; ++index) {
         QFile file(QDir(tree).filePath(QString::number(index)));
         created = file.open(QIODevice::WriteOnly);
@@ -1719,7 +1720,8 @@ OPENSCP_TEST(testALocalDeleteCanBeCanceledFromItsProgress, test) {
     window.show();
     flushUiEvents();
     const MainWindowFocusParts parts = focusParts(window);
-    parts.leftPath->pathRequested(panel);
+    if (!openFolder(test, parts.leftPath, panel))
+        return;
     auto *model = qobject_cast<QFileSystemModel *>(parts.leftView->model());
     const bool listed = openscp::testsupport::waitUntil(
         [&] { return model->index(tree).isValid(); });
@@ -1754,10 +1756,7 @@ OPENSCP_TEST(testALocalDeleteCanBeCanceledFromItsProgress, test) {
 OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
     // The rows were turned into paths only after the answer, and by then they
     // could be other entries, which were deleted or moved instead.
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the commands need a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     const QDir base(temporary.path());
     // The window lists the home folder too. Were this to fail, it must not
     // reach the real one.
@@ -1863,7 +1862,7 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
 // view: "Delete" inside a folder deleted that whole folder. No answer is ever
 // Yes here, so not even a failure can delete anything.
 OPENSCP_TEST(testCommandsTakeOnlyTheFolderInView, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir base(temporary.path());
     const QString listed = base.filePath(QStringLiteral("listed"));
     const QString opened = QDir(listed).filePath(QStringLiteral("opened"));
@@ -1935,10 +1934,7 @@ OPENSCP_TEST(testCommandsTakeOnlyTheFolderInView, test) {
 // A selected block kept only its two ends when Qt sorted the panel, as it also
 // does after each new file, and everything between them became selected.
 OPENSCP_TEST(testSortingAPanelKeepsTheFilesChosen, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "the panels need a folder");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
     const auto create = [](const QDir &folder, const char *name, int size) {
         QFile file(folder.filePath(QString::fromLatin1(name)));
         return file.open(QIODevice::WriteOnly) &&
@@ -2008,12 +2004,12 @@ OPENSCP_TEST(testSortingAPanelKeepsTheFilesChosen, test) {
 
 // A new file with the name of a link emptied the file that the link leads to.
 OPENSCP_TEST(testANewFileReplacesALinkAndNotItsTarget, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir base(temporary.path());
     const QString panel = base.filePath(QStringLiteral("panel"));
     const QString link = QDir(panel).filePath(QStringLiteral("notes.txt"));
     QFile target(base.filePath(QStringLiteral("target.txt")));
-    const bool created = temporary.isValid() && QDir().mkpath(panel) &&
+    const bool created = QDir().mkpath(panel) &&
                          target.open(QIODevice::WriteOnly) &&
                          target.write("kept") == 4;
     test.check(created, "the new file needs a folder");
@@ -2029,7 +2025,8 @@ OPENSCP_TEST(testANewFileReplacesALinkAndNotItsTarget, test) {
     MainWindow window;
     window.show();
     flushUiEvents();
-    focusParts(window).leftPath->pathRequested(panel);
+    if (!openFolder(test, focusParts(window).leftPath, panel))
+        return;
     QString question;
     QTimer answers;
     QObject::connect(&answers, &QTimer::timeout, &window, [&] {
@@ -2061,14 +2058,14 @@ OPENSCP_TEST(testANewFileReplacesALinkAndNotItsTarget, test) {
 // as behind a link to a disk connected later. The panel then listed one folder
 // under the path of another.
 OPENSCP_TEST(testAPanelListsTheFolderItsPathNames, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir base(temporary.path());
     const QString disk = base.filePath(QStringLiteral("disk"));
     const QString other = base.filePath(QStringLiteral("other"));
     const QString links = base.filePath(QStringLiteral("links"));
     const QString link = QDir(links).filePath(QStringLiteral("link"));
-    const bool created = temporary.isValid() && QDir().mkpath(disk) &&
-                         QDir().mkpath(other) && QDir().mkpath(links) &&
+    const bool created = QDir().mkpath(disk) && QDir().mkpath(other) &&
+                         QDir().mkpath(links) &&
                          openscp::testsupport::createLocalLink(disk, link);
     test.check(created, "the panels need their folders");
     if (!created)
@@ -2105,7 +2102,7 @@ OPENSCP_TEST(testAPanelListsTheFolderItsPathNames, test) {
 // Qt forgets the folder of a panel when it is missing from a list of the one
 // above it, and the panel then showed the whole disk: "Select all" took "/".
 OPENSCP_TEST(testPanelsOpenAgainTheFolderQtForgets, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir base(temporary.path());
     const QString shown = base.filePath(QStringLiteral("shown"));
     const QString away = base.filePath(QStringLiteral("away"));
@@ -2161,10 +2158,7 @@ OPENSCP_TEST(testPanelsOpenAgainTheFolderQtForgets, test) {
 }
 
 OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
-    QTemporaryDir temporary;
-    test.check(temporary.isValid(), "local rename needs a temporary directory");
-    if (!temporary.isValid())
-        return;
+    TemporaryDir temporary;
 
     configureMainWindowSettings(settingsRootPath);
     MainWindow window;
@@ -2194,7 +2188,8 @@ OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
             return;
         source.close();
 
-        pathBar->pathRequested(folder);
+        if (!openFolder(test, pathBar, folder))
+            return;
         auto *model = qobject_cast<QFileSystemModel *>(view->model());
         const auto renameSelected = [&](const QString &selectedPath,
                                         const QString &newName,
@@ -2289,7 +2284,7 @@ OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
 
 #ifdef Q_OS_WIN
 OPENSCP_TEST(testWindowsShortcutsShowAsThemselvesAndOpenTheirFolder, test) {
-    QTemporaryDir temporary;
+    TemporaryDir temporary;
     const QDir root(temporary.path());
     const QString panel = root.filePath(QStringLiteral("panel"));
     const QString target = root.filePath(QStringLiteral("target"));

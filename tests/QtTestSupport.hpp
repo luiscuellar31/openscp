@@ -8,9 +8,28 @@
 
 #include <chrono>
 #include <functional>
+#include <stdexcept>
 #include <thread>
 
 namespace openscp::testsupport {
+
+// The folder of a test, which ends when it has none: every path that it builds
+// would otherwise lead to the folder where the program started.
+class TemporaryDir final : public QTemporaryDir {
+    public:
+    TemporaryDir() { requireFolder(); }
+    explicit TemporaryDir(const QString &templatePath)
+        : QTemporaryDir(templatePath) {
+        requireFolder();
+    }
+
+    private:
+    void requireFolder() const {
+        if (!isValid())
+            throw std::runtime_error("no temporary folder: " +
+                                     errorString().toStdString());
+    }
+};
 
 class IsolatedSettings final {
     public:

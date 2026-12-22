@@ -186,10 +186,10 @@ the keyboard and screen-reader matrix in
   starts it, and do not use a fixed sleep to wait for another thread.
 - Tests should link the production target that owns the behavior; do not compile
   private copies of production `.cpp` files.
-- A test that deletes or moves real files works only inside its own
-  `QTemporaryDir`. It returns when something it needs is missing, such as a panel
-  that does not show its folder, and answers Yes only to a question that names
-  that folder.
+- A test that uses real files works only inside its own `TemporaryDir`, which
+  ends the case when it cannot be created. One that deletes, moves or replaces
+  them returns when something it needs is missing, such as a panel that does not
+  show its folder, and answers Yes only to a question about that folder.
 
 Do not globally suppress a warning to accommodate new code. A narrow
 suppression needs a documented compatibility reason or false positive.

@@ -50,7 +50,6 @@
 #include <QStandardItemModel>
 #include <QStyleFactory>
 #include <QTableView>
-#include <QTemporaryDir>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
 #include <QTimer>
@@ -70,6 +69,7 @@
 namespace {
 
 using openscp::testsupport::flushUiEvents;
+using openscp::testsupport::TemporaryDir;
 using openscp::testsupport::waitUntil;
 
 class OrderedFocusWindow final : public QWidget {
@@ -278,7 +278,7 @@ class LightSelectionStyle final : public QProxyStyle {
 };
 
 OPENSCP_TEST(testSelectedRowsStayLegible, test) {
-    QTemporaryDir folder;
+    TemporaryDir folder;
     QFile square(folder.filePath(QStringLiteral("square.svg")));
     test.check(square.open(QIODevice::WriteOnly), "the icon needs its file");
     square.write("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>"

@@ -110,6 +110,18 @@ if [[ -n "$unchecked_removals" ]]; then
     exit 1
 fi
 
+# Without its folder, a QTemporaryDir gives empty paths, and a test would work
+# in the folder where the program started.
+unchecked_folders="$(
+    grep -rEn 'QTemporaryDir +[A-Za-z_]+[;({]' tests --include='*.cpp' || true
+)"
+if [[ -n "$unchecked_folders" ]]; then
+    printf '%s\n' \
+        "Tests must use TemporaryDir from tests/QtTestSupport.hpp:" \
+        "$unchecked_folders" >&2
+    exit 1
+fi
+
 find_llvm17_tool() {
     local tool_name="$1"
     local candidate=""

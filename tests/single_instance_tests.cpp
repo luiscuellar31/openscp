@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/SingleInstance.hpp"
 
@@ -8,13 +9,13 @@
 #include <QLockFile>
 #include <QProcess>
 #include <QProcessEnvironment>
-#include <QTemporaryDir>
 
 #include <chrono>
 #include <functional>
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
 using openscpui::SingleInstance;
 
 // With this variable set, the test program acts as a later launch of
@@ -35,8 +36,7 @@ OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
     test.skip(
         "ThreadSanitizer cannot follow the second launch QProcess starts");
 #else
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     SingleInstance first(folder.path());
     int activations = 0;
     QObject::connect(&first, &SingleInstance::activationRequested,
@@ -64,8 +64,7 @@ OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
 }
 
 OPENSCP_TEST(testClosingTheFirstLetsTheNextOneRun, test) {
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     {
         SingleInstance first(folder.path());
         test.check(first.start() == SingleInstance::Role::Primary,
@@ -77,8 +76,7 @@ OPENSCP_TEST(testClosingTheFirstLetsTheNextOneRun, test) {
 }
 
 OPENSCP_TEST(testOnlyTheActivationMessageCounts, test) {
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     SingleInstance first(folder.path());
     int activations = 0;
     QObject::connect(&first, &SingleInstance::activationRequested,
@@ -112,8 +110,7 @@ OPENSCP_TEST(testOnlyTheActivationMessageCounts, test) {
 OPENSCP_TEST(testSilentLockHolderIsReported, test) {
     // A process holds the data folder but does not answer, as while it is
     // still starting.
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     QLockFile holder(
         QDir(folder.path()).filePath(QStringLiteral("instance.lock")));
     test.check(holder.tryLock(0), "the test should hold the lock");

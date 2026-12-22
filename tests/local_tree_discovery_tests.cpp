@@ -9,7 +9,6 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QSet>
-#include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
 
@@ -19,6 +18,7 @@
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
 using openscp::testsupport::waitUntil;
 
 bool writeFile(const QString &path, QByteArray contents = "x") {
@@ -29,8 +29,7 @@ bool writeFile(const QString &path, QByteArray contents = "x") {
 }
 
 OPENSCP_TEST(testBatchesEmptyFoldersAndEventLoop, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "temporary discovery root should initialize");
+    TemporaryDir root;
     test.check(QDir().mkpath(root.filePath("empty")),
                "empty directory fixture should initialize");
     test.check(QDir().mkpath(root.filePath("nested/deeper")),
@@ -86,7 +85,7 @@ OPENSCP_TEST(testBatchesEmptyFoldersAndEventLoop, test) {
 }
 
 OPENSCP_TEST(testRootsInsideAcceptedRootsAreSkipped, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString folder = root.filePath(QStringLiteral("dir"));
     const QString sibling = root.filePath(QStringLiteral("dir2"));
     test.check(QDir().mkpath(folder + QStringLiteral("/sub")) &&
@@ -129,8 +128,7 @@ OPENSCP_TEST(testRootsInsideAcceptedRootsAreSkipped, test) {
 }
 
 OPENSCP_TEST(testIncrementalDescentAndCancellation, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "incremental root should initialize");
+    TemporaryDir root;
     for (int index = 0; index < 128; ++index) {
         const QString path = root.filePath(QStringLiteral("dir-%1").arg(index));
         test.check(QDir().mkpath(path) &&
@@ -175,8 +173,7 @@ OPENSCP_TEST(testIncrementalDescentAndCancellation, test) {
 }
 
 OPENSCP_TEST(testCancellation, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "cancellation root should initialize");
+    TemporaryDir root;
     for (int index = 0; index < 100; ++index) {
         test.check(
             writeFile(root.filePath(QStringLiteral("file-%1").arg(index))),
@@ -207,8 +204,7 @@ OPENSCP_TEST(testCancellation, test) {
 }
 
 OPENSCP_TEST(testLargeTreeConfirmationAndDepthCounters, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "limit root should initialize");
+    TemporaryDir root;
     test.check(QDir().mkpath(root.filePath("a/b/c")),
                "depth fixture should initialize");
     test.check(writeFile(root.filePath("one")) &&
@@ -259,8 +255,7 @@ OPENSCP_TEST(testLargeTreeConfirmationAndDepthCounters, test) {
 }
 
 OPENSCP_TEST(testBackpressureHysteresis, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "backpressure root should initialize");
+    TemporaryDir root;
     for (int index = 0; index < 20; ++index) {
         test.check(
             writeFile(root.filePath(QStringLiteral("file-%1").arg(index))),
@@ -304,8 +299,8 @@ OPENSCP_TEST(testBackpressureHysteresis, test) {
 }
 
 OPENSCP_TEST(testZeroDepthAndEmptyRoots, test) {
-    QTemporaryDir root;
-    test.check(root.isValid() && QDir().mkpath(root.filePath("empty")) &&
+    TemporaryDir root;
+    test.check(QDir().mkpath(root.filePath("empty")) &&
                    QDir().mkpath(root.filePath("nonempty")) &&
                    writeFile(root.filePath("nonempty/.hidden")),
                "depth-zero fixtures should initialize");
@@ -342,10 +337,9 @@ OPENSCP_TEST(testZeroDepthAndEmptyRoots, test) {
 }
 
 OPENSCP_TEST(testHiddenEntriesSymlinkDirectoryAndByteLimit, test) {
-    QTemporaryDir root;
-    QTemporaryDir outside;
-    test.check(root.isValid() && outside.isValid() &&
-                   QDir().mkpath(root.filePath(".empty")) &&
+    TemporaryDir root;
+    TemporaryDir outside;
+    test.check(QDir().mkpath(root.filePath(".empty")) &&
                    writeFile(root.filePath(".hidden"), "hello") &&
                    writeFile(outside.filePath("excluded")),
                "hidden-entry fixtures should initialize");
@@ -393,16 +387,14 @@ OPENSCP_TEST(testHiddenEntriesSymlinkDirectoryAndByteLimit, test) {
 OPENSCP_TEST(testWindowsShortcutsAreDiscoveredAsFiles, test) {
     // Qt's isDir(), size() and canonicalFilePath() describe the entry a
     // shortcut leads to; uploads take the shortcut as the file it is.
-    QTemporaryDir root;
-    QTemporaryDir outside;
+    TemporaryDir root;
+    TemporaryDir outside;
     const QString folderShortcut = root.filePath("folder.lnk");
     const QString fileShortcut = root.filePath("file.lnk");
-    test.check(
-        root.isValid() && outside.isValid() &&
-            writeFile(outside.filePath("big.txt"), QByteArray(5000, 'x')) &&
-            QFile::link(outside.path(), folderShortcut) &&
-            QFile::link(outside.filePath("big.txt"), fileShortcut),
-        "shortcut fixtures should initialize");
+    test.check(writeFile(outside.filePath("big.txt"), QByteArray(5000, 'x')) &&
+                   QFile::link(outside.path(), folderShortcut) &&
+                   QFile::link(outside.filePath("big.txt"), fileShortcut),
+               "shortcut fixtures should initialize");
     const auto ownSize = [](const QString &path) {
         QFile file(path);
         return file.open(QIODevice::ReadOnly) ? quint64(file.size()) : 0;

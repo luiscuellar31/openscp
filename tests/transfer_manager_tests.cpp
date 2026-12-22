@@ -20,7 +20,6 @@
 #include <QFile>
 #include <QFileDevice>
 #include <QFileInfo>
-#include <QTemporaryDir>
 
 #include <algorithm>
 #include <array>
@@ -290,6 +289,7 @@ struct TransferManagerTestAccess {
 namespace {
 
 using namespace std::chrono_literals;
+using openscp::testsupport::TemporaryDir;
 using openscp::testsupport::waitUntil;
 
 openscp::SessionOptions testOptions() {
@@ -926,7 +926,7 @@ OPENSCP_TEST(testPersistentWorkersRunConcurrently, test) {
     manager.setMaxConcurrent(4);
     configureManager(manager, baseClient, options);
 
-    QTemporaryDir destination;
+    TemporaryDir destination;
     QVector<QPair<QString, QString>> downloads;
     for (int index = 0; index < 12; ++index) {
         downloads.push_back(
@@ -959,7 +959,7 @@ OPENSCP_TEST(testSuccessfulWorkerConnectionReuse, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
     manager.enqueueDownloads(
         {{QStringLiteral("/remote/reuse-a"), destination.filePath("reuse-a")},
@@ -1091,7 +1091,7 @@ OPENSCP_TEST(testDownloadTimeComesFromTheTransfer, test) {
     TimedDownloadClient baseClient(stats);
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const QString local = destination.filePath(QStringLiteral("timed.txt"));
     const quint64 id =
         manager.enqueueDownload(QStringLiteral("/remote/timed.txt"), local);
@@ -1193,7 +1193,7 @@ OPENSCP_TEST(testWindowsDownloadsCarryTheMarkOfTheWeb, test) {
     TimedDownloadClient baseClient(stats);
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     const QString unmarked = destination.filePath(QStringLiteral("plain.txt"));
     const quint64 first =
@@ -1231,7 +1231,7 @@ OPENSCP_TEST(testWindowsDownloadsCarryTheMarkOfTheWeb, test) {
 }
 
 OPENSCP_TEST(testWindowsMarkOfTheWebReachesPathsPastMaxPath, test) {
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const QString origin = QStringLiteral("sftp://files.example:2222/");
     const std::string unavailable =
         markOfTheWebUnavailable(destination.path(), origin);
@@ -1263,7 +1263,7 @@ OPENSCP_TEST(testIdleWorkersCloseTheirConnections, test) {
     TransferManager manager;
     TransferManagerTestAccess::setIdleConnectionTimeout(manager, 100ms);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const auto download = [&](const char *name) {
         const quint64 id = manager.enqueueDownload(
             QStringLiteral("/remote/") + QLatin1String(name),
@@ -1301,7 +1301,7 @@ OPENSCP_TEST(testUnreachableServerStopsTheQueue, test) {
     QObject::connect(&manager, &TransferManager::transfersWaitingForConnection,
                      [&notices](const QString &) { ++notices; });
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     QVector<QPair<QString, QString>> downloads;
     for (int index = 0; index < 20; ++index) {
         downloads.push_back(
@@ -1368,7 +1368,7 @@ OPENSCP_TEST(testLeavingASessionStopsWorkersStillConnecting, test) {
         TransferManager manager;
         manager.setSessionIdentity(QStringLiteral("test-session"));
         manager.setConnectionFactory(hangingConnection(connecting));
-        QTemporaryDir destination;
+        TemporaryDir destination;
         manager.enqueueDownload(QStringLiteral("/remote/hanging"),
                                 destination.filePath("hanging"));
         test.check(waitUntil([&] { return connecting->load(); }),
@@ -1391,7 +1391,7 @@ OPENSCP_TEST(testFailedQueueSaveIsRetriedWithoutAChange, test) {
     // The snapshot counted as saved once handed to the writer, so after a
     // failed save, as when an antivirus holds the file on Windows, the queue
     // was not written again until it changed.
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString blocker = directory.filePath(QStringLiteral("blocker"));
     {
         QFile file(blocker);
@@ -1423,7 +1423,7 @@ OPENSCP_TEST(testFailedQueueSaveIsRetriedWithoutAChange, test) {
 }
 
 OPENSCP_TEST(testStatusChangesAloneDoNotRewriteTheQueue, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString path = directory.filePath(QStringLiteral("queue.json"));
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
@@ -1466,7 +1466,7 @@ OPENSCP_TEST(testStatusChangesAloneDoNotRewriteTheQueue, test) {
 OPENSCP_TEST(testALargeQueueThatKeepsChangingIsSavedLessOften, test) {
     // Each save rewrites the whole queue, so saving a queue of tens of
     // thousands of tasks every two seconds wrote megabytes every second.
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString path = directory.filePath(QStringLiteral("queue.json"));
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
@@ -1535,7 +1535,7 @@ OPENSCP_TEST(testResumeDuringAFailedConnectionRequeuesTheTask, test) {
     // resumeAll() can run while the worker that failed to connect is still
     // finishing its task; the task must not stay waiting afterwards.
     TransferManager manager;
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const quint64 id = manager.enqueueDownload(
         QStringLiteral("/remote/waiting"), destination.filePath("waiting"));
     TransferManagerTestAccess::markActiveAndWaiting(manager, id);
@@ -1556,7 +1556,7 @@ OPENSCP_TEST(testWorkerOverTheConnectionLimitStaysIdle, test) {
     QObject::connect(&manager, &TransferManager::transfersWaitingForConnection,
                      [&notices](const QString &) { ++notices; });
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     manager.enqueueDownload(QStringLiteral("/remote/limit-first"),
                             destination.filePath("limit-first"),
                             testBatchOptions());
@@ -1620,7 +1620,7 @@ class PauseOnCheckClient final : public DownloadMockClient {
 OPENSCP_TEST(testAPauseOutlastsAFailedConnection, test) {
     // The pause comes once the refused worker no longer looks for one, while
     // it checks whether another worker can take its task.
-    QTemporaryDir destination;
+    TemporaryDir destination;
     PauseOnCheckProbe probe;
     std::atomic_int connections{0};
     std::atomic_bool refused{false};
@@ -1680,7 +1680,7 @@ OPENSCP_TEST(testLoweringTheLimitKeepsTheWorkerTheServerAccepted, test) {
         firstWorker = std::this_thread::get_id();
         return baseClient.openConnection(testOptions(), error);
     });
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const auto download = [&](const QString &name) {
         return manager.enqueueDownload(QStringLiteral("/remote/") + name,
                                        destination.filePath(name),
@@ -1769,7 +1769,7 @@ OPENSCP_TEST(testCanceledWorkerInvalidatesItsConnection, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
 
     const quint64 canceledId =
@@ -1846,7 +1846,7 @@ OPENSCP_TEST(testLeftoverInterruptDoesNotStopTheNextTask, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
 
     const quint64 firstId = manager.enqueueDownload(
@@ -1889,7 +1889,7 @@ OPENSCP_TEST(testLocalFailuresIgnoreTheConnectionsLastError, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir root;
+    TemporaryDir root;
     // A file where a folder should be, so nothing can be made under it.
     QFile blocker(root.filePath("blocker"));
     test.check(blocker.open(QIODevice::WriteOnly),
@@ -1917,7 +1917,7 @@ OPENSCP_TEST(testClearSessionInvalidatesWorkerConnections, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
     const quint64 taskId =
         manager.enqueueDownload(QStringLiteral("/remote/disconnect"),
@@ -1940,7 +1940,7 @@ OPENSCP_TEST(testPausingRunningTaskStopsItsTransfer, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     const quint64 taskId = manager.enqueueDownload(
         QStringLiteral("/remote/pause"), destination.filePath("pause"),
@@ -1996,7 +1996,7 @@ OPENSCP_TEST(testReconnectingResumesWorkThatWaitedForTheConnection, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const quint64 running = manager.enqueueDownload(
         QStringLiteral("/remote/running"), destination.filePath("running"),
         testBatchOptions());
@@ -2108,7 +2108,7 @@ OPENSCP_TEST(testReconnectingResumesTheDownloadTheDisconnectStopped, test) {
     ResumeProbeClient baseClient(probe);
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const quint64 taskId = manager.enqueueDownload(
         QStringLiteral("/remote/file"), destination.filePath("file"),
         testBatchOptions());
@@ -2139,7 +2139,7 @@ OPENSCP_TEST(testRetryResumesAPartialDownloadUnlessItFailedItsCheck, test) {
         ResumeProbeClient baseClient(probe);
         TransferManager manager;
         configureManager(manager, baseClient, testOptions());
-        QTemporaryDir destination;
+        TemporaryDir destination;
         // An older copy is there, which the batch overwrites: overwriting
         // still continues the task's own partial file.
         QFile existing(destination.filePath("file"));
@@ -2184,7 +2184,7 @@ OPENSCP_TEST(testRetryAfterARunThatMovedNothing, test) {
         ResumeProbeClient baseClient(probe);
         TransferManager manager;
         configureManager(manager, baseClient, testOptions());
-        QTemporaryDir destination;
+        TemporaryDir destination;
         const quint64 taskId = manager.enqueueDownload(
             QStringLiteral("/remote/file"), destination.filePath("file"),
             testBatchOptions());
@@ -2230,7 +2230,7 @@ OPENSCP_TEST(testWorkerConnectionFailureKeepsThePartialDownload, test) {
             }
             return baseClient.openConnection(options, error);
         });
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const quint64 taskId = manager.enqueueDownload(
         QStringLiteral("/remote/file"), destination.filePath("file"),
         testBatchOptions());
@@ -2283,7 +2283,7 @@ OPENSCP_TEST(testSessionChangesKeepPausesAndShowWaiting, test) {
 OPENSCP_TEST(testResumingATaskOfAPausedQueueRunsOnlyThatOne, test) {
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const auto download = [&](const QString &name) {
         return manager.enqueueDownload(QStringLiteral("/remote/") + name,
                                        destination.filePath(name),
@@ -2314,7 +2314,7 @@ OPENSCP_TEST(testPausingDoesNotSpendRetryAttempts, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     const quint64 taskId = manager.enqueueDownload(
         QStringLiteral("/remote/pause-cycle"), destination.filePath("cycle"),
@@ -2376,7 +2376,7 @@ OPENSCP_TEST(testSpeedLimitReachesRunningTask, test) {
     SpeedLimitProbeClient baseClient(probe);
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     const quint64 taskId = manager.enqueueDownload(
         QStringLiteral("/remote/limited"), destination.filePath("limited"),
@@ -2425,7 +2425,7 @@ OPENSCP_TEST(testDownloadsWhoseNamesDifferOnlyInCaseKeepBothFiles, test) {
     WritingDownloadClient baseClient;
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const QString upper = QStringLiteral("/remote/Makefile");
     const QString lower = QStringLiteral("/remote/makefile");
     manager.enqueueDownloads({{upper, destination.filePath("Makefile")},
@@ -2463,7 +2463,7 @@ OPENSCP_TEST(testDownloadsIntoFoldersThatDifferOnlyInCaseStayApart, test) {
     WritingDownloadClient baseClient;
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     QDir(destination.path()).mkdir(QStringLiteral("Chosen"));
     const bool ignoresCase =
         QFileInfo::exists(destination.filePath(QStringLiteral("chosen")));
@@ -2536,7 +2536,7 @@ class ChunkedDownloadClient final : public DownloadMockClient {
     std::size_t chunks_;
 };
 
-TransferTask chunkedDownloadTask(const QTemporaryDir &destination) {
+TransferTask chunkedDownloadTask(const TemporaryDir &destination) {
     TransferTask task;
     task.type = TransferTask::Type::Download;
     task.src = QStringLiteral("/remote/chunked");
@@ -2552,7 +2552,7 @@ OPENSCP_TEST(testResumedTransferChargesOnlyNewBytesToSpeedLimits, test) {
     constexpr std::size_t kChunks = 4;
     const auto client = std::make_shared<ChunkedDownloadClient>(
         64 * 1024 * 1024, kChunkBytes, kChunks);
-    QTemporaryDir destination;
+    TemporaryDir destination;
     TransferTask task = chunkedDownloadTask(destination);
     quint64 charged = 0;
     TransferExecutor::Callbacks callbacks;
@@ -2574,7 +2574,7 @@ OPENSCP_TEST(testRemovingTheSpeedLimitEndsTheWaitUnderWay, test) {
     // One chunk of 512 KiB holds the task 8 seconds at 64 KiB/s.
     const auto client =
         std::make_shared<ChunkedDownloadClient>(0, 512 * 1024, 1);
-    QTemporaryDir destination;
+    TemporaryDir destination;
     TransferTask task = chunkedDownloadTask(destination);
     // The limit is removed while the task waits: from its fifth reading on,
     // which comes after a few slices of the wait.
@@ -2657,7 +2657,7 @@ OPENSCP_TEST(testUnpublishedProgressIsStoredWhenAttemptEnds, test) {
     PartialProgressFailureClient baseClient;
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     const quint64 taskId = manager.enqueueDownload(
         QStringLiteral("/remote/partial"), destination.filePath("partial"),
@@ -2696,7 +2696,7 @@ OPENSCP_TEST(testWorkersConnectInParallel, test) {
         return baseClient.openConnection(options, error);
     });
 
-    QTemporaryDir destination;
+    TemporaryDir destination;
     manager.enqueueDownloads(
         {{QStringLiteral("/remote/parallel-a"), destination.filePath("a")},
          {QStringLiteral("/remote/parallel-b"), destination.filePath("b")}},
@@ -2737,7 +2737,7 @@ OPENSCP_TEST(testConnectionOpenedAfterClearSessionIsDiscarded, test) {
         }
         return baseClient.openConnection(options, error);
     });
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const quint64 taskId = manager.enqueueDownload(
         QStringLiteral("/remote/late"), destination.filePath("late"),
         testBatchOptions());
@@ -2814,7 +2814,7 @@ OPENSCP_TEST(testFinalTransportErrorInvalidatesConnection, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
 
     const quint64 failedId = manager.enqueueDownload(
@@ -2843,7 +2843,7 @@ OPENSCP_TEST(testPersistentTaskDependencies, test) {
     TransferManager manager;
     manager.setMaxConcurrent(4);
     configureManager(manager, baseClient, options);
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     auto batch = testBatchOptions();
     const quint64 first = manager.enqueueDownload(
@@ -2873,7 +2873,7 @@ OPENSCP_TEST(testDestinationReservation, test) {
     manager.setMaxConcurrent(4);
     configureManager(manager, baseClient, options);
 
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const QString sameDestination = destination.filePath("same.dat");
     auto batch = testBatchOptions();
     QVector<QPair<QString, QString>> downloads{
@@ -2897,7 +2897,7 @@ OPENSCP_TEST(testWorkersSerializeOverlappingDownloadPaths, test) {
     TransferManager manager;
     manager.setMaxConcurrent(4);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir root;
+    TemporaryDir root;
     manager.enqueueDownloads(
         {{QStringLiteral("/remote/a"), root.filePath("file")},
          {QStringLiteral("/remote/b"), root.filePath("file.part")}},
@@ -2917,7 +2917,7 @@ OPENSCP_TEST(testWorkersSerializeOverlappingDownloadPaths, test) {
 }
 
 OPENSCP_TEST(testDownloadReservesPublicationPaths, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     TransferManager manager;
     TransferTask first;
     first.taskId = 1;
@@ -2976,7 +2976,7 @@ OPENSCP_TEST(testDownloadReservesPublicationPaths, test) {
 }
 
 OPENSCP_TEST(testLocalReservationsExcludeCaseAndUnicodeAliases, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     TransferManager manager;
     TransferTask first;
     first.taskId = 1;
@@ -3005,7 +3005,7 @@ OPENSCP_TEST(testLocalReservationsExcludeCaseAndUnicodeAliases, test) {
 }
 
 OPENSCP_TEST(testUploadReservationsIncludePartialAndKeepRemoteCase, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     TransferManager manager;
     TransferTask first;
     first.taskId = 1;
@@ -3027,7 +3027,7 @@ OPENSCP_TEST(testUploadReservationsIncludePartialAndKeepRemoteCase, test) {
 }
 
 OPENSCP_TEST(testRenameSkipsReservedPartialDestination, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     TransferManager manager;
     TransferTask task;
     task.taskId = 1;
@@ -3094,7 +3094,7 @@ OPENSCP_TEST(testTransientRetries, test) {
     const auto options = testOptions();
     TransferManager manager;
     configureManager(manager, baseClient, options);
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     auto batch = testBatchOptions();
     manager.enqueueDownload(QStringLiteral("/remote/retry.dat"),
@@ -3266,7 +3266,7 @@ class MovePhaseMockClient final : public DownloadMockClient {
 };
 
 OPENSCP_TEST(testMoveDeleteSourcePhasePersistsWithoutRetransfer, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     auto probe = std::make_shared<MovePhaseProbe>();
     {
@@ -3335,7 +3335,7 @@ OPENSCP_TEST(testMoveDeleteSourcePhasePersistsWithoutRetransfer, test) {
 }
 
 OPENSCP_TEST(testRetriedMoveEndsWhenItsSourceIsGone, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     auto probe = std::make_shared<MovePhaseProbe>();
     MovePhaseMockClient baseClient(probe);
     TransferManager manager;
@@ -3385,7 +3385,7 @@ QVector<TransferTask> localMoveCleanupTasks(int size, const QString &root,
 OPENSCP_TEST(testLocalMoveCleanupScalingBenchmark, test) {
     if (!qEnvironmentVariableIsSet("OPENSCP_BENCH_TRANSFERS"))
         return;
-    QTemporaryDir directory;
+    TemporaryDir directory;
     for (bool sharedSource : {false, true}) {
         for (int size : {2000, 4000, 8000}) {
             const auto tasks =
@@ -3415,7 +3415,7 @@ OPENSCP_TEST(testLocalMoveCleanupScalingBenchmark, test) {
 }
 
 OPENSCP_TEST(testLocalMoveCleanupRecognizesPathsAndTaskStates, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString source = directory.filePath(QString::fromUtf8("caf\xc3\xa9"));
     const auto move = localMoveCleanupTasks(1, directory.path(), false).front();
     for (const auto type :
@@ -3466,7 +3466,7 @@ OPENSCP_TEST(testLocalMoveCleanupRecognizesPathsAndTaskStates, test) {
 }
 
 OPENSCP_TEST(testLocalMoveCleanupPreservesDependencyExceptions, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     auto tasks = localMoveCleanupTasks(6, directory.path(), true);
     // The last candidate shares ancestors with the preceding candidates.
     tasks[5].dependsOnTaskId = 3;
@@ -3512,7 +3512,7 @@ OPENSCP_TEST(testRenamedNamesKeepTheirExtensionAndText, test) {
         {".bashrc", ".bashrc (1)"},
         {"a%1b.txt", "a%1b (1).txt"},
     };
-    QTemporaryDir directory;
+    TemporaryDir directory;
     TransferManager manager;
     auto remote = std::make_shared<openscp::MockSftpClient>();
     std::string connectError;
@@ -3549,7 +3549,7 @@ OPENSCP_TEST(testRenamedNamesKeepTheirExtensionAndText, test) {
 }
 
 OPENSCP_TEST(testLocalMoveCleanupIndexTracksRenamedDestinations, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     TransferManager manager;
     const QString original = directory.filePath("file.dat");
     const quint64 id =
@@ -3583,7 +3583,7 @@ OPENSCP_TEST(testLocalMoveCleanupIndexTracksRenamedDestinations, test) {
 }
 
 OPENSCP_TEST(testLocalMoveCleanupIndexRestoresAndPrunes, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString path = directory.filePath("move-users.json");
     auto tasks = localMoveCleanupTasks(2, directory.path(), true);
     tasks[1].dependsOnTaskId = 0;
@@ -3623,7 +3623,7 @@ OPENSCP_TEST(testLocalMoveCleanupIndexRestoresAndPrunes, test) {
 }
 
 OPENSCP_TEST(testLocalMoveCleanupExcludesRemotePathsAndFollowsAncestors, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     auto tasks = localMoveCleanupTasks(1, directory.path(), false);
     TransferTask remote = tasks[0];
     remote.taskId = 2;
@@ -3750,7 +3750,7 @@ class SourceUploadClient final : public openscp::MockSftpClient {
 };
 
 OPENSCP_TEST(testMoveUploadPreservesReplacedLocalSource, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath("source.txt");
     QFile initial(source);
     test.check(initial.open(QIODevice::WriteOnly) &&
@@ -3777,7 +3777,7 @@ OPENSCP_TEST(testMoveUploadPreservesReplacedLocalSource, test) {
 }
 
 OPENSCP_TEST(testMoveCleanupWithoutIdentityPreservesSource, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath("source.txt");
     QFile initial(source);
     test.check(initial.open(QIODevice::WriteOnly) &&
@@ -3804,7 +3804,7 @@ OPENSCP_TEST(testMoveCleanupWithoutIdentityPreservesSource, test) {
 }
 
 OPENSCP_TEST(testMoveCleanupWaitsForQueuedSourceReader, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath("source.txt");
     QFile initial(source);
     test.check(initial.open(QIODevice::WriteOnly) &&
@@ -3848,7 +3848,7 @@ OPENSCP_TEST(testMoveCleanupWaitsForQueuedSourceReader, test) {
 }
 
 OPENSCP_TEST(testMoveCleanupWaitsForRunningSourceReader, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath("source.txt");
     QFile initial(source);
     test.check(initial.open(QIODevice::WriteOnly) &&
@@ -3892,7 +3892,7 @@ OPENSCP_TEST(testMoveCleanupWaitsForRunningSourceReader, test) {
 }
 
 OPENSCP_TEST(testMoveCleanupDoesNotWaitForItsDependentTask, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath("source.txt");
     QFile initial(source);
     test.check(initial.open(QIODevice::WriteOnly) &&
@@ -3931,7 +3931,7 @@ OPENSCP_TEST(testMoveCleanupDoesNotWaitForItsDependentTask, test) {
 
 #ifdef _WIN32
 OPENSCP_TEST(testMoveUploadManualCleanupDoesNotRetransfer, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath("source.txt");
     QFile initial(source);
     test.check(initial.open(QIODevice::WriteOnly) &&
@@ -3978,7 +3978,7 @@ OPENSCP_TEST(testMoveUploadManualCleanupDoesNotRetransfer, test) {
 }
 #else
 OPENSCP_TEST(testMoveUploadManualCleanupDoesNotRetransfer, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString source = root.filePath("source.txt");
     QFile initial(source);
     test.check(initial.open(QIODevice::WriteOnly) &&
@@ -4062,7 +4062,7 @@ OPENSCP_TEST(testFailureScenariosDoNotRetry, test) {
     TransferManager manager;
     manager.setMaxConcurrent(static_cast<int>(state->scenarios().size()));
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
     QVector<QPair<QString, QString>> downloads;
     for (const FailureScenario &scenario : state->scenarios()) {
@@ -4123,7 +4123,7 @@ OPENSCP_TEST(testFailedDependencySkipsFollowingWork, test) {
     const auto options = testOptions();
     TransferManager manager;
     configureManager(manager, baseClient, options);
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     TransferBatchOptions batch;
     batch.sessionKey = QStringLiteral("test-session");
@@ -4245,7 +4245,7 @@ OPENSCP_TEST(testRetryingAFileBringsBackItsCanceledFolders, test) {
     // Without a connection factory nothing runs, so every task stays queued.
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
-    QTemporaryDir root;
+    TemporaryDir root;
     using Type = TransferTask::Type;
     const auto batch = testBatchOptions();
     const QVector<quint64> ids = manager.enqueueTasks(
@@ -4287,7 +4287,7 @@ OPENSCP_TEST(testRetryingAFileBringsBackItsCanceledFolders, test) {
 
 OPENSCP_TEST(testRetryingAFileInACycleOfFoldersEnds, test) {
     // Only a damaged queue file has folders that hold each other.
-    QTemporaryDir root;
+    TemporaryDir root;
     TransferManager manager;
     QVector<TransferTask> tasks;
     for (quint64 id = 1; id <= 3; ++id) {
@@ -4369,7 +4369,7 @@ OPENSCP_TEST(testAutoClearRunsWithoutTheQueueWindow, test) {
 }
 
 OPENSCP_TEST(testRestoredReverseDependencyChainSkipsOnce, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString path = root.filePath("reverse-chain.json");
     constexpr int chainSize = 3000;
     test.check(
@@ -4472,7 +4472,7 @@ OPENSCP_TEST(testFailurePropagationAcrossBranchesBatchesAndCycles, test) {
         task.batchId = relationship.batch;
         task.waitsForBatch = relationship.waitsForBatch;
     }
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString path = directory.filePath("branched-dependencies.json");
     test.check(TransferQueuePersistence::save(path, tasks).succeeded,
                "mixed task and batch dependencies should save");
@@ -4575,7 +4575,7 @@ OPENSCP_TEST(testTasksWaitingForBatchRunAfterItSucceeds, test) {
     TransferManager manager;
     manager.setMaxConcurrent(3);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     TransferBatchOptions batch = testBatchOptions();
     batch.batchId = manager.createBatch(batch);
@@ -4608,7 +4608,7 @@ OPENSCP_TEST(testFailedBatchWorkSkipsTasksWaitingForBatch, test) {
     FailureDownloadClient baseClient(state);
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     TransferBatchOptions batch = testBatchOptions();
     batch.batchId = manager.createBatch(batch);
@@ -4687,7 +4687,7 @@ OPENSCP_TEST(testRemovingPendingBatchWorkSkipsTasksWaitingForBatch, test) {
     // A mirror's deletions used to run once its copies left the queue.
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
     batch.batchId = manager.createBatch(batch);
     const quint64 first = manager.enqueueDownload(
@@ -4733,7 +4733,7 @@ OPENSCP_TEST(testRetryingCopiesKeepsDeletionsWithoutTheRemovedOnes, test) {
         const auto task = manager.taskSnapshot(taskId);
         return task && task->status == status;
     };
-    QTemporaryDir destination;
+    TemporaryDir destination;
     for (const bool removedAfterFailing : {false, true}) {
         // Without a connection factory nothing runs, so every task waits.
         TransferManager manager;
@@ -4818,7 +4818,7 @@ OPENSCP_TEST(testDependencySkipsKeepTerminalCounterAndHistoryBounded, test) {
     manager.pauseAll();
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     auto batch = testBatchOptions();
     const quint64 prerequisite =
@@ -4879,7 +4879,7 @@ OPENSCP_TEST(testAggregateRateLimit, test) {
     manager.setMaxConcurrent(2);
     manager.setGlobalSpeedLimitKBps(64);
     configureManager(manager, baseClient, options);
-    QTemporaryDir destination;
+    TemporaryDir destination;
     auto batch = testBatchOptions();
 
     const auto started = std::chrono::steady_clock::now();
@@ -4926,7 +4926,7 @@ OPENSCP_TEST(testBatchCancellationAndDirectoryTasks, test) {
     const auto options = testOptions();
     TransferManager directoryManager;
     configureManager(directoryManager, baseClient, options);
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString emptyDirectory = root.filePath("empty/child");
     TransferBatchOptions directoryBatch;
     directoryBatch.sessionKey = QStringLiteral("test-session");
@@ -4941,10 +4941,8 @@ OPENSCP_TEST(testLocalDirectoryTaskRejectsSymlinkParent, test) {
     ConcurrentMockClient baseClient(probe);
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir selected;
-    QTemporaryDir outside;
-    test.check(selected.isValid() && outside.isValid(),
-               "local directory fixtures should initialize");
+    TemporaryDir selected;
+    TemporaryDir outside;
     const QString linked = selected.filePath("linked");
     test.check(openscp::testsupport::createLocalLink(outside.path(), linked),
                "a parent directory symlink should be created");
@@ -4966,7 +4964,7 @@ OPENSCP_TEST(testPersistentDeletionTasks, test) {
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, options);
 
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString directory = root.filePath("obsolete");
     const QString filePath = QDir(directory).filePath("old.txt");
     test.check(QDir().mkpath(directory),
@@ -5153,7 +5151,7 @@ OPENSCP_TEST(testRemovingSelectedTasksKeepsRunningWork, test) {
     TransferManager manager;
     manager.setMaxConcurrent(1);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
     const auto batch = testBatchOptions();
 
     const quint64 running =
@@ -5173,7 +5171,7 @@ OPENSCP_TEST(testRemovingSelectedTasksKeepsRunningWork, test) {
 }
 
 OPENSCP_TEST(testRemovingTaskCanDeletePartialData, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString destination = root.filePath("partial.dat");
     QFile partial(destination + QStringLiteral(".part"));
     test.check(partial.open(QIODevice::WriteOnly),
@@ -5201,7 +5199,7 @@ OPENSCP_TEST(testRemovingTaskPreservesActivePartialData, test) {
     TransferManager manager;
     manager.setMaxConcurrent(2);
     configureManager(manager, baseClient, testOptions());
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString destination = root.filePath("file");
     const auto batch = testBatchOptions();
     const quint64 active = manager.enqueueDownload(
@@ -5313,7 +5311,7 @@ OPENSCP_TEST(testRemovingUploadsQueuesTheirCleanupsAtOnce, test) {
 }
 
 OPENSCP_TEST(testRemovingDownloadKeepsAnotherDownloadsPartial, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString destination = root.filePath("shared.dat");
     QFile partial(destination + QStringLiteral(".part"));
     test.check(partial.open(QIODevice::WriteOnly),
@@ -5338,7 +5336,7 @@ OPENSCP_TEST(testRemovingDownloadKeepsAnotherDownloadsPartial, test) {
 OPENSCP_TEST(testRemovingADownloadWithALongNameDeletesItsPartial, test) {
     // A name with no room for ".part" gets a shorter partial file from the
     // core, which the queue must name the same way to delete it.
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString destination = root.filePath(QString(252, QLatin1Char('n')));
     QFile partial(partialPathFor(destination));
     test.check(partial.fileName() != destination + QStringLiteral(".part") &&
@@ -5356,7 +5354,7 @@ OPENSCP_TEST(testRemovingADownloadWithALongNameDeletesItsPartial, test) {
 }
 
 OPENSCP_TEST(testRemovingFinishedTasksLeavesPartialFilesAlone, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString destination = root.filePath("done.dat");
     QFile partial(destination + QStringLiteral(".part"));
     test.check(partial.open(QIODevice::WriteOnly),
@@ -5425,7 +5423,7 @@ OPENSCP_TEST(testRemovingUploadKeepsPartialFilesItDoesNotOwn, test) {
 OPENSCP_TEST(testRestoredUploadsKnowTheirPartialFiles, test) {
     // They can be removed before their site connects, when the queue does not
     // know its protocol: "/report.part" would be someone's file.
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     const std::array<std::pair<QString, std::string_view>, 3> sites{{
         {QStringLiteral("webdav"), "webdav-suffix"},
@@ -5649,7 +5647,7 @@ class SlowProgressClient final : public DownloadMockClient {
 OPENSCP_TEST(testReportedProgressDoesNotDelayQueueSaves, test) {
     auto reporting = std::make_shared<std::atomic_bool>(false);
     SlowProgressClient baseClient(reporting);
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("progress-queue.json");
     TransferManager manager;
     manager.setMaxConcurrent(1);
@@ -5671,7 +5669,7 @@ OPENSCP_TEST(testReportedProgressDoesNotDelayQueueSaves, test) {
 }
 
 OPENSCP_TEST(testBusyQueueIsSavedWithinTheDeadline, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("busy-queue.json");
     TransferManager manager;
     manager.setSessionIdentity(QStringLiteral("test-session"));
@@ -5696,7 +5694,7 @@ OPENSCP_TEST(testBusyQueueIsSavedWithinTheDeadline, test) {
 }
 
 OPENSCP_TEST(testQueueWriterWritesTheNewestSnapshot, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString path = root.filePath("writer.json");
     {
         TransferQueueWriter writer;
@@ -5718,7 +5716,7 @@ OPENSCP_TEST(testQueueWriterWritesTheNewestSnapshot, test) {
 }
 
 OPENSCP_TEST(testQueueWriterFinishesPendingWorkOnShutdown, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString path = root.filePath("shutdown.json");
     TransferQueueWriter writer;
     writer.setPath(path);
@@ -5736,7 +5734,7 @@ OPENSCP_TEST(testQueueWriterFinishesPendingWorkOnShutdown, test) {
 }
 
 OPENSCP_TEST(testQueueWriterReportsFailures, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString unwritable = root.filePath("file-as-directory/queue.json");
     QFile blocker(root.filePath("file-as-directory"));
     test.check(blocker.open(QIODevice::WriteOnly),
@@ -5768,7 +5766,7 @@ QVector<TransferTask> queueOverTheTaskLimit() {
 }
 
 OPENSCP_TEST(testOversizedQueueRemovesItsStaleFile, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString path = root.filePath("oversized.json");
     test.check(TransferQueuePersistence::save(
                    path, {persistableTask(1, QStringLiteral("/older"))})
@@ -5796,7 +5794,7 @@ OPENSCP_TEST(testOversizedQueueRemovesItsStaleFile, test) {
 }
 
 OPENSCP_TEST(testQueueWriterReportsAFailureOnce, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString path = root.filePath("failing.json");
     std::atomic<int> warnings{0};
     TransferQueueWriter writer;
@@ -5819,7 +5817,7 @@ OPENSCP_TEST(testQueueWriterReportsAFailureOnce, test) {
 OPENSCP_TEST(testQueueWriterCountsFailuresInARow, test) {
     // The manager waits longer before each retry of a save that keeps
     // failing, and as before once a save has worked.
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString path = root.filePath("failing.json");
     std::mutex failuresMutex;
     QVector<int> failures;
@@ -5847,7 +5845,7 @@ OPENSCP_TEST(testQueueWriterCountsFailuresInARow, test) {
 }
 
 OPENSCP_TEST(testPausedQueuePersistence, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     {
         TransferManager manager;
@@ -5894,7 +5892,7 @@ OPENSCP_TEST(testPausedQueuePersistence, test) {
 }
 
 OPENSCP_TEST(testRestoredWorkRunsOnlyOnceResumed, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     {
         TransferManager manager;
@@ -5928,7 +5926,7 @@ OPENSCP_TEST(testRestoredWorkRunsOnlyOnceResumed, test) {
 }
 
 OPENSCP_TEST(testBatchWaitingPersistence, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     {
         TransferManager manager;
@@ -5984,7 +5982,7 @@ OPENSCP_TEST(testBatchWaitingPersistence, test) {
 }
 
 OPENSCP_TEST(testDirectoryTaskPersistence, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     const QString localDirectory = root.filePath("empty/local");
     {
@@ -6015,7 +6013,7 @@ OPENSCP_TEST(testDirectoryTaskPersistence, test) {
 }
 
 OPENSCP_TEST(testDeleteTaskPersistence, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     {
         TransferManager manager;
@@ -6048,7 +6046,7 @@ OPENSCP_TEST(testDeleteTaskPersistence, test) {
 }
 
 OPENSCP_TEST(testCorruptPersistenceIsPreserved, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     QFile file(queuePath);
     test.check(file.open(QIODevice::WriteOnly),
@@ -6069,7 +6067,7 @@ OPENSCP_TEST(testCorruptPersistenceIsPreserved, test) {
 }
 
 OPENSCP_TEST(testFuturePersistenceIsPreserved, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     QFile file(queuePath);
     const QByteArray future(
@@ -6090,7 +6088,7 @@ OPENSCP_TEST(testFuturePersistenceIsPreserved, test) {
 }
 
 OPENSCP_TEST(testStructurallyInvalidPersistenceFailsClosed, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     const std::array<QByteArray, 5> invalidDocuments{
         QByteArray(
@@ -6126,7 +6124,7 @@ OPENSCP_TEST(testStructurallyInvalidPersistenceFailsClosed, test) {
 }
 
 OPENSCP_TEST(testPersistenceUsesDebouncedAutomaticSave, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     TransferManager manager;
     test.check(manager.enablePersistence(queuePath),
@@ -6145,7 +6143,7 @@ OPENSCP_TEST(testShutdownUnblocksConcurrentClearSessionWithoutRace, test) {
     auto manager = std::make_unique<TransferManager>();
     manager->setMaxConcurrent(1);
     configureManager(*manager, baseClient, testOptions());
-    QTemporaryDir destination;
+    TemporaryDir destination;
 
     const quint64 taskId = manager->enqueueDownload(
         QStringLiteral("/remote/shutdown-race"),

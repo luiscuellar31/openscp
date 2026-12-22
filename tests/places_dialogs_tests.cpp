@@ -1,4 +1,5 @@
 // The favorites and history dialogs: what they list and what they ask for.
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "openscp/SessionOptions.hpp"
 #include "widgets/navigation/PlacesDialogs.hpp"
@@ -9,11 +10,11 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTabWidget>
-#include <QTemporaryDir>
 #include <QTimer>
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
 using openscpui::FavoritesDialog;
 using openscpui::HistoryDialog;
 using openscpui::NavigationStore;
@@ -24,7 +25,7 @@ using Place = PlacesDialog::Place;
 const QString kScope = QStringLiteral("server-a");
 
 struct Fixture {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     NavigationStore store = NavigationStore::forIniFile(
         directory.filePath(QStringLiteral("navigation.ini")));
     // Absolute on every platform, as the store keeps local folders.
