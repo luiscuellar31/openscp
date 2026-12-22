@@ -37,6 +37,16 @@ QString downloadPathFor(const QString &downloadDir, const QString &remoteName) {
     return QDir(downloadDir).filePath(remoteName);
 }
 
+// The remote entries at those rows. See MainWindow::localEntries().
+QVector<openscpui::RemoteActionController::Entry>
+remoteEntries(const RemoteModel &model, const QModelIndexList &rows) {
+    QVector<openscpui::RemoteActionController::Entry> entries;
+    entries.reserve(rows.size());
+    for (const QModelIndex &row : rows)
+        entries.push_back({model.nameAt(row), model.isDir(row)});
+    return entries;
+}
+
 } // namespace
 
 // Reveal a file in the system file manager (select/highlight when possible),
@@ -302,21 +312,12 @@ void MainWindow::downloadRightToLeft() {
         UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
         return;
     }
-    const QString picked = QFileDialog::getExistingDirectory(
-        this, tr("Select destination folder (local)"),
-        downloadDir_.isEmpty() ? QDir::homePath() : downloadDir_);
-    if (picked.isEmpty())
-        return;
-    downloadDir_ = picked;
-    QDir dst(downloadDir_);
-    if (!dst.exists()) {
-        UiAlerts::warning(this, tr("Invalid destination"),
-                          tr("Destination folder does not exist."));
-        return;
-    }
     if (isScpTransferMode()) {
         const QString baseRemote = normalizeRemotePath(
             rightPath_ ? rightPath_->path() : QStringLiteral("/"));
+        const std::optional<QDir> dst = chooseDownloadFolder();
+        if (!dst)
+            return;
         bool inputAccepted = false;
         QString remoteInput = QInputDialog::getText(
             this, tr("Download"),
@@ -338,7 +339,13 @@ void MainWindow::downloadRightToLeft() {
                               tr("Enter a valid remote file path."));
             return;
         }
-        transferMgr_->enqueueDownload(remotePath, dst.filePath(name));
+        // The connection can be lost while this is asked.
+        if (!sessionController_->hasSession()) {
+            UiAlerts::warning(this, tr("Remote"),
+                              tr("No active remote session."));
+            return;
+        }
+        transferMgr_->enqueueDownload(remotePath, dst->filePath(name));
         statusBar()->showMessage(tr("Queued: %n downloads", nullptr, 1), 4000);
         maybeShowTransferQueue();
         const qsizetype slash = remotePath.lastIndexOf('/');
@@ -363,24 +370,44 @@ void MainWindow::downloadRightToLeft() {
             return;
         }
     }
-    downloadRemoteRows(rows, dst);
+    downloadRemoteRows(rows, std::nullopt);
+}
+
+std::optional<QDir> MainWindow::chooseDownloadFolder() {
+    const QString picked = QFileDialog::getExistingDirectory(
+        this, tr("Select destination folder (local)"),
+        downloadDir_.isEmpty() ? QDir::homePath() : downloadDir_);
+    if (picked.isEmpty())
+        return std::nullopt;
+    downloadDir_ = picked;
+    QDir folder(downloadDir_);
+    if (!folder.exists()) {
+        UiAlerts::warning(this, tr("Invalid destination"),
+                          tr("Destination folder does not exist."));
+        return std::nullopt;
+    }
+    return folder;
 }
 
 void MainWindow::downloadRemoteRows(const QModelIndexList &rows,
-                                    const QDir &destination, bool moveSources) {
+                                    std::optional<QDir> destination,
+                                    bool moveSources) {
+    const QString remoteBase = rightRemoteModel_->rootPath();
+    const auto entries = remoteEntries(*rightRemoteModel_, rows);
+    if (!destination)
+        destination = chooseDownloadFolder();
+    if (!destination)
+        return;
     int skippedInvalidCount = 0;
     QVector<RemoteDownloadSeed> seeds;
-    seeds.reserve(rows.size());
-    const QString remoteBase = rightRemoteModel_->rootPath();
-    for (const QModelIndex &row : rows) {
-        const QString name = rightRemoteModel_->nameAt(row);
-        if (!isValidLocalEntryName(name)) {
+    seeds.reserve(entries.size());
+    for (const auto &entry : entries) {
+        if (!isValidLocalEntryName(entry.name)) {
             ++skippedInvalidCount;
             continue;
         }
-        seeds.push_back({joinRemotePath(remoteBase, name),
-                         destination.filePath(name),
-                         rightRemoteModel_->isDir(row)});
+        seeds.push_back({joinRemotePath(remoteBase, entry.name),
+                         destination->filePath(entry.name), entry.isDirectory});
     }
     if (moveSources && !seeds.isEmpty()) {
         const QString question =
@@ -388,7 +415,7 @@ void MainWindow::downloadRemoteRows(const QModelIndexList &rows,
                "Source: %1\nDestination: %2",
                nullptr, pluralCount(seeds.size()))
                 .arg(seeds.size() == 1 ? seeds.front().remotePath : remoteBase,
-                     QDir::toNativeSeparators(destination.path()));
+                     QDir::toNativeSeparators(destination->path()));
         if (UiAlerts::question(this, tr("Confirm move"), question) !=
             QMessageBox::Yes)
             return;
@@ -623,13 +650,9 @@ void MainWindow::deleteRightSelected() {
     if (rightIsRemote_) {
         if (!remoteActionController_ || !rightRemoteModel_)
             return;
-        QVector<openscpui::RemoteActionController::Entry> entries;
-        entries.reserve(rows.size());
-        for (const QModelIndex &index : rows) {
-            entries.push_back({rightRemoteModel_->nameAt(index),
-                               rightRemoteModel_->isDir(index)});
-        }
-        remoteActionController_->remove(rightRemoteModel_->rootPath(), entries);
+        remoteActionController_->remove(
+            rightRemoteModel_->rootPath(),
+            remoteEntries(*rightRemoteModel_, rows));
         return;
     }
 

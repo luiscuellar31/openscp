@@ -377,9 +377,12 @@ class MainWindow : public QMainWindow {
     void runRemoteDownloadPrescan(const QVector<RemoteDownloadSeed> &seeds,
                                   int initialSkipped, bool moveSources = false);
     // Downloads those rows of the remote panel, leaving out the names that
-    // this computer cannot store.
+    // this computer cannot store. Without a destination, it asks for one once
+    // it has read the rows: see localEntries().
     void downloadRemoteRows(const QModelIndexList &rows,
-                            const QDir &destination, bool moveSources = false);
+                            std::optional<QDir> destination,
+                            bool moveSources = false);
+    std::optional<QDir> chooseDownloadFolder();
     void startLocalUploadDiscovery(
         const QVector<QPair<QString, QString>> &localRemoteRoots,
         bool moveSources, bool dragAndDrop = false);
