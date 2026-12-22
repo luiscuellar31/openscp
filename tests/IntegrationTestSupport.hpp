@@ -265,6 +265,13 @@ inline void runManagedFilesContract(
     test.check(statInfo.has_size && statInfo.size == payload.size(),
                message("stat should report the uploaded file size"));
 
+    // A folder is first deleted as a link, before what it holds is.
+    error.clear();
+    test.check(!client.isLink(remoteDir, error) && error.empty() &&
+                   !client.removeLink(remoteDir, error) && error.empty() &&
+                   client.exists(remotePath, pathIsDirectory, error),
+               message("a folder in use should not go as a link: " + error));
+
     error.clear();
     checkOperation(client.rename(remotePath, renamedPath, error, false),
                    "rename should succeed", error);

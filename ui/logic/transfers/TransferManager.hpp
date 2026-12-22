@@ -358,6 +358,9 @@ class TransferManager : public QObject {
                  const std::shared_ptr<openscp::RemoteClient> &workerClient,
                  const openscp::ProtocolCapabilities &caps, bool &resume,
                  std::string &err);
+    bool deleteFoldersThatAreLinks(const TransferTask &task,
+                                   openscp::RemoteClient &client,
+                                   std::string &err) const;
     bool runTransferAttempt(
         TransferTask &task,
         const std::shared_ptr<openscp::RemoteClient> &workerClient,

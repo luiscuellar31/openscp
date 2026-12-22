@@ -1207,6 +1207,14 @@ int main() {
         t.check(!oldExists, "old path should not exist after rename");
     }
     if (t.failures == 0) {
+        // A folder is first deleted as a link, before what it holds is.
+        bool isDir = false;
+        err.clear();
+        t.checkWithError(!client.isLink(remoteSuiteDir, err) && err.empty() &&
+                             !client.removeLink(remoteSuiteDir, err) &&
+                             err.empty() &&
+                             client.exists(remoteMoved, isDir, err),
+                         "a folder in use should not go as a link: ", err);
         err.clear();
         t.checkWithError(client.removeFile(remoteMoved, err),
                          "removeFile should succeed: ", err);

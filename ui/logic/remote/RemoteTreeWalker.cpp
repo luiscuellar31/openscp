@@ -32,10 +32,30 @@ bool shouldAbort(RemoteTreeWalker::Control control,
     return true;
 }
 
+// Whether a folder can be entered. Reports it as skipped when it is a link, and
+// as not listed when the server gives no answer.
+bool canEnter(openscp::RemoteClient &client, RemoteTreeWalker::Entry &folder,
+              const RemoteTreeWalker::Callbacks &callbacks,
+              RemoteTreeWalker::Result &result) {
+    std::string error;
+    folder.isSymlink = client.isLink(folder.path.toStdString(), error);
+    if (folder.isSymlink) {
+        ++result.statistics.skippedSymlinks;
+        (void)shouldAbort(invokeCallback(callbacks.onSkippedSymlink, folder),
+                          result);
+    } else if (!error.empty()) {
+        (void)shouldAbort(callbacks.onListError
+                              ? callbacks.onListError(folder, error)
+                              : RemoteTreeWalker::Control::Abort,
+                          result);
+    }
+    return !folder.isSymlink && error.empty();
+}
+
 // Reports the entries of one listed directory and hands subdirectories to
 // pushDirectory. Returns false when the walk must stop (canceled or aborted).
 bool visitEntries(
-    const RemoteTreeWalker::Entry &directory,
+    openscp::RemoteClient &client, const RemoteTreeWalker::Entry &directory,
     const std::vector<openscp::FileInfo> &entries,
     const RemoteTreeWalker::Options &options,
     const RemoteTreeWalker::Callbacks &callbacks,
@@ -97,6 +117,12 @@ bool visitEntries(
             }
             continue;
         }
+        if (options.skipLinksShownAsFolders && info.is_dir &&
+            !entry.isSymlink && !canEnter(client, entry, callbacks, result)) {
+            if (result.aborted)
+                return false;
+            continue;
+        }
 
         if (shouldAbort(invokeCallback(callbacks.onEntry, entry), result))
             return false;
@@ -133,6 +159,13 @@ RemoteTreeWalker::walk(const QString &rootPath, const Options &options,
     root.info.is_dir = true;
     root.isRoot = true;
 
+    Result refused;
+    if (options.skipLinksShownAsFolders &&
+        !canEnter(client_, root, callbacks, refused)) {
+        refused.completed = !refused.aborted;
+        return refused;
+    }
+
     const bool canListInParallel =
         options.openListingConnection && options.maxListingConnections > 0 &&
         !callbacks.onEnterDirectory && !callbacks.onLeaveDirectory;
@@ -167,11 +200,12 @@ RemoteTreeWalker::walkSerial(Entry root, const Options &options,
             continue;
         }
 
-        if (shouldAbort(
-                invokeCallback(callbacks.onEnterDirectory, frame.directory),
-                result)) {
+        const Control enterControl =
+            invokeCallback(callbacks.onEnterDirectory, frame.directory);
+        if (shouldAbort(enterControl, result))
             return result;
-        }
+        if (enterControl == Control::SkipDirectory)
+            continue;
 
         std::vector<openscp::FileInfo> entries;
         std::string listError;
@@ -196,8 +230,8 @@ RemoteTreeWalker::walkSerial(Entry root, const Options &options,
         if (callbacks.onLeaveDirectory)
             stack.push_back({frame.directory, true});
 
-        if (!visitEntries(frame.directory, entries, options, callbacks, result,
-                          [&stack](Entry directory) {
+        if (!visitEntries(client_, frame.directory, entries, options, callbacks,
+                          result, [&stack](Entry directory) {
                               stack.push_back({std::move(directory), false});
                           })) {
             return result;
@@ -379,15 +413,15 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
                 result)) {
             return result;
         }
-        if (!visitEntries(listing->directory, listing->entries, options,
-                          callbacks, result, [&shared](Entry directory) {
-                              {
-                                  std::lock_guard lock(shared.mutex);
-                                  shared.pending.push_back(
-                                      std::move(directory));
-                              }
-                              shared.changed.notify_one();
-                          })) {
+        if (!visitEntries(
+                client_, listing->directory, listing->entries, options,
+                callbacks, result, [&shared](Entry directory) {
+                    {
+                        std::lock_guard lock(shared.mutex);
+                        shared.pending.push_back(std::move(directory));
+                    }
+                    shared.changed.notify_one();
+                })) {
             return result;
         }
     }

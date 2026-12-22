@@ -4103,6 +4103,27 @@ bool Libssh2SftpClient::removeDir(const std::string &remote_dir,
     return true;
 }
 
+bool Libssh2SftpClient::isLink(const std::string &remote_path,
+                               std::string &err) {
+    auto structuredErrorScope = beginStructuredOperation(err);
+    if (!ensure_sftp_ready(connected_, sftp_, err))
+        return false;
+    LIBSSH2_SFTP_ATTRIBUTES attributes{};
+    if (libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
+                             static_cast<unsigned>(remote_path.size()),
+                             LIBSSH2_SFTP_LSTAT, &attributes) != 0) {
+        err = "remote stat failed";
+        return false;
+    }
+    return (attributes.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0 &&
+           LIBSSH2_SFTP_S_ISLNK(attributes.permissions);
+}
+
+bool Libssh2SftpClient::removeLink(const std::string &remote_path,
+                                   std::string &err) {
+    return isLink(remote_path, err) && removeFile(remote_path, err);
+}
+
 bool Libssh2SftpClient::rename(const std::string &from, const std::string &to,
                                std::string &err, bool overwrite) {
     auto structuredErrorScope = beginStructuredOperation(err, true);

@@ -39,6 +39,7 @@ walkerOptionsFrom(const openscp::remote_operation::TraversalOptions &traversal,
     RemoteTreeWalker::Options options;
     options.includeHidden = traversal.includeHidden;
     options.skipSymlinks = traversal.skipSymlinks;
+    options.skipLinksShownAsFolders = traversal.skipLinksShownAsFolders;
     options.maxDepth = traversal.maxDepth;
     options.depthPolicy = depthPolicy;
     return options;
@@ -48,6 +49,14 @@ QString operationError(const std::string &raw, const QString &fallback) {
     if (!raw.empty())
         return QString::fromStdString(raw);
     return fallback;
+}
+
+QString chosenLinkError(const QString &path) {
+    return QCoreApplication::translate(
+               "RemoteOperationController",
+               "%1 is a symbolic link to another folder. Choose that folder "
+               "instead.")
+        .arg(path);
 }
 
 } // namespace
@@ -1069,20 +1078,48 @@ class RemoteOperationController::Impl {
         RunSummary summary;
         std::chrono::steady_clock::time_point lastProgress;
         RemoteTreeWalker walker(*client_);
-        const RemoteTreeWalker::Options options = walkerOptionsFrom(
+        RemoteTreeWalker::Options options = walkerOptionsFrom(
             request.traversal, RemoteTreeWalker::DepthPolicy::IncludeLimit);
+        // Any other deletion tries each folder as a link before entering it.
+        options.skipLinksShownAsFolders = request.emptyDirectoriesOnly;
 
         RemoteTreeWalker::Callbacks callbacks;
         callbacks.waitUntilReady = [this, &job, stopToken] {
             return !canceled(job, stopToken);
+        };
+        const auto fail = [&summary](const std::string &removeError) {
+            summary.outcome = Outcome::Failed;
+            summary.error = operationError(
+                removeError,
+                QCoreApplication::translate("RemoteOperationController",
+                                            "Could not delete remote file"));
+            ++summary.failedEntries;
+            summary.partial = summary.affectedEntries > 0;
+            return RemoteTreeWalker::Control::Abort;
+        };
+        // A link listed as the folder behind it would be entered and that
+        // folder emptied, so each one is first deleted as a link.
+        callbacks.onEnterDirectory = [this, &job, &request, &summary,
+                                      &lastProgress, &fail](
+                                         const RemoteTreeWalker::Entry &entry) {
+            if (request.emptyDirectoriesOnly)
+                return RemoteTreeWalker::Control::Continue;
+            std::string removeError;
+            if (!client_->removeLink(entry.path.toStdString(), removeError)) {
+                return removeError.empty() ? RemoteTreeWalker::Control::Continue
+                                           : fail(removeError);
+            }
+            ++summary.affectedEntries;
+            postMutationProgress(job, summary, entry.path, lastProgress);
+            return RemoteTreeWalker::Control::SkipDirectory;
         };
         callbacks.onDirectoryListed =
             [&summary](const RemoteTreeWalker::Entry &) {
                 ++summary.visitedEntries;
                 return RemoteTreeWalker::Control::Continue;
             };
-        callbacks.onEntry = [this, &job, &request, &summary, &lastProgress](
-                                const RemoteTreeWalker::Entry &entry) {
+        callbacks.onEntry = [this, &job, &request, &summary, &lastProgress,
+                             &fail](const RemoteTreeWalker::Entry &entry) {
             ++summary.visitedEntries;
             if (entry.info.is_dir && !entry.isSymlink)
                 return RemoteTreeWalker::Control::Continue;
@@ -1090,16 +1127,8 @@ class RemoteOperationController::Impl {
                 return RemoteTreeWalker::Control::Continue;
 
             std::string removeError;
-            if (!client_->removeFile(entry.path.toStdString(), removeError)) {
-                summary.outcome = Outcome::Failed;
-                summary.error = operationError(
-                    removeError, QCoreApplication::translate(
-                                     "RemoteOperationController",
-                                     "Could not delete remote file"));
-                ++summary.failedEntries;
-                summary.partial = summary.affectedEntries > 0;
-                return RemoteTreeWalker::Control::Abort;
-            }
+            if (!client_->removeFile(entry.path.toStdString(), removeError))
+                return fail(removeError);
             ++summary.affectedEntries;
             postMutationProgress(job, summary, entry.path, lastProgress);
             return RemoteTreeWalker::Control::Continue;
@@ -1194,8 +1223,9 @@ class RemoteOperationController::Impl {
         RunSummary summary;
         std::chrono::steady_clock::time_point lastProgress;
         RemoteTreeWalker walker(*client_);
-        const RemoteTreeWalker::Options options = walkerOptionsFrom(
+        RemoteTreeWalker::Options options = walkerOptionsFrom(
             request.traversal, RemoteTreeWalker::DepthPolicy::IncludeLimit);
+        options.skipLinksShownAsFolders = true;
 
         const auto applyMode = [this, &job, &request, &summary, &lastProgress](
                                    const RemoteTreeWalker::Entry &entry) {
@@ -1231,9 +1261,13 @@ class RemoteOperationController::Impl {
             return applyMode(entry);
         };
         callbacks.onSkippedSymlink =
-            [&summary](const RemoteTreeWalker::Entry &) {
+            [&summary](const RemoteTreeWalker::Entry &entry) {
                 ++summary.visitedEntries;
                 ++summary.skippedSymlinks;
+                if (entry.isRoot) {
+                    ++summary.failedEntries;
+                    summary.error = chosenLinkError(entry.path);
+                }
                 return RemoteTreeWalker::Control::Continue;
             };
         callbacks.onInvalidName = [&summary](const RemoteTreeWalker::Entry &,
@@ -1387,6 +1421,8 @@ class RemoteOperationController::Impl {
             [&summary](const RemoteTreeWalker::Entry &entry) {
                 ++summary.visitedEntries;
                 ++summary.skippedSymlinks;
+                if (entry.isRoot)
+                    summary.error = chosenLinkError(entry.path);
                 summary.unscannedPaths.push_back(entry.relativePath);
                 return RemoteTreeWalker::Control::Continue;
             };

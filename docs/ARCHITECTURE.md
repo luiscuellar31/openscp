@@ -161,7 +161,15 @@ was listed, it replaced an entry spelled with other case, or the `stat` has
 no permissions, as with FTP servers without MLST.
 `RemoteTreeWalker` and `LocalTreeDiscovery` scan directories outside the UI
 thread and can be canceled. Deleting a remote folder removes the links inside
-it as entries and never follows them.
+it as entries and never follows them. Some servers list a link as the folder it
+leads to, so each folder is first deleted with `removeLink()`: SFTP asks what it
+is, and FTP sends `RMD` and `DELE`, which a server refuses for a folder that
+holds something. Other walks that change what they find, which are moves to this
+computer and recursive permission changes, set `skipLinksShownAsFolders`: they
+ask `isLink()` before entering each folder, and leave out a link and a folder
+that gives no answer. FTP enters the folder and compares where `PWD` says it is,
+so it misses a link on a server that gives the path of the link itself. WebDAV
+cannot tell a link from a folder.
 Local discovery enumerates without sorting or materializing directory listings.
 Its depth-first traversal retains one nonrecursive Qt iterator per ancestor and
 emits each directory before its children, including empty directories, so
@@ -570,6 +578,12 @@ destination whose names match each other that way, which would be copied to
 one entry. What the source has where the destination has a link, or below it,
 is a conflict too: the scan leaves links out, and a copy would land in what the
 link leads to.
+
+A server that lists a link as a folder makes the files behind it look like
+extras. Each deletion of a mirror names in `TransferTask::src` the outermost
+folder that goes with it, and the queue first tries `removeLink()` on the
+folders from that one down to the entry, once for those that it shares with the
+deletion before. The link goes, and what it leads to stays.
 
 ## Application updates
 

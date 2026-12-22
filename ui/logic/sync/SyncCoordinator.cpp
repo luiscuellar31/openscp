@@ -1063,6 +1063,12 @@ quint64 SyncCoordinator::enqueuePlan(const SyncExecutionPlan &plan,
     // them deepest-first, and chaining them keeps that order.
     options.waitForBatch = true;
     qsizetype previousDelete = -1;
+    QSet<QString> deletedFolders;
+    for (const SyncDeleteOperation &deletion : plan.deletes) {
+        if (deletion.type == SyncEntryType::Directory)
+            deletedFolders.insert(SyncComparisonEngine::normalizeRelativePath(
+                deletion.relativePath));
+    }
     for (const SyncDeleteOperation &deletion : plan.deletes) {
         const QString relative =
             SyncComparisonEngine::normalizeRelativePath(deletion.relativePath);
@@ -1076,13 +1082,18 @@ quint64 SyncCoordinator::enqueuePlan(const SyncExecutionPlan &plan,
         } else if (directory) {
             type = TransferTask::Type::DeleteLocalDirectory;
         }
+        QString outermost = relative;
+        for (QString folder = parentRelativePath(relative);
+             !folder.isEmpty() && deletedFolders.contains(folder);
+             folder = parentRelativePath(folder))
+            outermost = folder;
+        const auto path = [&](const QString &entry) {
+            return toRemote ? joinRemotePath(remoteRoot, entry)
+                            : joinedLocalPath(localRoot, entry);
+        };
         const qsizetype request = requests.size();
-        requests.push_back({type,
-                            {},
-                            toRemote ? joinRemotePath(remoteRoot, relative)
-                                     : joinedLocalPath(localRoot, relative),
-                            options,
-                            previousDelete});
+        requests.push_back(
+            {type, path(outermost), path(relative), options, previousDelete});
         previousDelete = request;
     }
 

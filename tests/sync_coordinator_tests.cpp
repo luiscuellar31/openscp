@@ -838,6 +838,11 @@ OPENSCP_TEST(testPersistentExecutionPlan, test) {
                    tasks[1].src ==
                        QStringLiteral("/local/root/new/folder/file.txt"),
                "execution paths should remain confined to their roots");
+    test.check(tasks[2].dst == QStringLiteral("/remote/root/old/file.txt") &&
+                   tasks[2].src == QStringLiteral("/remote/root/old") &&
+                   tasks[3].dst == tasks[3].src &&
+                   tasks[3].src == QStringLiteral("/remote/root/old"),
+               "a deletion should say which folder goes with it");
     test.check(tasks[0].dependsOnTaskId == 0 && !tasks[0].waitsForBatch &&
                    tasks[1].dependsOnTaskId == tasks[0].taskId &&
                    !tasks[1].waitsForBatch,

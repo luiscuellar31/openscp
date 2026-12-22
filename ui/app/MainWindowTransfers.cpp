@@ -197,6 +197,7 @@ void MainWindow::runRemoteDownloadPrescan(
 
     struct ScanState {
         QHash<RemoteOperationController::JobId, QString> localRoots;
+        QSet<RemoteOperationController::JobId> rootsToCreate;
         QSet<RemoteOperationController::JobId> pending;
         TransferBatchOptions batchOptions;
         std::shared_ptr<std::atomic<bool>> cancelRequested;
@@ -368,6 +369,17 @@ void MainWindow::runRemoteDownloadPrescan(
         }
     };
 
+    // A chosen folder is created here once its scan can enter it, which a move
+    // does not do with a link that the server shows as a folder.
+    const auto createRoot = [this,
+                             state](RemoteOperationController::JobId jobId) {
+        if (!state->rootsToCreate.remove(jobId) || !transferMgr_)
+            return;
+        transferMgr_->enqueueLocalDirectory(state->localRoots.value(jobId),
+                                            state->batchOptions);
+        ++state->enqueuedDirectories;
+    };
+
     auto resumeAfterBackpressure = std::make_shared<std::function<void()>>();
     *resumeAfterBackpressure = [this, state] {
         if (!state->backpressurePaused || state->cancelRequested->load() ||
@@ -445,12 +457,13 @@ void MainWindow::runRemoteDownloadPrescan(
 
     state->batchConnection = connect(
         remoteOps_, &RemoteOperationController::entriesBatchReady, this,
-        [this, state,
-         finish](const RemoteOperationController::EntryBatch &batch) {
+        [this, state, finish,
+         createRoot](const RemoteOperationController::EntryBatch &batch) {
             if (!state->pending.contains(batch.job.id) ||
                 state->cancelRequested->load() || !transferMgr_) {
                 return;
             }
+            createRoot(batch.job.id);
 
             QVector<QPair<QString, QString>> files;
             QStringList directories;
@@ -584,7 +597,7 @@ void MainWindow::runRemoteDownloadPrescan(
         });
     state->completionConnection =
         connect(remoteOps_, &RemoteOperationController::jobFinished, this,
-                [this, state, finish](
+                [this, state, finish, createRoot](
                     const RemoteOperationController::Completion &completion) {
                     if (!state->pending.remove(completion.result.job.id))
                         return;
@@ -600,6 +613,7 @@ void MainWindow::runRemoteDownloadPrescan(
                                RemoteOperationController::Outcome::Succeeded) {
                         ++state->listFailures;
                     } else {
+                        createRoot(completion.result.job.id);
                         sessionHealthMonitor_.recordActivity();
                     }
                     if (!completion.result.error.isEmpty())
@@ -624,19 +638,20 @@ void MainWindow::runRemoteDownloadPrescan(
             directFiles.push_back({seed.remotePath, seed.localPath});
             continue;
         }
-        transferMgr_->enqueueLocalDirectory(seed.localPath, batchOptions);
-        ++state->enqueuedDirectories;
         if (moveSources)
             state->topRemoteDirectories.push_back(seed.remotePath);
         RemoteOperationController::TraverseRequest request;
         request.rootPath = seed.remotePath;
         request.traversal.includeHidden = true;
         request.traversal.skipSymlinks = true;
+        // Each file is deleted from the server once it is here.
+        request.traversal.skipLinksShownAsFolders = moveSources;
         request.traversal.maxDepth = 32;
         request.traversal.batchSize = 250;
         const auto jobId = remoteOps_->submit(request);
         if (jobId != 0) {
             state->localRoots.insert(jobId, seed.localPath);
+            state->rootsToCreate.insert(jobId);
             state->pending.insert(jobId);
         } else {
             ++state->listFailures;

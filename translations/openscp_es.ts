@@ -1792,7 +1792,7 @@ Los elementos en otro volumen se copiarán y después se eliminarán.</numerusfo
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="357"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="302"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="303"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="287"/>
         <source>Last error: </source>
         <translation>Último error: </translation>
@@ -2004,7 +2004,7 @@ Continue?</source>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="557"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="662"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="677"/>
         <source>Nothing to upload.</source>
         <translation>Nada para subir.</translation>
     </message>
@@ -2376,8 +2376,8 @@ No se podrá guardar la huella. Conexión solo por esta vez.</translation>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="67"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="39"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="185"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="244"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="714"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="245"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="729"/>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="170"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="281"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="232"/>
@@ -2396,7 +2396,7 @@ No se podrá guardar la huella. Conexión solo por esta vez.</translation>
         <translation>Conexión cancelada: huella no aceptada</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1123"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1138"/>
         <source>Remote directory is read-only; cannot upload here</source>
         <translation>Directorio remoto en solo lectura; no se puede subir aquí</translation>
     </message>
@@ -2580,12 +2580,12 @@ No se podrá guardar la huella. Conexión solo por esta vez.</translation>
         <translation>No se encoló nada. Inválidos omitidos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="244"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="245"/>
         <source>Preparing remote download queue...</source>
         <translation>Preparando cola de descarga remota...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="245"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="246"/>
         <source>Preparing queue</source>
         <translation>Preparando cola</translation>
     </message>
@@ -2594,7 +2594,7 @@ No se podrá guardar la huella. Conexión solo por esta vez.</translation>
         <translation type="vanished">Escaneando carpetas remotas... %1 carpetas, %2 archivos encontrados</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="272"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="273"/>
         <source>Remote scan canceled</source>
         <translation>Escaneo remoto cancelado</translation>
     </message>
@@ -2709,7 +2709,7 @@ Edit the site and keep only one transport.</source>
 Edita el sitio y deja solo un transporte.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1114"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1129"/>
         <source>Drop ignored: remote-origin drag cannot be dropped back into the same remote panel</source>
         <translation>Soltado ignorado: el arrastre de origen remoto no puede soltarse de nuevo en el mismo panel remoto</translation>
     </message>
@@ -2818,7 +2818,7 @@ OpenSCP se desconectará para evitar operaciones inconsistentes.
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="494"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="510"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="151"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="658"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="673"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="361"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="409"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="75"/>
@@ -2839,7 +2839,7 @@ OpenSCP se desconectará para evitar operaciones inconsistentes.
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="494"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="511"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="151"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="658"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="673"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="362"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="410"/>
         <source>No active remote session.</source>
@@ -2893,7 +2893,7 @@ OpenSCP se desconectará para evitar operaciones inconsistentes.
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="290"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="349"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="187"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="279"/>
         <source>Queued: %n downloads</source>
         <translation>
             <numerusform>En cola: %n descarga</numerusform>
@@ -3148,20 +3148,20 @@ Huella de la clave pública: %2
         <translation>Abriendo carpeta remota…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="282"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="283"/>
         <source>Folders queued: %1</source>
         <translation>Carpetas en cola: %1</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="353"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="298"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="299"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="205"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="283"/>
         <source>Canceled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="717"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="732"/>
         <source>Preparing upload</source>
         <translation>Preparando subida</translation>
     </message>
@@ -3260,12 +3260,12 @@ Actualizados: %2  |  Fallidos: %3</translation>
         <translation>Leyendo permisos remotos…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="513"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="526"/>
         <source>Very large transfer</source>
         <translation>Transferencia muy grande</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="514"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="527"/>
         <source>The scan has found more than the safe review threshold:
 
 %1 items
@@ -3280,12 +3280,12 @@ Continue preparing this batch?</source>
 ¿Continuar preparando este lote?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="295"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="296"/>
         <source>Unknown sizes: %1</source>
         <translation>Tamaños desconocidos: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="276"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="277"/>
         <source>Queued: %n downloads (move)</source>
         <translation>
             <numerusform>En cola: %n descarga (mover)</numerusform>
@@ -3303,18 +3303,18 @@ Continue preparing this batch?</source>
         <translation>Límites de profundidad alcanzados: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="384"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="396"/>
         <source>Scanning remote folders...</source>
         <translation>Escaneando carpetas remotas...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="580"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="593"/>
         <source>Scanning remote folders... %1, %2 found</source>
         <translation>Escaneando carpetas remotas... %1, %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="581"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="998"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="594"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1013"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n carpeta</numerusform>
@@ -3322,7 +3322,7 @@ Continue preparing this batch?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="583"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="596"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n archivo</numerusform>
@@ -3330,54 +3330,54 @@ Continue preparing this batch?</source>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="713"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="728"/>
         <source>Preparing local upload queue…</source>
         <translation>Preparando la cola de subida local…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="716"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="731"/>
         <source>Preparing move</source>
         <translation>Preparando el movimiento</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="740"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="755"/>
         <source>symlinks skipped: %1</source>
         <translation>enlaces simbólicos omitidos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="743"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="758"/>
         <source>depth limits: %1</source>
         <translation>límites de profundidad: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="747"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="762"/>
         <source>inaccessible: %1</source>
         <translation>inaccesibles: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="750"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="765"/>
         <source>invalid names: %1</source>
         <translation>nombres no válidos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="753"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="768"/>
         <source>unknown sizes: %1</source>
         <translation>tamaños desconocidos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="943"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="958"/>
         <source>Scanning local items: %1
 %2</source>
         <translation>Escaneando elementos locales: %1
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="958"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="973"/>
         <source>Large upload</source>
         <translation>Subida grande</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="959"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="974"/>
         <source>This upload contains more than 100,000 items or 100 GiB of known data.
 
 Discovered so far: %1 items, %2.
@@ -3388,7 +3388,7 @@ Descubiertos hasta ahora: %1 elementos, %2.
 ¿Continuar con la preparación?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="996"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1011"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n subida</numerusform>
@@ -3396,17 +3396,17 @@ Descubiertos hasta ahora: %1 elementos, %2.
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1001"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1016"/>
         <source>Queued: %1, %2 (DND)</source>
         <translation>En cola: %1, %2 (arrastrar y soltar)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1002"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1017"/>
         <source>Queued: %1, %2 (move)</source>
         <translation>En cola: %1, %2 (mover)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1003"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1018"/>
         <source>Queued: %1, %2</source>
         <translation>En cola: %1, %2</translation>
     </message>
@@ -3423,12 +3423,12 @@ Descubiertos hasta ahora: %1 elementos, %2.
         <translation type="vanished">En cola: %1 subidas, %2 carpetas</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1028"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1043"/>
         <source>Upload preparation canceled.</source>
         <translation>Se canceló la preparación de la subida.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1087"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1102"/>
         <source>Files that exist only inside another application, such as e-mail attachments, cannot be dropped here. Save them to a folder first.</source>
         <translation>Los archivos que solo existen dentro de otra aplicación, como los adjuntos de correo, no se pueden soltar aquí. Guárdalos antes en una carpeta.</translation>
     </message>
@@ -3440,7 +3440,7 @@ Visited: %2  |  Matches: %3</source>
 Visitados: %2  |  Coincidencias: %3</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="567"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="580"/>
         <source>Queue backpressure: waiting for pending tasks to drop below 1,000…</source>
         <translation>Cola saturada: esperando a que las tareas pendientes bajen de 1.000…</translation>
     </message>
@@ -3989,47 +3989,47 @@ Continue scanning without this limit?</source>
 <context>
     <name>RemoteOperationController</name>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="550"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="559"/>
         <source>Remote session was replaced</source>
         <translation>La sesión remota fue reemplazada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="560"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="569"/>
         <source>No active remote session</source>
         <translation>No hay ninguna sesión remota activa</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="583"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="661"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="668"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="715"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="871"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="898"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1028"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1176"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1271"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1416"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="592"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="670"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="677"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="724"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="880"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="907"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1037"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1205"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1305"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1452"/>
         <source>Operation canceled</source>
         <translation>Operación cancelada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="593"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="867"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="602"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="876"/>
         <source>Remote session is not connected</source>
         <translation>La sesión remota no está conectada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="620"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="629"/>
         <source>Remote operation failed: %1</source>
         <translation>Falló la operación remota: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="627"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="636"/>
         <source>Remote operation failed unexpectedly</source>
         <translation>La operación remota falló de forma inesperada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="663"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="672"/>
         <source>Could not list remote path</source>
         <translation>No se pudo listar la ruta remota</translation>
     </message>
@@ -4038,100 +4038,105 @@ Continue scanning without this limit?</source>
         <translation type="vanished">Un elemento que no es un directorio bloquea %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="743"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="752"/>
         <source>Could not create remote directory</source>
         <translation>No se pudo crear el directorio remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="760"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="769"/>
         <source>Remote item already exists</source>
         <translation>El elemento remoto ya existe</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="772"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="781"/>
         <source>Could not create temporary file</source>
         <translation>No se pudo crear el archivo temporal</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="791"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="800"/>
         <source>Could not create remote file</source>
         <translation>No se pudo crear el archivo remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="808"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="817"/>
         <source>Could not rename remote item</source>
         <translation>No se pudo renombrar el elemento remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="830"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="839"/>
         <source>Could not delete remote item</source>
         <translation>No se pudo eliminar el elemento remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="851"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1212"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="860"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1242"/>
         <source>Could not change remote permissions</source>
         <translation>No se pudieron cambiar los permisos remotos</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="904"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="913"/>
         <source>Remote health check failed</source>
         <translation>Falló la comprobación del estado remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="935"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="944"/>
         <source>Remote checksums are not supported by this protocol</source>
         <translation>Este protocolo no admite sumas de comprobación remotas</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="975"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="984"/>
         <source>Checksum calculation canceled</source>
         <translation>Cálculo de la suma de comprobación cancelado</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="980"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="989"/>
         <source>Could not calculate remote checksum</source>
         <translation>No se pudo calcular la suma de comprobación remota</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1162"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1191"/>
         <source>Could not delete remote directory</source>
         <translation>No se pudo eliminar el directorio remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1143"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1172"/>
         <source>Could not enumerate remote directory before deletion</source>
         <translation>No se pudo enumerar el directorio remoto antes de eliminarlo</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1117"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="55"/>
+        <source>%1 is a symbolic link to another folder. Choose that folder instead.</source>
+        <translation>%1 es un enlace simbólico a otra carpeta. Elige esa otra carpeta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1146"/>
         <source>An unsafe remote name was skipped during recursive deletion</source>
         <translation>Se omitió un nombre remoto no seguro durante la eliminación recursiva</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1129"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1158"/>
         <source>Maximum traversal depth reached while deleting %1</source>
         <translation>Se alcanzó la profundidad máxima de recorrido al eliminar %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1096"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1094"/>
         <source>Could not delete remote file</source>
         <translation>No se pudo eliminar el archivo remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1261"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1368"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1425"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1295"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1402"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1461"/>
         <source>Could not enumerate remote directory</source>
         <translation>No se pudo enumerar el directorio remoto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1243"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1277"/>
         <source>An unsafe remote name was skipped while changing permissions</source>
         <translation>Se omitió un nombre remoto no seguro al cambiar los permisos</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1252"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1286"/>
         <source>Maximum traversal depth reached while changing permissions</source>
         <translation>Se alcanzó la profundidad máxima de recorrido al cambiar los permisos</translation>
     </message>
@@ -5684,22 +5689,22 @@ Copy its saved credentials to the duplicate?</source>
         <translation>Una ruta local de transferencia contiene un enlace simbólico. Elige la carpeta física y vuelve a intentarlo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2271"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2272"/>
         <source>Conflict</source>
         <translation>Conflicto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2282"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2283"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2278"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2279"/>
         <source>Overwrite</source>
         <translation>Sobrescribir</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2298"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2299"/>
         <source>Skip</source>
         <translation>Omitir</translation>
     </message>
@@ -5719,22 +5724,22 @@ Copy its saved credentials to the duplicate?</source>
         <translation>La verificación de integridad es obligatoria, pero no pudo completarse. La transferencia falló.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1314"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1315"/>
         <source>Transfer queue paused or disconnected</source>
         <translation>La cola de transferencias está pausada o desconectada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1331"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1332"/>
         <source>Waiting for a connection to the server</source>
         <translation>Esperando una conexión con el servidor</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1342"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1343"/>
         <source>No transfer connection is available</source>
         <translation>No hay ninguna conexión de transferencia disponible</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2273"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2274"/>
         <source>«%1» already exists.
 Source: %2
 Destination: %3</source>
@@ -5743,83 +5748,83 @@ Origen: %2
 Destino: %3</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2287"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2288"/>
         <source>Rename</source>
         <translation>Renombrar</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2293"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2294"/>
         <source>Copy if newer</source>
         <translation>Copiar si es más reciente</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2301"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2302"/>
         <source>Apply this decision to remaining conflicts</source>
         <translation>Aplicar esta decisión a los conflictos restantes</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2403"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2404"/>
         <source>Could not reserve renamed destination</source>
         <translation>No se pudo reservar el destino renombrado</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2418"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2419"/>
         <source>Could not find an available destination name</source>
         <translation>No se pudo encontrar un nombre de destino disponible</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2512"/>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2546"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2513"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2547"/>
         <source>Remote path component is not a directory: %1</source>
         <translation>Un componente de la ruta remota no es un directorio: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2563"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2564"/>
         <source>Could not create local destination directory</source>
         <translation>No se pudo crear el directorio de destino local</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2575"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2576"/>
         <source>The folder «%1» would merge with a folder whose name differs only in letter case, which this disk treats as the same name.</source>
         <translation>La carpeta «%1» se mezclaría con otra cuyo nombre solo difiere en mayúsculas y minúsculas, y este disco trata ambos nombres como el mismo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2953"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3000"/>
         <source>The source cleanup result is uncertain. Refresh both locations and reconcile the item manually before retrying.</source>
         <translation>El resultado de la limpieza del origen es incierto. Actualiza ambas ubicaciones y concilia el elemento manualmente antes de reintentarlo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3020"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3067"/>
         <source>The server may have committed this operation, but its final result could not be confirmed. Refresh the destination and reconcile it manually; OpenSCP will not retry automatically.</source>
         <translation>Es posible que el servidor haya confirmado esta operación, pero no se pudo comprobar el resultado final. Actualiza el destino y concílialo manualmente; OpenSCP no reintentará automáticamente.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3047"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3094"/>
         <source>Transfer failed</source>
         <translation>La transferencia falló</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3076"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3123"/>
         <source>Temporary failure. Retrying automatically…</source>
         <translation>Fallo temporal. Reintentando automáticamente…</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3100"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3147"/>
         <source>Transfer failed after all retry attempts</source>
         <translation>La transferencia falló después de agotar todos los reintentos</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3344"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3391"/>
         <source>The transfer queue storage directory is unavailable.</source>
         <translation>El directorio de almacenamiento de la cola de transferencias no está disponible.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3389"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3436"/>
         <source>The saved transfer queue was not restored because the current queue is not empty.</source>
         <translation>La cola de transferencias guardada no se restauró porque la cola actual no está vacía.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="969"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="970"/>
         <source>Skipped because a prerequisite task did not complete successfully.</source>
         <translation>Se omitió porque una tarea previa no terminó correctamente.</translation>
     </message>

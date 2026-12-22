@@ -72,6 +72,7 @@ struct RemoteEntry {
 struct TraversalOptions {
     bool includeHidden = true;
     bool skipSymlinks = true;
+    bool skipLinksShownAsFolders = false; // See RemoteTreeWalker::Options.
     int maxDepth = 32;
     int batchSize = 250;
 };

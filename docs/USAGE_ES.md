@@ -56,6 +56,14 @@ intacto. Una carpeta que el sistema no permite borrar conserva todo su
 contenido. Un borrado que tarda más de un segundo muestra su progreso, y
 Cancelar lo detiene antes del siguiente elemento.
 
+Un servidor puede mostrar un enlace como la carpeta a la que lleva, como la
+`www` de muchos alojamientos web. Por FTP y SFTP, borrarlo borra solo el enlace,
+y moverlo a este equipo o cambiar los permisos de forma recursiva deja fuera los
+archivos que hay detrás; una copia sí los incluye. Para moverlos, elige la
+carpeta a la que lleva el enlace. WebDAV no distingue los enlaces, así que ahí
+borrar y mover sí alcanzan esos archivos, igual que mover desde un servidor FTP
+que oculta sus enlaces.
+
 Mover también pregunta antes, desde cualquiera de los dos paneles, y dice el
 origen y el destino. Al mover a otro disco, OpenSCP copia y después borra el
 origen. Si otro programa añade o cambia algo ahí mientras tanto, la copia no lo
@@ -119,6 +127,11 @@ El modo espejo solo propone borrar donde el recorrido del origen comprobó que
 los elementos no existen. Los enlaces omitidos, las carpetas ilegibles y los
 límites de profundidad conservan los elementos del destino en esos subárboles
 sin comprobar.
+
+Un servidor FTP o SFTP puede mostrar un enlace como una carpeta. Cuando esa
+carpeta está solo en el destino, el espejo borra el enlace y no los archivos a
+los que lleva. WebDAV no distingue los enlaces, así que revisa lo que borraría
+la vista previa.
 
 ## Diagnóstico
 

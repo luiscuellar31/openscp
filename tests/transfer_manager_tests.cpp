@@ -4285,6 +4285,108 @@ OPENSCP_TEST(testRetryingAFileBringsBackItsCanceledFolders, test) {
                "a retried file should bring back a folder that was skipped");
 }
 
+// A server that lists the link "/old/www" as the folder it leads to.
+struct ListedLinkServer {
+    std::mutex mutex;
+    std::vector<std::string> calls;
+    bool linkStays = false;
+    bool linkGone = false;
+};
+
+class ListedLinkClient final : public openscp::MockSftpClient {
+    public:
+    explicit ListedLinkClient(std::shared_ptr<ListedLinkServer> server)
+        : server_(std::move(server)) {}
+
+    bool removeLink(const std::string &path, std::string &err) override {
+        std::lock_guard lock(server_->mutex);
+        if (isBehindDeletedLink(path, err))
+            return false;
+        server_->calls.push_back("link:" + path);
+        if (path != "/old/www")
+            return false;
+        if (server_->linkStays) {
+            err = "Permission denied";
+            setLastOperationError(openscp::RemoteErrorKind::PermissionDenied,
+                                  err);
+            return false;
+        }
+        server_->linkGone = true;
+        return true;
+    }
+
+    bool removeFile(const std::string &path, std::string &err) override {
+        return remove("file:", path, err);
+    }
+
+    bool removeDir(const std::string &path, std::string &err) override {
+        return remove("folder:", path, err);
+    }
+
+    std::unique_ptr<openscp::RemoteClient>
+    openConnection(const openscp::SessionOptions &options, std::string &err) {
+        return makeConnectedWorker<ListedLinkClient>(options, err, server_);
+    }
+
+    private:
+    bool isBehindDeletedLink(const std::string &path, std::string &err) {
+        err.clear();
+        clearLastOperationError();
+        if (!server_->linkGone || !path.starts_with("/old/www"))
+            return false;
+        err = "No such file";
+        setLastOperationError(openscp::RemoteErrorKind::NotFound, err);
+        return true;
+    }
+
+    bool remove(const std::string &kind, const std::string &path,
+                std::string &err) {
+        std::lock_guard lock(server_->mutex);
+        if (isBehindDeletedLink(path, err))
+            return false;
+        server_->calls.push_back(kind + path);
+        return true;
+    }
+
+    std::shared_ptr<ListedLinkServer> server_;
+};
+
+// A mirror would delete the files of a folder that is not in its plan, such as
+// a site behind its "www".
+OPENSCP_TEST(testAMirrorLeavesAloneWhatALinkListedAsAFolderHides, test) {
+    using Type = TransferTask::Type;
+    using Calls = std::vector<std::string>;
+    const QString old = QStringLiteral("/old");
+    for (const bool linkStays : {false, true}) {
+        const auto server = std::make_shared<ListedLinkServer>();
+        server->linkStays = linkStays;
+        ListedLinkClient baseClient(server);
+        TransferManager manager;
+        configureManager(manager, baseClient, testOptions());
+        const auto batch = testBatchOptions();
+        const QVector<quint64> ids = manager.enqueueTasks(
+            {{Type::DeleteRemoteFile, old,
+              QStringLiteral("/old/www/index.html"), batch, -1},
+             {Type::DeleteRemoteFile, old, QStringLiteral("/old/notes.txt"),
+              batch, 0},
+             {Type::DeleteRemoteDirectory, old, QStringLiteral("/old/www"),
+              batch, 1},
+             {Type::DeleteRemoteDirectory, old, old, batch, 2}});
+        const auto status = linkStays ? TransferTask::Status::Skipped
+                                      : TransferTask::Status::Done;
+        test.check(waitForStatus(manager, ids.last(), status),
+                   linkStays ? "nothing should go if the link has to stay"
+                             : "the whole folder should go");
+        std::lock_guard lock(server->mutex);
+        Calls expected{"link:/old", "link:/old/www"};
+        if (!linkStays)
+            expected.insert(expected.end(),
+                            {"file:/old/notes.txt", "folder:/old"});
+        test.check(server->calls == expected,
+                   "a link should go, or stay, without the files behind it");
+    }
+}
+
 OPENSCP_TEST(testRetryingAFileInACycleOfFoldersEnds, test) {
     // Only a damaged queue file has folders that hold each other.
     TemporaryDir root;

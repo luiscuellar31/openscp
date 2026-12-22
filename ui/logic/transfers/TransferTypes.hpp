@@ -43,6 +43,8 @@ struct TransferTask {
     quint64 dependsOnTaskId = 0;
     bool waitsForBatch = false;
     QString sessionKey;
+    // For a deletion, the outermost folder that goes with it, or the entry
+    // itself.
     QString src;
     QString dst;
     // What an upload's session adds to the name of its partial file, empty if

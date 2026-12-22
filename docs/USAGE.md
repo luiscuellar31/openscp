@@ -54,6 +54,13 @@ folder that the system does not let you delete keeps all it holds. A deletion
 that takes more than a second shows its progress, and Cancel stops it before the
 next item.
 
+A server can show a link as the folder that it leads to, as the `www` of many
+web hosts. Over FTP and SFTP, deleting it deletes only the link, and a move to
+this computer or a recursive change of permissions leaves out the files behind
+it; a copy includes them. To move them, choose the folder that the link leads
+to. WebDAV does not tell links apart, so there deleting and moving do reach
+those files, as does a move from an FTP server that hides its links.
+
 Moving also asks first, from either panel, and names the source and the
 destination. A move to another disk copies and then deletes the source. When
 another program adds or changes something there meanwhile, the copy does not
@@ -112,6 +119,10 @@ synchronize the folder that a link leads to, open it in the panel first.
 Mirror proposes deletions only where the source scan verified that items are
 absent. Skipped links, unreadable folders, and depth limits keep destination
 items in those unverified subtrees.
+
+An FTP or SFTP server can show a link as a folder. When that folder is only in
+the destination, the mirror deletes the link and not the files that it leads to.
+WebDAV does not tell links apart, so check what the preview would delete.
 
 ## Diagnostics
 

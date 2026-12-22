@@ -141,6 +141,20 @@ long ftpReplyCode(std::string_view reply) {
     return static_cast<long>(code);
 }
 
+// The path in a reply such as: 257 "/home" is the current directory. A quote
+// inside it comes doubled, as the standard asks, or alone, as in Pure-FTPd.
+std::string pathInPwdReply(std::string_view reply) {
+    const std::size_t begin = reply.find('"');
+    const std::size_t end = reply.rfind('"');
+    if (ftpReplyCode(reply) != 257 || begin == end)
+        return {};
+    std::string path(reply.substr(begin + 1, end - begin - 1));
+    for (std::size_t at = path.find("\"\""); at != std::string::npos;
+         at = path.find("\"\"", at + 1))
+        path.erase(at, 1);
+    return path.empty() ? path : normalizeRemotePath(path);
+}
+
 // Keeps the code of the last reply to a request. Up to 7.87, libcurl gives
 // instead the 221 of an older connection when it closes one as the request
 // ends. No command sent here is answered with a 221.
@@ -318,9 +332,9 @@ std::string remoteBaseName(const std::string &rawPath) {
     return path.substr(path.find_last_of('/') + 1);
 }
 
-// Keeps the server reply to one quoted command. Header callbacks would also
-// receive login and CWD replies, so the debug stream matches the reply to the
-// command that was sent.
+// Keeps the server reply to the last command with a prefix. Header callbacks
+// would also receive login and CWD replies, so the debug stream matches the
+// reply to the command that was sent.
 struct FtpCommandReplyCapture {
     std::string_view commandPrefix;
     bool capturing = false;
@@ -338,6 +352,9 @@ int captureFtpCommandReply(CURL *, curl_infotype type, char *data, size_t size,
     if (type == CURLINFO_HEADER_OUT) {
         capture->capturing = chunk.substr(0, capture->commandPrefix.size()) ==
                              capture->commandPrefix;
+        // A new connection sends a PWD of its own.
+        if (capture->capturing)
+            capture->reply.clear();
     } else if (type == CURLINFO_HEADER_IN && capture->capturing) {
         if (capture->reply.size() + size > kMaxReplyBytes) {
             capture->overflow = true;
@@ -557,10 +574,13 @@ enum class FtpLookupResult { Found, NotFound, Failed };
 // A NOBODY request with FILETIME, which libcurl answers from the control
 // connection: MDTM, TYPE and SIZE for a file URL, only CWD for a folder URL.
 // Neither opens a data connection.
+//
+// With folderReply set, it also gets the reply to a PWD sent from that folder.
 CURLcode probeFtpUrl(CURL *curl, const SessionOptions &opt,
                      const std::string &url,
                      const std::atomic<bool> *interrupted, curl_off_t &fileTime,
-                     curl_off_t &length) {
+                     curl_off_t &length,
+                     FtpCommandReplyCapture *folderReply = nullptr) {
     fileTime = -1;
     length = -1;
     curl_easy_reset(curl);
@@ -582,6 +602,17 @@ CURLcode probeFtpUrl(CURL *curl, const SessionOptions &opt,
                          curlcommon::transferProgressCallback) != CURLE_OK ||
         curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &cancelContext) !=
             CURLE_OK) {
+        return CURLE_FAILED_INIT;
+    }
+    curlcommon::CurlSlist afterwards(nullptr, &curl_slist_free_all);
+    if (folderReply &&
+        (!curlcommon::appendToCurlSlist(afterwards, "*PWD") ||
+         curl_easy_setopt(curl, CURLOPT_POSTQUOTE, afterwards.get()) !=
+             CURLE_OK ||
+         curl_easy_setopt(curl, CURLOPT_DEBUGFUNCTION,
+                          captureFtpCommandReply) != CURLE_OK ||
+         curl_easy_setopt(curl, CURLOPT_DEBUGDATA, folderReply) != CURLE_OK ||
+         curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L) != CURLE_OK)) {
         return CURLE_FAILED_INIT;
     }
     CURLcode code = CURLE_OK;
@@ -1367,6 +1398,95 @@ bool CurlFtpClient::removeDir(const std::string &remote_dir, std::string &err) {
             responseCode, err));
     }
     return ok;
+}
+
+// FTP cannot ask whether an entry is a link, but many servers tell where they
+// really are after entering one.
+bool CurlFtpClient::isLink(const std::string &remote_path, std::string &err) {
+    clearLastOperationError();
+    const std::string target = normalizeRemotePath(remote_path);
+    auto operation = state_->beginConnectedOperation(
+        err, protocolLabel(protocol_), {remote_path});
+    if (!operation) {
+        setLastOperationError(operation.failure());
+        return false;
+    }
+    const auto &connection = operation.connection();
+    const auto enter = [&](const std::string &folder, std::string &reached) {
+        FtpCommandReplyCapture capture;
+        capture.commandPrefix = "PWD";
+        curl_off_t fileTime = -1;
+        curl_off_t length = -1;
+        const CURLcode rc =
+            probeFtpUrl(connection.session->get(), *connection.options,
+                        buildFtpUrl(*connection.options, folder, true),
+                        operation.interrupted(), fileTime, length, &capture);
+        if (rc != CURLE_OK) {
+            err = std::string(protocolLabel(protocol_)) +
+                  " folder could not be opened: " + curl_easy_strerror(rc);
+            setLastOperationError(curlcommon::errorFromCurl(rc, err));
+            return false;
+        }
+        reached = pathInPwdReply(capture.reply);
+        return true;
+    };
+
+    std::string reached;
+    if (!enter(target, reached) || reached.empty() ||
+        reached == curlcommon::serverPathBelow(connection.commandRoot, target))
+        return false;
+    // The link can also be one of the folders above.
+    std::string above;
+    return enter(remoteParentPath(target), above) && !above.empty() &&
+           reached !=
+               curlcommon::serverPathBelow(above, "/" + remoteBaseName(target));
+}
+
+bool CurlFtpClient::removeLink(const std::string &remote_path,
+                               std::string &err) {
+    clearLastOperationError();
+    const std::string target = normalizeRemotePath(remote_path);
+    auto operation = state_->beginConnectedOperation(
+        err, protocolLabel(protocol_), {remote_path},
+        target == "/" ? "Refusing to delete the FTP server root." : "");
+    if (!operation) {
+        setLastOperationError(operation.failure());
+        return false;
+    }
+    const auto &connection = operation.connection();
+    // FTP cannot ask whether an entry is a link, but RMD takes a Windows
+    // junction away, DELE any other link, and neither a folder in use.
+    for (const std::string command : {"RMD ", "DELE "}) {
+        FtpCommandReplyCapture capture;
+        capture.commandPrefix = command;
+        CURLcode rc = CURLE_OK;
+        long responseCode = 0;
+        if (!runFtpCommands(
+                connection.session->get(), *connection.options,
+                {"*" + command +
+                 curlcommon::serverPathBelow(connection.commandRoot, target)},
+                operation.interrupted(), err, rc, responseCode, &capture)) {
+            setLastOperationError(
+                ftpErrorFromResult(rc, responseCode, err, true));
+            return false;
+        }
+        const long replyCode = ftpReplyCode(capture.reply);
+        if (replyCode >= 200 && replyCode < 300)
+            return true;
+        if (capture.reply.find("not empty") != std::string::npos)
+            return false;
+        // It can be a link that has to stay, and so has what is behind it.
+        if (command == "DELE " &&
+            capture.reply.find("Permission denied") != std::string::npos) {
+            err = std::string(protocolLabel(protocol_)) +
+                  " command was rejected (server response " +
+                  std::to_string(replyCode) + ").";
+            setLastOperationError(RemoteErrorKind::PermissionDenied, err,
+                                  replyCode);
+            return false;
+        }
+    }
+    return false;
 }
 
 bool CurlFtpClient::rename(const std::string &from, const std::string &to,

@@ -76,6 +76,10 @@ class Libssh2SftpClient : public RemoteClient {
 
     bool removeDir(const std::string &remote_dir, std::string &err) override;
 
+    bool isLink(const std::string &remote_path, std::string &err) override;
+
+    bool removeLink(const std::string &remote_path, std::string &err) override;
+
     bool rename(const std::string &from, const std::string &to,
                 std::string &err, bool overwrite = false) override;
 

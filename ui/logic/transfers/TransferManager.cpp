@@ -526,7 +526,8 @@ TransferManager::enqueueTasks(const QVector<TransferRequest> &requests) {
             case TransferTask::Type::DeleteLocalDirectory:
             case TransferTask::Type::DeleteRemoteFile:
             case TransferTask::Type::DeleteRemoteDirectory:
-                task.src = request.destination;
+                task.src = request.source.isEmpty() ? request.destination
+                                                    : request.source;
                 task.dst = request.destination;
                 break;
             }
@@ -2654,11 +2655,57 @@ void TransferManager::updateProgress(quint64 taskId, std::size_t done,
     task->etaSeconds = etaSeconds;
 }
 
+// Some servers list a link as the folder it leads to, and deleting the files
+// it seems to hold would empty that other folder. So the folders that go with
+// an entry are first deleted as links, from the outermost. Behind a link that
+// went, the entry is not found, which counts as deleted.
+bool TransferManager::deleteFoldersThatAreLinks(const TransferTask &task,
+                                                openscp::RemoteClient &client,
+                                                std::string &err) const {
+    const auto parentOf = [](const QString &path) {
+        return path.left(path.lastIndexOf(QLatin1Char('/')));
+    };
+    QStringList folders;
+    QString folder = task.type == TransferTask::Type::DeleteRemoteDirectory
+                         ? task.dst
+                         : parentOf(task.dst);
+    while (folder == task.src ||
+           folder.startsWith(task.src + QLatin1Char('/'))) {
+        folders.prepend(folder);
+        folder = parentOf(folder);
+    }
+
+    // The deletion before this one did it for the folders that both share.
+    QString previous;
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        const TransferTask *dependency = taskForIdLocked(task.dependsOnTaskId);
+        if (dependency && dependency->status == Status::Done &&
+            dependency->src == task.src)
+            previous = dependency->dst;
+    }
+    for (const QString &path : std::as_const(folders)) {
+        if (previous.startsWith(path + QLatin1Char('/')) ||
+            client.removeLink(path.toStdString(), err) || err.empty())
+            continue;
+        if (client.lastOperationError().kind !=
+            openscp::RemoteErrorKind::NotFound)
+            return false;
+        err.clear();
+    }
+    return true;
+}
+
 bool TransferManager::runTransferAttempt(
     TransferTask &task,
     const std::shared_ptr<openscp::RemoteClient> &workerClient,
     const std::shared_ptr<const TransferTaskControls::Signals> &taskSignals,
     bool resume, std::string &err) {
+    if ((task.type == TransferTask::Type::DeleteRemoteFile ||
+         task.type == TransferTask::Type::DeleteRemoteDirectory) &&
+        !deleteFoldersThatAreLinks(task, *workerClient, err))
+        return false;
+
     // The executor asks these for every chunk, so they read the running
     // task's signals instead of taking the queue mutex.
     const auto stopRequested = [this, taskSignals] {

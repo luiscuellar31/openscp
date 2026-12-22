@@ -50,6 +50,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <new>
 #include <optional>
@@ -1679,9 +1680,9 @@ std::string readPlainLine(curl_socket_t socket) {
     return line;
 }
 
-// Serves an FTP control connection: greets, takes any login, answers PWD and
-// QUIT, and answers every other command with what `answer` returns for it,
-// or with 502 when that is empty.
+// Serves an FTP control connection: greets, takes any login, answers QUIT, and
+// answers every other command with what `answer` returns for it, or with 502
+// when that is empty. Without an answer of its own, PWD gets the root.
 void serveFakeFtp(
     curl_socket_t socket,
     const std::function<std::string(const std::string &)> &answer) {
@@ -1692,15 +1693,17 @@ void serveFakeFtp(
             sendReply(socket, "331 password\r\n");
         } else if (line.starts_with("PASS ")) {
             sendReply(socket, "230 logged in\r\n");
-        } else if (line == "PWD") {
-            sendReply(socket, "257 \"/\" is the current directory\r\n");
         } else if (line == "QUIT") {
             sendReply(socket, "221 bye\r\n");
             return;
         } else {
             const std::string reply = answer(line);
-            sendReply(socket,
-                      reply.empty() ? "502 not implemented\r\n" : reply);
+            if (!reply.empty())
+                sendReply(socket, reply);
+            else if (line == "PWD")
+                sendReply(socket, "257 \"/\" is the current directory\r\n");
+            else
+                sendReply(socket, "502 not implemented\r\n");
         }
     }
 }
@@ -1907,6 +1910,80 @@ OPENSCP_TEST(testFtpAsksTheServerForTheRootAndClosesWithoutWaiting, test) {
                         "asking for the root should reach the server: ", error);
     test.check(closing < std::chrono::seconds(5) && commands.back() == "QUIT",
                "closing should not wait for a silent server");
+}
+
+OPENSCP_TEST(testFtpFindsTheLinksThatAServerShowsAsFolders, test) {
+    // Where the server is after entering each folder.
+    std::map<std::string, std::string> places{
+        {"/home/user", "/home/user"},
+        {"/home/user/site", "/home/user/site"},
+        {"/home/user/www", "/home/user/public_html"},
+        {"/home/user/www/img", "/home/user/public_html/img"},
+        {"/home/user/share", "/home/user/share/"},
+        {"/home/user/say \"hi\"", "/home/user/say \"\"hi\"\""},
+        {"/home/user/say \"no\"", "/home/user/say \"no\""},
+        {"/home/user/hidden", ""}};
+    std::string place = "/home/user";
+    std::vector<std::string> unexpected;
+    const auto answer = [&](const std::string &line) -> std::string {
+        if (line == "PWD") {
+            return place.empty() ? "502 not implemented\r\n"
+                                 : "257 \"" + place + "\" is here\r\n";
+        }
+        if (line.starts_with("CWD ")) {
+            std::string folder = line.substr(4);
+            if (!folder.starts_with('/'))
+                folder = "/home/user/" + folder;
+            const auto found = places.find(folder);
+            if (found == places.end())
+                return "550 Permission denied\r\n";
+            place = found->second;
+            return "250 ok\r\n";
+        }
+        unexpected.push_back(line);
+        return {};
+    };
+    struct Case {
+        const char *path;
+        bool link;
+        bool fails;
+    };
+    constexpr Case cases[] = {
+        {"/site", false, false},       {"/www", true, false},
+        {"/www/img", false, false},    {"/say \"hi\"", false, false},
+        {"/say \"no\"", false, false}, {"/hidden", false, false},
+        {"/share", false, false},      {"/", false, false},
+        {"/locked", false, true},      {"/www", true, false},
+    };
+    {
+        LoopbackServer server(
+            [&](curl_socket_t socket) {
+                place = "/home/user";
+                serveFakeFtp(socket, answer);
+            },
+            true);
+        test.check(server.listening(), "the FTP server should listen");
+        openscp::SessionOptions options;
+        options.protocol = openscp::Protocol::Ftp;
+        options.host = "127.0.0.1";
+        options.port = server.port();
+        options.username = "user";
+        options.password = "secret";
+        openscp::CurlFtpClient client(openscp::Protocol::Ftp);
+        std::string error;
+        test.checkWithError(client.connect(options, error),
+                            "the FTP server should accept the login: ", error);
+        for (const Case &item : cases) {
+            test.check(client.isLink(item.path, error) == item.link &&
+                           error.empty() != item.fails,
+                       std::string(item.path) + " should " +
+                           (item.link ? "" : "not ") + "be a link: " + error);
+        }
+        client.disconnect();
+    }
+    test.check(unexpected.empty(),
+               "asking should change nothing on the server: " +
+                   (unexpected.empty() ? "" : unexpected.front()));
 }
 
 OPENSCP_TEST(testFtpReplacesAFileWhereRntoRefusesTo, test) {

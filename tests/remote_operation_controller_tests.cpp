@@ -49,6 +49,8 @@ struct FakeState {
     std::atomic_bool releaseSlow{false};
     // The next listing or stat of this path loses the connection.
     std::string connectionLostAt;
+    // The server refuses to delete this link, or to tell that it is one.
+    std::string lockedLink;
     openscp::RemoteErrorKind connectionLossKind =
         openscp::RemoteErrorKind::Connection;
 };
@@ -178,6 +180,12 @@ class ControllerFakeClient final : public openscp::RemoteClient {
                 {"file-link", false, 0, false, 0, 0120777u, 1, 1},
                 {"data.txt", false, 4, true, 0, 0100644u, 1, 1},
             };
+        } else if (remotePath == "/home") {
+            // As a server that shows a link as the folder it leads to.
+            out = {
+                {"www", true, 0, false, 0, 0040755u, 1, 1},
+                {"logs", true, 0, false, 0, 0040755u, 1, 1},
+            };
         } else if (remotePath == "/links/current") {
             out = {
                 {"link-target.txt", false, 1, true, 0, 0100644u, 1, 1},
@@ -271,6 +279,16 @@ class ControllerFakeClient final : public openscp::RemoteClient {
         return true;
     }
 
+    bool isLink(const std::string &path, std::string &err) override {
+        ActiveCall call(state_, "isLink:" + path);
+        return isUnlockedLink(path, err);
+    }
+
+    bool removeLink(const std::string &path, std::string &err) override {
+        ActiveCall call(state_, "removeLink:" + path);
+        return isUnlockedLink(path, err);
+    }
+
     bool rename(const std::string &from, const std::string &to,
                 std::string &err, bool) override {
         ActiveCall call(state_, "rename:" + from + ":" + to);
@@ -309,6 +327,11 @@ class ControllerFakeClient final : public openscp::RemoteClient {
     }
 
     private:
+    bool isUnlockedLink(const std::string &path, std::string &err) const {
+        err = path == state_->lockedLink ? "Permission denied" : "";
+        return err.empty() && path.ends_with("/www");
+    }
+
     bool losesConnection(const std::string &path, std::string &err) {
         std::lock_guard lock(state_->mutex);
         if (path != state_->connectionLostAt)
@@ -571,6 +594,165 @@ OPENSCP_TEST(testRecursiveDeleteRemovesLinksWithoutFollowingThem, test) {
     test.check(!called("list:/links/current") &&
                    !called("removeFile:/links/current/link-target.txt"),
                "a recursive delete must never follow a link");
+}
+
+// Entering a link that the server lists as a folder would delete the files of
+// a folder that nobody chose, such as a site behind its "www".
+OPENSCP_TEST(testRecursiveDeleteLeavesAloneWhatALinkListedAsAFolderHides,
+             test) {
+    using Outcome = RemoteOperationController::Outcome;
+    const auto deleteFolder = [&test](const std::string &path,
+                                      const std::string &lockedLink) {
+        RemoteOperationController controller;
+        const auto state = std::make_shared<FakeState>();
+        state->lockedLink = lockedLink;
+        std::optional<Outcome> outcome;
+        QObject::connect(
+            &controller, &RemoteOperationController::jobFinished, &controller,
+            [&](const RemoteOperationController::Completion &finished) {
+                outcome = finished.result.outcome;
+            });
+        controller.installSession(makeConnectedClient(state));
+        RemoteOperationController::DeleteRequest deletion;
+        deletion.path = QString::fromStdString(path);
+        deletion.kind = RemoteOperationController::DeleteKind::Directory;
+        deletion.recursive = true;
+        deletion.traversal.skipSymlinks = false;
+        controller.submit(deletion);
+        test.check(waitUntil([&] { return outcome.has_value(); }),
+                   "deleting " + path + " should complete");
+        std::lock_guard lock(state->mutex);
+        return std::make_pair(outcome.value_or(Outcome::Failed), state->calls);
+    };
+    using Calls = std::vector<std::string>;
+
+    const auto [folder, folderCalls] = deleteFolder("/home", {});
+    test.check(folder == Outcome::Succeeded &&
+                   folderCalls ==
+                       Calls({"removeLink:/home", "list:/home",
+                              "removeLink:/home/logs", "list:/home/logs",
+                              "removeDir:/home/logs", "removeLink:/home/www",
+                              "removeDir:/home"}),
+               "a link inside the folder should go without being entered");
+
+    const auto [link, linkCalls] = deleteFolder("/home/www", {});
+    test.check(link == Outcome::Succeeded &&
+                   linkCalls == Calls({"removeLink:/home/www"}),
+               "a chosen link should go without being entered");
+
+    const auto [locked, lockedCalls] = deleteFolder("/home/www", "/home/www");
+    test.check(locked == Outcome::Failed &&
+                   lockedCalls == Calls({"removeLink:/home/www"}),
+               "a link that cannot go should not be entered either");
+}
+
+// A move to this computer deletes each file that it has copied, the cleanup
+// after it deletes empty folders, and a recursive change of permissions reaches
+// every entry. None may go through such a link either.
+OPENSCP_TEST(testWalksThatChangeFilesSkipALinkListedAsAFolder, test) {
+    using Calls = std::vector<std::string>;
+    using Outcome = RemoteOperationController::Outcome;
+    enum class Walk { Move, Cleanup, Permissions };
+    struct Finished {
+        RemoteOperationController::Completion completion;
+        Calls calls;
+        QStringList found;
+    };
+    const auto run = [&test](Walk walk, const QString &path,
+                             const std::string &lockedLink = {}) {
+        RemoteOperationController controller;
+        const auto state = std::make_shared<FakeState>();
+        state->lockedLink = lockedLink;
+        Finished finished;
+        bool ended = false;
+        QObject::connect(
+            &controller, &RemoteOperationController::entriesBatchReady,
+            &controller,
+            [&](const RemoteOperationController::EntryBatch &batch) {
+                for (const auto &entry : batch.entries)
+                    finished.found.append(entry.path);
+            });
+        QObject::connect(
+            &controller, &RemoteOperationController::jobFinished, &controller,
+            [&](const RemoteOperationController::Completion &completion) {
+                finished.completion = completion;
+                ended = true;
+            });
+        controller.installSession(makeConnectedClient(state));
+        if (walk == Walk::Move) {
+            RemoteOperationController::TraverseRequest request;
+            request.rootPath = path;
+            request.traversal.skipLinksShownAsFolders = true;
+            controller.submit(request);
+        } else if (walk == Walk::Cleanup) {
+            RemoteOperationController::DeleteRequest request;
+            request.path = path;
+            request.kind = RemoteOperationController::DeleteKind::Directory;
+            request.recursive = true;
+            request.emptyDirectoriesOnly = true;
+            controller.submit(request);
+        } else {
+            RemoteOperationController::ChmodRequest request;
+            request.path = path;
+            request.recursive = true;
+            controller.submit(request);
+        }
+        test.check(waitUntil([&] { return ended; }), "the walk should end");
+        std::lock_guard lock(state->mutex);
+        finished.calls = state->calls;
+        return finished;
+    };
+    const auto joined = [](const Calls &calls) {
+        std::string text;
+        for (const std::string &call : calls)
+            text += " " + call;
+        return text;
+    };
+
+    const QString home = QStringLiteral("/home");
+    const QString link = QStringLiteral("/home/www");
+    const Finished move = run(Walk::Move, home);
+    test.check(move.calls ==
+                       Calls({"isLink:/home", "list:/home", "isLink:/home/www",
+                              "isLink:/home/logs", "list:/home/logs"}) &&
+                   move.found == QStringList({QStringLiteral("/home/logs")}) &&
+                   move.completion.skippedSymlinks == 1,
+               "a move should leave the link out:" + joined(move.calls));
+    const Finished cleanup = run(Walk::Cleanup, home);
+    test.check(cleanup.calls ==
+                   Calls({"isLink:/home", "list:/home", "isLink:/home/www",
+                          "isLink:/home/logs", "list:/home/logs",
+                          "removeDir:/home/logs", "removeDir:/home"}),
+               "the cleanup should not enter the link:" +
+                   joined(cleanup.calls));
+    const Finished permissions = run(Walk::Permissions, home);
+    test.check(permissions.calls ==
+                   Calls({"isLink:/home", "chmod:/home", "list:/home",
+                          "isLink:/home/www", "isLink:/home/logs",
+                          "chmod:/home/logs", "list:/home/logs"}),
+               "a change of permissions should not enter the link:" +
+                   joined(permissions.calls));
+
+    for (const Walk walk : {Walk::Move, Walk::Cleanup, Walk::Permissions}) {
+        const Finished chosen = run(walk, link);
+        test.check(chosen.calls == Calls({"isLink:/home/www"}) &&
+                       chosen.found.isEmpty(),
+                   "a chosen link should not be entered:" +
+                       joined(chosen.calls));
+        const auto &result = chosen.completion.result;
+        test.check(walk == Walk::Cleanup ||
+                       (result.outcome == Outcome::Failed &&
+                        result.error.startsWith(link)),
+                   "the user should learn that it is a link: " +
+                       result.error.toStdString());
+    }
+
+    const Finished unanswered = run(Walk::Move, home, "/home/www");
+    test.check(unanswered.found ==
+                       QStringList({QStringLiteral("/home/logs")}) &&
+                   unanswered.completion.failedEntries == 1,
+               "a folder that could be a link should not be entered:" +
+                   joined(unanswered.calls));
 }
 
 OPENSCP_TEST(testNoRequestReachesTheWholeServer, test) {

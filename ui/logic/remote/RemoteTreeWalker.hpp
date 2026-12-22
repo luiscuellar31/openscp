@@ -21,6 +21,8 @@ class RemoteTreeWalker {
 
     enum class Control {
         Continue,
+        // From onEnterDirectory, leaves that directory out.
+        SkipDirectory,
         Abort,
     };
 
@@ -32,6 +34,10 @@ class RemoteTreeWalker {
     struct Options {
         bool includeHidden = true;
         bool skipSymlinks = true;
+        // Asks about each folder, the root too, before entering it, and skips
+        // those that are a link. For walks that change what they find, as
+        // nobody chose what such a link leads to.
+        bool skipLinksShownAsFolders = false;
         int maxDepth = 32;
         DepthPolicy depthPolicy = DepthPolicy::StopBeforeLimit;
 
