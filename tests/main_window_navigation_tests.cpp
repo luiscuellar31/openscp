@@ -1352,7 +1352,9 @@ OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
             return progress != nullptr;
         },
         std::chrono::milliseconds(3000));
-    auto *cancel = progress ? progress->findChild<QPushButton *>() : nullptr;
+    // The progress and its button go when the copy ends.
+    const QPointer<QPushButton> cancel =
+        progress ? progress->findChild<QPushButton *>() : nullptr;
     test.check(cancel != nullptr, "a local copy should show its progress");
     if (!cancel)
         return;
@@ -1372,9 +1374,11 @@ OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
         return !staged.isEmpty() &&
                !QDir(staged.front().filePath()).isEmpty(QDir::Files);
     };
-    test.check(openscp::testsupport::waitUntil(copying,
-                                               std::chrono::milliseconds(5000)),
-               "the copy should start staging its files");
+    const bool started = openscp::testsupport::waitUntil(
+        copying, std::chrono::milliseconds(5000));
+    test.check(started && cancel, "the copy should start staging its files");
+    if (!cancel)
+        return;
     cancel->click();
     const auto message = [&] { return window.statusBar()->currentMessage(); };
     test.check(openscp::testsupport::waitUntil(
@@ -2448,7 +2452,6 @@ OPENSCP_TEST(testTransferQueueUsesSupportedModelessWindowLifecycle, test) {
         return;
 
     transfersAction->trigger();
-    flushUiEvents();
     auto *dialog = window.findChild<TransferQueueDialog *>();
     test.check(dialog && dialog->isVisible() && !dialog->isModal(),
                "the transfer queue should open as a modeless window");
@@ -2467,9 +2470,11 @@ OPENSCP_TEST(testTransferQueueUsesSupportedModelessWindowLifecycle, test) {
     const bool transitionsSupported =
         platformName != QStringLiteral("offscreen") &&
         platformName != QStringLiteral("minimal");
+    // Sampled before pumping events: see the close control below.
     test.check(hasRunningTransition() == transitionsSupported,
                "the transfer queue should animate only on supported window "
                "systems");
+    flushUiEvents();
     const bool openingFinished = openscp::testsupport::waitUntil(
         [dialog, &hasRunningTransition, transitionsSupported] {
             return dialog->isVisible() &&
@@ -2570,12 +2575,15 @@ int main(int argc, char **argv) {
         return 1;
     }
     settingsRootPath = isolatedSettings.path();
+    // Test mode keeps its own data folder, which is the test's to remove. A run
+    // that did not end leaves its transfer queue there.
+    const QString dataFolder =
+        QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    (void)removeLocalEntry(dataFolder);
     openscp::test::TestHarness harness("MainWindow navigation");
     const int result = harness.run(argc, argv);
     openscp::testsupport::drainThreadPool();
-    // Test mode keeps its own data folder, which is the test's to remove.
-    (void)removeLocalEntry(
-        QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+    (void)removeLocalEntry(dataFolder);
     return result;
 }
 
