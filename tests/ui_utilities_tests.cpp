@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -689,6 +690,40 @@ OPENSCP_TEST(testLocalCopiesTakeAliasesAsFiles, test) {
         copyLocalEntry(root.filePath(QStringLiteral("source")), copy, error) &&
             readLocalFile(copy + QStringLiteral("/alias")) == "bookmark",
         "an alias should be copied as a file: " + error.toStdString());
+}
+
+// Copies lost the tags of Finder, and a locked file could not be copied and
+// left its staged copy behind.
+OPENSCP_TEST(testLocalCopiesKeepTagsAndTakeLockedFiles, test) {
+    QTemporaryDir temporary;
+    const QString source = temporary.filePath(QStringLiteral("source"));
+    const QString copy = temporary.filePath(QStringLiteral("copy"));
+    const QString file = QStringLiteral("/file");
+    constexpr char tags[] = "com.apple.metadata:_kMDItemUserTags";
+    const auto setTag = [&](const QString &path, const char *tag) {
+        return ::setxattr(QFile::encodeName(path).constData(), tags, tag,
+                          std::strlen(tag), 0, 0) == 0;
+    };
+    const auto tagOf = [&](const QString &path) {
+        char tag[8] = {};
+        ::getxattr(QFile::encodeName(path).constData(), tags, tag,
+                   sizeof(tag) - 1, 0, 0);
+        return std::string(tag);
+    };
+    const QByteArray locked = QFile::encodeName(source + file);
+    test.check(QDir().mkpath(source) && writeLocalFile(source + file, "data") &&
+                   setTag(source, "blue") && setTag(source + file, "red") &&
+                   ::chflags(locked.constData(), UF_IMMUTABLE) == 0,
+               "the folder should have a tag and a locked file with another");
+    QString error;
+    test.check(copyLocalEntry(source, copy, error) &&
+                   readLocalFile(copy + file) == "data",
+               "a locked file should be copied: " + error.toStdString());
+    test.check(tagOf(copy) == "blue" && tagOf(copy + file) == "red",
+               "the copies should keep their tags");
+    test.check(QFile::remove(copy + file),
+               "the copy of a locked file should not be locked");
+    ::chflags(locked.constData(), 0);
 }
 #endif
 

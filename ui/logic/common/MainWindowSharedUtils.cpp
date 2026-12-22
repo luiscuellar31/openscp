@@ -35,6 +35,10 @@
 #include <unistd.h>
 #include <vector>
 #endif
+#ifdef Q_OS_MACOS
+#include <copyfile.h>
+#include <sys/mount.h>
+#endif
 
 namespace {
 
@@ -100,6 +104,43 @@ void copyDate(const QString &srcPath, const QString &dstPath) {
                                          error);
 }
 
+#ifdef Q_OS_MACOS
+// QFile::copy() leaves out the attributes that macOS keeps with a file: the
+// tags of Finder, or the mark of a downloaded one, which Gatekeeper checks.
+bool copyFile(const QString &srcPath, const QString &dstPath) {
+    const QByteArray copy = QFile::encodeName(dstPath);
+    struct stat info {};
+    if (::copyfile(QFile::encodeName(srcPath).constData(), copy.constData(),
+                   nullptr, COPYFILE_CLONE) != 0 ||
+        ::lstat(copy.constData(), &info) != 0)
+        return false;
+    // A locked copy could not take its final name.
+    return (info.st_flags & UF_IMMUTABLE) == 0 ||
+           ::chflags(copy.constData(),
+                     info.st_flags & ~quint32{UF_IMMUTABLE}) == 0;
+}
+
+// Disks such as exFAT have no place for those attributes, so macOS keeps the
+// ones of "name" there in a second file, "._name".
+bool keepsAttributesApart(const QString &folder) {
+    struct statfs disk {};
+    return ::statfs(QFile::encodeName(folder).constData(), &disk) == 0 &&
+           qstrcmp(disk.f_fstypename, "apfs") != 0 &&
+           qstrcmp(disk.f_fstypename, "hfs") != 0;
+}
+
+// Whether `info` has the name of such a file, next to the entry it is for.
+bool hasAttributeFileName(const QFileInfo &info) {
+    return info.fileName().startsWith(QLatin1String("._")) &&
+           localEntryExists(info.dir().filePath(info.fileName().mid(2)));
+}
+
+bool holdsAttributes(const QString &path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) &&
+           file.read(4) == QByteArray::fromHex("00051607");
+}
+#else
 // On Linux, QFile::copy() leaves the date out.
 bool copyFile(const QString &srcPath, const QString &dstPath) {
     if (!QFile::copy(srcPath, dstPath))
@@ -107,6 +148,7 @@ bool copyFile(const QString &srcPath, const QString &dstPath) {
     copyDate(srcPath, dstPath);
     return true;
 }
+#endif
 
 // Creates a folder with the permissions of the one it copies, so that a
 // private one is private from the start. Its owner can always change it, or
@@ -226,6 +268,15 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
         }
         // Writing in a folder changes its date, so those come at the end.
         QStringList copiedFolders{QStringLiteral(".")};
+        const auto copyFailed = [&error](const QString &path) {
+            error = QString(QCoreApplication::translate("MainWindow",
+                                                        "Failed to copy: %1"))
+                        .arg(path);
+            return false;
+        };
+#ifdef Q_OS_MACOS
+        const bool attributesApart = keepsAttributesApart(dstPath);
+#endif
         // Listed without Qt, which would leave out, and not say so, a folder
         // that it cannot read or a name that is not valid text.
         QString lastFolder = srcPath;
@@ -242,6 +293,15 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                 nativePathText(entry->path().lexically_relative(source)));
             const QString target = QDir(dstPath).filePath(relativePath);
 
+#ifdef Q_OS_MACOS
+            // macOS makes this file with the copy of the entry it is for, over
+            // any other that has the name.
+            if (attributesApart && hasAttributeFileName(entryFileInfo)) {
+                if (holdsAttributes(entryFileInfo.filePath()))
+                    continue;
+                return copyFailed(entryFileInfo.absoluteFilePath());
+            }
+#endif
             if (isLocalLink(entryFileInfo)) {
                 entry.disable_recursion_pending();
                 QDir().mkpath(QFileInfo(target).dir().absolutePath());
@@ -264,12 +324,8 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                 // Qt finds nothing under a name that is not valid text, and
                 // that copy fails here.
                 QDir().mkpath(QFileInfo(target).dir().absolutePath());
-                if (!copyFile(entryFileInfo.absoluteFilePath(), target)) {
-                    error = QString(QCoreApplication::translate(
-                                        "MainWindow", "Failed to copy: %1"))
-                                .arg(entryFileInfo.absoluteFilePath());
-                    return false;
-                }
+                if (!copyFile(entryFileInfo.absoluteFilePath(), target))
+                    return copyFailed(entryFileInfo.absoluteFilePath());
             } else {
                 // Reading a FIFO or device would block or never end.
                 error =
@@ -286,9 +342,16 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                              QString::fromStdString(listError.message()));
             return false;
         }
-        for (const QString &folder : std::as_const(copiedFolders))
-            copyDate(QDir(srcPath).filePath(folder),
-                     QDir(dstPath).filePath(folder));
+        for (const QString &folder : std::as_const(copiedFolders)) {
+            const QString from = QDir(srcPath).filePath(folder);
+            const QString to = QDir(dstPath).filePath(folder);
+#ifdef Q_OS_MACOS
+            ::copyfile(QFile::encodeName(from).constData(),
+                       QFile::encodeName(to).constData(), nullptr,
+                       COPYFILE_XATTR);
+#endif
+            copyDate(from, to);
+        }
         return true;
     }
 
