@@ -351,9 +351,18 @@ void PaneController::search(const SearchContext &context) {
         return;
     }
 
+    const QPointer<RemoteModel> remoteModel = context.remoteModel;
     SearchRequest request;
     if (!promptSearch(context.dialogParent, context.panelLabel, &request))
         return;
+    // The connection can be lost while this is asked, and its model with it.
+    if (context.isRemote && !remoteModel) {
+        UiAlerts::warning(context.dialogParent,
+                          QCoreApplication::translate("MainWindow", "Remote"),
+                          QCoreApplication::translate(
+                              "MainWindow", "No active remote session."));
+        return;
+    }
 
     QString expressionError;
     const QRegularExpression expression =

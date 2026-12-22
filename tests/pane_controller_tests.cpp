@@ -15,6 +15,7 @@
 #include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QStandardItemModel>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -209,6 +210,44 @@ OPENSCP_TEST(testSearchInRemoteSubfolders, test) {
             found.join(QStringLiteral(", ")).toStdString());
     test.check(activities == 1,
                "a finished search should count as activity of the session");
+}
+
+// Confirming the search then read the model that went with the connection.
+OPENSCP_TEST(testASearchEndsWithTheConnection, test) {
+    QWidget window;
+    QTreeView view(&window);
+    QStandardItemModel local(1, 1);
+    view.setModel(&local);
+    auto remote = std::make_unique<RemoteModel>();
+    remote->setEntries(QStringLiteral("/home"), {});
+
+    openscpui::PaneController controller;
+    openscpui::PaneController::SearchContext context;
+    context.dialogParent = &window;
+    context.view = &view;
+    context.remoteModel = remote.get();
+    context.isRemote = true;
+    QString warning;
+    QTimer answers;
+    QObject::connect(&answers, &QTimer::timeout, &answers, [&] {
+        auto *dialog =
+            qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        if (auto *box = qobject_cast<QMessageBox *>(dialog)) {
+            warning = box->text();
+            box->reject();
+        } else if (auto *field = dialog->findChild<QLineEdit *>()) {
+            remote.reset();
+            field->setText(QStringLiteral("*"));
+            dialog->accept();
+        }
+    });
+    answers.start(5);
+    controller.search(context);
+    test.check(warning == QStringLiteral("No active remote session."),
+               "a search without its connection should say so: " +
+                   warning.toStdString());
 }
 
 // Qt's selectedRows() took 145 ms for 5000 separate rows, and the panel's
