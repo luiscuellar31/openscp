@@ -429,7 +429,8 @@ has for two seconds. Queued tasks do not count, since they may wait for a paused
 one, and neither does a scan that enough of them may be holding. Meanwhile
 `keepComputerAwake()` asks the system not to sleep, if Settings wants it:
 through a power assertion on macOS, the execution state on Windows, and the
-desktop portal on Linux.
+desktop portal on Linux. Once the work is over the window can call attention, if
+Settings wants that too.
 
 `SafeLocalFile` in the core owns local download publication and descriptor-based
 path operations for transfer tasks. The queue uses it to create or remove local

@@ -94,6 +94,9 @@ mientras una pregunta sobre ellos espera tu respuesta. La pantalla puede
 apagarse igualmente, y cerrar la tapa o elegir Reposo funcionan como siempre. En
 Linux lo hace el escritorio, a través de su portal (`xdg-desktop-portal`).
 
+Y puede llamar la atención, en el Dock o en la barra de tareas, cuando las
+transferencias terminan o se detienen mientras usas otra aplicación.
+
 Las descargas locales rechazan los enlaces simbólicos en las carpetas
 superiores del destino que el usuario puede modificar. Elige la carpeta física
 de destino cuando la ruta de una descarga contenga un enlace.

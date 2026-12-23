@@ -1633,6 +1633,8 @@ OPENSCP_TEST(testSettingsStartWithTheirExtrasOff, test) {
         {"settingsSkipSystemFiles",
          openscpui::settingskeys::kTransferSkipSystemFiles},
         {"settingsKeepAwake", openscpui::settingskeys::kTransferKeepAwake},
+        {"settingsAlertWhenFinished",
+         openscpui::settingskeys::kTransferAlertWhenFinished},
     };
     for (const Extra &extra : extras) {
         const std::string name = extra.control;

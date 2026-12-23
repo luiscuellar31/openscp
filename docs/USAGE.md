@@ -91,6 +91,9 @@ question about them waits for your answer. The screen may still turn off, and
 closing the lid or choosing Sleep works as usual. On Linux the desktop does it,
 through its portal (`xdg-desktop-portal`).
 
+And it can call attention, in the Dock or the taskbar, when the transfers finish
+or stop while you use another application.
+
 Local downloads reject symbolic links in user-writable destination parent
 folders. Choose the physical destination folder when a download path contains
 a link.

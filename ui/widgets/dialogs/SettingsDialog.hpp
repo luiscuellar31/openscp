@@ -167,6 +167,7 @@ class SettingsDialog : public QDialog {
         nullptr; // default global speed limit KB/s (0 = unlimited)
     QComboBox *existingFileMode_ = nullptr; // ask/skip/newer/rename
     QCheckBox *keepAwake_ = nullptr;
+    QCheckBox *alertWhenFinished_ = nullptr;
     QCheckBox *skipSystemFiles_ = nullptr; // .DS_Store and the like
     QComboBox *localFileDurability_ =
         nullptr; // durability used when publishing downloaded files

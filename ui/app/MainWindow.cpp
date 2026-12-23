@@ -91,6 +91,13 @@ namespace {
 
 constexpr int kPanelSplitterHandleWidth = 8;
 
+#ifdef Q_OS_MACOS
+// Without an end the icon would bounce until OpenSCP is opened.
+constexpr int kFinishedAlertMs = 2000;
+#else
+constexpr int kFinishedAlertMs = 0;
+#endif
+
 QIcon mainWindowActionIcon(const char *name) {
     return openscpui::paletteIcon(QStringLiteral(":/assets/icons/") +
                                   QLatin1String(name));
@@ -1862,6 +1869,8 @@ void MainWindow::followTransferActivity() {
     const bool busy = transferUiController_.transfersRunning() || scanning;
     if (busy)
         transferActivityTimer_->start();
+    else if (prefAlertWhenFinished_ && !QApplication::activeWindow())
+        QApplication::alert(this, kFinishedAlertMs);
     openscpui::keepComputerAwake(busy && prefKeepAwake_);
 }
 
@@ -2081,6 +2090,10 @@ void MainWindow::applyTransferPreferences() {
             .toBool();
     prefKeepAwake_ =
         settings.value(openscpui::settingskeys::kTransferKeepAwake, false)
+            .toBool();
+    prefAlertWhenFinished_ =
+        settings
+            .value(openscpui::settingskeys::kTransferAlertWhenFinished, false)
             .toBool();
     applyLocalFileDurabilityPreference();
     if (transferDlg_)

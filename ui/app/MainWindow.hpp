@@ -436,6 +436,7 @@ class MainWindow : public QMainWindow {
         TransferConflictPolicy::Ask;
     bool prefSkipSystemFiles_ = false;
     bool prefKeepAwake_ = false;
+    bool prefAlertWhenFinished_ = false;
     int prefGlobalSpeedKBps_ = 0;
     int prefNoHostVerificationTtlMin_ = 15;
     QMetaObject::Connection leftClickConn_;

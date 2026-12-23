@@ -592,6 +592,8 @@ SettingsDialog::buildSettingBindings() const {
     addBool(openscpui::settingskeys::kTransferSkipSystemFiles, false,
             skipSystemFiles_);
     addBool(openscpui::settingskeys::kTransferKeepAwake, false, keepAwake_);
+    addBool(openscpui::settingskeys::kTransferAlertWhenFinished, false,
+            alertWhenFinished_);
 
     const int maximumDurability =
         static_cast<int>(openscp::LocalFileDurability::FileAndDirectory);
@@ -1261,7 +1263,9 @@ void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
         {{&skipSystemFiles_, tr("Leave out .DS_Store, Thumbs.db and "
                                 "desktop.ini when uploading folders")},
          {&keepAwake_,
-          tr("Keep the computer awake while files are transferred")}});
+          tr("Keep the computer awake while files are transferred")},
+         {&alertWhenFinished_,
+          tr("Call attention when the transfers finish")}});
     skipSystemFiles_->setObjectName(QStringLiteral("settingsSkipSystemFiles"));
     skipSystemFiles_->setToolTip(
         tr("Finder and Explorer keep these files in the folders they show. "
@@ -1270,6 +1274,11 @@ void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
     keepAwake_->setToolTip(
         tr("The screen may still turn off, and you can still put the computer "
            "to sleep."));
+    alertWhenFinished_->setObjectName(
+        QStringLiteral("settingsAlertWhenFinished"));
+    alertWhenFinished_->setToolTip(
+        tr("While you use another application, the icon of OpenSCP stands out "
+           "in the Dock or the taskbar."));
     QFormLayout *concurrencyForm =
         addSection(transfersPage, tr("Concurrency and speed"));
     maxConcurrentSpin_ = addSpinRow(
@@ -1576,9 +1585,10 @@ void SettingsDialog::connectDirtyTracking() {
     for (QCheckBox *check :
          {showHidden_, reopenLocalFolders_, showConnOnStart_,
           showConnOnDisconnect_, showQueueOnEnqueue_, skipSystemFiles_,
-          keepAwake_, deleteSecretsOnRemove_, ftpsVerifyPeerDefault_,
-          knownHostsHashed_, fpHex_, terminalForceInteractiveLogin_,
-          terminalEnableSftpCliFallback_, autoCleanStaging_}) {
+          keepAwake_, alertWhenFinished_, deleteSecretsOnRemove_,
+          ftpsVerifyPeerDefault_, knownHostsHashed_, fpHex_,
+          terminalForceInteractiveLogin_, terminalEnableSftpCliFallback_,
+          autoCleanStaging_}) {
         bindDirtyFlag(check, &QCheckBox::toggled);
     }
     for (QLineEdit *edit : {defaultDownloadDirEdit_, ftpsCaCertPathDefaultEdit_,
