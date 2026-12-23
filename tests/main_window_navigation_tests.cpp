@@ -4,6 +4,7 @@
 #include "TestTrash.hpp"
 #include "app/MainWindow.hpp"
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/KeepAwake.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
@@ -1457,6 +1458,40 @@ class HalfwayDownloadClient final : public openscp::MockSftpClient {
         return false;
     }
 };
+
+// A computer that stayed awake afterwards would drain its battery.
+OPENSCP_TEST(testTheComputerStaysAwakeOnlyDuringTransfers, test) {
+    static int awake;
+    const auto original = std::exchange(
+        openscpui::keepComputerAwake, [](bool keep) { awake = keep ? 1 : 0; });
+    TemporaryDir temporary;
+    for (const bool wanted : {false, true}) {
+        awake = -1;
+        configureMainWindowSettings(settingsRootPath);
+        openscpui::AppSettings().setValue(
+            openscpui::settingskeys::kTransferKeepAwake, wanted);
+        MainWindow window;
+        auto *transfers = window.findChild<TransferManager *>();
+        transfers->setSessionIdentity(QStringLiteral("server"));
+        transfers->setConnectionFactory(
+            [](std::stop_token,
+               std::string &) -> std::unique_ptr<openscp::RemoteClient> {
+                return std::make_unique<HalfwayDownloadClient>();
+            });
+        const quint64 taskId = transfers->enqueueDownload(
+            QStringLiteral("/large.bin"),
+            temporary.filePath(QStringLiteral("large.bin")));
+        test.check(openscp::testsupport::waitUntil(
+                       [wanted] { return awake == (wanted ? 1 : 0); }),
+                   wanted ? "a transfer should keep the computer awake"
+                          : "without the option it should not");
+        transfers->cancelTask(taskId);
+        test.check(openscp::testsupport::waitUntil([] { return awake == 0; }),
+                   "the computer should be free to sleep afterwards");
+    }
+    openscpui::keepComputerAwake = original;
+    configureMainWindowSettings(settingsRootPath);
+}
 
 OPENSCP_TEST(testADragBeingPreparedShowsItsProgressAndCanBeGivenUp, test) {
     // The bar stayed at 0 % until the drag started, and disconnecting left the

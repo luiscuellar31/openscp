@@ -383,7 +383,7 @@ void MainWindow::runRemoteDownloadPrescan(
     auto resumeAfterBackpressure = std::make_shared<std::function<void()>>();
     *resumeAfterBackpressure = [this, state] {
         if (!state->backpressurePaused || state->cancelRequested->load() ||
-            state->pendingTransferTasks.size() >= 1000) {
+            state->pendingTransferTasks.size() >= kScanResumesBelow) {
             return;
         }
         state->backpressurePaused = false;
@@ -721,6 +721,7 @@ void MainWindow::startLocalUploadDiscovery(
     LocalTreeDiscoveryOptions options;
     // A move without them would leave its folders behind, not empty.
     options.skipSystemFiles = prefSkipSystemFiles_ && !moveSources;
+    options.pendingLowWatermark = kScanResumesBelow;
     options.roots.reserve(localRemoteRoots.size());
     for (const auto &root : localRemoteRoots) {
         options.roots.push_back({root.first});

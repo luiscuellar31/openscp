@@ -56,6 +56,32 @@ OPENSCP_TEST(testCompletionIsNotRepeated, test) {
                "unchanged terminal tasks should not repeat UI effects");
 }
 
+// The computer is kept awake meanwhile, so nothing else may count.
+OPENSCP_TEST(testOnlyRunningAndRetriedTransfersAreRunning, test) {
+    using Status = TransferTask::Status;
+    openscpui::TransferUiController controller;
+    const auto runningAfter = [&controller](Status status) {
+        (void)controller.observe(
+            {downloadWithStatus(1, QStringLiteral("/local/a.txt"), status)}, {},
+            false, {});
+        return controller.transfersRunning();
+    };
+    for (const Status status :
+         {Status::Queued, Status::Paused, Status::WaitingForConnection,
+          Status::Done, Status::Error, Status::Canceled, Status::Skipped,
+          Status::Warning}) {
+        test.check(runningAfter(Status::Running) && !runningAfter(status) &&
+                       runningAfter(Status::RetryWaiting) &&
+                       !runningAfter(status),
+                   "a transfer that stops should not count as running: " +
+                       std::to_string(static_cast<int>(status)));
+    }
+    test.check(runningAfter(Status::Running), "it should run again");
+    (void)controller.observe({}, {1}, false, {});
+    test.check(!controller.transfersRunning(),
+               "a transfer that leaves the queue should not count");
+}
+
 OPENSCP_TEST(testRemoteRootBoundaries, test) {
     openscpui::TransferUiController controller;
     const QVector<TransferTask> tasks{

@@ -24,12 +24,19 @@ TransferUiUpdate TransferUiController::observe(
     for (const quint64 taskId : removedIds) {
         completedTaskIds_.remove(taskId);
         downloadsToOpen_.remove(taskId);
+        runningTaskIds_.remove(taskId);
     }
 
     int completedTransfers = 0;
     QString firstCompletionMessage;
 
     for (const TransferTask &task : upserts) {
+        if (task.status == TransferTask::Status::Running ||
+            task.status == TransferTask::Status::RetryWaiting)
+            runningTaskIds_.insert(task.taskId);
+        else
+            runningTaskIds_.remove(task.taskId);
+
         if (downloadsToOpen_.contains(task.taskId) &&
             isTerminalTransferStatus(task.status)) {
             if (task.status == TransferTask::Status::Done &&
@@ -102,6 +109,7 @@ void TransferUiController::openDownloadWhenCompleted(quint64 taskId) {
 void TransferUiController::reset() {
     completedTaskIds_.clear();
     downloadsToOpen_.clear();
+    runningTaskIds_.clear();
 }
 
 QString TransferUiController::pathBelowRemoteRoot(const QString &candidatePath,

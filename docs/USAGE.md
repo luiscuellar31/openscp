@@ -86,6 +86,11 @@ Finder and Explorer keep in the folders they show, when a folder is uploaded.
 Moving a folder takes them along, and a file chosen by itself is always
 uploaded.
 
+It can also keep the computer awake while files are transferred, and while a
+question about them waits for your answer. The screen may still turn off, and
+closing the lid or choosing Sleep works as usual. On Linux the desktop does it,
+through its portal (`xdg-desktop-portal`).
+
 Local downloads reject symbolic links in user-writable destination parent
 folders. Choose the physical destination folder when a download path contains
 a link.

@@ -92,7 +92,7 @@ Destination: %2</numerusform>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="594"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1019"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1020"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -108,7 +108,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1017"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1018"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>
@@ -132,7 +132,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1516"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1524"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -140,7 +140,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1520"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1528"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>

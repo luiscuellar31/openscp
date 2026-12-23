@@ -422,6 +422,15 @@ the selection again only after it changes or loses rows, and takes the
 selected tasks' state from the table model, never from the queue under its
 lock.
 
+`MainWindow::followTransferActivity()` tells when the queue is at work: from the
+first task that runs, while any runs or waits to be tried again
+(`TransferUiController`) or a folder is still being scanned, and until nothing
+has for two seconds. Queued tasks do not count, since they may wait for a paused
+one, and neither does a scan that enough of them may be holding. Meanwhile
+`keepComputerAwake()` asks the system not to sleep, if Settings wants it:
+through a power assertion on macOS, the execution state on Windows, and the
+desktop portal on Linux.
+
 `SafeLocalFile` in the core owns local download publication and descriptor-based
 path operations for transfer tasks. The queue uses it to create or remove local
 entries without following symbolic links in user-writable parent directories.

@@ -89,6 +89,11 @@ que el Finder y el Explorador guardan en las carpetas que muestran, al subir una
 carpeta. Mover una carpeta sí se los lleva, y un archivo elegido por separado se
 sube siempre.
 
+También puede mantener despierto el equipo mientras se transfieren archivos, o
+mientras una pregunta sobre ellos espera tu respuesta. La pantalla puede
+apagarse igualmente, y cerrar la tapa o elegir Reposo funcionan como siempre. En
+Linux lo hace el escritorio, a través de su portal (`xdg-desktop-portal`).
+
 Las descargas locales rechazan los enlaces simbólicos en las carpetas
 superiores del destino que el usuario puede modificar. Elige la carpeta física
 de destino cuando la ruta de una descarga contenga un enlace.

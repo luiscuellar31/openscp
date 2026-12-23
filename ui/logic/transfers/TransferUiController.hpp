@@ -37,6 +37,9 @@ class TransferUiController {
     // Opens the download where it was saved, which "Rename" on a conflict
     // makes another path than the one requested.
     void openDownloadWhenCompleted(quint64 taskId);
+    // Whether a task is running or about to be tried again. The queued ones
+    // may be waiting for one that is paused.
+    bool transfersRunning() const { return !runningTaskIds_.isEmpty(); }
     void reset();
 
     private:
@@ -47,6 +50,7 @@ class TransferUiController {
 
     QSet<quint64> completedTaskIds_;
     QSet<quint64> downloadsToOpen_;
+    QSet<quint64> runningTaskIds_;
 };
 
 } // namespace openscpui

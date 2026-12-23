@@ -401,6 +401,8 @@ class MainWindow : public QMainWindow {
     void saveMainWindowUiState() const;
     void saveRightHeaderState() const;
     bool restoreRightHeaderState(bool remoteMode);
+    // Acts on the start and the end of the work of the queue.
+    void followTransferActivity();
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                 const QVector<quint64> &removedIds);
     QString preferredLocalHomePath() const;
@@ -433,6 +435,7 @@ class MainWindow : public QMainWindow {
     TransferConflictPolicy prefExistingFilePolicy_ =
         TransferConflictPolicy::Ask;
     bool prefSkipSystemFiles_ = false;
+    bool prefKeepAwake_ = false;
     int prefGlobalSpeedKBps_ = 0;
     int prefNoHostVerificationTtlMin_ = 15;
     QMetaObject::Connection leftClickConn_;
@@ -473,7 +476,11 @@ class MainWindow : public QMainWindow {
     QSet<LocalTreeDiscovery *> activeLocalUploadDiscoveries_;
     std::shared_ptr<std::atomic<bool>> remoteScanCancelRequested_;
     std::atomic<bool> remoteScanInProgress_{false};
+    // A scan held because too many of its tasks waited goes on once fewer than
+    // these do.
+    static constexpr int kScanResumesBelow = 1000;
     QTimer *uploadRefreshTimer_ = nullptr;
+    QTimer *transferActivityTimer_ = nullptr;
     // Uploads that finished in the visible remote folder since its last
     // update, and whether one of them added a folder, which takes a listing.
     QSet<QString> uploadedRemoteRows_;

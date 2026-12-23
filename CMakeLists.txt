@@ -374,6 +374,8 @@ add_library(openscp_ui_logic STATIC
     ui/logic/updates/WindowsSetupInstaller.cpp
     ui/logic/common/AppSettings.hpp
     ui/logic/common/AppSettings.cpp
+    ui/logic/common/KeepAwake.hpp
+    ui/logic/common/KeepAwake.cpp
     ui/logic/common/LocalLinks.hpp
     ui/logic/common/StagingStore.hpp
     ui/logic/common/StagingStore.cpp
@@ -637,6 +639,7 @@ endif()
 if (APPLE)
     target_link_libraries(openscp_ui_logic PRIVATE
         "-framework CoreFoundation"
+        "-framework IOKit"
         "-framework Security"
     )
 elseif(WIN32)

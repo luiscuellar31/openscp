@@ -3,6 +3,7 @@
 #include "app/MainWindow.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/KeepAwake.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
@@ -1318,6 +1319,13 @@ void MainWindow::initializeRuntimeState() {
                 uploadStatJobs_.insert(job);
         }
     });
+    // Nothing runs for a moment between two files, so the work is over once
+    // the queue has been quiet for a while.
+    transferActivityTimer_ = new QTimer(this);
+    transferActivityTimer_->setSingleShot(true);
+    transferActivityTimer_->setInterval(2000);
+    connect(transferActivityTimer_, &QTimer::timeout, this,
+            &MainWindow::followTransferActivity);
     connect(transferMgr_, &TransferManager::tasksAdded, this,
             [this](const QVector<quint64> &ids) {
                 handleTransferUiUpdate(ids, {});
@@ -1845,6 +1853,18 @@ void MainWindow::searchItemsInCurrentFolder(QTreeView *view,
     paneController_->search(context);
 }
 
+void MainWindow::followTransferActivity() {
+    // With this many tasks waiting, maybe for a paused queue, a scan may be
+    // held, so then only the ones that run tell.
+    const bool scanning = activeTransferIds_.size() < kScanResumesBelow &&
+                          (remoteScanInProgress_.load() ||
+                           !activeLocalUploadDiscoveries_.isEmpty());
+    const bool busy = transferUiController_.transfersRunning() || scanning;
+    if (busy)
+        transferActivityTimer_->start();
+    openscpui::keepComputerAwake(busy && prefKeepAwake_);
+}
+
 void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                         const QVector<quint64> &removedIds) {
     if (!transferMgr_) {
@@ -1872,6 +1892,8 @@ void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                     name.startsWith(QLatin1Char('.'))) ||
                    rightRemoteModel_->hasEntry(name);
         });
+    if (transferUiController_.transfersRunning())
+        followTransferActivity();
     if (!update.completionMessage.isEmpty())
         statusBar()->showMessage(update.completionMessage, 5000);
     for (const QString &localPath : update.completedDownloadPathsToOpen) {
@@ -2056,6 +2078,9 @@ void MainWindow::applyTransferPreferences() {
     prefExistingFilePolicy_ = storedExistingFilePolicy(settings);
     prefSkipSystemFiles_ =
         settings.value(openscpui::settingskeys::kTransferSkipSystemFiles, false)
+            .toBool();
+    prefKeepAwake_ =
+        settings.value(openscpui::settingskeys::kTransferKeepAwake, false)
             .toBool();
     applyLocalFileDurabilityPreference();
     if (transferDlg_)

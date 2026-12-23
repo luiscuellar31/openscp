@@ -85,6 +85,7 @@ inline constexpr char kTransferLocalFileDurability[] =
 // destination of a transfer.
 inline constexpr char kTransferExistingFileMode[] = "Transfer/existingFileMode";
 inline constexpr char kTransferSkipSystemFiles[] = "Transfer/skipSystemFiles";
+inline constexpr char kTransferKeepAwake[] = "Transfer/keepAwake";
 inline constexpr char kTransferDefaultQueueAutoClearMode[] =
     "Transfer/defaultQueueAutoClearMode";
 inline constexpr char kTransferDefaultQueueAutoClearMinutes[] =

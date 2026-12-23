@@ -591,6 +591,7 @@ SettingsDialog::buildSettingBindings() const {
                    QStringLiteral("ask"), existingFileMode_);
     addBool(openscpui::settingskeys::kTransferSkipSystemFiles, false,
             skipSystemFiles_);
+    addBool(openscpui::settingskeys::kTransferKeepAwake, false, keepAwake_);
 
     const int maximumDurability =
         static_cast<int>(openscp::LocalFileDurability::FileAndDirectory);
@@ -1258,11 +1259,17 @@ void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
     addTrackedCheckRows(
         behaviorForm, transfersPage,
         {{&skipSystemFiles_, tr("Leave out .DS_Store, Thumbs.db and "
-                                "desktop.ini when uploading folders")}});
+                                "desktop.ini when uploading folders")},
+         {&keepAwake_,
+          tr("Keep the computer awake while files are transferred")}});
     skipSystemFiles_->setObjectName(QStringLiteral("settingsSkipSystemFiles"));
     skipSystemFiles_->setToolTip(
         tr("Finder and Explorer keep these files in the folders they show. "
            "Moving a folder takes them along."));
+    keepAwake_->setObjectName(QStringLiteral("settingsKeepAwake"));
+    keepAwake_->setToolTip(
+        tr("The screen may still turn off, and you can still put the computer "
+           "to sleep."));
     QFormLayout *concurrencyForm =
         addSection(transfersPage, tr("Concurrency and speed"));
     maxConcurrentSpin_ = addSpinRow(
@@ -1569,8 +1576,8 @@ void SettingsDialog::connectDirtyTracking() {
     for (QCheckBox *check :
          {showHidden_, reopenLocalFolders_, showConnOnStart_,
           showConnOnDisconnect_, showQueueOnEnqueue_, skipSystemFiles_,
-          deleteSecretsOnRemove_, ftpsVerifyPeerDefault_, knownHostsHashed_,
-          fpHex_, terminalForceInteractiveLogin_,
+          keepAwake_, deleteSecretsOnRemove_, ftpsVerifyPeerDefault_,
+          knownHostsHashed_, fpHex_, terminalForceInteractiveLogin_,
           terminalEnableSftpCliFallback_, autoCleanStaging_}) {
         bindDirtyFlag(check, &QCheckBox::toggled);
     }
