@@ -132,7 +132,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1517"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1516"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -140,7 +140,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1521"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1520"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -148,7 +148,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="159"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="168"/>
         <source>Move %n items?
 Source: %1
 Destination: %2
@@ -165,7 +165,7 @@ Items on another volume will be copied and then removed.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="476"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="485"/>
         <source>Upload %n items and delete them from this computer?
 Source: %1
 Destination: %2</source>
@@ -179,7 +179,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="531"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="540"/>
         <source>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</source>
@@ -193,7 +193,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="540"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="549"/>
         <source>Move %n items from this folder to the Trash?
 %1</source>
         <translation>
@@ -204,7 +204,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="576"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="585"/>
         <source>%n items could not be moved to the Trash:
 %1
 Delete them permanently?</source>

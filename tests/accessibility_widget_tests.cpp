@@ -1628,6 +1628,8 @@ OPENSCP_TEST(testSettingsStartWithTheirExtrasOff, test) {
         const char *key;
     };
     constexpr Extra extras[] = {
+        {"settingsReopenLocalFolders",
+         openscpui::settingskeys::kUiReopenLocalFolders},
         {"settingsSkipSystemFiles",
          openscpui::settingskeys::kTransferSkipSystemFiles},
     };

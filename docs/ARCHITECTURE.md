@@ -724,6 +724,8 @@ Path navigation is split by responsibility:
 - `MainWindow` selects the local or remote presentation, performs navigation,
   and persists history and favorites through `NavigationStore`, which reports
   a save that fails once, until a save works again, so the window can say so.
+  When Settings asks to start in the last folders, it saves the two local ones
+  with the state of the window.
 
 ## Adding a change
 

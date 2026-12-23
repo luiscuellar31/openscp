@@ -140,7 +140,8 @@ class MainWindow : public QMainWindow {
     // changes a panel's mode, folder or selection calls it.
     void refreshActionStates();
     bool canGoUpRight() const;
-    void initializePanels(const QString &homePath);
+    void initializePanels(const QString &leftFolder,
+                          const QString &rightFolder);
     void initializeMainToolbar();
     void initializeMenuBarActions();
     void initializePanelInteractions();
@@ -403,6 +404,9 @@ class MainWindow : public QMainWindow {
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                 const QVector<quint64> &removedIds);
     QString preferredLocalHomePath() const;
+    // Where a local panel starts: the home folder, or the one saved under
+    // `key` when Settings asks for the last ones.
+    QString initialLocalFolder(const char *key) const;
     // `path`, or the closest folder above it that exists.
     QString closestLocalFolder(QString path) const;
 

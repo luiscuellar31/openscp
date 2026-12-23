@@ -23,6 +23,10 @@ for the selected local panel or remote session. See
 [Keyboard shortcuts](KEYBOARD_SHORTCUTS.md) for the complete shortcut
 reference and panel-specific behavior.
 
+The local panels start in the home folder. **Settings → General → Open the last
+used folders on startup** makes them start where they were when OpenSCP was
+closed, or in the closest folder above that still exists.
+
 ## Connections
 
 Canceling a connection or closing the window also cancels pending SSH

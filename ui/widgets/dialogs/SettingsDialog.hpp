@@ -121,6 +121,7 @@ class SettingsDialog : public QDialog {
     QComboBox *clickMode_ = nullptr;        // single click vs double click
     QComboBox *openBehaviorMode_ = nullptr; // ask/reveal/open downloaded files
     QComboBox *localDeleteMode_ = nullptr;  // to the Trash or for good
+    QCheckBox *reopenLocalFolders_ = nullptr; // start where it was closed
     QKeySequenceEdit *queueShortcutEdit_ =
         nullptr; // shortcut to open transfer queue
     QKeySequenceEdit *historyShortcutEdit_ =

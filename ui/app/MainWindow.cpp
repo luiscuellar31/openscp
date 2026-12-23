@@ -307,8 +307,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     });
     sessionController_ = new openscpui::SessionController(this);
     paneController_ = new openscpui::PaneController(this);
-    const QString home = preferredLocalHomePath();
-    initializePanels(home);
+    initializePanels(
+        initialLocalFolder(openscpui::settingskeys::kMainWindowLeftFolder),
+        initialLocalFolder(openscpui::settingskeys::kMainWindowRightFolder));
     initializeMainToolbar();
     initializeMenuBarActions();
     initializePanelInteractions();
@@ -316,7 +317,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     initializeUpdates();
 }
 
-void MainWindow::initializePanels(const QString &home) {
+void MainWindow::initializePanels(const QString &leftFolder,
+                                  const QString &rightFolder) {
     // Models
     leftModel_ = new LocalFileModel(this);
     rightLocalModel_ = new LocalFileModel(this);
@@ -330,19 +332,16 @@ void MainWindow::initializePanels(const QString &home) {
     leftModel_->setResolveSymlinks(false);
     rightLocalModel_->setResolveSymlinks(false);
 
-    // Initial paths: local home (fallback to root if HOME is unavailable)
-    leftModel_->setRootPath(home);
-    rightLocalModel_->setRootPath(home);
-
     // Views
     leftView_ = new DragAwareTreeView(this);
     rightView_ = new DragAwareTreeView(this);
     leftView_->setObjectName(QStringLiteral("leftFileView"));
     rightView_->setObjectName(QStringLiteral("rightFileView"));
 
-    configurePanelTreeView(leftView_, leftModel_, leftModel_->index(home));
+    configurePanelTreeView(leftView_, leftModel_,
+                           leftModel_->setRootPath(leftFolder));
     configurePanelTreeView(rightView_, rightLocalModel_,
-                           rightLocalModel_->index(home));
+                           rightLocalModel_->setRootPath(rightFolder));
     openscpui::keepSelectionWhenSorted(*leftView_, *leftModel_);
     openscpui::keepSelectionWhenSorted(*rightView_, *rightLocalModel_);
     applyDefaultPanelColumns(leftView_, false);
@@ -360,9 +359,9 @@ void MainWindow::initializePanels(const QString &home) {
     // Keep the path visually flat while allowing direct navigation through
     // each parent segment. Manual entry lives in a dedicated dialog.
     leftPath_ = new openscpui::PathNavigationBar(openscpui::PathFlavor::Local,
-                                                 home, leftPane);
+                                                 leftFolder, leftPane);
     rightPath_ = new openscpui::PathNavigationBar(openscpui::PathFlavor::Local,
-                                                  home, rightPane);
+                                                  rightFolder, rightPane);
     leftPath_->setObjectName(QStringLiteral("leftPathNavigationBar"));
     rightPath_->setObjectName(QStringLiteral("rightPathNavigationBar"));
     leftView_->setAccessibleName(tr("Local panel - left"));
@@ -1765,6 +1764,13 @@ void MainWindow::saveMainWindowUiState() const {
         settings.setValue(openscpui::settingskeys::kMainWindowLeftHeaderState,
                           leftView_->header()->saveState());
     saveRightHeaderState();
+    if (settings.value(openscpui::settingskeys::kUiReopenLocalFolders, false)
+            .toBool()) {
+        settings.setValue(openscpui::settingskeys::kMainWindowLeftFolder,
+                          leftModel_->rootPath());
+        settings.setValue(openscpui::settingskeys::kMainWindowRightFolder,
+                          rightLocalModel_->rootPath());
+    }
     settings.sync();
 }
 

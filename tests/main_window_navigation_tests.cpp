@@ -2304,6 +2304,56 @@ OPENSCP_TEST(testPanelsOpenAgainTheFolderQtForgets, test) {
     }
 }
 
+OPENSCP_TEST(testPanelsCanStartWhereTheyWereClosed, test) {
+    TemporaryDir temporary;
+    const QDir base(QFileInfo(temporary.path()).canonicalFilePath());
+    // Qt finds no folder inside a hidden one that it listed without them.
+    const QString left = base.filePath(QStringLiteral(".hidden/left"));
+    const QString right = base.filePath(QStringLiteral("right"));
+    const bool created =
+        QDir().mkpath(left + QStringLiteral("/inside")) && QDir().mkpath(right);
+    test.check(created, "the panels need their folders");
+    if (!created)
+        return;
+    const auto shows = [](const openscpui::PathNavigationBar *path,
+                          const DragAwareTreeView *view,
+                          const QString &folder) {
+        const auto *files = qobject_cast<QFileSystemModel *>(view->model());
+        return path->path() == folder &&
+               files->filePath(view->rootIndex()) == folder;
+    };
+    for (const bool reopen : {false, true}) {
+        configureMainWindowSettings(settingsRootPath);
+        openscpui::AppSettings().setValue(
+            openscpui::settingskeys::kUiReopenLocalFolders, reopen);
+        QString home;
+        {
+            MainWindow window;
+            const MainWindowFocusParts parts = focusParts(window);
+            home = parts.leftPath->path();
+            parts.leftPath->pathRequested(left);
+            parts.rightPath->pathRequested(right);
+            window.show();
+            window.close();
+        }
+        // A folder that went away gives the one above it.
+        const bool gone = QDir().rmdir(right);
+        MainWindow window;
+        window.show();
+        flushUiEvents();
+        const MainWindowFocusParts parts = focusParts(window);
+        test.check(
+            gone &&
+                shows(parts.leftPath, parts.leftView, reopen ? left : home) &&
+                shows(parts.rightPath, parts.rightView,
+                      reopen ? base.path() : home),
+            reopen ? "the panels should start where they were closed"
+                   : "the panels should start in the home folder");
+        QDir().mkpath(right);
+    }
+    configureMainWindowSettings(settingsRootPath);
+}
+
 OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
     TemporaryDir temporary;
 

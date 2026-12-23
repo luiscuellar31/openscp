@@ -23,6 +23,7 @@ inline constexpr char kUiLanguage[] = "UI/language";
 inline constexpr char kUiAppIconStyle[] = "UI/appIconStyle";
 inline constexpr char kUiShowHidden[] = "UI/showHidden";
 inline constexpr char kUiShowConnectionOnStart[] = "UI/showConnOnStart";
+inline constexpr char kUiReopenLocalFolders[] = "UI/reopenLocalFolders";
 inline constexpr char kUiOpenSiteManagerOnDisconnect[] =
     "UI/openSiteManagerOnDisconnect";
 inline constexpr char kUiSingleClick[] = "UI/singleClick";
@@ -35,6 +36,8 @@ inline constexpr char kMainWindowGeometry[] = "UI/mainWindow/geometry";
 inline constexpr char kMainWindowState[] = "UI/mainWindow/windowState";
 inline constexpr char kMainWindowSplitterState[] =
     "UI/mainWindow/splitterState";
+inline constexpr char kMainWindowLeftFolder[] = "UI/mainWindow/leftFolder";
+inline constexpr char kMainWindowRightFolder[] = "UI/mainWindow/rightFolder";
 inline constexpr char kMainWindowLeftHeaderState[] =
     "UI/mainWindow/leftHeaderState";
 inline constexpr char kMainWindowRightHeaderLocal[] =

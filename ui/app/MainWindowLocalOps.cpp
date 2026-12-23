@@ -131,6 +131,15 @@ QString MainWindow::preferredLocalHomePath() const {
     return QDir::rootPath();
 }
 
+QString MainWindow::initialLocalFolder(const char *key) const {
+    const openscpui::AppSettings settings;
+    const bool reopen =
+        settings.value(openscpui::settingskeys::kUiReopenLocalFolders, false)
+            .toBool();
+    return closestLocalFolder(reopen ? settings.value(key).toString()
+                                     : QString());
+}
+
 QString MainWindow::closestLocalFolder(QString path) const {
     while (!path.isEmpty() && !QDir(path).exists()) {
         const QString above = QFileInfo(path).absolutePath();

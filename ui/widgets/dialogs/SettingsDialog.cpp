@@ -366,6 +366,8 @@ SettingsDialog::buildSettingBindings() const {
     };
     const BoolBindingSpec generalBoolBindings[] = {
         {openscpui::settingskeys::kUiShowHidden, false, showHidden_},
+        {openscpui::settingskeys::kUiReopenLocalFolders, false,
+         reopenLocalFolders_},
         {openscpui::settingskeys::kUiShowConnectionOnStart, true,
          showConnOnStart_},
         {openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect, true,
@@ -1136,9 +1138,15 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
     addTrackedCheckRows(
         behaviorForm, generalPage,
         {{&showHidden_, tr("Show hidden files")},
+         {&reopenLocalFolders_, tr("Open the last used folders on startup")},
          {&showConnOnStart_, tr("Open Site Manager on startup")},
          {&showConnOnDisconnect_, tr("Open Site Manager on disconnect")},
          {&showQueueOnEnqueue_, tr("Open queue when enqueuing transfers")}});
+    reopenLocalFolders_->setObjectName(
+        QStringLiteral("settingsReopenLocalFolders"));
+    reopenLocalFolders_->setToolTip(
+        tr("In the panels of this computer. Otherwise they start in your home "
+           "folder."));
     QFormLayout *filesForm = addSection(generalPage, tr("Files and window"));
     addBrowsePathRow(filesForm, generalPage, tr("Download folder:"),
                      tr("Select download folder"), false,
@@ -1559,11 +1567,11 @@ void SettingsDialog::connectDirtyTracking() {
         bindDirtyFlag(combo, qOverload<int>(&QComboBox::currentIndexChanged));
     }
     for (QCheckBox *check :
-         {showHidden_, showConnOnStart_, showConnOnDisconnect_,
-          showQueueOnEnqueue_, skipSystemFiles_, deleteSecretsOnRemove_,
-          ftpsVerifyPeerDefault_, knownHostsHashed_, fpHex_,
-          terminalForceInteractiveLogin_, terminalEnableSftpCliFallback_,
-          autoCleanStaging_}) {
+         {showHidden_, reopenLocalFolders_, showConnOnStart_,
+          showConnOnDisconnect_, showQueueOnEnqueue_, skipSystemFiles_,
+          deleteSecretsOnRemove_, ftpsVerifyPeerDefault_, knownHostsHashed_,
+          fpHex_, terminalForceInteractiveLogin_,
+          terminalEnableSftpCliFallback_, autoCleanStaging_}) {
         bindDirtyFlag(check, &QCheckBox::toggled);
     }
     for (QLineEdit *edit : {defaultDownloadDirEdit_, ftpsCaCertPathDefaultEdit_,

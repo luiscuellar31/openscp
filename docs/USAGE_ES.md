@@ -24,6 +24,10 @@ recientes y los favoritos del panel local o de la sesión remota seleccionada.
 Consulta [Atajos de teclado](KEYBOARD_SHORTCUTS.md) para conocer todos los
 atajos y cuándo dependen del panel activo.
 
+Los paneles locales empiezan en la carpeta personal. **Ajustes → General → Abrir
+las últimas carpetas usadas al iniciar** hace que empiecen donde estaban al
+cerrar OpenSCP, o en la carpeta superior más cercana que siga existiendo.
+
 ## Conexiones
 
 Cancelar una conexión o cerrar la ventana también cancela las solicitudes
