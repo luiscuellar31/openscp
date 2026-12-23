@@ -81,6 +81,7 @@ inline constexpr char kTransferLocalFileDurability[] =
 // "ask", "skip", "newer" or "rename", for a file that is already at the
 // destination of a transfer.
 inline constexpr char kTransferExistingFileMode[] = "Transfer/existingFileMode";
+inline constexpr char kTransferSkipSystemFiles[] = "Transfer/skipSystemFiles";
 inline constexpr char kTransferDefaultQueueAutoClearMode[] =
     "Transfer/defaultQueueAutoClearMode";
 inline constexpr char kTransferDefaultQueueAutoClearMinutes[] =

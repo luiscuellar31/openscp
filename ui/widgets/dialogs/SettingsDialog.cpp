@@ -587,6 +587,8 @@ SettingsDialog::buildSettingBindings() const {
 
     addStringCombo(openscpui::settingskeys::kTransferExistingFileMode,
                    QStringLiteral("ask"), existingFileMode_);
+    addBool(openscpui::settingskeys::kTransferSkipSystemFiles, false,
+            skipSystemFiles_);
 
     const int maximumDurability =
         static_cast<int>(openscp::LocalFileDurability::FileAndDirectory);
@@ -1245,6 +1247,14 @@ void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
         Qt::ToolTipRole);
     existingFileMode_->setItemData(
         3, tr("Adds a number to the name of the new file."), Qt::ToolTipRole);
+    addTrackedCheckRows(
+        behaviorForm, transfersPage,
+        {{&skipSystemFiles_, tr("Leave out .DS_Store, Thumbs.db and "
+                                "desktop.ini when uploading folders")}});
+    skipSystemFiles_->setObjectName(QStringLiteral("settingsSkipSystemFiles"));
+    skipSystemFiles_->setToolTip(
+        tr("Finder and Explorer keep these files in the folders they show. "
+           "Moving a folder takes them along."));
     QFormLayout *concurrencyForm =
         addSection(transfersPage, tr("Concurrency and speed"));
     maxConcurrentSpin_ = addSpinRow(
@@ -1550,9 +1560,10 @@ void SettingsDialog::connectDirtyTracking() {
     }
     for (QCheckBox *check :
          {showHidden_, showConnOnStart_, showConnOnDisconnect_,
-          showQueueOnEnqueue_, deleteSecretsOnRemove_, ftpsVerifyPeerDefault_,
-          knownHostsHashed_, fpHex_, terminalForceInteractiveLogin_,
-          terminalEnableSftpCliFallback_, autoCleanStaging_}) {
+          showQueueOnEnqueue_, skipSystemFiles_, deleteSecretsOnRemove_,
+          ftpsVerifyPeerDefault_, knownHostsHashed_, fpHex_,
+          terminalForceInteractiveLogin_, terminalEnableSftpCliFallback_,
+          autoCleanStaging_}) {
         bindDirtyFlag(check, &QCheckBox::toggled);
     }
     for (QLineEdit *edit : {defaultDownloadDirEdit_, ftpsCaCertPathDefaultEdit_,

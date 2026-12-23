@@ -80,6 +80,11 @@ Un movimiento deja en su sitio lo que omite. OpenSCP sigue preguntando cuando un
 servidor no dice la fecha, en una sincronización y al abrir un archivo remoto.
 Las subidas solo con SCP no pueden mirar antes, así que reemplazan el archivo.
 
+La misma página permite dejar fuera `.DS_Store`, `Thumbs.db` y `desktop.ini`,
+que el Finder y el Explorador guardan en las carpetas que muestran, al subir una
+carpeta. Mover una carpeta sí se los lleva, y un archivo elegido por separado se
+sube siempre.
+
 Las descargas locales rechazan los enlaces simbólicos en las carpetas
 superiores del destino que el usuario puede modificar. Elige la carpeta física
 de destino cuando la ruta de una descarga contenga un enlace.

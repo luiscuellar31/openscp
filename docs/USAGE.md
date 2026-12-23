@@ -77,6 +77,11 @@ skips. OpenSCP still asks when a server does not tell the date, in a
 synchronization, and when a remote file is opened. Uploads with SCP only cannot
 look first, so they replace the file.
 
+The same page can leave out `.DS_Store`, `Thumbs.db` and `desktop.ini`, which
+Finder and Explorer keep in the folders they show, when a folder is uploaded.
+Moving a folder takes them along, and a file chosen by itself is always
+uploaded.
+
 Local downloads reject symbolic links in user-writable destination parent
 folders. Choose the physical destination folder when a download path contains
 a link.

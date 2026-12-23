@@ -2048,6 +2048,9 @@ void MainWindow::applyTransferPreferences() {
     if (std::exchange(prefGlobalSpeedKBps_, globalSpeed) != globalSpeed)
         transferMgr_->setGlobalSpeedLimitKBps(globalSpeed);
     prefExistingFilePolicy_ = storedExistingFilePolicy(settings);
+    prefSkipSystemFiles_ =
+        settings.value(openscpui::settingskeys::kTransferSkipSystemFiles, false)
+            .toBool();
     applyLocalFileDurabilityPreference();
     if (transferDlg_)
         QMetaObject::invokeMethod(transferDlg_, "refresh",

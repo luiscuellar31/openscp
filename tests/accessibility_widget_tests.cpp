@@ -1621,6 +1621,36 @@ OPENSCP_TEST(testSettingsChooseWhatHappensToFiles, test) {
     }
 }
 
+// Until one is checked, OpenSCP works as it did before having it.
+OPENSCP_TEST(testSettingsStartWithTheirExtrasOff, test) {
+    struct Extra {
+        const char *control;
+        const char *key;
+    };
+    constexpr Extra extras[] = {
+        {"settingsSkipSystemFiles",
+         openscpui::settingskeys::kTransferSkipSystemFiles},
+    };
+    for (const Extra &extra : extras) {
+        const std::string name = extra.control;
+        openscpui::AppSettings().remove(extra.key);
+        SettingsDialogFixture fixture;
+        auto *check = fixture.dialog.findChild<QCheckBox *>(
+            QString::fromLatin1(extra.control));
+        auto *apply = fixture.dialog.findChild<QPushButton *>(
+            QStringLiteral("settingsApplyButton"));
+        test.check(check && apply && !check->isChecked(),
+                   name + " should start unchecked");
+        if (!check || !apply)
+            continue;
+        check->setChecked(true);
+        apply->click();
+        test.check(openscpui::AppSettings().value(extra.key).toBool(),
+                   name + " should be saved");
+        openscpui::AppSettings().remove(extra.key);
+    }
+}
+
 OPENSCP_TEST(testSettingsLabelsAndFieldsShareAxes, test) {
     SettingsDialogFixture fixture;
     test.check(fixture.valid(),

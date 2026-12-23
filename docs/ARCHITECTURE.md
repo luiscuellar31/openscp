@@ -179,6 +179,8 @@ the configured batch size rather than directory width. Batch acknowledgement,
 queue backpressure and large-tree confirmation pause enumeration. The depth
 limit checks only whether a first entry exists, using the same hidden/system
 filters; links are never followed and the existing omission counters remain.
+`skipSystemFiles` leaves out what Finder and Explorer keep in the folders they
+show; a move never sets it, since its folders would stay behind, not empty.
 Sibling order follows the filesystem and is not guaranteed.
 
 Models store results; they do not fetch them. Dialogs collect input; they do not

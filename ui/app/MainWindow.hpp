@@ -428,6 +428,7 @@ class MainWindow : public QMainWindow {
     bool prefShowQueueOnEnqueue_ = true;
     TransferConflictPolicy prefExistingFilePolicy_ =
         TransferConflictPolicy::Ask;
+    bool prefSkipSystemFiles_ = false;
     int prefGlobalSpeedKBps_ = 0;
     int prefNoHostVerificationTtlMin_ = 15;
     QMetaObject::Connection leftClickConn_;

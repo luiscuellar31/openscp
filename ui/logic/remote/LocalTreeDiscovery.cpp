@@ -25,6 +25,13 @@ void addKnownBytes(LocalTreeDiscoveryCounters &counters, quint64 bytes) {
     }
 }
 
+bool isSystemFile(const QFileInfo &info) {
+    const QString name = info.fileName().toLower();
+    return isLocalFile(info) && (name == QLatin1String(".ds_store") ||
+                                 name == QLatin1String("thumbs.db") ||
+                                 name == QLatin1String("desktop.ini"));
+}
+
 bool exceedsConfirmationLimit(const LocalTreeDiscoveryOptions &options,
                               const LocalTreeDiscoveryCounters &counters) {
     return counters.itemCount > options.confirmationItemLimit ||
@@ -357,6 +364,10 @@ void LocalTreeDiscovery::start(
                     break;
                 if (isLocalLink(child)) {
                     ++counters.skippedSymlinks;
+                    continue;
+                }
+                if (options.skipSystemFiles && isSystemFile(child)) {
+                    ++counters.skippedSystemFiles;
                     continue;
                 }
                 if (!isSafeRemoteEntryName(child.fileName())) {

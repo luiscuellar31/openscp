@@ -92,7 +92,7 @@ Destination: %2</numerusform>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="594"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1013"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1019"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -108,7 +108,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1011"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1017"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>

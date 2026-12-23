@@ -719,6 +719,8 @@ void MainWindow::startLocalUploadDiscovery(
     state->destinationRoots.reserve(localRemoteRoots.size());
 
     LocalTreeDiscoveryOptions options;
+    // A move without them would leave its folders behind, not empty.
+    options.skipSystemFiles = prefSkipSystemFiles_ && !moveSources;
     options.roots.reserve(localRemoteRoots.size());
     for (const auto &root : localRemoteRoots) {
         options.roots.push_back({root.first});
@@ -753,6 +755,10 @@ void MainWindow::startLocalUploadDiscovery(
         if (counters.skippedSymlinks > 0) {
             notes.push_back(
                 tr("symlinks skipped: %1").arg(counters.skippedSymlinks));
+        }
+        if (counters.skippedSystemFiles > 0) {
+            notes.push_back(tr("system files skipped: %1")
+                                .arg(counters.skippedSystemFiles));
         }
         if (counters.depthLimits > 0) {
             notes.push_back(tr("depth limits: %1").arg(counters.depthLimits));

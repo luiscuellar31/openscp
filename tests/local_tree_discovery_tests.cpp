@@ -8,7 +8,9 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QSet>
+#include <QStringList>
 #include <QThread>
 #include <QTimer>
 
@@ -381,6 +383,51 @@ OPENSCP_TEST(testHiddenEntriesSymlinkDirectoryAndByteLimit, test) {
     if (madeSymlink)
         test.check(finalCounters.skippedSymlinks == 1,
                    "directory symlinks must be skipped rather than descended");
+}
+
+OPENSCP_TEST(testSystemFilesCanBeLeftOut, test) {
+    TemporaryDir root;
+    const QString site = root.filePath("site");
+    const QString chosen = root.filePath(".DS_Store");
+    test.check(QDir().mkpath(site + "/img") && writeFile(chosen) &&
+                   writeFile(site + "/.DS_Store") &&
+                   writeFile(site + "/index.html") &&
+                   writeFile(site + "/img/Thumbs.db") &&
+                   writeFile(site + "/img/Desktop.ini") &&
+                   writeFile(site + "/img/photo.jpg"),
+               "the folder with system files should be created");
+    for (const bool skip : {false, true}) {
+        LocalTreeDiscovery discovery;
+        LocalTreeDiscoveryOptions options;
+        options.roots = {{site}, {chosen}};
+        options.skipSystemFiles = skip;
+        bool finished = false;
+        quint64 skipped = 0;
+        QStringList names;
+        QObject::connect(&discovery, &LocalTreeDiscovery::batchReady,
+                         &discovery, [&](const LocalTreeDiscoveryBatch &batch) {
+                             for (const auto &entry : batch.entries)
+                                 names << QFileInfo(entry.localPath).fileName();
+                         });
+        QObject::connect(&discovery, &LocalTreeDiscovery::finished, &discovery,
+                         [&](const LocalTreeDiscoveryCounters &counters) {
+                             skipped = counters.skippedSystemFiles;
+                             finished = true;
+                         });
+        discovery.start(options);
+        test.check(waitUntil([&] { return finished; }),
+                   "a folder with system files should be scanned");
+        names.sort();
+        const QStringList expected =
+            skip ? QStringList{".DS_Store", "img", "index.html", "photo.jpg",
+                               "site"}
+                 : QStringList{".DS_Store", ".DS_Store", "Desktop.ini",
+                               "Thumbs.db", "img",       "index.html",
+                               "photo.jpg", "site"};
+        test.check(names == expected && skipped == (skip ? 3U : 0U),
+                   "only the option should leave system files out: " +
+                       names.join(QStringLiteral(" ")).toStdString());
+    }
 }
 
 #ifdef Q_OS_WIN

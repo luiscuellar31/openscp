@@ -165,6 +165,7 @@ class SettingsDialog : public QDialog {
     class QSpinBox *globalSpeedDefaultSpin_ =
         nullptr; // default global speed limit KB/s (0 = unlimited)
     QComboBox *existingFileMode_ = nullptr; // ask/skip/newer/rename
+    QCheckBox *skipSystemFiles_ = nullptr;  // .DS_Store and the like
     QComboBox *localFileDurability_ =
         nullptr; // durability used when publishing downloaded files
     QComboBox *queueAutoClearModeDefault_ =
