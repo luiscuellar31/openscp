@@ -405,8 +405,8 @@ OPENSCP_TEST(testConflictPoliciesAndUnsupportedFallback, test) {
                    prompts.load() == 2,
                "newer-only without metadata must ask instead of overwriting");
     test.check(coordinator.batchPolicy(unknownMetadata.batchId) ==
-                   TransferConflictPolicy::Ask,
-               "unsupported newer-only policy should remain Ask");
+                   TransferConflictPolicy::NewerOnly,
+               "a file without a date should not end newer-only for the rest");
 }
 
 OPENSCP_TEST(testConcurrentConflictsUseOneBatchResolution, test) {

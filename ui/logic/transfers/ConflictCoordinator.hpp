@@ -87,12 +87,16 @@ class ConflictCoordinator {
             std::lock_guard<std::mutex> lock(state->mutex);
             if (state->configured)
                 policy = state->policy;
-            // An old/persisted policy can become unsupported when a backend
-            // changes. Falling back to Ask prevents a silent overwrite.
-            if (!isSupported(policy, request))
-                policy = TransferConflictPolicy::Ask;
             state->configured = true;
             state->policy = policy;
+            // An old/persisted policy can become unsupported when a backend
+            // changes. Falling back to Ask prevents a silent overwrite.
+            if (!isSupported(policy, request)) {
+                // The dates may be missing only for this file.
+                if (policy != TransferConflictPolicy::NewerOnly)
+                    state->policy = TransferConflictPolicy::Ask;
+                policy = TransferConflictPolicy::Ask;
+            }
         }
         if (policy != TransferConflictPolicy::Ask)
             return evaluate(policy, request);
