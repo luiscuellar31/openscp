@@ -6027,6 +6027,44 @@ OPENSCP_TEST(testRestoredWorkRunsOnlyOnceResumed, test) {
                "connecting alone should not start restored work");
 }
 
+// The first task restored gave its batch the conflict choice. For a folder to
+// create that was "skip", so the files that existed were left out unseen.
+OPENSCP_TEST(testRestoredFolderTransfersKeepTheirConflictChoice, test) {
+    TemporaryDir root;
+    const QString queuePath = root.filePath("transfer-queue-v1.json");
+    const QString folder = root.filePath("folder");
+    const QString existing = root.filePath("folder/existing.dat");
+    {
+        TransferManager manager;
+        test.check(manager.enablePersistence(queuePath),
+                   "new persistence file should be accepted");
+        TransferBatchOptions batch = testBatchOptions();
+        batch.batchId = manager.createBatch(batch);
+        manager.enqueueLocalDirectory(folder, batch);
+        manager.enqueueDownload(QStringLiteral("/remote/existing.dat"),
+                                existing, batch);
+        manager.persistNow();
+    }
+    QFile file(existing);
+    test.check(QDir().mkpath(folder) && file.open(QIODevice::WriteOnly),
+               "the destination should have the file already");
+    file.close();
+
+    TransferManager restored;
+    test.check(restored.enablePersistence(queuePath),
+               "valid queue persistence should restore");
+    const auto tasks = restored.tasksSnapshot();
+    test.check(tasks.size() == 2, "the folder and its file should be restored");
+    if (tasks.size() != 2)
+        return;
+    ConcurrentMockClient baseClient(std::make_shared<ConcurrencyProbe>());
+    configureManager(restored, baseClient, testOptions());
+    restored.resumeAll();
+    test.check(
+        waitForStatus(restored, tasks[1].taskId, TransferTask::Status::Done),
+        "the file should be replaced, as its transfer was told to");
+}
+
 OPENSCP_TEST(testBatchWaitingPersistence, test) {
     TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");

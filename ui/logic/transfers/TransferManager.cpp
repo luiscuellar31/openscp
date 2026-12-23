@@ -3446,8 +3446,12 @@ bool TransferManager::restorePersistenceFile(QString &warning) {
             ids.push_back(task.taskId);
             nextId_ = std::max(nextId_, task.taskId + 1);
             nextBatchId_ = std::max(nextBatchId_, task.batchId + 1);
-            conflictCoordinator_.ensureBatchPolicy(task.batchId,
-                                                   task.conflictPolicy);
+            // Only copies carry their batch's conflict choice.
+            if (task.type == TransferTask::Type::Upload ||
+                task.type == TransferTask::Type::Download) {
+                conflictCoordinator_.ensureBatchPolicy(task.batchId,
+                                                       task.conflictPolicy);
+            }
             taskControls_.pause(task.taskId);
         }
         rebuildTaskLookupLocked();
