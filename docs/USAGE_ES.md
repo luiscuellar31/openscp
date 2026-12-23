@@ -72,6 +72,14 @@ puede leer algo falla y dice qué es, en vez de dejarlo fuera.
 
 ## Transferencias
 
+Cuando un archivo ya existe en el destino, OpenSCP pregunta. **Ajustes →
+Transferencias → Cuando un archivo ya existe** puede responder por las
+transferencias entre este equipo y un servidor: omitirlo, copiar solo lo que sea
+más reciente o conservar ambos, que añade un número al nombre del archivo nuevo.
+Un movimiento deja en su sitio lo que omite. OpenSCP sigue preguntando cuando un
+servidor no dice la fecha, en una sincronización y al abrir un archivo remoto.
+Las subidas solo con SCP no pueden mirar antes, así que reemplazan el archivo.
+
 Las descargas locales rechazan los enlaces simbólicos en las carpetas
 superiores del destino que el usuario puede modificar. Elige la carpeta física
 de destino cuando la ruta de una descarga contenga un enlace.

@@ -1301,7 +1301,7 @@ OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
     SettingsDialog &dialog = fixture.dialog;
     auto *sections = fixture.sections;
     auto *pages = fixture.pages;
-    const QList<int> expectedSectionCounts = {3, 1, 2, 1, 3, 1, 2};
+    const QList<int> expectedSectionCounts = {3, 1, 3, 1, 3, 1, 2};
     int sectionCount = 0;
     bool pageStructureMatches = true;
     bool sectionStructureMatches = true;
@@ -1457,7 +1457,7 @@ OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
 
     test.check(pages && pages->count() == 7 && pageStructureMatches,
                "every settings page should use the same responsive form base");
-    test.check(sectionCount == 13 && sectionStructureMatches &&
+    test.check(sectionCount == 14 && sectionStructureMatches &&
                    contentIsIndented,
                "every section should lead one consistently indented form");
     test.check(noteCount == 2 && notesShareTheHeadingAxis,
@@ -1584,27 +1584,41 @@ OPENSCP_TEST(testSettingsOpensWithoutResettlingWrappedRows, test) {
                "they keep");
 }
 
-OPENSCP_TEST(testSettingsChooseHowLocalFilesAreDeleted, test) {
-    const auto stored = [] {
-        return openscpui::AppSettings()
-            .value(openscpui::settingskeys::kUiLocalDeleteMode)
-            .toString();
+OPENSCP_TEST(testSettingsChooseWhatHappensToFiles, test) {
+    struct Choice {
+        const char *control;
+        const char *key;
+        const char *initial;
+        const char *chosen;
     };
-    openscpui::AppSettings().remove(
-        openscpui::settingskeys::kUiLocalDeleteMode);
-    SettingsDialogFixture fixture;
-    auto *mode = fixture.dialog.findChild<QComboBox *>(
-        QStringLiteral("settingsLocalDeleteMode"));
-    auto *apply = fixture.dialog.findChild<QPushButton *>(
-        QStringLiteral("settingsApplyButton"));
-    test.check(mode && apply && mode->currentData() == QStringLiteral("trash"),
-               "Delete should use the Trash until another way is chosen");
-    if (!mode || !apply)
-        return;
-    mode->setCurrentIndex(mode->findData(QStringLiteral("permanent")));
-    apply->click();
-    test.check(stored() == QStringLiteral("permanent"),
-               "the way chosen should be saved: " + stored().toStdString());
+    constexpr Choice choices[] = {
+        {"settingsLocalDeleteMode", openscpui::settingskeys::kUiLocalDeleteMode,
+         "trash", "permanent"},
+        {"settingsExistingFileMode",
+         openscpui::settingskeys::kTransferExistingFileMode, "ask", "skip"},
+    };
+    for (const Choice &choice : choices) {
+        const std::string name = choice.control;
+        openscpui::AppSettings().remove(choice.key);
+        SettingsDialogFixture fixture;
+        auto *mode = fixture.dialog.findChild<QComboBox *>(
+            QString::fromLatin1(choice.control));
+        auto *apply = fixture.dialog.findChild<QPushButton *>(
+            QStringLiteral("settingsApplyButton"));
+        test.check(mode && apply &&
+                       mode->currentData().toString() ==
+                           QLatin1String(choice.initial),
+                   name + " should start with the safe choice");
+        if (!mode || !apply)
+            continue;
+        mode->setCurrentIndex(
+            mode->findData(QString::fromLatin1(choice.chosen)));
+        apply->click();
+        test.check(openscpui::AppSettings().value(choice.key).toString() ==
+                       QLatin1String(choice.chosen),
+                   name + " should be saved");
+        openscpui::AppSettings().remove(choice.key);
+    }
 }
 
 OPENSCP_TEST(testSettingsLabelsAndFieldsShareAxes, test) {

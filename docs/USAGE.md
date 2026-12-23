@@ -69,6 +69,14 @@ fails and names it, rather than leaving it out.
 
 ## Transfers
 
+When a file already exists at the destination, OpenSCP asks. **Settings →
+Transfers → When a file already exists** can answer for the transfers between
+this computer and a server: skip it, copy only what is newer, or keep both,
+which adds a number to the name of the new file. A move leaves in place what it
+skips. OpenSCP still asks when a server does not tell the date, in a
+synchronization, and when a remote file is opened. Uploads with SCP only cannot
+look first, so they replace the file.
+
 Local downloads reject symbolic links in user-writable destination parent
 folders. Choose the physical destination folder when a download path contains
 a link.

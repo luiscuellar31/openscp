@@ -426,6 +426,8 @@ class MainWindow : public QMainWindow {
     QString prefOpenBehaviorMode_ = QStringLiteral("ask"); // ask|reveal|open
     bool prefDeleteToTrash_ = true;
     bool prefShowQueueOnEnqueue_ = true;
+    TransferConflictPolicy prefExistingFilePolicy_ =
+        TransferConflictPolicy::Ask;
     int prefGlobalSpeedKBps_ = 0;
     int prefNoHostVerificationTtlMin_ = 15;
     QMetaObject::Connection leftClickConn_;

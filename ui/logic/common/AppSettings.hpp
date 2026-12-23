@@ -78,6 +78,9 @@ inline constexpr char kTransferMaxConcurrent[] = "Transfer/maxConcurrent";
 inline constexpr char kTransferGlobalSpeedKbps[] = "Transfer/globalSpeedKBps";
 inline constexpr char kTransferLocalFileDurability[] =
     "Transfer/localFileDurability";
+// "ask", "skip", "newer" or "rename", for a file that is already at the
+// destination of a transfer.
+inline constexpr char kTransferExistingFileMode[] = "Transfer/existingFileMode";
 inline constexpr char kTransferDefaultQueueAutoClearMode[] =
     "Transfer/defaultQueueAutoClearMode";
 inline constexpr char kTransferDefaultQueueAutoClearMinutes[] =

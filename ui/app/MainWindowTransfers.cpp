@@ -170,7 +170,7 @@ void MainWindow::runRemoteDownloadPrescan(
     batchOptions.sessionKey = transferMgr_->sessionIdentity();
     batchOptions.operation =
         moveSources ? TransferOperation::Move : TransferOperation::Copy;
-    batchOptions.conflictPolicy = TransferConflictPolicy::Ask;
+    batchOptions.conflictPolicy = prefExistingFilePolicy_;
     batchOptions.batchId = transferMgr_->createBatch(batchOptions);
 
     const bool needsDirectoryScan =
@@ -680,7 +680,7 @@ void MainWindow::startLocalUploadDiscovery(
 
     TransferBatchOptions batchOptions;
     batchOptions.sessionKey = transferMgr_->sessionIdentity();
-    batchOptions.conflictPolicy = TransferConflictPolicy::Ask;
+    batchOptions.conflictPolicy = prefExistingFilePolicy_;
     batchOptions.operation =
         moveSources ? TransferOperation::Move : TransferOperation::Copy;
     batchOptions.batchId = transferMgr_->createBatch(batchOptions);

@@ -1352,6 +1352,27 @@ OPENSCP_TEST(testCountsTakeTheirPluralForms, test) {
     }
 }
 
+// A value from another version, or one edited by hand, must not replace files
+// without asking.
+OPENSCP_TEST(testAnUnknownExistingFileModeAsks, test) {
+    const std::pair<const char *, TransferConflictPolicy> cases[] = {
+        {"", TransferConflictPolicy::Ask},
+        {"ask", TransferConflictPolicy::Ask},
+        {"skip", TransferConflictPolicy::Skip},
+        {"newer", TransferConflictPolicy::NewerOnly},
+        {"rename", TransferConflictPolicy::Rename},
+        {"overwrite", TransferConflictPolicy::Ask},
+    };
+    openscpui::AppSettings settings;
+    for (const auto &[mode, policy] : cases) {
+        settings.setValue(openscpui::settingskeys::kTransferExistingFileMode,
+                          QString::fromLatin1(mode));
+        test.check(storedExistingFilePolicy(settings) == policy,
+                   std::string("the mode should have its policy: ") + mode);
+    }
+    settings.remove(openscpui::settingskeys::kTransferExistingFileMode);
+}
+
 OPENSCP_TEST(testLocalEntryNamesFollowThisComputer, test) {
     test.check(isValidLocalEntryName(QStringLiteral("report.txt")),
                "an ordinary name should be a valid local name");

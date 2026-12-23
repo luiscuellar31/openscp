@@ -150,7 +150,7 @@ QVector<SettingsDialog::SettingBinding>
 SettingsDialog::buildSettingBindings() const {
     // Build a single source of truth for settings I/O and control sync.
     QVector<SettingBinding> bindings;
-    bindings.reserve(42);
+    bindings.reserve(48);
 
     using StringNormalizer = std::function<QString(const QString &)>;
     using IntNormalizer = std::function<int(int)>;
@@ -584,6 +584,9 @@ SettingsDialog::buildSettingBindings() const {
     };
     for (const SpinBindingSpec &spec : plainSpinBindings)
         addSpin(spec.key, spec.defaultValue, spec.spin);
+
+    addStringCombo(openscpui::settingskeys::kTransferExistingFileMode,
+                   QStringLiteral("ask"), existingFileMode_);
 
     const int maximumDurability =
         static_cast<int>(openscp::LocalFileDurability::FileAndDirectory);
@@ -1221,6 +1224,27 @@ void SettingsDialog::buildShortcutsPage(const PageBuildContext &ctx) {
 
 void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
     QWidget *transfersPage = createFormPage(ctx, tr("Transfers"));
+    QFormLayout *behaviorForm = addSection(transfersPage, tr("Behavior"));
+    existingFileMode_ = addComboRow(behaviorForm, transfersPage,
+                                    tr("When a file already exists:"));
+    existingFileMode_->setObjectName(
+        QStringLiteral("settingsExistingFileMode"));
+    existingFileMode_->setToolTip(
+        tr("For transfers between this computer and a server. A move leaves "
+           "in place the files that it skips.\nUploads with SCP only cannot "
+           "look first, so they replace the file."));
+    addComboItems(existingFileMode_,
+                  {{tr("Always ask"), QStringLiteral("ask")},
+                   {tr("Skip"), QStringLiteral("skip")},
+                   {tr("Copy if newer"), QStringLiteral("newer")},
+                   {tr("Keep both"), QStringLiteral("rename")}});
+    existingFileMode_->setItemData(
+        2,
+        tr("Replaces the file when the other one is newer, and skips it "
+           "otherwise. OpenSCP asks when the server does not tell the date."),
+        Qt::ToolTipRole);
+    existingFileMode_->setItemData(
+        3, tr("Adds a number to the name of the new file."), Qt::ToolTipRole);
     QFormLayout *concurrencyForm =
         addSection(transfersPage, tr("Concurrency and speed"));
     maxConcurrentSpin_ = addSpinRow(
@@ -1520,7 +1544,7 @@ void SettingsDialog::connectDirtyTracking() {
     for (QComboBox *combo :
          {langCombo_, appIconStyle_, clickMode_, openBehaviorMode_,
           localDeleteMode_, defaultProtocol_, scpModeDefault_,
-          defaultKnownHostsPolicy_, defaultIntegrityPolicy_,
+          defaultKnownHostsPolicy_, defaultIntegrityPolicy_, existingFileMode_,
           localFileDurability_, queueAutoClearModeDefault_}) {
         bindDirtyFlag(combo, qOverload<int>(&QComboBox::currentIndexChanged));
     }

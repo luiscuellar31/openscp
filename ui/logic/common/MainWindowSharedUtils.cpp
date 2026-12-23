@@ -1,6 +1,7 @@
 // Shared helper utilities for MainWindow split implementation files.
 #include "logic/common/MainWindowSharedUtils.hpp"
 
+#include "logic/common/AppSettings.hpp"
 #include "logic/common/LocalLinks.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/updates/UpdateMetadata.hpp"
@@ -1112,6 +1113,19 @@ QString leftOutSummary(const LeftOutEntries &leftOut) {
                      .arg(leftOut.depthLimits);
     }
     return parts.join(QStringLiteral("  |  "));
+}
+
+TransferConflictPolicy storedExistingFilePolicy(const QSettings &settings) {
+    const QString mode =
+        settings.value(openscpui::settingskeys::kTransferExistingFileMode)
+            .toString();
+    if (mode == QStringLiteral("skip"))
+        return TransferConflictPolicy::Skip;
+    if (mode == QStringLiteral("newer"))
+        return TransferConflictPolicy::NewerOnly;
+    if (mode == QStringLiteral("rename"))
+        return TransferConflictPolicy::Rename;
+    return TransferConflictPolicy::Ask;
 }
 
 QString shortRemoteError(const QString &raw, const QString &fallback) {

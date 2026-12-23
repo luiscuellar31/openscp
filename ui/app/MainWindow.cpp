@@ -2047,6 +2047,7 @@ void MainWindow::applyTransferPreferences() {
     // other setting should not undo.
     if (std::exchange(prefGlobalSpeedKBps_, globalSpeed) != globalSpeed)
         transferMgr_->setGlobalSpeedLimitKBps(globalSpeed);
+    prefExistingFilePolicy_ = storedExistingFilePolicy(settings);
     applyLocalFileDurabilityPreference();
     if (transferDlg_)
         QMetaObject::invokeMethod(transferDlg_, "refresh",

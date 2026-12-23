@@ -13,6 +13,8 @@
 
 #include <functional>
 
+class QSettings;
+
 inline constexpr int kNameColumn = 0;
 
 struct PathDepthComparator {
@@ -106,6 +108,10 @@ struct LeftOutEntries {
 // a scan reports it, without the counts that are zero; empty when nothing
 // was left out.
 QString leftOutSummary(const LeftOutEntries &leftOut);
+
+// What Settings says to do with a file that is already at the destination of
+// a transfer. An unknown value asks.
+TransferConflictPolicy storedExistingFilePolicy(const QSettings &settings);
 
 struct LocalFsPair {
     QString sourcePath;

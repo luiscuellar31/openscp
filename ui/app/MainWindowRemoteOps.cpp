@@ -345,7 +345,9 @@ void MainWindow::downloadRightToLeft() {
                               tr("No active remote session."));
             return;
         }
-        transferMgr_->enqueueDownload(remotePath, dst->filePath(name));
+        TransferBatchOptions options;
+        options.conflictPolicy = prefExistingFilePolicy_;
+        transferMgr_->enqueueDownload(remotePath, dst->filePath(name), options);
         statusBar()->showMessage(tr("Queued: %n downloads", nullptr, 1), 4000);
         maybeShowTransferQueue();
         const qsizetype slash = remotePath.lastIndexOf('/');
@@ -511,6 +513,8 @@ void MainWindow::uploadViaDialog() {
                               tr("No active remote session."));
             return;
         }
+        TransferBatchOptions options;
+        options.conflictPolicy = prefExistingFilePolicy_;
         int enqueuedCount = 0;
         for (const QString &localPath : picks) {
             const QFileInfo localFileInfo(localPath);
@@ -518,7 +522,7 @@ void MainWindow::uploadViaDialog() {
                 continue;
             transferMgr_->enqueueUpload(
                 localFileInfo.absoluteFilePath(),
-                joinRemotePath(remoteBase, localFileInfo.fileName()));
+                joinRemotePath(remoteBase, localFileInfo.fileName()), options);
             ++enqueuedCount;
         }
         if (enqueuedCount > 0) {

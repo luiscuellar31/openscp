@@ -330,7 +330,9 @@ and the folder chosen to download into when it has a remote folder's name.
 On Linux `localEntryName` cannot read the stored name, so neither check sees
 volumes there that ignore case, such as exFAT or CIFS. `ConflictCoordinator` asks about one conflict of
 a batch at a time; the queue reads and sets a batch's policy under a lock that
-a prompt does not hold, so it never waits for the user. Partial-file cleanup applies
+a prompt does not hold, so it never waits for the user. A batch starts with the
+policy in Settings, from `storedExistingFilePolicy()`; a synchronization, and a
+remote file that is opened, always start with `Ask`. Partial-file cleanup applies
 only to uploads and downloads that have not finished their transfer. For a
 removed download it acquires the same reservations and leaves the file intact
 while another task, queued or running, can still use it. A removed upload

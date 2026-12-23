@@ -164,6 +164,7 @@ class SettingsDialog : public QDialog {
     class QSpinBox *maxConcurrentSpin_ = nullptr; // transfer worker concurrency
     class QSpinBox *globalSpeedDefaultSpin_ =
         nullptr; // default global speed limit KB/s (0 = unlimited)
+    QComboBox *existingFileMode_ = nullptr; // ask/skip/newer/rename
     QComboBox *localFileDurability_ =
         nullptr; // durability used when publishing downloaded files
     QComboBox *queueAutoClearModeDefault_ =
