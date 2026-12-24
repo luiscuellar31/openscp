@@ -10,6 +10,19 @@ and how to get diagnostic output. See also:
 - [Updating OpenSCP](UPDATES.md)
 - [Platform and protocol compatibility](PLATFORM_COMPATIBILITY.md)
 
+## The window
+
+The band over each panel says whose files it shows: those of this computer or
+those of the server, with your account there. The left one, where downloads go,
+also says how much is free on its disk. The panel in use has its band in color,
+blue for this computer and green for a server, and the other one in gray.
+Searching and opening a path act on the panel in use, wherever the keyboard
+focus is. The line under each panel counts what its folder holds and what is
+selected.
+
+A right click on the titles of a list shows or hides its columns. The names take
+the room that the other columns leave.
+
 ## Path navigation
 
 Each panel presents its current location as one conventional path field. Click

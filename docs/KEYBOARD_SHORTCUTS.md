@@ -12,7 +12,7 @@ on the keyboard configuration.
 
 | Action | Linux and Windows | macOS | Notes |
 | --- | --- | --- | --- |
-| Search in the current panel | `Ctrl+F` | `Cmd+F` | Searches the remote panel by default while connected; otherwise it searches the left panel. |
+| Search in the current panel | `Ctrl+F` | `Cmd+F` | Searches the panel used last, whose header is in color. |
 | Enter or choose a directory | `Ctrl+L` or `Ctrl+O` | `Ctrl+L`, `Cmd+L`, or `Cmd+O` | Opens the directory dialog for the current panel. |
 | Show transfers | `F12` | `F12` | This default can be changed in Settings → Shortcuts. |
 | Show navigation history | `Ctrl+Shift+H` | `Ctrl+Shift+H` | This default can be changed in Settings → Shortcuts. |

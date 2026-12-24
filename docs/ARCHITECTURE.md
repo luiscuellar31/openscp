@@ -663,7 +663,8 @@ threads of its own, so the table behind them never changes once it is built.
 fields and menus stay those of the system, in its colors, light or dark. On
 every system `AppStyle` draws flat tool buttons, thin lines between areas and
 rows with room; dialogs use it instead of style sheets. A list asks for the look
-of a dialog's sections with `kSectionListProperty`.
+of a dialog's sections with `kSectionListProperty`, and for that of a file panel
+with `kPanelListProperty`.
 
 On macOS, `MacAppStyle` adds what Qt draws square, out of line or not at all
 there. macOS gives its taller controls only to programs built with the SDK of
@@ -757,6 +758,13 @@ Path navigation is split by responsibility:
 controllers own the state and behavior behind it. Which panel actions are
 enabled is decided only in `MainWindow::refreshActionStates()`, from the panel's
 mode, the protocol's capabilities, and the selection.
+
+`MainWindowLayout.cpp` builds the panels and says what they show: a `PanelHeader`
+with the place, the toolbar with the path, the list, and a count of what it
+holds. What is free on the disk is asked in a pool that nobody waits for, as a
+network disk may never answer. The panel used last is the active one, also while
+the focus is elsewhere; its header shows it, and what serves both panels, such
+as searching, acts there.
 
 When deciding where new code belongs, start with the component that already
 owns the data. Extract a new class when it has a clear lifetime, invariant, or

@@ -36,6 +36,7 @@ struct SyncSnapshotEntry;
 namespace openscpui {
 class FocusTraversalController;
 class PaneController;
+class PanelHeader;
 class PathNavigationBar;
 class PlacesDialog;
 class PlatformFilePicker;
@@ -142,6 +143,17 @@ class MainWindow : public QMainWindow {
     bool canGoUpRight() const;
     void initializePanels(const QString &leftFolder,
                           const QString &rightFolder);
+    void createLeftPanelActions();
+    void createRightPanelActions();
+    void createPanelShortcuts();
+    // With a view, `shortcut` runs it while the focus is there.
+    QAction *createPanelAction(const QString &text, const char *icon,
+                               void (MainWindow::*run)() = nullptr,
+                               QTreeView *view = nullptr,
+                               const QKeySequence &shortcut = {});
+    QWidget *createScpTransferPanel();
+    // Adds a panel made of these parts, from top to bottom.
+    void addPanel(const QList<QWidget *> &parts);
     void initializeMainToolbar();
     void initializeMenuBarActions();
     void initializePanelInteractions();
@@ -203,7 +215,9 @@ class MainWindow : public QMainWindow {
 
     openscpui::PathNavigationBar *leftPath_ = nullptr;
     openscpui::PathNavigationBar *rightPath_ = nullptr;
-    // What each panel holds, under its list.
+    // Whose files each panel shows, over it, and what it holds, under it.
+    openscpui::PanelHeader *leftHeader_ = nullptr;
+    openscpui::PanelHeader *rightHeader_ = nullptr;
     QLabel *leftFooter_ = nullptr;
     QLabel *rightFooter_ = nullptr;
     QSplitter *mainSplitter_ = nullptr;
@@ -287,6 +301,12 @@ class MainWindow : public QMainWindow {
     void applyDefaultPanelColumns(QTreeView *view, bool remote);
     QAction *addPanelMenuButton(QToolBar *bar, QTreeView *view,
                                 void (MainWindow::*showMenu)(const QPoint &));
+    void setActivePanel(bool right);
+    // As in "user@host", and the name of its saved site when it has one.
+    QString connectedAccount() const;
+    QString connectedServerName() const;
+    void updateRightHeader();
+    void updateFreeSpace();
     void followPanelModel(QAbstractItemModel *model);
     void schedulePanelSummary();
     QString panelSummary(const QTreeView &view) const;
@@ -392,7 +412,7 @@ class MainWindow : public QMainWindow {
         const QVector<QPair<QString, QString>> &localRemoteRoots,
         bool moveSources, bool dragAndDrop = false);
     void cancelLocalUploadDiscoveries();
-    void searchItemsInCurrentFolder(QTreeView *view, const QString &panelLabel);
+    void searchPanel(bool right);
     void rebuildContextMenu(QMenu *menu,
                             const QVector<QAction *> &entries) const;
     void refreshLeftPathNavigation();
@@ -400,7 +420,7 @@ class MainWindow : public QMainWindow {
     void restoreMainWindowUiState();
     void saveMainWindowUiState() const;
     void saveRightHeaderState() const;
-    bool restoreRightHeaderState(bool remoteMode);
+    void restoreRightHeaderState(bool remoteMode);
     // Acts on the start and the end of the work of the queue.
     void followTransferActivity();
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
@@ -456,7 +476,10 @@ class MainWindow : public QMainWindow {
     QString activeSecurityWarning_;
     QLabel *hostPolicyRiskLabel_ = nullptr;
     QLabel *connectionTypeLabel_ = nullptr;
+    // The panel used last, which has the color of its side.
+    bool rightPanelActive_ = false;
     bool panelSummaryScheduled_ = false;
+    bool askingFreeSpace_ = false;
     // The unfinished transfers, which the Transfers button counts.
     QSet<quint64> activeTransferIds_;
     // Connection progress dialog (non-modal), to avoid blocking TOFU

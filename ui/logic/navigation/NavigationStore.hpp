@@ -27,8 +27,11 @@ class NavigationStore {
     // Whether two spellings of a path that differ only in case are one place.
     static Qt::CaseSensitivity pathCaseSensitivity(Location location);
     static QString encodeRecentServer(const openscp::SessionOptions &session);
-    // "user@host:port · Protocol", without an empty user or the protocol's
-    // default port.
+    // "user@host:port", without an empty user or the protocol's default port.
+    static QString describeAccount(const QString &user, const QString &host,
+                                   std::uint16_t port,
+                                   openscp::Protocol protocol);
+    // The account and its protocol, as in "user@host, SFTP".
     static QString describeServer(const QString &user, const QString &host,
                                   std::uint16_t port,
                                   openscp::Protocol protocol);

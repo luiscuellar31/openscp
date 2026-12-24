@@ -20,8 +20,9 @@ void configureToolbarKeyboardNavigation(QToolBar *toolbar);
 // relationships rather than Qt's private object names.
 [[nodiscard]] QToolButton *toolbarPopupExtensionButton(QToolBar *toolbar);
 
-// Returns the toolbar buttons in visual action order, followed by any visible
-// auxiliary button such as the overflow control.
+// Returns what takes the focus in the toolbar, in visual action order: its
+// buttons, the focus proxy of any other widget among them, such as the path of
+// a panel, and last any visible auxiliary button such as the overflow control.
 [[nodiscard]] QList<QWidget *> toolbarKeyboardFocusWidgets(QToolBar *toolbar);
 
 // Moves focus through an explicit logical order. This intentionally bypasses

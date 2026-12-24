@@ -34,6 +34,9 @@ class DragAwareTreeView : public QTreeView {
     void showKeepMessage(const QString &batchDir, const QString &prefix = {});
     // Gives up a drag still being prepared: its session is going away.
     void cancelDragPreparation();
+    // Gives the names the room that the other columns leave, as it does by
+    // itself when the view is resized and when a column shows or hides.
+    void fitNameColumn();
 
     protected:
     void startDrag(Qt::DropActions supportedActions) override;

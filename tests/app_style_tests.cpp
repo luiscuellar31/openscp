@@ -1,12 +1,16 @@
 // The application's style: what it changes in the one of the system.
 #include "TestHarness.hpp"
 #include "widgets/common/AppStyle.hpp"
+#include "widgets/common/Appearance.hpp"
 
 #include <QApplication>
+#include <QHeaderView>
 #include <QImage>
 #include <QListWidget>
 #include <QPainter>
+#include <QStyleFactory>
 #include <QStyleOption>
+#include <QTreeWidget>
 
 #include <memory>
 
@@ -17,7 +21,6 @@
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QPushButton>
-#include <QStyleFactory>
 #endif
 
 namespace {
@@ -72,6 +75,50 @@ OPENSCP_TEST(testTheRowsOfAListHaveRoom, test) {
     list.setProperty(openscpui::kSectionListProperty, true);
     test.check(list.sizeHintForRow(0) > row,
                "the sections of a dialog should have more room");
+}
+
+OPENSCP_TEST(testTheListOfAPanelStartsWhereItsTextsDo, test) {
+    AppStyle style;
+    // The one of macOS paints nothing without its platform.
+    style.setBaseStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    QTreeWidget list;
+    list.setStyle(&style);
+    list.header()->setStyle(&style);
+    list.setHeaderLabel(QStringLiteral("Name"));
+    auto *file = new QTreeWidgetItem(&list, {QStringLiteral("notes.txt")});
+    file->setIcon(0, QPixmap(16, 16));
+    QStyleOptionViewItem cell;
+    cell.initFrom(&list);
+    cell.rect = QRect(100, 0, 200, 24);
+    cell.features =
+        QStyleOptionViewItem::HasDecoration | QStyleOptionViewItem::HasDisplay;
+    cell.decorationSize = QSize(16, 16);
+    cell.text = file->text(0);
+    cell.index = list.indexFromItem(file);
+    const auto icon = [&] {
+        return style.subElementRect(QStyle::SE_ItemViewItemDecoration, &cell,
+                                    &list);
+    };
+    const auto words = [&] {
+        return style.subElementRect(QStyle::SE_ItemViewItemText, &cell, &list);
+    };
+    const int between = words().left() - icon().left();
+    list.setProperty(openscpui::kPanelListProperty, true);
+    const int edge = cell.rect.left() + openscpui::kEdge;
+    test.check(icon().left() == edge && icon().width() == 16,
+               "the icon of a file should start at the edge of the texts");
+    test.check(words().left() - icon().left() == between,
+               "its name should stay as far from it");
+    const QImage titles = list.header()->grab().toImage();
+    const int middle = titles.height() / 2;
+    int start = 0;
+    while (start < titles.width() &&
+           titles.pixelColor(start, middle) == titles.pixelColor(0, middle))
+        ++start;
+    const qreal title = start / titles.devicePixelRatio();
+    test.check(title >= openscpui::kEdge && title < openscpui::kEdge + 4,
+               "the title over the names should start there too: " +
+                   std::to_string(title));
 }
 
 #ifdef Q_OS_MACOS

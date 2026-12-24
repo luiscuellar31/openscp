@@ -20,7 +20,6 @@ class PathNavigationBar final : public QWidget {
                                QWidget *parent = nullptr);
 
     [[nodiscard]] QString path() const { return committedPath_; }
-    [[nodiscard]] QWidget *keyboardFocusTarget() const;
 
     void setPath(const QString &path);
     void setPathFlavor(PathFlavor flavor);

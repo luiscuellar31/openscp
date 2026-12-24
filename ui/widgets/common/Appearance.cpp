@@ -35,6 +35,10 @@ QFont textFont() {
     return font;
 }
 
+QFont smallFont() {
+    return QApplication::font("QHeaderView");
+}
+
 void centerRowLabels(const QFormLayout &form) {
     for (int row = 0; row < form.rowCount(); ++row) {
         const QLayoutItem *label = form.itemAt(row, QFormLayout::LabelRole);

@@ -11,6 +11,9 @@ namespace openscpui {
 // What a list sets to true for the style to draw its rows as the sections of a
 // dialog, with room around them.
 inline constexpr char kSectionListProperty[] = "sectionList";
+// The same, for the list of a file panel, which starts where the texts over and
+// under it do.
+inline constexpr char kPanelListProperty[] = "panelList";
 
 class AppStyle : public QProxyStyle {
     public:
@@ -33,6 +36,8 @@ class AppStyle : public QProxyStyle {
                       const QWidget *widget = nullptr) const override;
     int pixelMetric(PixelMetric metric, const QStyleOption *option = nullptr,
                     const QWidget *widget = nullptr) const override;
+    QRect subElementRect(SubElement element, const QStyleOption *option,
+                         const QWidget *widget = nullptr) const override;
     QSize sizeFromContents(ContentsType type, const QStyleOption *option,
                            const QSize &size,
                            const QWidget *widget = nullptr) const override;

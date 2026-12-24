@@ -39,11 +39,11 @@ inline constexpr char kMainWindowSplitterState[] =
 inline constexpr char kMainWindowLeftFolder[] = "UI/mainWindow/leftFolder";
 inline constexpr char kMainWindowRightFolder[] = "UI/mainWindow/rightFolder";
 inline constexpr char kMainWindowLeftHeaderState[] =
-    "UI/mainWindow/leftHeaderState";
+    "UI/mainWindow/leftHeaderStateV2";
 inline constexpr char kMainWindowRightHeaderLocal[] =
-    "UI/mainWindow/rightHeaderLocal";
+    "UI/mainWindow/rightHeaderLocalV2";
 inline constexpr char kMainWindowRightHeaderRemote[] =
-    "UI/mainWindow/rightHeaderRemote";
+    "UI/mainWindow/rightHeaderRemoteV2";
 inline constexpr char kTransferQueueGeometry[] = "UI/transferQueue/geometry";
 inline constexpr char kTransferQueueHeaderState[] =
     "UI/transferQueue/headerStateV5";

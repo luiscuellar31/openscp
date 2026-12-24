@@ -172,7 +172,7 @@ OPENSCP_TEST(testReloadSwitchesBetweenEmptyStateAndTable, test) {
         const QModelIndex site = list->model()->index(0, 0);
         test.check(site.data().toString() == QStringLiteral("Test server") &&
                        site.data(Qt::AccessibleDescriptionRole).toString() ==
-                           QStringLiteral("alice@sftp.example · SFTP") &&
+                           QStringLiteral("alice@sftp.example, SFTP") &&
                        !site.data(Qt::DecorationRole).value<QIcon>().isNull(),
                    "a site's row should show its name, then its server");
         QStyleOptionViewItem option;

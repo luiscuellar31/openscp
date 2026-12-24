@@ -4,7 +4,7 @@
 <context>
     <name>DragAwareTreeView</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="505"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="532"/>
         <source>You are about to prepare %Ln items%1. Continue?</source>
         <translation>
             <numerusform>You are about to prepare %Ln item%1. Continue?</numerusform>
@@ -12,7 +12,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="966"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="993"/>
         <source>%1 of %n staging operations failed. Files kept at:</source>
         <translation>
             <numerusform>%1 of %n staging operation failed. Files kept at:</numerusform>
@@ -23,7 +23,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="507"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="502"/>
         <source>%n transfers are still active for this session.</source>
         <translation>
             <numerusform>%n transfer is still active for this session.</numerusform>
@@ -132,7 +132,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1531"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="553"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -140,7 +140,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindow.cpp" line="1535"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="557"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -165,7 +165,7 @@ Items on another volume will be copied and then removed.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="485"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="486"/>
         <source>Upload %n items and delete them from this computer?
 Source: %1
 Destination: %2</source>
@@ -179,7 +179,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="540"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="541"/>
         <source>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</source>
@@ -193,7 +193,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="549"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="550"/>
         <source>Move %n items from this folder to the Trash?
 %1</source>
         <translation>
@@ -204,7 +204,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="585"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="586"/>
         <source>%n items could not be moved to the Trash:
 %1
 Delete them permanently?</source>
@@ -278,7 +278,7 @@ Continue?</numerusform>
 <context>
     <name>SyncDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="708"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="710"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -286,7 +286,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="709"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="711"/>
         <source>%n selected operations</source>
         <translation>
             <numerusform>%n selected operation</numerusform>
@@ -294,7 +294,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="710"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="712"/>
         <source>%n conflicts</source>
         <translation>
             <numerusform>%n conflict</numerusform>
@@ -302,7 +302,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="711"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="713"/>
         <source>%n unknown</source>
         <translation>
             <numerusform>%n unknown</numerusform>
@@ -310,7 +310,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="921"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="923"/>
         <source>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</source>
         <translation>
             <numerusform>Mirror will permanently delete %n destination item shown in the preview. Copies do not protect deleted extras.</numerusform>
@@ -321,7 +321,7 @@ Continue?</numerusform>
 <context>
     <name>TransferQueueDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1457"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1460"/>
         <source>Limit for %n tasks</source>
         <translation>
             <numerusform>Limit for %n task</numerusform>

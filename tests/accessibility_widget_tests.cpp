@@ -3,6 +3,7 @@
 #include "logic/common/AppSettings.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "widgets/common/AppStyle.hpp"
+#include "widgets/common/ElidedLabel.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
 #include "widgets/common/InputModalityTracker.hpp"
 #include "widgets/common/PaletteIcon.hpp"
@@ -33,6 +34,7 @@
 #include <QFormLayout>
 #include <QFrame>
 #include <QHeaderView>
+#include <QHelpEvent>
 #include <QKeyEvent>
 #include <QKeySequenceEdit>
 #include <QLabel>
@@ -56,6 +58,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QToolTip>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -204,7 +207,7 @@ OPENSCP_TEST(testPathSegmentToolTipShowsFolderNamesAsText, test) {
     bar.resize(480, bar.sizeHint().height());
     bar.show();
     flushUiEvents();
-    auto *display = qobject_cast<QLineEdit *>(bar.keyboardFocusTarget());
+    auto *display = qobject_cast<QLineEdit *>(bar.focusProxy());
     test.check(display != nullptr, "the path bar should have its field");
     if (!display)
         return;
@@ -343,7 +346,7 @@ OPENSCP_TEST(testPathFieldPreservesAppearanceAndKeyboardNavigation, test) {
     bar.show();
     flushUiEvents();
 
-    auto *display = qobject_cast<QLineEdit *>(bar.keyboardFocusTarget());
+    auto *display = qobject_cast<QLineEdit *>(bar.focusProxy());
     test.check(display &&
                    display->text() == QStringLiteral("/projects/reports"),
                "the complete path should remain visible in its field");
@@ -475,7 +478,7 @@ OPENSCP_TEST(testPathFieldKeyboardCanReachTheRoot, test) {
     bar.show();
     flushUiEvents();
 
-    auto *display = qobject_cast<QLineEdit *>(bar.keyboardFocusTarget());
+    auto *display = qobject_cast<QLineEdit *>(bar.focusProxy());
     if (!display) {
         test.check(false, "the path field should exist");
         return;
@@ -498,7 +501,7 @@ OPENSCP_TEST(testPathFieldClickRequiresMatchingPressAndRelease, test) {
     bar.show();
     flushUiEvents();
 
-    auto *display = qobject_cast<QLineEdit *>(bar.keyboardFocusTarget());
+    auto *display = qobject_cast<QLineEdit *>(bar.focusProxy());
     test.check(display, "the path field should exist");
     if (!display)
         return;
@@ -535,7 +538,7 @@ OPENSCP_TEST(testPathFieldDragCancelsActivation, test) {
     bar.show();
     flushUiEvents();
 
-    auto *display = qobject_cast<QLineEdit *>(bar.keyboardFocusTarget());
+    auto *display = qobject_cast<QLineEdit *>(bar.focusProxy());
     test.check(display, "the path field should exist");
     if (!display)
         return;
@@ -580,7 +583,7 @@ OPENSCP_TEST(testPathFieldDoubleClickActivatesOnce, test) {
     bar.show();
     flushUiEvents();
 
-    auto *display = qobject_cast<QLineEdit *>(bar.keyboardFocusTarget());
+    auto *display = qobject_cast<QLineEdit *>(bar.focusProxy());
     test.check(display, "the path field should exist");
     if (!display)
         return;
@@ -771,8 +774,76 @@ OPENSCP_TEST(testFilePanelShowsKeyboardOnlyFocusOutline, test) {
                "Shift+Esc should reveal the panel focus outline");
 }
 
+// Name, Size and Modified left empty room or needed to scroll sideways.
+OPENSCP_TEST(testTheNamesOfAFilePanelTakeItsFreeRoom, test) {
+    QStandardItemModel model(80, 3);
+    DragAwareTreeView panel;
+    panel.setModel(&model);
+    QHeaderView *columns = panel.header();
+    columns->resizeSection(1, 80);
+    columns->resizeSection(2, 120);
+    panel.resize(600, 160);
+    panel.show();
+    flushUiEvents();
+    const int name = columns->sectionSize(0);
+    test.check(columns->length() == panel.viewport()->width() &&
+                   columns->sectionSize(1) == 80,
+               "the columns should fill the panel");
+
+    const int date = columns->sectionPosition(2);
+    model.setRowCount(1);
+    flushUiEvents();
+    test.check(columns->length() == panel.viewport()->width() &&
+                   columns->sectionPosition(2) == date,
+               "a scroll bar that goes away should move no column");
+
+    panel.resize(800, 160);
+    flushUiEvents();
+    test.check(columns->sectionSize(0) == name + 200 &&
+                   columns->sectionSize(1) == 80,
+               "a wider panel should only make its names wider");
+    columns->setSectionHidden(1, true);
+    flushUiEvents();
+    test.check(columns->sectionSize(0) == name + 280,
+               "a column that hides should leave its room to the names");
+    columns->setSectionHidden(1, false);
+    flushUiEvents();
+    test.check(columns->sectionSize(0) == name + 200,
+               "a column that shows should take its room from the names");
+    panel.resize(200, 160);
+    flushUiEvents();
+    test.check(columns->sectionSize(0) >= 150,
+               "a narrow panel should still show its names");
+}
+
+OPENSCP_TEST(testATextThatDoesNotFitCanStillBeRead, test) {
+    const QString text = QStringLiteral("a <long> name that does not fit.txt");
+    openscpui::ElidedLabel label(Qt::ElideMiddle);
+    label.setText(text);
+    label.resize(60, 20);
+    label.show();
+    flushUiEvents();
+    const auto toolTip = [&label] {
+        QHelpEvent help(QEvent::ToolTip, QPoint(5, 5),
+                        label.mapToGlobal(QPoint(5, 5)));
+        QApplication::sendEvent(&label, &help);
+        return QTextDocumentFragment::fromHtml(QToolTip::text()).toPlainText();
+    };
+    const QAccessibleInterface *interface =
+        QAccessible::queryAccessibleInterface(&label);
+    test.check(interface && interface->text(QAccessible::Name) == text,
+               "a screen reader should read all of it");
+    test.check(label.minimumSizeHint().width() <= 60,
+               "the text should not keep its window from getting narrower");
+    test.check(toolTip() == text, "pointing at it should show all of it");
+    label.resize(label.sizeHint());
+    // A tool tip takes a moment to go.
+    test.check(waitUntil([&] { return toolTip().isEmpty(); }),
+               "a text that fits should not be said twice");
+}
+
 OPENSCP_TEST(testFilePanelScrollBarsHideWhenIdleOnlyOnMacos, test) {
-    QStandardItemModel model(80, 1);
+    QStandardItemModel model(80, 3);
     for (int row = 0; row < model.rowCount(); ++row) {
         model.setData(model.index(row, 0),
                       QStringLiteral("long-file-name-%1.txt").arg(row));
@@ -780,9 +851,7 @@ OPENSCP_TEST(testFilePanelScrollBarsHideWhenIdleOnlyOnMacos, test) {
 
     DragAwareTreeView panel;
     panel.setModel(&model);
-    panel.header()->setStretchLastSection(false);
-    panel.header()->setSectionResizeMode(QHeaderView::Fixed);
-    panel.header()->resizeSection(0, 600);
+    panel.header()->resizeSection(1, 600);
     panel.resize(240, 160);
     panel.show();
     flushUiEvents();

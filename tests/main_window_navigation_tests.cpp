@@ -54,6 +54,7 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QSemaphore>
 #include <QSplitter>
 #include <QSplitterHandle>
 #include <QStandardPaths>
@@ -174,13 +175,11 @@ QList<QWidget *> expectedFocusOrder(const MainWindowFocusParts &parts) {
                     openscpui::toolbarKeyboardFocusWidgets(parts.mainToolbar));
     appendAvailable(order,
                     openscpui::toolbarKeyboardFocusWidgets(parts.leftToolbar));
-    appendAvailable(order,
-                    {parts.leftPath->keyboardFocusTarget(), parts.leftView});
+    appendAvailable(order, {parts.leftView});
     appendAvailable(order,
                     openscpui::toolbarKeyboardFocusWidgets(parts.rightToolbar));
     appendAvailable(order,
-                    {parts.rightPath->keyboardFocusTarget(), parts.rightView,
-                     parts.scpUpload, parts.scpDownload});
+                    {parts.rightView, parts.scpUpload, parts.scpDownload});
     return order;
 }
 
@@ -383,7 +382,10 @@ OPENSCP_TEST(testLocalPanelShowsWhatTheRemoteOneShows, test) {
     QHeaderView *header = parts.leftView->header();
     test.check(header->isSectionHidden(2) &&
                    header->visualIndex(3) < header->visualIndex(2),
-               "Kind should start hidden, after Date Modified");
+               "Kind should start hidden, after Modified");
+    test.check(model->headerData(3, Qt::Horizontal).toString() ==
+                   QStringLiteral("Modified"),
+               "the date should have the title it has in the remote panel");
     test.check(!parts.leftView->rootIsDecorated() &&
                    !parts.leftView->itemsExpandable(),
                "a folder should open rather than unfold");
@@ -781,7 +783,8 @@ OPENSCP_TEST(testMainWindowSplitterPreservesAnEvenPanelResize, test) {
 #endif
 
     QSplitterHandle *handle = splitter->handle(1);
-    test.check(handle && handle->width() >= 8 &&
+    // A thin line that can be grabbed from a little beside it.
+    test.check(handle && handle->width() >= 5 &&
                    handle->cursor().shape() == Qt::SplitHCursor,
                "the panel divider should provide a usable resize-cursor area");
 
@@ -887,8 +890,8 @@ OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
     if (!hasAllFocusParts(parts))
         return;
 
-    // Narrow enough that even a toolbar of navigation buttons overflows.
-    parts.rightToolbar->setMaximumWidth(120);
+    // Narrow enough that the buttons after the path do not fit.
+    parts.rightToolbar->setMaximumWidth(160);
     flushUiEvents();
     QToolButton *overflow =
         openscpui::toolbarPopupExtensionButton(parts.rightToolbar);
@@ -899,9 +902,9 @@ OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
     QWidget *connectButton =
         parts.mainToolbar->widgetForAction(parts.connectAction);
     test.check(!expected.isEmpty() && expected.first() == connectButton &&
-                   expected.contains(parts.leftPath->keyboardFocusTarget()) &&
+                   expected.contains(parts.leftPath->focusProxy()) &&
                    expected.contains(parts.leftView) &&
-                   expected.contains(parts.rightPath->keyboardFocusTarget()) &&
+                   expected.contains(parts.rightPath->focusProxy()) &&
                    expected.contains(parts.rightView) &&
                    expected.contains(overflow),
                "the focus sequence should cover Connect, both panels and "
@@ -1178,6 +1181,77 @@ OPENSCP_TEST(testPanelsRefuseDragsWithoutLocalFiles, test) {
     test.check(window.statusBar()->currentMessage().contains(
                    QStringLiteral("e-mail attachments")),
                "a dragged attachment should say why it cannot be dropped");
+}
+
+// Nothing told which panel the commands act on.
+OPENSCP_TEST(testThePanelInUseHasTheColorOfItsSide, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    auto *left = window.findChild<QWidget *>(QStringLiteral("leftPanelHeader"));
+    auto *right =
+        window.findChild<QWidget *>(QStringLiteral("rightPanelHeader"));
+    test.check(left && right && parts.leftView && parts.rightPath,
+               "each panel should have its header");
+    if (!left || !right || !parts.leftView || !parts.rightPath)
+        return;
+    const auto band = [](QWidget *header) {
+        return header->grab().toImage().pixelColor(2, 2);
+    };
+    const QColor inUse = band(left);
+    const QColor idle = band(right);
+    test.check(inUse != idle, "the panel in use should stand out");
+    // The path is part of its panel as well.
+    parts.rightPath->setFocus();
+    flushUiEvents();
+    test.check(band(right) == inUse && band(left) == idle,
+               "the color should follow the focus to the other panel");
+    if (parts.mainToolbar && parts.connectAction)
+        parts.mainToolbar->widgetForAction(parts.connectAction)->setFocus();
+    flushUiEvents();
+    test.check(band(right) == inUse,
+               "the panel used last should keep it while the focus is out");
+}
+
+OPENSCP_TEST(testTheLocalPanelSaysTheRoomLeft, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    const auto *header =
+        window.findChild<QWidget *>(QStringLiteral("leftPanelHeader"));
+    test.check(header != nullptr, "the left panel should have its header");
+    if (!header)
+        return;
+    QLabel *space = header->findChildren<QLabel *>().constLast();
+    const auto saysIt = [space] {
+        return openscp::testsupport::waitUntil(
+            [space] { return space->text().endsWith(QStringLiteral(" free")); },
+            std::chrono::milliseconds(5000));
+    };
+    test.check(saysIt(), "the header should say what is free on the disk: " +
+                             space->text().toStdString());
+
+    // Closing the window waits for the global pool, so a network disk that
+    // does not answer must not hold a thread of it.
+    QThreadPool &pool = *QThreadPool::globalInstance();
+    const int threads = pool.maxThreadCount();
+    QSemaphore answered;
+    pool.waitForDone();
+    pool.setMaxThreadCount(1);
+    pool.start([&answered] { answered.acquire(); });
+    space->clear();
+    emit qApp->applicationStateChanged(Qt::ApplicationActive);
+    test.check(saysIt(), "the disk should be asked outside of the global pool");
+    // Until the disk of a folder answers, what was said may be of another one.
+    emit qApp->applicationStateChanged(Qt::ApplicationActive);
+    emit qApp->applicationStateChanged(Qt::ApplicationActive);
+    test.check(space->text().isEmpty(),
+               "what is free on another disk should not stay: " +
+                   space->text().toStdString());
+    test.check(saysIt(), "and once it answers it should be told");
+    answered.release();
+    pool.setMaxThreadCount(threads);
 }
 
 // The status bar said "Ready", and "Left: …" or "Right: …" after each

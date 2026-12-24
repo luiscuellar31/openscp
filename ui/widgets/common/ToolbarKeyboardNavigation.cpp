@@ -177,6 +177,8 @@ QList<QWidget *> toolbarKeyboardFocusWidgets(QToolBar *toolbar) {
         QWidget *widget = toolbar->widgetForAction(action);
         if (qobject_cast<QToolButton *>(widget))
             widgets.push_back(widget);
+        else if (widget && widget->focusProxy())
+            widgets.push_back(widget->focusProxy());
     }
 
     if (QToolButton *extension = toolbarPopupExtensionButton(toolbar);

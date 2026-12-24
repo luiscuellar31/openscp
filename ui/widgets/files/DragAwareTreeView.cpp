@@ -18,6 +18,7 @@
 #include <QDrag>
 #include <QFileInfo>
 #include <QFrame>
+#include <QHeaderView>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
@@ -144,6 +145,13 @@ struct DragAwareTreeView::RemoteDragStagingState {
 
 DragAwareTreeView::DragAwareTreeView(QWidget *parent) : QTreeView(parent) {
     new openscpui::KeyboardFocusIndicator(this);
+    connect(
+        header(), &QHeaderView::sectionResized, this,
+        [this](int column, int before, int now) {
+            if (column != 0 && (before == 0 || now == 0))
+                fitNameColumn();
+        },
+        Qt::QueuedConnection);
 
     if constexpr (kAutoHideScrollBars) {
         scrollBarHideTimer_ = new QTimer(this);
@@ -187,7 +195,26 @@ DragAwareTreeView::~DragAwareTreeView() {
 
 void DragAwareTreeView::resizeEvent(QResizeEvent *resizeEventArg) {
     QTreeView::resizeEvent(resizeEventArg);
+    fitNameColumn();
     updateOverlayGeometry();
+}
+
+void DragAwareTreeView::fitNameColumn() {
+    // Narrower, most names could not be read.
+    constexpr int kNarrowestName = 150;
+    QHeaderView *columns = header();
+    // The last column takes the room of a scroll bar that is not there, so
+    // that no other one moves when it comes and goes. Its own width is the one
+    // it has when it does not stretch.
+    columns->setStretchLastSection(false);
+    const int others = columns->length() - columns->sectionSize(0);
+    const bool floating = style()->styleHint(QStyle::SH_ScrollBar_Transient,
+                                             nullptr, verticalScrollBar());
+    const int scrollBar =
+        floating ? 0 : verticalScrollBar()->sizeHint().width();
+    columns->resizeSection(0, qMax(kNarrowestName, width() - 2 * frameWidth() -
+                                                       scrollBar - others));
+    columns->setStretchLastSection(true);
 }
 
 void DragAwareTreeView::showEvent(QShowEvent *event) {

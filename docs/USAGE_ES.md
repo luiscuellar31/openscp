@@ -11,6 +11,19 @@ de la documentación está en inglés:
 - [Cómo actualizar OpenSCP](UPDATES.md)
 - [Compatibilidad de plataformas y protocolos](PLATFORM_COMPATIBILITY.md)
 
+## La ventana
+
+La franja sobre cada panel dice de quién son los archivos que muestra: de esta
+computadora o del servidor, con tu cuenta en él. La izquierda, adonde van las
+descargas, también dice cuánto espacio queda libre en su disco. El panel en uso
+tiene su franja de color, azul para esta computadora y verde para un servidor, y
+el otro la tiene gris. Buscar y abrir una ruta actúan en el panel en uso, sin
+importar dónde esté el foco del teclado. La línea bajo cada panel cuenta lo que
+contiene su carpeta y lo que está seleccionado.
+
+Un clic derecho en los títulos de una lista muestra u oculta sus columnas. Los
+nombres ocupan el espacio que dejan las demás.
+
 ## Navegación por rutas
 
 Cada panel presenta la ubicación actual como un campo de ruta convencional. Haz

@@ -1,0 +1,595 @@
+// How the main window is laid out: its two file panels, with the bar and the
+// texts around each one.
+#include "app/MainWindow.hpp"
+#include "logic/common/MainWindowSharedUtils.hpp"
+#include "logic/common/RowSelection.hpp"
+#include "logic/common/TimeUtils.hpp"
+#include "logic/common/UiFormatters.hpp"
+#include "logic/connections/SessionController.hpp"
+#include "logic/navigation/NavigationStore.hpp"
+#include "logic/remote/RemoteModel.hpp"
+#include "widgets/common/AppStyle.hpp"
+#include "widgets/common/HeaderColumnMenu.hpp"
+#include "widgets/common/PaletteIcon.hpp"
+#include "widgets/common/ToolbarKeyboardNavigation.hpp"
+#include "widgets/files/DragAwareTreeView.hpp"
+#include "widgets/files/FileIcons.hpp"
+#include "widgets/files/PanelHeader.hpp"
+#include "widgets/navigation/PathNavigationBar.hpp"
+
+#include <QApplication>
+#include <QCursor>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLocale>
+#include <QPushButton>
+#include <QShortcut>
+#include <QSplitter>
+#include <QStackedWidget>
+#include <QStatusBar>
+#include <QStorageInfo>
+#include <QThreadPool>
+#include <QTimer>
+#include <QToolBar>
+#include <QVBoxLayout>
+
+#include <utility>
+
+namespace {
+
+// The local files, with the sizes, icons and titles of the remote panel, and
+// no size for a folder.
+class LocalFileModel final : public QFileSystemModel {
+    public:
+    explicit LocalFileModel(QObject *parent) : QFileSystemModel(parent) {
+        // The model does not own it, and its threads use it until the end.
+        static openscpui::LocalFileIcons icons;
+        setIconProvider(&icons);
+    }
+
+    QVariant data(const QModelIndex &index, int role) const override {
+        if (index.column() == 1 && role == Qt::DisplayRole) {
+            if (isDir(index))
+                return {};
+            return QLocale().formattedDataSize(size(index), 1,
+                                               QLocale::DataSizeIecFormat);
+        }
+        // Qt's own asks the system how to write each date, slow on macOS.
+        if (index.column() == 3 && role == Qt::DisplayRole) {
+            const QDateTime modified = lastModified(index);
+            return modified.isValid() ? openscpui::localShortTime(modified)
+                                      : QString();
+        }
+        return QFileSystemModel::data(index, role);
+    }
+
+    QVariant headerData(int section, Qt::Orientation orientation,
+                        int role) const override {
+        // Qt's own titles are at the top, the first one after an empty icon.
+        if (role == Qt::DecorationRole)
+            return {};
+        if (role == Qt::TextAlignmentRole)
+            return static_cast<int>(
+                (section == 1 ? Qt::AlignTrailing : Qt::AlignLeading) |
+                Qt::AlignVCenter);
+        if (section == 3 && role == Qt::DisplayRole)
+            return RemoteModel::tr("Modified");
+        return QFileSystemModel::headerData(section, orientation, role);
+    }
+};
+
+QFileSystemModel *createLocalModel(QObject *parent) {
+    auto *model = new LocalFileModel(parent);
+    model->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::AllDirs);
+    // On Windows a shortcut would otherwise show the name of the entry it
+    // leads to, and one to a folder would be dragged as that folder.
+    model->setResolveSymlinks(false);
+    return model;
+}
+
+DragAwareTreeView *createPanelView(QFileSystemModel *model,
+                                   const QString &folder,
+                                   MainWindow *dropHandler) {
+    auto *view = new DragAwareTreeView(dropHandler);
+    view->setModel(model);
+    view->setExpandsOnDoubleClick(false);
+    // A folder opens in place of the listing, as a remote one must, rather
+    // than unfolding under it.
+    view->setRootIsDecorated(false);
+    view->setItemsExpandable(false);
+    view->setRootIndex(model->setRootPath(folder));
+    view->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    // Every row is one line. Otherwise each listing makes the view measure
+    // all of its rows, which stalls big folders where it scrolls by pixel, as
+    // on macOS.
+    view->setUniformRowHeights(true);
+    view->setSortingEnabled(true);
+    view->sortByColumn(0, Qt::AscendingOrder);
+    openscpui::enableHeaderColumnMenu(view->header());
+    openscpui::keepSelectionWhenSorted(*view, *model);
+
+    view->setProperty(openscpui::kPanelListProperty, true);
+    view->setFrameShape(QFrame::NoFrame);
+    view->setAlternatingRowColors(true);
+    view->setIconSize(QSize(16, 16));
+    view->header()->setHighlightSections(false);
+
+    view->setDragEnabled(true);
+    view->setAcceptDrops(true);
+    view->setDragDropMode(QAbstractItemView::DragDrop);
+    view->setDefaultDropAction(Qt::CopyAction);
+    view->viewport()->setAcceptDrops(true);
+    view->viewport()->installEventFilter(dropHandler);
+    return view;
+}
+
+QToolBar *createPanelToolbar(const QString &title, QWidget *parent) {
+    auto *bar = new QToolBar(title, parent);
+    bar->setIconSize(QSize(16, 16));
+    bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    bar->setMinimumHeight(36);
+    return bar;
+}
+
+} // namespace
+
+void MainWindow::initializePanels(const QString &leftFolder,
+                                  const QString &rightFolder) {
+    leftModel_ = createLocalModel(this);
+    rightLocalModel_ = createLocalModel(this);
+    leftView_ = createPanelView(leftModel_, leftFolder, this);
+    rightView_ = createPanelView(rightLocalModel_, rightFolder, this);
+    leftView_->setObjectName(QStringLiteral("leftFileView"));
+    rightView_->setObjectName(QStringLiteral("rightFileView"));
+    leftView_->setAccessibleName(tr("Local panel - left"));
+    rightView_->setAccessibleName(tr("Local panel - right"));
+    applyDefaultPanelColumns(leftView_, false);
+    applyDefaultPanelColumns(rightView_, false);
+
+    // Each path among the buttons that act on it. It allows direct navigation
+    // through its folders; manual entry lives in a dedicated dialog.
+    leftPaneBar_ = createPanelToolbar(QStringLiteral("LeftBar"), this);
+    rightPaneBar_ = createPanelToolbar(QStringLiteral("RightBar"), this);
+    leftPaneBar_->setObjectName(QStringLiteral("leftPaneToolbar"));
+    rightPaneBar_->setObjectName(QStringLiteral("rightPaneToolbar"));
+    leftPath_ = new openscpui::PathNavigationBar(openscpui::PathFlavor::Local,
+                                                 leftFolder, leftPaneBar_);
+    rightPath_ = new openscpui::PathNavigationBar(openscpui::PathFlavor::Local,
+                                                  rightFolder, rightPaneBar_);
+    leftPath_->setObjectName(QStringLiteral("leftPathNavigationBar"));
+    rightPath_->setObjectName(QStringLiteral("rightPathNavigationBar"));
+    createLeftPanelActions();
+    createRightPanelActions();
+    createPanelShortcuts();
+
+    // - index 0: standard file tree view (local/SFTP)
+    // - index 1: SCP transfer-only panel (no remote listing)
+    rightContentStack_ = new QStackedWidget(this);
+    rightContentStack_->addWidget(rightView_);
+    rightContentStack_->addWidget(createScpTransferPanel());
+    rightContentStack_->setCurrentWidget(rightView_);
+
+    mainSplitter_ = new QSplitter(this);
+    mainSplitter_->setHandleWidth(1);
+    leftHeader_ = new openscpui::PanelHeader(this);
+    rightHeader_ = new openscpui::PanelHeader(this);
+    leftFooter_ = openscpui::createPanelFooter(this);
+    rightFooter_ = openscpui::createPanelFooter(this);
+    leftHeader_->setObjectName(QStringLiteral("leftPanelHeader"));
+    rightHeader_->setObjectName(QStringLiteral("rightPanelHeader"));
+    leftFooter_->setObjectName(QStringLiteral("leftPanelSummary"));
+    rightFooter_->setObjectName(QStringLiteral("rightPanelSummary"));
+    addPanel({leftHeader_, leftPaneBar_, leftView_, leftFooter_});
+    addPanel({rightHeader_, rightPaneBar_, rightContentStack_, rightFooter_});
+    setCentralWidget(mainSplitter_);
+    // Only out of the window's own bars does a toolbar have a menu for the
+    // buttons that do not fit, which the keyboard has to reach as well.
+    openscpui::configureToolbarKeyboardNavigation(leftPaneBar_);
+    openscpui::configureToolbarKeyboardNavigation(rightPaneBar_);
+
+    leftHeader_->setPlace(false, tr("This computer"));
+    leftHeader_->setActive(true);
+    updateRightHeader();
+    updateFreeSpace();
+    // Other programs also take up and free the disk.
+    connect(qApp, &QApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+                if (state == Qt::ApplicationActive)
+                    updateFreeSpace();
+            });
+    followPanelModel(leftModel_);
+    followPanelModel(rightLocalModel_);
+    connect(qApp, &QApplication::focusChanged, this,
+            [this](QWidget *, QWidget *now) {
+                if (mainSplitter_->widget(0)->isAncestorOf(now))
+                    setActivePanel(false);
+                else if (mainSplitter_->widget(1)->isAncestorOf(now))
+                    setActivePanel(true);
+            });
+}
+
+void MainWindow::addPanel(const QList<QWidget *> &parts) {
+    auto *panel = new QWidget(mainSplitter_);
+    auto *column = new QVBoxLayout(panel);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    for (QWidget *part : parts)
+        column->addWidget(part);
+    mainSplitter_->addWidget(panel);
+}
+
+QWidget *MainWindow::createScpTransferPanel() {
+    scpTransferPanel_ = new QWidget(this);
+    auto *scpLay = new QVBoxLayout(scpTransferPanel_);
+    scpLay->setContentsMargins(12, 12, 12, 12);
+    scpLay->setSpacing(8);
+    scpModeHintLabel_ = new QLabel(
+        tr("This protocol works in transfer-only mode.\nUse the remote path "
+           "above as the target folder for uploads.\nFor downloads, choose a "
+           "remote file path explicitly."),
+        scpTransferPanel_);
+    scpModeHintLabel_->setWordWrap(true);
+    scpQuickUploadBtn_ =
+        new QPushButton(tr("Upload local files…"), scpTransferPanel_);
+    scpQuickDownloadBtn_ =
+        new QPushButton(tr("Download remote file…"), scpTransferPanel_);
+    scpQuickUploadBtn_->setObjectName(QStringLiteral("scpQuickUploadButton"));
+    scpQuickDownloadBtn_->setObjectName(
+        QStringLiteral("scpQuickDownloadButton"));
+    scpLay->addWidget(scpModeHintLabel_);
+    scpLay->addWidget(scpQuickUploadBtn_);
+    scpLay->addWidget(scpQuickDownloadBtn_);
+    scpLay->addStretch(1);
+    connect(scpQuickUploadBtn_, &QPushButton::clicked, this,
+            &MainWindow::uploadViaDialog);
+    connect(scpQuickDownloadBtn_, &QPushButton::clicked, this,
+            &MainWindow::downloadRightToLeft);
+    return scpTransferPanel_;
+}
+
+QAction *MainWindow::createPanelAction(const QString &text, const char *icon,
+                                       void (MainWindow::*run)(),
+                                       QTreeView *view,
+                                       const QKeySequence &shortcut) {
+    auto *action = new QAction(
+        openscpui::paletteIcon(
+            QStringLiteral(":/assets/icons/%1.svg").arg(QLatin1String(icon))),
+        text, this);
+    // iconText() leaves out the "&" that marks a menu's access key.
+    action->setToolTip(action->iconText());
+    if (run)
+        connect(action, &QAction::triggered, this, run);
+    if (view) {
+        action->setShortcut(shortcut);
+        action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+        view->addAction(action);
+    }
+    return action;
+}
+
+void MainWindow::createLeftPanelActions() {
+    connect(leftPath_, &openscpui::PathNavigationBar::pathRequested, this,
+            &MainWindow::setLeftRoot);
+    connect(leftPath_, &openscpui::PathNavigationBar::openDialogRequested, this,
+            [this] { showOpenPathDialog(false); });
+    // A star at the end of the path field, as in a browser; for the
+    // keyboard, the panel's menu has it too.
+    actFavoriteToggleLeft_ = createPanelAction(
+        tr("Add current path to favorites"), "action-favorite-inactive");
+    connect(actFavoriteToggleLeft_, &QAction::triggered, this,
+            [this] { toggleCurrentFavorite(false); });
+    actFavoriteToggleLeft_->setObjectName(
+        QStringLiteral("leftFavoriteToggleAction"));
+    leftPath_->addTrailingAction(actFavoriteToggleLeft_);
+
+    actUpLeft_ =
+        createPanelAction(tr("Up"), "action-go-up", &MainWindow::goUpLeft);
+    actHomeLeft_ = createPanelAction(tr("Home"), "action-go-home",
+                                     &MainWindow::goHomeLeft);
+    actSearchLeft_ =
+        createPanelAction(tr("Search items"), "action-search-item");
+    connect(actSearchLeft_, &QAction::triggered, this,
+            [this] { searchPanel(false); });
+    leftPaneBar_->addActions({actUpLeft_, actHomeLeft_});
+    leftPaneBar_->addWidget(leftPath_);
+    leftPaneBar_->addAction(actSearchLeft_);
+    addPanelMenuButton(leftPaneBar_, leftView_,
+                       &MainWindow::showLeftContextMenu)
+        ->setObjectName(QStringLiteral("leftPanelMenuAction"));
+
+    actChooseLeft_ =
+        createPanelAction(tr("Open &left folder"), "action-open-folder",
+                          &MainWindow::chooseLeftDir);
+    // File operations are in the panel's menu, which "More actions" opens.
+    actCopyF5_ =
+        createPanelAction(tr("Copy to right panel"), "action-copy",
+                          &MainWindow::copyLeftToRight, leftView_, Qt::Key_F5);
+    actMoveF6_ =
+        createPanelAction(tr("Move to right panel"), "action-move-to-right",
+                          &MainWindow::moveLeftToRight, leftView_, Qt::Key_F6);
+    actDelete_ = createPanelAction(tr("Delete"), "action-delete",
+                                   &MainWindow::deleteFromLeft, leftView_,
+                                   Qt::Key_Delete);
+    actNewDirLeft_ =
+        createPanelAction(tr("New folder"), "action-new-folder",
+                          &MainWindow::newDirLeft, leftView_, Qt::Key_F9);
+    actNewFileLeft_ =
+        createPanelAction(tr("New file"), "action-new-file",
+                          &MainWindow::newFileLeft, leftView_, Qt::Key_F10);
+    actRenameLeft_ = createPanelAction(tr("Rename"), "action-rename",
+                                       &MainWindow::renameLeftSelected,
+                                       leftView_, Qt::Key_F2);
+}
+
+void MainWindow::createRightPanelActions() {
+    connect(rightPath_, &openscpui::PathNavigationBar::pathRequested, this,
+            [this](const QString &path) {
+                if (rightIsRemote_)
+                    setRightRemoteRoot(path);
+                else
+                    setRightRoot(path);
+            });
+    connect(rightPath_, &openscpui::PathNavigationBar::openDialogRequested,
+            this, [this] { showOpenPathDialog(true); });
+    actFavoriteToggleRight_ = createPanelAction(
+        tr("Add current path to favorites"), "action-favorite-inactive");
+    connect(actFavoriteToggleRight_, &QAction::triggered, this,
+            [this] { toggleCurrentFavorite(true); });
+    actFavoriteToggleRight_->setObjectName(
+        QStringLiteral("rightFavoriteToggleAction"));
+    rightPath_->addTrailingAction(actFavoriteToggleRight_);
+
+    actUpRight_ =
+        createPanelAction(tr("Up"), "action-go-up", &MainWindow::goUpRight);
+    actHomeRight_ = createPanelAction(tr("Home"), "action-go-home",
+                                      &MainWindow::goHomeRight);
+    actSearchRight_ =
+        createPanelAction(tr("Search items"), "action-search-item");
+    connect(actSearchRight_, &QAction::triggered, this,
+            [this] { searchPanel(true); });
+    actRefreshRight_ = createPanelAction(tr("Refresh"), "action-refresh",
+                                         &MainWindow::refreshRightRemotePanel);
+    rightPaneBar_->addActions({actUpRight_, actHomeRight_});
+    rightPaneBar_->addWidget(rightPath_);
+    rightPaneBar_->addActions({actSearchRight_, actRefreshRight_});
+    addPanelMenuButton(rightPaneBar_, rightView_,
+                       &MainWindow::showRightContextMenu)
+        ->setObjectName(QStringLiteral("rightPanelMenuAction"));
+
+    actChooseRight_ =
+        createPanelAction(tr("Open &right folder"), "action-open-folder",
+                          &MainWindow::chooseRightDir);
+    actDownloadF7_ = createPanelAction(tr("Download"), "action-download",
+                                       &MainWindow::downloadRightToLeft);
+    // Remote only, as is F7 below.
+    actUploadRight_ =
+        createPanelAction(tr("Upload…"), "action-upload",
+                          &MainWindow::uploadViaDialog, rightView_, Qt::Key_F8);
+    actOpenTerminalRight_ =
+        createPanelAction(tr("Open in terminal"), "action-open-terminal",
+                          &MainWindow::openRightRemoteTerminal);
+    // F5 and F6 copy and move the right panel's selection to the left.
+    actCopyRight_ =
+        createPanelAction(tr("Copy to left panel"), "action-copy",
+                          &MainWindow::copyRightToLeft, rightView_, Qt::Key_F5);
+    actMoveRight_ =
+        createPanelAction(tr("Move to left panel"), "action-move-to-left",
+                          &MainWindow::moveRightToLeft, rightView_, Qt::Key_F6);
+    actDeleteRight_ = createPanelAction(tr("Delete"), "action-delete",
+                                        &MainWindow::deleteRightSelected,
+                                        rightView_, Qt::Key_Delete);
+    actNewDirRight_ =
+        createPanelAction(tr("New folder"), "action-new-folder",
+                          &MainWindow::newDirRight, rightView_, Qt::Key_F9);
+    actNewFileRight_ =
+        createPanelAction(tr("New file"), "action-new-file",
+                          &MainWindow::newFileRight, rightView_, Qt::Key_F10);
+    actRenameRight_ = createPanelAction(tr("Rename"), "action-rename",
+                                        &MainWindow::renameRightSelected,
+                                        rightView_, Qt::Key_F2);
+
+    auto *scF7 = new QShortcut(QKeySequence(Qt::Key_F7), rightView_);
+    scF7->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(scF7, &QShortcut::activated, this, [this] {
+        if (!rightIsRemote_)
+            return;
+        if (openscpui::selectedRows(*rightView_).isEmpty()) {
+            statusBar()->showMessage(tr("Select items to download"), 2000);
+            return;
+        }
+        downloadRightToLeft();
+    });
+}
+
+// Those that act on the panel in use, wherever the focus is.
+void MainWindow::createPanelShortcuts() {
+    const auto add = [this](const auto &keys, auto run) {
+        auto *shortcut = new QShortcut(keys, this);
+        shortcut->setContext(Qt::WindowShortcut);
+        connect(shortcut, &QShortcut::activated, this, run);
+    };
+    add(QKeySequence::Find, [this] { searchPanel(rightPanelActive_); });
+    const auto openPath = [this] {
+        (rightPanelActive_ ? rightPath_ : leftPath_)->requestOpenDialog();
+    };
+    add(QKeySequence::Open, openPath);
+    add(QKeySequence(QStringLiteral("Ctrl+L")), openPath);
+#ifdef Q_OS_MACOS
+    add(QKeySequence(QStringLiteral("Meta+L")), openPath);
+#endif
+}
+
+// The panel's context menu, from the button at the far end of its bar.
+QAction *
+MainWindow::addPanelMenuButton(QToolBar *bar, QTreeView *view,
+                               void (MainWindow::*showMenu)(const QPoint &)) {
+    QAction *action = createPanelAction(tr("More actions"), "action-more");
+    bar->addAction(action);
+    connect(action, &QAction::triggered, this,
+            [this, bar, action, view, showMenu] {
+                // Under the button, or at the pointer when the button is in
+                // the toolbar's overflow.
+                QWidget *button = bar->widgetForAction(action);
+                const QPoint below =
+                    button && button->isVisible()
+                        ? button->mapToGlobal(QPoint(0, button->height()))
+                        : QCursor::pos();
+                (this->*showMenu)(view->viewport()->mapFromGlobal(below));
+            });
+    return action;
+}
+
+void MainWindow::setActivePanel(bool right) {
+    if (rightPanelActive_ == right)
+        return;
+    rightPanelActive_ = right;
+    leftHeader_->setActive(!right);
+    rightHeader_->setActive(right);
+}
+
+QString MainWindow::connectedAccount() const {
+    const auto &options = sessionController_->options();
+    return options ? openscpui::NavigationStore::describeAccount(
+                         QString::fromStdString(options->username).trimmed(),
+                         QString::fromStdString(options->host).trimmed(),
+                         options->port, options->protocol)
+                   : QString();
+}
+
+QString MainWindow::connectedServerName() const {
+    const QString site = activeSavedSiteContext_
+                             ? activeSavedSiteContext_->siteName.trimmed()
+                             : QString();
+    return site.isEmpty() ? connectedAccount() : site;
+}
+
+void MainWindow::updateRightHeader() {
+    if (!rightIsRemote_) {
+        rightHeader_->setPlace(false, tr("This computer"));
+        return;
+    }
+    const QString name = connectedServerName();
+    const QString account = connectedAccount();
+    rightHeader_->setPlace(true, name, name == account ? QString() : account);
+}
+
+// Where downloads go. The disk is asked in the background, as one on the
+// network can take long to answer.
+void MainWindow::updateFreeSpace() {
+    // One that never answers would otherwise hold a thread for each question.
+    // What is shown may be of another disk by now.
+    if (std::exchange(askingFreeSpace_, true)) {
+        leftHeader_->setPlace(false, tr("This computer"), {});
+        return;
+    }
+    // Closing the window waits for the global pool, and deleting this one
+    // would wait for a disk that may never answer.
+    static auto *disks = new QThreadPool;
+    disks->start([self = QPointer<MainWindow>(this),
+                  folder = leftPath_->path()] {
+        const qint64 bytes = QStorageInfo(folder).bytesAvailable();
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, folder, bytes] {
+                if (!self)
+                    return;
+                self->askingFreeSpace_ = false;
+                if (folder != self->leftPath_->path()) {
+                    self->updateFreeSpace();
+                    return;
+                }
+                self->leftHeader_->setPlace(
+                    false, tr("This computer"),
+                    bytes < 0 ? QString()
+                              : tr("%1 free").arg(QLocale().formattedDataSize(
+                                    bytes, 1, QLocale::DataSizeIecFormat)));
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void MainWindow::followPanelModel(QAbstractItemModel *model) {
+    const auto schedule = [this] { schedulePanelSummary(); };
+    connect(model, &QAbstractItemModel::rowsInserted, this, schedule);
+    connect(model, &QAbstractItemModel::rowsRemoved, this, schedule);
+    connect(model, &QAbstractItemModel::modelReset, this, schedule);
+}
+
+// Changes that come together, such as rows selected one at a time or a
+// folder listed in parts, count once.
+void MainWindow::schedulePanelSummary() {
+    if (std::exchange(panelSummaryScheduled_, true))
+        return;
+    QTimer::singleShot(0, this, [this] {
+        panelSummaryScheduled_ = false;
+        reopenLostLocalFolders();
+        leftFooter_->setText(panelSummary(*leftView_));
+        // SCP cannot list what the server has.
+        rightFooter_->setText(isScpTransferMode() ? QString()
+                                                  : panelSummary(*rightView_));
+    });
+}
+
+// Counts what a panel holds, as file managers do.
+QString MainWindow::panelSummary(const QTreeView &view) const {
+    const auto *local = qobject_cast<const QFileSystemModel *>(view.model());
+    const auto *remote = qobject_cast<const RemoteModel *>(view.model());
+    if ((!local && !remote) || (remote && remote->isLoading()))
+        return {};
+    const QModelIndexList selected = openscpui::selectedRows(view);
+    qint64 bytes = 0;
+    bool hasFiles = false;
+    for (const QModelIndex &row : selected) {
+        if (local && !local->isDir(row)) {
+            bytes += local->size(row);
+            hasFiles = true;
+        } else if (remote && !remote->isDir(row) && remote->hasSize(row)) {
+            bytes += static_cast<qint64>(remote->sizeAt(row));
+            hasFiles = true;
+        }
+    }
+    QStringList parts{
+        tr("%n items", nullptr,
+           pluralCount(view.model()->rowCount(view.rootIndex())))};
+    if (!selected.isEmpty()) {
+        QString selection =
+            tr("%n selected", nullptr, pluralCount(selected.size()));
+        if (hasFiles) {
+            selection +=
+                QStringLiteral(" (%1)").arg(QLocale().formattedDataSize(
+                    bytes, 1, QLocale::DataSizeIecFormat));
+        }
+        parts << selection;
+    }
+    return parts.join(QStringLiteral(", "));
+}
+
+// Both panels start with Name, Size and Modified, which fit side by side. Kind,
+// which the icon tells, and the remote Permissions wait in the header's menu.
+void MainWindow::applyDefaultPanelColumns(QTreeView *view, bool remote) {
+    QHeaderView *header = view ? view->header() : nullptr;
+    if (!header)
+        return;
+    for (int column = 0; column < header->count(); ++column) {
+        header->setSectionHidden(column, false);
+        header->moveSection(header->visualIndex(column), column);
+    }
+    if (header->count() < 4)
+        return;
+    const int dateColumn = remote ? 2 : 3;
+    header->moveSection(header->visualIndex(dateColumn), 2);
+    header->setSectionHidden(remote ? 3 : 2, true);
+    // As wide as the longest that each one usually has, and its margins.
+    const auto widthFor = [view](const QString &longest) {
+        return view->fontMetrics().horizontalAdvance(longest) + 16;
+    };
+    constexpr qint64 kThousandMiB = 1000LL * 1024 * 1024;
+    header->resizeSection(1, widthFor(QLocale().formattedDataSize(
+                                 kThousandMiB, 1, QLocale::DataSizeIecFormat)));
+    header->resizeSection(dateColumn,
+                          widthFor(openscpui::localShortTime(
+                              QDateTime(QDate(2028, 12, 28), QTime(22, 58)))));
+    if (auto *files = qobject_cast<DragAwareTreeView *>(view))
+        files->fitNameColumn();
+}

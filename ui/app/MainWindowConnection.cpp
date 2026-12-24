@@ -16,7 +16,6 @@
 #include "openscp/ClientFactory.hpp"
 #include "openscp/RuntimeLogging.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
-#include "widgets/common/PaletteIcon.hpp"
 #include "widgets/dialogs/AuthenticationInput.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
@@ -32,7 +31,6 @@
 #include <QDir>
 #include <QFont>
 #include <QFontDatabase>
-#include <QHeaderView>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
@@ -387,6 +385,7 @@ void MainWindow::applyDisconnectLocalUiState() {
         rightRemoteModel_ = nullptr;
     }
     rightIsRemote_ = false;
+    updateRightHeader();
     activateScpTransferModeUi(false);
     transferUiController_.reset();
     uploadRefreshTimer_->stop();
@@ -401,12 +400,8 @@ void MainWindow::applyDisconnectLocalUiState() {
     sessionController_->clearOptions();
     sessionNoHostVerification_ = false;
     updateHostPolicyRiskBanner();
-    if (actChooseRight_) {
-        actChooseRight_->setIcon(openscpui::paletteIcon(
-            QStringLiteral(":/assets/icons/action-open-folder.svg")));
+    if (actChooseRight_)
         actChooseRight_->setEnabled(true);
-        actChooseRight_->setToolTip(actChooseRight_->iconText());
-    }
     if (rightView_)
         openscpui::enableRestoringFocus(
             rightView_, std::exchange(remoteViewHadFocus_, false));
@@ -1445,15 +1440,9 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                     &QItemSelectionModel::selectionChanged, this,
                     [this] { refreshActionStates(); });
         }
-        rightView_->header()->setStretchLastSection(true);
         // The header keeps the local panel's hidden and moved columns.
         applyDefaultPanelColumns(rightView_, true);
-        if (!restoreRightHeaderState(true)) {
-            rightView_->setColumnWidth(0, 280);
-            rightView_->setColumnWidth(1, 120);
-            rightView_->setColumnWidth(2, 180);
-            rightView_->setColumnWidth(3, 120);
-        }
+        restoreRightHeaderState(true);
         rightView_->setSortingEnabled(true);
         rightView_->sortByColumn(0, Qt::AscendingOrder);
         const QString initialRemotePath =
@@ -1487,12 +1476,8 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
         actConnect_->setEnabled(false);
     if (actDisconnect_)
         actDisconnect_->setEnabled(true);
-    if (actChooseRight_) {
-        actChooseRight_->setIcon(openscpui::paletteIcon(
-            QStringLiteral(":/assets/icons/action-open-folder-remote.svg")));
+    if (actChooseRight_)
         actChooseRight_->setEnabled(false);
-        actChooseRight_->setToolTip(tr("Not available in remote mode"));
-    }
 
     const QString activeProtocol = protocolDisplayLabel(opt.protocol);
     startConnectionSessionIndicators(activeProtocol);
@@ -1501,18 +1486,10 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
             .arg(activeProtocol, QString::fromStdString(opt.host)),
         4000);
     addRecentServer(opt);
+    updateRightHeader();
     // The server comes first, since the Dock, Alt+Tab and the taskbar cut
     // long titles; the protocol is in the status bar.
-    QString server = activeSavedSiteContext_
-                         ? activeSavedSiteContext_->siteName.trimmed()
-                         : QString();
-    if (server.isEmpty()) {
-        const QString user = normalizedUser(opt.username);
-        server = normalizedHost(opt.host);
-        if (!user.isEmpty())
-            server = QStringLiteral("%1@%2").arg(user, server);
-    }
-    setWindowTitle(QStringLiteral("%1 — OpenSCP").arg(server));
+    setWindowTitle(QStringLiteral("%1 - OpenSCP").arg(connectedServerName()));
     updateHostPolicyRiskBanner();
     sessionHealthMonitor_.start();
     refreshActionStates();

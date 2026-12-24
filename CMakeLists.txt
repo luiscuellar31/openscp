@@ -499,6 +499,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/common/AppStyle.cpp
     ui/widgets/common/Appearance.hpp
     ui/widgets/common/Appearance.cpp
+    ui/widgets/common/ElidedLabel.hpp
+    ui/widgets/common/ElidedLabel.cpp
     ui/widgets/common/PaletteIcon.hpp
     ui/widgets/common/PaletteIcon.cpp
     ui/widgets/common/TwoLineItemDelegate.hpp
@@ -533,6 +535,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/files/DragAwareTreeView.cpp
     ui/widgets/files/FileIcons.hpp
     ui/widgets/files/FileIcons.cpp
+    ui/widgets/files/PanelHeader.hpp
+    ui/widgets/files/PanelHeader.cpp
     ui/widgets/navigation/OpenPathDialog.hpp
     ui/widgets/navigation/OpenPathDialog.cpp
     ui/widgets/navigation/PathNavigationBar.hpp
@@ -578,6 +582,7 @@ add_library(openscp_main_window STATIC
     ui/app/MainWindow.hpp
     ui/app/MainWindow.cpp
     ui/app/MainWindowConnection.cpp
+    ui/app/MainWindowLayout.cpp
     ui/app/MainWindowLocalOps.cpp
     ui/app/MainWindowRemoteOps.cpp
     ui/app/MainWindowSync.cpp
@@ -819,7 +824,9 @@ set(ICON_FILES
     assets/icons/file-video.svg
     assets/icons/folder.svg
     assets/icons/folder-link.svg
+    assets/icons/place-computer.svg
     assets/icons/place-server.svg
+    assets/icons/place-server-light.svg
     assets/icons/settings-keyboard.svg
     assets/icons/settings-network.svg
     assets/icons/settings-security.svg

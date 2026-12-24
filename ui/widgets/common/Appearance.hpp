@@ -9,6 +9,11 @@ class QPalette;
 
 namespace openscpui {
 
+// Where the icons and the words at the left edge of a panel or of the window
+// start, and what separates an icon from its words.
+inline constexpr int kEdge = 10;
+inline constexpr int kIconGap = 5;
+
 bool isDark(const QPalette &palette);
 // A thin line between two areas.
 QColor lineColor(const QPalette &palette);
@@ -16,6 +21,8 @@ QColor lineColor(const QPalette &palette);
 QColor hoverColor(const QPalette &palette, bool pressed = false);
 // The application's font, for the widgets to which macOS gives a smaller one.
 QFont textFont();
+// The system's font for headers and other secondary text.
+QFont smallFont();
 // A form leaves the label of a row of several controls near its top, as such a
 // row is taller than it looks. This puts it halfway down.
 void centerRowLabels(const QFormLayout &form);

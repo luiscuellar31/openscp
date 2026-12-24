@@ -137,13 +137,15 @@ PathNavigationBar::PathNavigationBar(PathFlavor flavor,
     setObjectName(QStringLiteral("pathNavigationBar"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
+    // Among the buttons of its panel, which have no room around them.
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setContentsMargins(5, 0, 5, 0);
 
     display_ = new PathLineEdit(this);
     display_->setObjectName(QStringLiteral("pathDisplay"));
     display_->setReadOnly(true);
     display_->setFocusPolicy(Qt::StrongFocus);
+    setFocusProxy(display_);
     display_->setAttribute(Qt::WA_MacShowFocusRect, false);
     display_->setMouseTracking(true);
     display_->setAccessibleName(tr("Current folder path"));
@@ -170,10 +172,6 @@ PathNavigationBar::PathNavigationBar(PathFlavor flavor,
 void PathNavigationBar::setPath(const QString &path) {
     committedPath_ = path;
     rebuildDisplay();
-}
-
-QWidget *PathNavigationBar::keyboardFocusTarget() const {
-    return display_;
 }
 
 void PathNavigationBar::setPathFlavor(PathFlavor flavor) {

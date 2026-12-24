@@ -205,6 +205,7 @@ void MainWindow::setLeftRoot(const QString &path) {
         addRecentLocalPath(folder);
         refreshLeftPathNavigation();
         refreshActionStates();
+        updateFreeSpace();
     } else {
         UiAlerts::warning(this, tr("Invalid path"),
                           tr("Folder does not exist."));

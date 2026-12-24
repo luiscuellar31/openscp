@@ -25,6 +25,16 @@ bool isSectionList(const QWidget *widget) {
     return widget && widget->property(kSectionListProperty).toBool();
 }
 
+bool isPanelList(const QWidget *widget) {
+    return widget && widget->property(kPanelListProperty).toBool();
+}
+
+// The cell with the icon and the name of a file.
+bool isPanelName(const QStyleOption *option, const QWidget *widget) {
+    const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
+    return item && item->index.column() == 0 && isPanelList(widget);
+}
+
 // A tool button that shows its frame only under the pointer. One that opens a
 // menu from an arrow of its own is left to the system.
 const QStyleOptionToolButton *flatButton(const QStyleOption *option) {
@@ -138,9 +148,26 @@ void AppStyle::drawControl(ControlElement element, const QStyleOption *option,
                               area.height() - 11, line);
         return;
     }
-    default:
-        QProxyStyle::drawControl(element, option, painter, widget);
+    case CE_HeaderLabel: {
+        const auto *header =
+            qstyleoption_cast<const QStyleOptionHeader *>(option);
+        if (!header || header->section != 0 ||
+            header->direction == Qt::RightToLeft || !widget ||
+            !isPanelList(widget->parentWidget()))
+            break;
+        // Over the icons. Qt does not ask an application's style where the
+        // label goes.
+        QStyleOptionHeader label(*header);
+        label.rect.adjust(
+            kEdge - proxy()->pixelMetric(PM_HeaderMargin, option, widget), 0, 0,
+            0);
+        QProxyStyle::drawControl(element, &label, painter, widget);
+        return;
     }
+    default:
+        break;
+    }
+    QProxyStyle::drawControl(element, option, painter, widget);
 }
 
 void AppStyle::drawFlatButton(const QStyleOptionToolButton &tool,
@@ -222,6 +249,20 @@ int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
     }
 }
 
+QRect AppStyle::subElementRect(SubElement element, const QStyleOption *option,
+                               const QWidget *widget) const {
+    const QRect rect = QProxyStyle::subElementRect(element, option, widget);
+    if ((element != SE_ItemViewItemDecoration &&
+         element != SE_ItemViewItemText) ||
+        !isPanelName(option, widget) || option->direction == Qt::RightToLeft)
+        return rect;
+    const QRect icon =
+        QProxyStyle::subElementRect(SE_ItemViewItemDecoration, option, widget);
+    const int shift = option->rect.left() + kEdge - icon.left();
+    return element == SE_ItemViewItemText ? rect.adjusted(shift, 0, 0, 0)
+                                          : rect.translated(shift, 0);
+}
+
 QSize AppStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
                                  const QSize &size,
                                  const QWidget *widget) const {
@@ -243,6 +284,8 @@ QSize AppStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
         whole.setHeight(qMax(whole.height(), isSectionList(widget)
                                                  ? kSectionRowHeight
                                                  : kRowHeight));
+    if (type == CT_ItemViewItem && isPanelName(option, widget))
+        whole.rwidth() += kEdge;
     return whole;
 }
 

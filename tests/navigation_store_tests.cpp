@@ -142,7 +142,7 @@ OPENSCP_TEST(testServerRoundTripDoesNotPersistSecrets, test) {
                "round trip");
     test.check(!decoded.password.has_value(),
                "decoded history must never manufacture credentials");
-    test.check(label == QStringLiteral("alice@dav.example:8443 · WebDAV"),
+    test.check(label == QStringLiteral("alice@dav.example:8443, WebDAV"),
                "the label should name the server, then its protocol: " +
                    label.toStdString());
 

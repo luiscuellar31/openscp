@@ -284,7 +284,11 @@ quint64 RemoteModel::sizeAt(const QModelIndex &index) const {
 
 QVariant RemoteModel::headerData(int section, Qt::Orientation orientation,
                                  int role) const {
-    if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
+    if (orientation != Qt::Horizontal)
+        return {};
+    if (role == Qt::TextAlignmentRole && section == 1)
+        return static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter);
+    if (role != Qt::DisplayRole)
         return {};
     switch (section) {
     case 0:
@@ -292,7 +296,7 @@ QVariant RemoteModel::headerData(int section, Qt::Orientation orientation,
     case 1:
         return tr("Size");
     case 2:
-        return tr("Date Modified");
+        return tr("Modified");
     case 3:
         return tr("Permissions");
     default:
