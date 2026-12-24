@@ -77,6 +77,33 @@ OPENSCP_TEST(testTheRowsOfAListHaveRoom, test) {
                "the sections of a dialog should have more room");
 }
 
+OPENSCP_TEST(testARowThatIsAButtonAnswersThePointer, test) {
+    AppStyle style;
+    // The one of macOS paints nothing without its platform.
+    style.setBaseStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    QTreeWidget list;
+    QStyleOptionViewItem row;
+    row.initFrom(&list);
+    row.rect = QRect(0, 0, 80, 26);
+    const auto isMarked = [&](QStyle::State state) {
+        QImage picture(row.rect.size(), QImage::Format_ARGB32_Premultiplied);
+        picture.fill(Qt::transparent);
+        QPainter painter(&picture);
+        row.state = state;
+        style.drawPrimitive(QStyle::PE_PanelItemViewRow, &row, &painter, &list);
+        painter.end();
+        return picture.pixelColor(40, 13).alpha() > 0;
+    };
+    const QStyle::State pointed =
+        QStyle::State_Enabled | QStyle::State_MouseOver;
+    test.check(!isMarked(pointed), "a row of files should not");
+    list.setProperty(openscpui::kButtonListProperty, true);
+    test.check(isMarked(pointed) && !isMarked(QStyle::State_Enabled),
+               "only the row under the pointer should");
+    test.check(!isMarked(QStyle::State_MouseOver),
+               "a list that waits should not answer");
+}
+
 OPENSCP_TEST(testTheListOfAPanelStartsWhereItsTextsDo, test) {
     AppStyle style;
     // The one of macOS paints nothing without its platform.

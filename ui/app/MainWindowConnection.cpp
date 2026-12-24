@@ -387,8 +387,7 @@ void MainWindow::applyDisconnectLocalUiState() {
         rightRemoteModel_ = nullptr;
     }
     rightIsRemote_ = false;
-    updateRightHeader();
-    activateScpTransferModeUi(false);
+    updateRightPanel();
     transferUiController_.reset();
     uploadRefreshTimer_->stop();
     uploadedRemoteRows_.clear();
@@ -404,9 +403,9 @@ void MainWindow::applyDisconnectLocalUiState() {
     updateHostPolicyRiskBanner();
     if (actChooseRight_)
         actChooseRight_->setEnabled(true);
-    if (rightView_)
-        openscpui::enableRestoringFocus(
-            rightView_, std::exchange(remoteViewHadFocus_, false));
+    openscpui::enableRestoringFocus(rightView_,
+                                    std::exchange(remoteViewHadFocus_, false) &&
+                                        !showsSavedSites());
     setWindowTitle(QStringLiteral("OpenSCP"));
     refreshActionStates();
 }
@@ -597,8 +596,6 @@ void MainWindow::completeDisconnectRemote(quint64 disconnectSeq, bool forced) {
         actConnect_->setToolTip(actConnect_->iconText());
     }
 
-    // Per spec: non‑modal Site Manager after disconnect (if enabled), without
-    // blocking UI
     sessionController_->finishDisconnect(disconnectSeq);
     using openscpui::ActionResult;
     if (std::exchange(connectionWasLost_, false))
@@ -615,56 +612,6 @@ void MainWindow::completeDisconnectRemote(quint64 disconnectSeq, bool forced) {
     if (pendingCloseAfterDisconnect_) {
         pendingCloseAfterDisconnect_ = false;
         QTimer::singleShot(0, this, [this] { close(); });
-        return;
-    }
-    if (!QCoreApplication::closingDown() && openSiteManagerOnDisconnect_) {
-        QTimer::singleShot(0, this, [this] { showSiteManagerNonModal(); });
-    }
-}
-
-void MainWindow::showSiteManagerNonModal() {
-    if (QApplication::activeModalWidget()) {
-        pendingOpenSiteManager_ = true;
-        QObject *modal = QApplication::activeModalWidget();
-        if (modal)
-            connect(modal, &QObject::destroyed, this,
-                    &MainWindow::maybeOpenSiteManagerAfterModal,
-                    Qt::UniqueConnection);
-        return; // don't open underneath a modal
-    }
-    if (siteManager_) {
-        siteManager_->show();
-        siteManager_->raise();
-        siteManager_->activateWindow();
-        return;
-    }
-    auto *dlg = new SiteManagerDialog(this);
-    QPointer<QWidget> previousFocus = QApplication::focusWidget();
-    if (previousFocus && previousFocus->window() != this)
-        previousFocus.clear();
-    siteManager_ = dlg;
-    dlg->setAttribute(Qt::WA_DeleteOnClose, true);
-    connect(dlg, &QDialog::finished, this,
-            [this, dlg, previousFocus](int dialogResult) {
-                if (dialogResult == QDialog::Accepted && dlg) {
-                    SiteEntry site;
-                    if (dlg->selectedSite(site))
-                        startSavedSiteConnect(site);
-                } else {
-                    restoreFocusAfterDialog(previousFocus);
-                }
-            });
-    QTimer::singleShot(0, dlg, [dlg] {
-        dlg->show();
-        dlg->raise();
-        dlg->activateWindow();
-    });
-}
-
-void MainWindow::maybeOpenSiteManagerAfterModal() {
-    if (!QApplication::activeModalWidget() && pendingOpenSiteManager_) {
-        pendingOpenSiteManager_ = false;
-        QTimer::singleShot(0, this, [this] { showSiteManagerNonModal(); });
     }
 }
 
@@ -1163,6 +1110,13 @@ void MainWindow::launchConnectionWorker(
     });
 }
 
+void MainWindow::connectToSavedSite(SiteEntry site) {
+    openscp::SessionOptions options;
+    SiteManagerDialog::optionsForConnection(site, options, this);
+    site.opt = std::move(options);
+    startSavedSiteConnect(site);
+}
+
 void MainWindow::startSavedSiteConnect(const SiteEntry &site) {
     SavedSiteContext context;
     context.siteId = site.siteId;
@@ -1356,6 +1310,7 @@ void MainWindow::maybePersistQuickConnectSite(
             return;
         }
         refreshOpenSiteManagerWidget(siteManager_);
+        refreshSavedSites();
     }
 
     if (!req.saveCredentials) {
@@ -1429,7 +1384,6 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                     if (rightIsRemote_)
                         refreshActionStates();
                 });
-        activateScpTransferModeUi(false);
         setPanelModel(rightView_, rightRemoteModel_);
         rightView_->setAccessibleName(tr("Remote panel"));
         if (rightView_->selectionModel()) {
@@ -1454,7 +1408,6 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
         rightPath_->setPath(QStringLiteral("/"));
         rightIsRemote_ = true;
         addRecentRemotePath(QStringLiteral("/"));
-        activateScpTransferModeUi(true);
         refreshRightPathNavigation();
     }
 
@@ -1466,8 +1419,11 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
             sessionConnectionFactory(opt),
             openscp::uploadPartialSuffix(opt.protocol, opt.scp_transfer_mode));
     }
-    if (canList)
+    if (canList) {
+        // The site was chosen in the list that its files replace.
+        remoteViewHadFocus_ = remoteViewHadFocus_ || !focusWidget();
         requestRemoteListing(rightPath_->path(), false, true);
+    }
 
     if (actConnect_)
         actConnect_->setEnabled(false);
@@ -1484,7 +1440,7 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                   openscpui::ActionResult::Done,
                   server == account ? QString() : account});
     addRecentServer(opt);
-    updateRightHeader();
+    updateRightPanel();
     // The server comes first, since the Dock, Alt+Tab and the taskbar cut
     // long titles; the protocol is in the status bar.
     setWindowTitle(QStringLiteral("%1 - OpenSCP").arg(server));

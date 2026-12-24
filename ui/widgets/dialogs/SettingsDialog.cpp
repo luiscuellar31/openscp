@@ -371,10 +371,6 @@ SettingsDialog::buildSettingBindings() const {
         {openscpui::settingskeys::kUiShowHidden, false, showHidden_},
         {openscpui::settingskeys::kUiReopenLocalFolders, false,
          reopenLocalFolders_},
-        {openscpui::settingskeys::kUiShowConnectionOnStart, true,
-         showConnOnStart_},
-        {openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect, true,
-         showConnOnDisconnect_},
     };
 
     addStringCombo(openscpui::settingskeys::kUiLanguage, QStringLiteral("en"),
@@ -1150,8 +1146,6 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
         behaviorForm, generalPage,
         {{&showHidden_, tr("Show hidden files")},
          {&reopenLocalFolders_, tr("Open the last used folders on startup")},
-         {&showConnOnStart_, tr("Open Site Manager on startup")},
-         {&showConnOnDisconnect_, tr("Open Site Manager on disconnect")},
          {&showQueueOnEnqueue_, tr("Open queue when enqueuing transfers")}});
     reopenLocalFolders_->setObjectName(
         QStringLiteral("settingsReopenLocalFolders"));
@@ -1598,12 +1592,11 @@ void SettingsDialog::connectDirtyTracking() {
         bindDirtyFlag(combo, qOverload<int>(&QComboBox::currentIndexChanged));
     }
     for (QCheckBox *check :
-         {showHidden_, reopenLocalFolders_, showConnOnStart_,
-          showConnOnDisconnect_, showQueueOnEnqueue_, skipSystemFiles_,
-          keepAwake_, alertWhenFinished_, deleteSecretsOnRemove_,
-          ftpsVerifyPeerDefault_, knownHostsHashed_, fpHex_,
-          terminalForceInteractiveLogin_, terminalEnableSftpCliFallback_,
-          autoCleanStaging_}) {
+         {showHidden_, reopenLocalFolders_, showQueueOnEnqueue_,
+          skipSystemFiles_, keepAwake_, alertWhenFinished_,
+          deleteSecretsOnRemove_, ftpsVerifyPeerDefault_, knownHostsHashed_,
+          fpHex_, terminalForceInteractiveLogin_,
+          terminalEnableSftpCliFallback_, autoCleanStaging_}) {
         bindDirtyFlag(check, &QCheckBox::toggled);
     }
     for (QLineEdit *edit : {defaultDownloadDirEdit_, ftpsCaCertPathDefaultEdit_,

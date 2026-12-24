@@ -7,6 +7,7 @@
 #include "logic/common/UiFormatters.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/navigation/NavigationStore.hpp"
+#include "logic/persistence/SavedSitesPersistence.hpp"
 #include "logic/remote/RemoteModel.hpp"
 #include "widgets/common/AppStyle.hpp"
 #include "widgets/common/HeaderColumnMenu.hpp"
@@ -17,6 +18,7 @@
 #include "widgets/files/FileIcons.hpp"
 #include "widgets/files/PanelHeader.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/navigation/SavedSiteList.hpp"
 
 #include <QApplication>
 #include <QCursor>
@@ -32,6 +34,7 @@
 #include <QThreadPool>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <utility>
@@ -197,10 +200,11 @@ void MainWindow::initializePanels(const QString &leftFolder,
 
     // - index 0: standard file tree view (local/SFTP)
     // - index 1: SCP transfer-only panel (no remote listing)
+    // - index 2: the saved sites
     rightContentStack_ = new QStackedWidget(this);
     rightContentStack_->addWidget(rightView_);
     rightContentStack_->addWidget(createScpTransferPanel());
-    rightContentStack_->setCurrentWidget(rightView_);
+    rightContentStack_->addWidget(createSavedSiteList());
 
     mainSplitter_ = new QSplitter(this);
     mainSplitter_->setHandleWidth(1);
@@ -212,6 +216,10 @@ void MainWindow::initializePanels(const QString &leftFolder,
     rightHeader_->setObjectName(QStringLiteral("rightPanelHeader"));
     leftFooter_->setObjectName(QStringLiteral("leftPanelSummary"));
     rightFooter_->setObjectName(QStringLiteral("rightPanelSummary"));
+    showSitesButton_ = rightHeader_->addButton(tr("Connect to a server"));
+    showSitesButton_->setObjectName(QStringLiteral("showSavedSitesButton"));
+    connect(showSitesButton_, &QToolButton::clicked, this,
+            [this] { showRightLocalFolder(false); });
     securityWarning_ = new openscpui::PanelWarning(this);
     securityWarning_->setObjectName(QStringLiteral("securityWarning"));
     addPanel({leftHeader_, leftPaneBar_, leftView_, leftFooter_});
@@ -225,7 +233,7 @@ void MainWindow::initializePanels(const QString &leftFolder,
 
     leftHeader_->setPlace(false, tr("This computer"));
     leftHeader_->setActive(true);
-    updateRightHeader();
+    updateRightPanel();
     updateFreeSpace();
     // Other programs also take up and free the disk.
     connect(qApp, &QApplication::applicationStateChanged, this,
@@ -239,7 +247,8 @@ void MainWindow::initializePanels(const QString &leftFolder,
             [this](QWidget *, QWidget *now) {
                 if (mainSplitter_->widget(0)->isAncestorOf(now))
                     setActivePanel(false);
-                else if (mainSplitter_->widget(1)->isAncestorOf(now))
+                else if (!showsSavedSites() &&
+                         mainSplitter_->widget(1)->isAncestorOf(now))
                     setActivePanel(true);
             });
 }
@@ -259,12 +268,12 @@ QWidget *MainWindow::createScpTransferPanel() {
     auto *scpLay = new QVBoxLayout(scpTransferPanel_);
     scpLay->setContentsMargins(12, 12, 12, 12);
     scpLay->setSpacing(8);
-    scpModeHintLabel_ = new QLabel(
-        tr("This protocol works in transfer-only mode.\nUse the remote path "
-           "above as the target folder for uploads.\nFor downloads, choose a "
-           "remote file path explicitly."),
-        scpTransferPanel_);
-    scpModeHintLabel_->setWordWrap(true);
+    auto *hint =
+        new QLabel(tr("This protocol works in transfer-only mode.\n"
+                      "Uploads use the remote folder path above.\n"
+                      "Downloads require entering a remote file path."),
+                   scpTransferPanel_);
+    hint->setWordWrap(true);
     scpQuickUploadBtn_ =
         new QPushButton(tr("Upload local files…"), scpTransferPanel_);
     scpQuickDownloadBtn_ =
@@ -272,7 +281,7 @@ QWidget *MainWindow::createScpTransferPanel() {
     scpQuickUploadBtn_->setObjectName(QStringLiteral("scpQuickUploadButton"));
     scpQuickDownloadBtn_->setObjectName(
         QStringLiteral("scpQuickDownloadButton"));
-    scpLay->addWidget(scpModeHintLabel_);
+    scpLay->addWidget(hint);
     scpLay->addWidget(scpQuickUploadBtn_);
     scpLay->addWidget(scpQuickDownloadBtn_);
     scpLay->addStretch(1);
@@ -281,6 +290,20 @@ QWidget *MainWindow::createScpTransferPanel() {
     connect(scpQuickDownloadBtn_, &QPushButton::clicked, this,
             &MainWindow::downloadRightToLeft);
     return scpTransferPanel_;
+}
+
+openscpui::SavedSiteList *MainWindow::createSavedSiteList() {
+    using openscpui::SavedSiteList;
+    savedSites_ = new SavedSiteList(this);
+    connect(savedSites_, &SavedSiteList::siteChosen, this,
+            &MainWindow::connectToSavedSite);
+    connect(savedSites_, &SavedSiteList::otherServerRequested, this,
+            &MainWindow::connectRemote);
+    connect(savedSites_, &SavedSiteList::manageRequested, this,
+            [this] { actSites_->trigger(); });
+    connect(savedSites_, &SavedSiteList::localFolderRequested, this,
+            [this] { showRightLocalFolder(true); });
+    return savedSites_;
 }
 
 QAction *MainWindow::createPanelAction(const QString &text, const char *icon,
@@ -363,7 +386,7 @@ void MainWindow::createRightPanelActions() {
                 if (rightIsRemote_)
                     setRightRemoteRoot(path);
                 else
-                    setRightRoot(path);
+                    openRightFolder(path);
             });
     connect(rightPath_, &openscpui::PathNavigationBar::openDialogRequested,
             this, [this] { showOpenPathDialog(true); });
@@ -499,14 +522,49 @@ QString MainWindow::connectedServerName() const {
     return site.isEmpty() ? connectedAccount() : site;
 }
 
-void MainWindow::updateRightHeader() {
-    if (!rightIsRemote_) {
+bool MainWindow::showsSavedSites() const {
+    return !rightIsRemote_ && !rightShowsLocalFolder_;
+}
+
+// Shows in the right panel what its state asks for.
+void MainWindow::updateRightPanel() {
+    const bool sites = showsSavedSites();
+    QWidget *content = rightView_;
+    if (sites)
+        content = savedSites_;
+    else if (isScpTransferMode())
+        content = scpTransferPanel_;
+    rightContentStack_->setCurrentWidget(content);
+    rightPaneBar_->setVisible(!sites);
+    rightFooter_->setVisible(!sites);
+    showSitesButton_->setVisible(!rightIsRemote_ && !sites);
+    if (sites) {
+        // The commands act on files, so on the panel that has them.
+        setActivePanel(false);
+        refreshSavedSites();
+        rightHeader_->setPlace(true, tr("Saved sites"));
+    } else if (rightIsRemote_) {
+        const QString name = connectedServerName();
+        const QString account = connectedAccount();
+        rightHeader_->setPlace(true, name,
+                               name == account ? QString() : account);
+    } else {
         rightHeader_->setPlace(false, tr("This computer"));
-        return;
     }
-    const QString name = connectedServerName();
-    const QString account = connectedAccount();
-    rightHeader_->setPlace(true, name, name == account ? QString() : account);
+}
+
+void MainWindow::showRightLocalFolder(bool show) {
+    if (rightIsRemote_ || rightShowsLocalFolder_ == show)
+        return;
+    rightShowsLocalFolder_ = show;
+    updateRightPanel();
+    refreshActionStates();
+    (show ? static_cast<QWidget *>(rightView_) : savedSites_)
+        ->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::refreshSavedSites() {
+    savedSites_->setSites(SavedSitesPersistence::loadSites().sites);
 }
 
 // Where downloads go. The disk is asked in the background, as one on the

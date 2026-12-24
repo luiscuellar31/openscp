@@ -37,6 +37,7 @@
 #include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 #include "widgets/navigation/PlacesDialogs.hpp"
+#include "widgets/navigation/SavedSiteList.hpp"
 #include "widgets/platform/PlatformFilePicker.hpp"
 
 #include <QApplication>
@@ -71,7 +72,6 @@
 #include <QToolButton>
 #include <QUrl>
 
-#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -182,9 +182,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     });
     sessionController_ = new openscpui::SessionController(this);
     paneController_ = new openscpui::PaneController(this);
-    initializePanels(
-        initialLocalFolder(openscpui::settingskeys::kMainWindowLeftFolder),
-        initialLocalFolder(openscpui::settingskeys::kMainWindowRightFolder));
+    const QString rightFolder =
+        savedLocalFolder(openscpui::settingskeys::kMainWindowRightFolder);
+    rightShowsLocalFolder_ = !rightFolder.isEmpty();
+    initializePanels(closestLocalFolder(savedLocalFolder(
+                         openscpui::settingskeys::kMainWindowLeftFolder)),
+                     closestLocalFolder(rightFolder));
     initializeMainToolbar();
     initializeMenuBarActions();
     initializePanelInteractions();
@@ -219,7 +222,8 @@ void MainWindow::initializeMainToolbar() {
     actDisconnect_->setToolTip(actDisconnect_->iconText());
     actDisconnect_->setEnabled(false);
 
-    actSites_ = mainToolbar->addAction(tr("Sa&ved sites"), [this] {
+    actSites_ = new QAction(tr("Sa&ved sites"), this);
+    connect(actSites_, &QAction::triggered, this, [this] {
         // Raise the open Site Manager: the main window refreshes only that one.
         if (siteManager_) {
             siteManager_->show();
@@ -231,7 +235,9 @@ void MainWindow::initializeMainToolbar() {
         SiteManagerDialog dlg(this);
         siteManager_ = &dlg;
         bool connectionStarted = false;
-        if (dlg.exec() == QDialog::Accepted) {
+        const bool connects = dlg.exec() == QDialog::Accepted;
+        refreshSavedSites();
+        if (connects) {
             SiteEntry site;
             if (dlg.selectedSite(site)) {
                 startSavedSiteConnect(site);
@@ -243,6 +249,15 @@ void MainWindow::initializeMainToolbar() {
     });
     actSites_->setIcon(mainWindowActionIcon("action-open-saved-sites.svg"));
     actSites_->setToolTip(actSites_->iconText());
+    // While a connection is made or closed, the saved sites cannot start
+    // another one. The focus they had when it started is back with them, unless
+    // it went somewhere else.
+    connect(actConnect_, &QAction::enabledChanged, this, [this](bool enabled) {
+        if (enabled)
+            openscpui::enableRestoringFocus(savedSites_, showsSavedSites());
+        else
+            savedSites_->setEnabled(false);
+    });
     mainToolbar->addSeparator();
     // Moving files is what the window is for, so it comes right after the
     // connection.
@@ -332,10 +347,12 @@ bool MainWindow::focusNextPrevChild(bool next) {
     appendToolbar(mainToolbar_);
     appendToolbar(leftPaneBar_);
     order.push_back(leftView_);
+    order.push_back(showSitesButton_);
     appendToolbar(rightPaneBar_);
     order.push_back(rightView_);
     order.push_back(scpQuickUploadBtn_);
     order.push_back(scpQuickDownloadBtn_);
+    order.append(savedSites_->keyboardFocusWidgets());
 
     QWidget *current = QApplication::focusWidget();
     if (focusTraversalController_ &&
@@ -885,24 +902,6 @@ void MainWindow::initializeRuntimeState() {
     // Apply user preferences (hidden files, click mode, etc.)
     applyPreferences();
     refreshActionStates();
-
-    // Startup preferences
-    {
-        openscpui::AppSettings settings;
-        openSiteManagerOnStartup_ =
-            settings
-                .value(openscpui::settingskeys::kUiShowConnectionOnStart, true)
-                .toBool();
-        openSiteManagerOnDisconnect_ =
-            settings
-                .value(openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect,
-                       true)
-                .toBool();
-        if (openSiteManagerOnStartup_ && !QCoreApplication::closingDown() &&
-            !sessionController_->hasSession()) {
-            QTimer::singleShot(0, this, [this] { showSiteManagerNonModal(); });
-        }
-    }
 }
 
 void MainWindow::rebuildContextMenu(QMenu *menu,
@@ -1126,7 +1125,8 @@ void MainWindow::saveMainWindowUiState() const {
         settings.setValue(openscpui::settingskeys::kMainWindowLeftFolder,
                           leftModel_->rootPath());
         settings.setValue(openscpui::settingskeys::kMainWindowRightFolder,
-                          rightLocalModel_->rootPath());
+                          rightShowsLocalFolder_ ? rightLocalModel_->rootPath()
+                                                 : QString());
     }
     settings.sync();
 }
@@ -1277,27 +1277,6 @@ bool MainWindow::isScpTransferMode() const {
     return (caps.can_upload || caps.can_download) && !caps.can_list;
 }
 
-void MainWindow::activateScpTransferModeUi(bool enabled) {
-    if (!rightContentStack_ || !rightView_)
-        return;
-    if (enabled && scpTransferPanel_) {
-        rightContentStack_->setCurrentWidget(scpTransferPanel_);
-        if (rightPath_) {
-            if (rightPath_->path().trimmed().isEmpty())
-                rightPath_->setPath(QStringLiteral("/"));
-        }
-        if (scpModeHintLabel_) {
-            scpModeHintLabel_->setText(
-                tr("This protocol works in transfer-only mode.\n"
-                   "Uploads use the remote folder path above.\n"
-                   "Downloads require entering a remote file path."));
-        }
-        return;
-    }
-
-    rightContentStack_->setCurrentWidget(rightView_);
-}
-
 void MainWindow::applyPreferences() {
     openscpui::AppSettings settings;
     const bool showHidden =
@@ -1362,12 +1341,6 @@ void MainWindow::applyPreferences() {
             historyShortcutText, QKeySequence::PortableText));
         actShowHistory_->setShortcutContext(Qt::ApplicationShortcut);
     }
-    // Keep Site Manager auto-open preference up to date
-    openSiteManagerOnDisconnect_ =
-        settings
-            .value(openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect,
-                   true)
-            .toBool();
     // Windows, and the Dock on macOS, show the chosen icon while running.
     QApplication::setWindowIcon(
         openscpui::appIcon(openscpui::savedAppIconStyle(settings)));
@@ -1533,7 +1506,7 @@ void MainWindow::showOpenPathDialog(bool rightPane) {
     if (remote)
         setRightRemoteRoot(selectedPath);
     else if (rightPane)
-        setRightRoot(selectedPath);
+        openRightFolder(selectedPath);
     else
         setLeftRoot(selectedPath);
 }
@@ -1671,7 +1644,7 @@ void MainWindow::showPlaces(openscpui::PlacesDialog &dialog,
     switch (*chosen) {
     case Place::LocalFolder:
         if (!rightIsRemote_ && rightPanelActive_)
-            setRightRoot(value);
+            openRightFolder(value);
         else
             setLeftRoot(value);
         break;
@@ -1727,8 +1700,10 @@ void MainWindow::refreshActionStates() {
     const bool scpMode = isScpTransferMode();
 
     const bool leftSelected = hasSelection(leftView_);
-    enable(actCopyF5_, leftSelected);
-    enable(actMoveF6_, leftSelected && !scpMode);
+    // The saved sites take no files.
+    const bool rightTakesFiles = !showsSavedSites();
+    enable(actCopyF5_, leftSelected && rightTakesFiles);
+    enable(actMoveF6_, leftSelected && rightTakesFiles && !scpMode);
     enable(actDelete_, leftSelected);
     enable(actRenameLeft_, leftSelected);
     enable(actUpLeft_, canGoUpLocally(leftPath_->path()));

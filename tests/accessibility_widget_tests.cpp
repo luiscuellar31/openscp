@@ -20,6 +20,7 @@
 #include "widgets/files/PanelHeader.hpp"
 #include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/navigation/SavedSiteList.hpp"
 
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
@@ -61,6 +62,7 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QToolTip>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -816,6 +818,73 @@ OPENSCP_TEST(testTheNamesOfAFilePanelTakeItsFreeRoom, test) {
     flushUiEvents();
     test.check(columns->sectionSize(0) >= 150,
                "a narrow panel should still show its names");
+}
+
+// It is a list to go through, and a click or a key on a site connects to it.
+OPENSCP_TEST(testASavedSiteAnswersAsAButton, test) {
+    OrderedFocusWindow window;
+    auto *layout = new QVBoxLayout(&window);
+    auto *before = new QLineEdit(&window);
+    auto *sites = new openscpui::SavedSiteList(&window);
+    layout->addWidget(before);
+    layout->addWidget(sites);
+    auto *list =
+        sites->findChild<QTreeWidget *>(QStringLiteral("panelSiteList"));
+    auto *connectButton = sites->findChild<QPushButton *>(
+        QStringLiteral("connectToServerButton"));
+    test.check(list && connectButton, "the sites should have their list");
+    if (!list || !connectButton)
+        return;
+    window.order = {before, list};
+    SiteEntry tests;
+    tests.name = QStringLiteral("<b>Tests</b>");
+    tests.opt.host = "tests.example";
+    SiteEntry archive;
+    archive.name = QStringLiteral("archive");
+    archive.opt.host = "archive.example";
+    SiteEntry web;
+    web.name = QStringLiteral("Web");
+    web.opt.host = "web.example";
+    sites->setSites({web, archive, tests});
+    window.show();
+    flushUiEvents();
+    QStringList chosen;
+    QObject::connect(sites, &openscpui::SavedSiteList::siteChosen, &window,
+                     [&chosen](const SiteEntry &site) { chosen << site.name; });
+
+    before->setFocus(Qt::TabFocusReason);
+    sendKey(before, Qt::Key_Tab);
+    test.check(list->hasFocus() && list->currentItem() == list->topLevelItem(0),
+               "whoever arrives with the keyboard should see where they are");
+    sendKey(list, Qt::Key_Down);
+    for (const Qt::Key key : {Qt::Key_Return, Qt::Key_Enter, Qt::Key_Space})
+        sendKey(list, key);
+    test.check(chosen == QStringList(3, archive.name),
+               "each key that presses a button should choose the site: " +
+                   chosen.join(QStringLiteral(", ")).toStdString());
+    chosen.clear();
+    const QPoint place = list->visualItemRect(list->topLevelItem(2)).center();
+    sendMouseEvent(list->viewport(), QEvent::MouseButtonPress, place,
+                   Qt::LeftButton, Qt::LeftButton);
+    sendMouseEvent(list->viewport(), QEvent::MouseButtonRelease, place,
+                   Qt::LeftButton, Qt::NoButton);
+    test.check(chosen == QStringList{web.name},
+               "one click should choose the site");
+    test.check(
+        QTextDocumentFragment::fromHtml(list->topLevelItem(0)->toolTip(0))
+                .toPlainText() == QStringLiteral("<b>Tests</b>\ntests.example"),
+        "the name of a site should never be read as markup");
+
+    int otherServer = 0;
+    QObject::connect(sites, &openscpui::SavedSiteList::otherServerRequested,
+                     &window, [&otherServer] { ++otherServer; });
+    test.check(!connectButton->isVisible(), "the sites need no other button");
+    sites->setSites({});
+    sites->setFocus();
+    test.check(!list->isVisible() && connectButton->hasFocus(),
+               "without sites there should be a button to start with");
+    connectButton->click();
+    test.check(otherServer == 1, "it should ask for the server");
 }
 
 OPENSCP_TEST(testATextThatDoesNotFitCanStillBeRead, test) {

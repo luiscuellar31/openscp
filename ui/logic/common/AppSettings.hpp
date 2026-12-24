@@ -22,10 +22,7 @@ inline constexpr char kSitesDeleteSecretsOnRemove[] =
 inline constexpr char kUiLanguage[] = "UI/language";
 inline constexpr char kUiAppIconStyle[] = "UI/appIconStyle";
 inline constexpr char kUiShowHidden[] = "UI/showHidden";
-inline constexpr char kUiShowConnectionOnStart[] = "UI/showConnOnStart";
 inline constexpr char kUiReopenLocalFolders[] = "UI/reopenLocalFolders";
-inline constexpr char kUiOpenSiteManagerOnDisconnect[] =
-    "UI/openSiteManagerOnDisconnect";
 inline constexpr char kUiSingleClick[] = "UI/singleClick";
 inline constexpr char kUiOpenBehaviorMode[] = "UI/openBehaviorMode";
 // "trash" or "permanent", for what Delete does on this computer.

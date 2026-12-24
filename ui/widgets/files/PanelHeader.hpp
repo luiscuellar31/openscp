@@ -6,6 +6,7 @@
 #include <QWidget>
 
 class QLabel;
+class QToolButton;
 
 namespace openscpui {
 
@@ -20,6 +21,8 @@ class PanelHeader final : public QWidget {
     // Only the panel in use has the color of its side: blue for this computer
     // and green for a server.
     void setActive(bool active);
+    // Adds a button at the end of the band.
+    QToolButton *addButton(const QString &text);
 
     protected:
     void paintEvent(QPaintEvent *event) override;

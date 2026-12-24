@@ -547,6 +547,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/navigation/PathNavigationBar.cpp
     ui/widgets/navigation/PlacesDialogs.hpp
     ui/widgets/navigation/PlacesDialogs.cpp
+    ui/widgets/navigation/SavedSiteList.hpp
+    ui/widgets/navigation/SavedSiteList.cpp
     ui/widgets/platform/PlatformFilePicker.hpp
     ui/widgets/platform/PlatformFilePicker_p.hpp
     ui/widgets/platform/PlatformFilePicker.cpp

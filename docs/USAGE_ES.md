@@ -21,6 +21,12 @@ el otro la tiene gris. Buscar y abrir una ruta actúan en el panel en uso, sin
 importar dónde esté el foco del teclado. La línea bajo cada panel cuenta lo que
 contiene su carpeta y lo que está seleccionado.
 
+Mientras no te conectas, el panel derecho tiene tus sitios guardados. Haz clic en
+uno, o pulsa `Intro` sobre él, para conectarte. **Otro servidor** conecta con uno
+que no has guardado, y en **Administrar sitios** los añades, editas o eliminas.
+**Abrir una carpeta local** usa el panel para otra carpeta de esta computadora, y
+**Conectar a un servidor**, en la franja sobre ella, trae de vuelta los sitios.
+
 La barra de estado conserva lo último que se hizo, cómo terminó y a qué hora. Si
 algo falla, deja el puntero encima para leer el motivo. A su derecha están el
 protocolo en uso, con un candado o con una advertencia si la conexión no es
@@ -43,9 +49,9 @@ recientes y los favoritos del panel local o de la sesión remota seleccionada.
 Consulta [Atajos de teclado](KEYBOARD_SHORTCUTS.md) para conocer todos los
 atajos y cuándo dependen del panel activo.
 
-Los paneles locales empiezan en la carpeta personal. **Ajustes → General → Abrir
-las últimas carpetas usadas al iniciar** hace que empiecen donde estaban al
-cerrar OpenSCP, o en la carpeta superior más cercana que siga existiendo.
+Un panel local empieza en la carpeta personal. **Ajustes → General → Abrir las
+últimas carpetas usadas al iniciar** hace que empiece donde estaba al cerrar
+OpenSCP, o en la carpeta superior más cercana que siga existiendo.
 
 ## Conexiones
 

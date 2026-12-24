@@ -14,6 +14,9 @@ inline constexpr char kSectionListProperty[] = "sectionList";
 // The same, for the list of a file panel, which starts where the texts over and
 // under it do.
 inline constexpr char kPanelListProperty[] = "panelList";
+// For one whose rows act with a click, as buttons do: the one under the pointer
+// stands out.
+inline constexpr char kButtonListProperty[] = "buttonList";
 
 class AppStyle : public QProxyStyle {
     public:

@@ -135,10 +135,7 @@ class SettingsDialog : public QDialog {
     class QPushButton *resetMainLayoutBtn_ = nullptr;
     QComboBox *defaultProtocol_ =
         nullptr; // default protocol in connect/site dialogs
-    QComboBox *scpModeDefault_ = nullptr;  // default SCP transfer mode
-    QCheckBox *showConnOnStart_ = nullptr; // open Site Manager at startup
-    QCheckBox *showConnOnDisconnect_ =
-        nullptr; // open Site Manager on disconnect
+    QComboBox *scpModeDefault_ = nullptr; // default SCP transfer mode
     QCheckBox *deleteSecretsOnRemove_ =
         nullptr; // when deleting a site, also delete its stored credentials
                  // (off by default)

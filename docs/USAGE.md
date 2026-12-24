@@ -20,6 +20,12 @@ Searching and opening a path act on the panel in use, wherever the keyboard
 focus is. The line under each panel counts what its folder holds and what is
 selected.
 
+Until you connect, the right panel has your saved sites. Click one, or press
+`Enter` on it, to connect. **Another server** connects to one that you have not
+saved, and **Manage sites** is where you add, edit or delete them. **Open a
+local folder** uses the panel for another folder of this computer, and **Connect
+to a server**, in the band over it, brings the sites back.
+
 The status bar keeps what was done last, how it ended and at what time. When
 something fails, point at it to read why. On its right are the protocol in use,
 with a padlock or with a warning when the connection is not secure, and how long
@@ -42,9 +48,9 @@ for the selected local panel or remote session. See
 [Keyboard shortcuts](KEYBOARD_SHORTCUTS.md) for the complete shortcut
 reference and panel-specific behavior.
 
-The local panels start in the home folder. **Settings → General → Open the last
-used folders on startup** makes them start where they were when OpenSCP was
-closed, or in the closest folder above that still exists.
+A local panel starts in the home folder. **Settings → General → Open the last
+used folders on startup** makes it start where it was when OpenSCP was closed,
+or in the closest folder above that still exists.
 
 ## Connections
 

@@ -18,6 +18,11 @@ class SiteManagerDialog : public QDialog {
     public:
     explicit SiteManagerDialog(QWidget *parent = nullptr);
     bool selectedOptions(openscp::SessionOptions &out) const;
+    // A site's options with its saved credentials and the global security
+    // preferences, as a connection needs them.
+    static void optionsForConnection(const SiteEntry &site,
+                                     openscp::SessionOptions &out,
+                                     QWidget *parent);
     bool selectedSite(SiteEntry &out) const;
     void reloadFromSettings();
 

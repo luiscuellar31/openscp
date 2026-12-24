@@ -2,10 +2,12 @@
 
 #include "widgets/common/Appearance.hpp"
 #include "widgets/common/ElidedLabel.hpp"
+#include "widgets/common/KeyboardFocusIndicator.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 
 #include <QHBoxLayout>
 #include <QPainter>
+#include <QToolButton>
 
 namespace openscpui {
 namespace {
@@ -24,7 +26,9 @@ PanelHeader::PanelHeader(QWidget *parent) : QWidget(parent) {
     setMinimumHeight(26);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto *line = new QHBoxLayout(this);
-    line->setContentsMargins(kEdge + kIconSize + kIconGap, 0, kEdge, 0);
+    // What follows the title ends at the edge, whether text or a flat button.
+    line->setContentsMargins(kEdge + kIconSize + kIconGap, 0,
+                             kEdge - kButtonSide, 0);
     line->setSpacing(16);
 
     title_ = new ElidedLabel(Qt::ElideRight, this);
@@ -37,6 +41,7 @@ PanelHeader::PanelHeader(QWidget *parent) : QWidget(parent) {
     detail_->setFont(smallFont());
     detail_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     detail_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    detail_->setContentsMargins(0, 0, kButtonSide, 0);
     line->addWidget(detail_, 1);
 }
 
@@ -56,6 +61,17 @@ void PanelHeader::setActive(bool active) {
     if (active)
         colors.setColor(QPalette::WindowText, Qt::white);
     setPalette(colors);
+}
+
+QToolButton *PanelHeader::addButton(const QString &text) {
+    auto *button = new QToolButton(this);
+    button->setAutoRaise(true);
+    button->setFont(smallFont());
+    button->setText(text);
+    button->setFocusPolicy(Qt::TabFocus);
+    new KeyboardFocusIndicator(button);
+    layout()->addWidget(button);
+    return button;
 }
 
 void PanelHeader::paintEvent(QPaintEvent *) {

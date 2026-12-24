@@ -107,13 +107,12 @@ QString MainWindow::preferredLocalHomePath() const {
     return QDir::rootPath();
 }
 
-QString MainWindow::initialLocalFolder(const char *key) const {
+QString MainWindow::savedLocalFolder(const char *key) const {
     const openscpui::AppSettings settings;
     const bool reopen =
         settings.value(openscpui::settingskeys::kUiReopenLocalFolders, false)
             .toBool();
-    return closestLocalFolder(reopen ? settings.value(key).toString()
-                                     : QString());
+    return reopen ? settings.value(key).toString() : QString();
 }
 
 QString MainWindow::closestLocalFolder(QString path) const {
@@ -168,7 +167,7 @@ void MainWindow::chooseRightDir() {
     const QString dir = QFileDialog::getExistingDirectory(
         this, tr("Select right folder"), rightPath_->path());
     if (!dir.isEmpty())
-        setRightRoot(dir);
+        openRightFolder(dir);
 }
 
 // Set the left pane root, validating the path and updating view/status.
@@ -204,6 +203,11 @@ void MainWindow::setRightRoot(const QString &path) {
         UiAlerts::warning(this, tr("Invalid path"),
                           tr("Folder does not exist."));
     }
+}
+
+void MainWindow::openRightFolder(const QString &path) {
+    setRightRoot(path);
+    showRightLocalFolder(true);
 }
 
 void MainWindow::reloadLocalPanels() {

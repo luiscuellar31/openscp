@@ -45,6 +45,7 @@ class PlacesDialog;
 class PlatformFilePicker;
 struct PathActionResult;
 class RemoteActionController;
+class SavedSiteList;
 class SessionController;
 class StatusCell;
 class UpdateController;
@@ -56,6 +57,7 @@ struct SiteEntry;  // fwd
 class QModelIndex; // fwd for slot signatures
 class QFileInfo;
 class QToolBar;       // fwd
+class QToolButton;    // fwd
 class QMenu;          // fwd
 class QEvent;         // fwd for eventFilter
 class QCloseEvent;    // fwd for closeEvent
@@ -156,6 +158,7 @@ class MainWindow : public QMainWindow {
                                QTreeView *view = nullptr,
                                const QKeySequence &shortcut = {});
     QWidget *createScpTransferPanel();
+    openscpui::SavedSiteList *createSavedSiteList();
     // Adds a panel made of these parts, from top to bottom.
     void addPanel(const QList<QWidget *> &parts);
     void initializeMainToolbar();
@@ -176,7 +179,9 @@ class MainWindow : public QMainWindow {
                              QVector<SyncSnapshotEntry> &localSnapshot,
                              QVector<SyncSnapshotEntry> &remoteSnapshot);
     bool isScpTransferMode() const;
-    void activateScpTransferModeUi(bool enabled);
+    // The right panel has them until there is a connection, unless the user
+    // opened a folder of this computer in it.
+    bool showsSavedSites() const;
     void showOpenPathDialog(bool rightPane);
     void applyPreferences();
     // Remote state (a single active session)
@@ -190,6 +195,9 @@ class MainWindow : public QMainWindow {
 
     void setLeftRoot(const QString &path);
     void setRightRoot(const QString &path); // local
+    // Shows a folder of this computer in the right panel.
+    void openRightFolder(const QString &path);
+    void showRightLocalFolder(bool show);
     // Shows again the folder of each local panel, or the closest one above it
     // when it is gone, as after deleting the folder that the other one shows.
     void reloadLocalPanels();
@@ -213,8 +221,10 @@ class MainWindow : public QMainWindow {
     QTreeView *leftView_ = nullptr;
     QTreeView *rightView_ = nullptr;
     QStackedWidget *rightContentStack_ = nullptr;
+    openscpui::SavedSiteList *savedSites_ = nullptr;
+    // Back from a folder of this computer to the saved sites.
+    QToolButton *showSitesButton_ = nullptr;
     QWidget *scpTransferPanel_ = nullptr;
-    QLabel *scpModeHintLabel_ = nullptr;
     QPushButton *scpQuickUploadBtn_ = nullptr;
     QPushButton *scpQuickDownloadBtn_ = nullptr;
 
@@ -295,8 +305,6 @@ class MainWindow : public QMainWindow {
         const openscpui::HostKeyPromptCoordinator::Prompt &prompt);
     void onTofuFinished(int dialogResult);
     bool consumeTofuDialogDecision(int result);
-    void showSiteManagerNonModal();
-    void maybeOpenSiteManagerAfterModal();
     void restoreFocusAfterDialog(const QPointer<QWidget> &previousFocus);
     bool
     confirmInsecureHostPolicyForSession(const openscp::SessionOptions &opt);
@@ -311,7 +319,8 @@ class MainWindow : public QMainWindow {
     // As in "user@host", and the name of its saved site when it has one.
     QString connectedAccount() const;
     QString connectedServerName() const;
-    void updateRightHeader();
+    void updateRightPanel();
+    void refreshSavedSites();
     void updateFreeSpace();
     // Leaves in the status bar what was done last, and when.
     void reportAction(const openscpui::ActionReport &report);
@@ -346,6 +355,7 @@ class MainWindow : public QMainWindow {
     bool startRemoteConnection(
         openscp::SessionOptions opt,
         std::optional<PendingSiteSaveRequest> saveRequest = std::nullopt);
+    void connectToSavedSite(SiteEntry site);
     void startSavedSiteConnect(const SiteEntry &site);
     void persistActiveSitePaths();
     bool validateConnectionStart(const openscp::SessionOptions &opt);
@@ -437,9 +447,9 @@ class MainWindow : public QMainWindow {
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                 const QVector<quint64> &removedIds);
     QString preferredLocalHomePath() const;
-    // Where a local panel starts: the home folder, or the one saved under
-    // `key` when Settings asks for the last ones.
-    QString initialLocalFolder(const char *key) const;
+    // Where a local panel was when the window closed, if Settings asks to start
+    // there.
+    QString savedLocalFolder(const char *key) const;
     // `path`, or the closest folder above it that exists.
     QString closestLocalFolder(QString path) const;
 
@@ -479,9 +489,6 @@ class MainWindow : public QMainWindow {
     std::future<void> transferCleanupFuture_;
     QPointer<class QMessageBox> tofuBox_;
     QPointer<class QWidget> siteManager_;
-    bool openSiteManagerOnDisconnect_ = true;
-    bool openSiteManagerOnStartup_ = true;
-    bool pendingOpenSiteManager_ = false;
     bool pendingCloseAfterDisconnect_ = false;
     bool sessionNoHostVerification_ = false;
     QString activeSecurityWarning_;
@@ -494,6 +501,7 @@ class MainWindow : public QMainWindow {
     openscpui::StatusCell *connectionTimeCell_ = nullptr;
     // The panel used last, which has the color of its side.
     bool rightPanelActive_ = false;
+    bool rightShowsLocalFolder_ = false;
     bool panelSummaryScheduled_ = false;
     bool askingFreeSpace_ = false;
     // The unfinished transfers, which the Transfers button counts, with the

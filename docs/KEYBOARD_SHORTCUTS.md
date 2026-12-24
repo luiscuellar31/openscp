@@ -56,7 +56,8 @@ opens.
 and right toolbars and through both file panels. The first traversal after the
 main window opens starts at **Connect**. A system-colored outline identifies the
 focused action or panel only while navigating with the keyboard. Press `Space`
-or `Enter` to activate a toolbar action.
+or `Enter` to activate a toolbar action. In the list of saved sites, the arrow
+keys choose one and `Space` or `Enter` connects to it.
 
 From that dialog you can type or paste a path, return to a recent location, or
 open one of the favorites saved for the current local panel or remote session.

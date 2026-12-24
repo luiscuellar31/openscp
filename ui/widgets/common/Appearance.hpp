@@ -13,6 +13,8 @@ namespace openscpui {
 // start, and what separates an icon from its words.
 inline constexpr int kEdge = 10;
 inline constexpr int kIconGap = 5;
+// On each side of what a flat button holds.
+inline constexpr int kButtonSide = 8;
 
 bool isDark(const QPalette &palette);
 // A thin line between two areas.

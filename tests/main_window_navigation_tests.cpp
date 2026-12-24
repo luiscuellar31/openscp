@@ -9,6 +9,7 @@
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
 #include "logic/connections/SessionController.hpp"
+#include "logic/persistence/SavedSitesPersistence.hpp"
 #include "logic/remote/RemoteModel.hpp"
 #include "logic/remote/RemoteOperationController.hpp"
 #include "logic/transfers/TransferManager.hpp"
@@ -18,11 +19,11 @@
 #include "widgets/common/StatusCell.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/dialogs/AuthenticationInput.hpp"
-#include "widgets/dialogs/SiteManagerDialog.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/files/FileIcons.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/navigation/SavedSiteList.hpp"
 
 #include <QAbstractAnimation>
 #include <QAction>
@@ -65,6 +66,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QTreeWidget>
 #include <QUrl>
 
 #include <chrono>
@@ -86,9 +88,6 @@ using openscp::testsupport::TestTrash;
 void configureMainWindowSettings(const QString &runtimeRoot) {
     openscpui::AppSettings settings;
     settings.clear();
-    settings.setValue(openscpui::settingskeys::kUiShowConnectionOnStart, false);
-    settings.setValue(openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect,
-                      false);
     settings.setValue(openscpui::settingskeys::kUiDefaultDownloadDir,
                       QDir(runtimeRoot).filePath(QStringLiteral("downloads")));
     settings.setValue(openscpui::settingskeys::kStagingRoot,
@@ -151,6 +150,10 @@ struct MainWindowFocusParts {
     DragAwareTreeView *rightView = nullptr;
     QPushButton *scpUpload = nullptr;
     QPushButton *scpDownload = nullptr;
+    // The saved sites, in place of the files of the right panel.
+    QToolButton *showSites = nullptr;
+    openscpui::SavedSiteList *sites = nullptr;
+    QTreeWidget *siteList = nullptr;
 };
 
 openscpui::StatusCell *lastActionCell(const MainWindow &window) {
@@ -177,7 +180,17 @@ MainWindowFocusParts focusParts(MainWindow &window) {
         window.findChild<DragAwareTreeView *>(QStringLiteral("rightFileView")),
         window.findChild<QPushButton *>(QStringLiteral("scpQuickUploadButton")),
         window.findChild<QPushButton *>(
-            QStringLiteral("scpQuickDownloadButton"))};
+            QStringLiteral("scpQuickDownloadButton")),
+        window.findChild<QToolButton *>(QStringLiteral("showSavedSitesButton")),
+        window.findChild<openscpui::SavedSiteList *>(),
+        window.findChild<QTreeWidget *>(QStringLiteral("panelSiteList"))};
+}
+
+// Puts a folder of this computer in the right panel.
+void showLocalFolderOnTheRight(const MainWindow &window) {
+    window.findChild<QAction *>(QStringLiteral("openLocalFolderAction"))
+        ->trigger();
+    flushUiEvents();
 }
 
 QList<QWidget *> expectedFocusOrder(const MainWindowFocusParts &parts) {
@@ -186,11 +199,12 @@ QList<QWidget *> expectedFocusOrder(const MainWindowFocusParts &parts) {
                     openscpui::toolbarKeyboardFocusWidgets(parts.mainToolbar));
     appendAvailable(order,
                     openscpui::toolbarKeyboardFocusWidgets(parts.leftToolbar));
-    appendAvailable(order, {parts.leftView});
+    appendAvailable(order, {parts.leftView, parts.showSites});
     appendAvailable(order,
                     openscpui::toolbarKeyboardFocusWidgets(parts.rightToolbar));
     appendAvailable(order,
                     {parts.rightView, parts.scpUpload, parts.scpDownload});
+    appendAvailable(order, parts.sites->keyboardFocusWidgets());
     return order;
 }
 
@@ -198,7 +212,8 @@ bool hasAllFocusParts(const MainWindowFocusParts &parts) {
     return parts.mainToolbar && parts.leftToolbar && parts.rightToolbar &&
            parts.connectAction && parts.leftPath && parts.rightPath &&
            parts.leftView && parts.rightView && parts.scpUpload &&
-           parts.scpDownload;
+           parts.scpDownload && parts.showSites && parts.sites &&
+           parts.siteList;
 }
 
 // Opens `folder` in a panel, which starts in the real home folder. A test that
@@ -251,13 +266,12 @@ OPENSCP_TEST(testMainToolbarGroupsItsActions, test) {
             items << action->iconText();
     }
     const QStringList expected{
-        QStringLiteral("Connect"),     QStringLiteral("Disconnect"),
-        QStringLiteral("Saved sites"), QStringLiteral("|"),
-        QStringLiteral("Upload"),      QStringLiteral("Download"),
-        QStringLiteral("|"),           QStringLiteral("Sync"),
-        QStringLiteral("Transfers"),   QStringLiteral("~"),
-        QStringLiteral("History"),     QStringLiteral("Favorites"),
-        QStringLiteral("Settings")};
+        QStringLiteral("Connect"),   QStringLiteral("Disconnect"),
+        QStringLiteral("|"),         QStringLiteral("Upload"),
+        QStringLiteral("Download"),  QStringLiteral("|"),
+        QStringLiteral("Sync"),      QStringLiteral("Transfers"),
+        QStringLiteral("~"),         QStringLiteral("History"),
+        QStringLiteral("Favorites"), QStringLiteral("Settings")};
     test.check(items == expected,
                "the main toolbar should group its actions: " +
                    items.join(QStringLiteral(", ")).toStdString());
@@ -541,6 +555,140 @@ OPENSCP_TEST(testFavoriteStarSitsInThePathField, test) {
     test.check(offered, "the panel's menu should offer the star too");
 }
 
+// The window opened with two local panels and the Site Manager over them.
+OPENSCP_TEST(testTheRightPanelStartsWithTheSavedSites, test) {
+    configureMainWindowSettings(settingsRootPath);
+    SiteEntry staging;
+    staging.siteId = QStringLiteral("site-staging");
+    staging.name = QStringLiteral("Staging");
+    staging.opt.host = "staging.example";
+    staging.opt.username = "deploy";
+    // It is refused before anything is sent to the network.
+    staging.opt.proxy_type = openscp::ProxyType::Socks5;
+    staging.opt.proxy_host = "proxy.example";
+    staging.opt.proxy_port = 1080;
+    staging.opt.jump_host = "jump.example";
+    SiteEntry lab;
+    lab.siteId = QStringLiteral("site-lab");
+    lab.name = QStringLiteral("R&D lab");
+    lab.opt.protocol = openscp::Protocol::Ftps;
+    lab.opt.host = "lab.example";
+    lab.opt.port = 2121;
+    test.check(
+        static_cast<bool>(SavedSitesPersistence::saveSites({staging, lab})),
+        "the panel needs saved sites");
+
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    test.check(hasAllFocusParts(parts), "the window should have its panels");
+    if (!hasAllFocusParts(parts))
+        return;
+    test.check(parts.siteList->isVisible() && !parts.rightView->isVisible() &&
+                   !parts.rightToolbar->isVisible(),
+               "the saved sites should take the place of the files");
+    QStringList rows;
+    for (int row = 0; row < parts.siteList->topLevelItemCount(); ++row) {
+        const QTreeWidgetItem *site = parts.siteList->topLevelItem(row);
+        rows << QStringLiteral("%1, %2, %3")
+                    .arg(site->text(0), site->text(1), site->text(2));
+    }
+    test.check(rows == QStringList{QStringLiteral("R&D lab, lab.example:2121, "
+                                                  "FTPS"),
+                                   QStringLiteral("Staging, "
+                                                  "deploy@staging.example, "
+                                                  "SFTP")},
+               "each site should be there with its server: " +
+                   rows.join(QStringLiteral("; ")).toStdString());
+
+    // A computer without a keyring says so first.
+    QString alerts;
+    QTimer answers;
+    QObject::connect(&answers, &QTimer::timeout, &window, [&alerts] {
+        if (auto *alert = qobject_cast<QMessageBox *>(
+                QApplication::activeModalWidget())) {
+            alerts += alert->text();
+            alert->close();
+        }
+    });
+    answers.start(0);
+    emit parts.siteList->itemClicked(parts.siteList->topLevelItem(1), 0);
+    answers.stop();
+    test.check(alerts.contains(QStringLiteral("jump host")),
+               "a click on a site should connect to it: " +
+                   alerts.toStdString());
+}
+
+OPENSCP_TEST(testTheRightPanelCanHaveALocalFolder, test) {
+    TemporaryDir temporary;
+    configureMainWindowSettings(settingsRootPath);
+    test.check(QDir(temporary.path()).mkdir(QStringLiteral("album")),
+               "the left panel needs something to copy");
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    test.check(hasAllFocusParts(parts), "the window should have its panels");
+    if (!hasAllFocusParts(parts))
+        return;
+    const auto shownCopy = [&]() -> QAction * {
+        for (QAction *action : parts.leftView->actions()) {
+            if (action->shortcut() == QKeySequence(Qt::Key_F5))
+                return action;
+        }
+        return nullptr;
+    };
+    const QAction *copy = shownCopy();
+    if (!openFolder(test, parts.leftPath, temporary.path()) || !copy)
+        return;
+    test.check(openscp::testsupport::waitUntil([&] {
+                   parts.leftView->selectAll();
+                   return parts.leftView->selectionModel()->hasSelection();
+               }),
+               "the folder should be selected");
+    test.check(!copy->isEnabled(), "the saved sites take no copies");
+
+    showLocalFolderOnTheRight(window);
+    test.check(!parts.sites->isVisible() && parts.rightView->isVisible() &&
+                   parts.rightToolbar->isVisible() && copy->isEnabled(),
+               "a local folder should be there to work with");
+    test.check(QApplication::focusWidget() == parts.rightView,
+               "the keyboard should go on in it");
+
+    parts.showSites->click();
+    flushUiEvents();
+    test.check(parts.sites->isVisible() && !parts.rightView->isVisible() &&
+                   !parts.rightToolbar->isVisible() && !copy->isEnabled(),
+               "the saved sites should come back");
+}
+
+OPENSCP_TEST(testTheSavedSitesWaitWhileConnecting, test) {
+    configureMainWindowSettings(settingsRootPath);
+    SiteEntry site;
+    site.siteId = QStringLiteral("site-staging");
+    site.name = QStringLiteral("Staging");
+    site.opt.host = "staging.example";
+    test.check(static_cast<bool>(SavedSitesPersistence::saveSites({site})),
+               "the panel needs a saved site");
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    test.check(hasAllFocusParts(parts), "the window should have its panels");
+    if (!hasAllFocusParts(parts))
+        return;
+    parts.siteList->setFocus(Qt::MouseFocusReason);
+    parts.connectAction->setEnabled(false);
+    flushUiEvents();
+    test.check(!parts.siteList->isEnabled() && !window.focusWidget(),
+               "no other site can be chosen, and no button takes the focus");
+    parts.connectAction->setEnabled(true);
+    flushUiEvents();
+    test.check(parts.siteList->isEnabled() && parts.siteList->hasFocus(),
+               "after a failure, the site should be a key away again");
+}
+
 OPENSCP_TEST(testDismissingTheOpenQuestionOpensNothing, test) {
     // Esc used to count as "Open file", also for a file just downloaded.
     configureMainWindowSettings(settingsRootPath);
@@ -583,23 +731,6 @@ OPENSCP_TEST(testDismissingTheOpenQuestionOpensNothing, test) {
                }) &&
                    opened.count == 1,
                "\"Open file\" should still open it");
-}
-
-OPENSCP_TEST(testTheWindowCanGoWithTheSiteManagerOpen, test) {
-    // The manager used to clear a pointer of the window that was already gone.
-    configureMainWindowSettings(settingsRootPath);
-    openscpui::AppSettings().setValue(
-        openscpui::settingskeys::kUiShowConnectionOnStart, true);
-    QPointer<SiteManagerDialog> manager;
-    {
-        MainWindow window;
-        window.show();
-        flushUiEvents();
-        manager = window.findChild<SiteManagerDialog *>();
-        test.check(manager && manager->isVisible(),
-                   "the Site Manager should open with the window");
-    }
-    test.check(manager.isNull(), "the Site Manager should go with the window");
 }
 
 // It said "OpenSCP — local/local (click Connect for remote)".
@@ -775,6 +906,7 @@ OPENSCP_TEST(testMainWindowSplitterPreservesAnEvenPanelResize, test) {
                "the splitter regression should use both file panels");
     if (!parts.leftView || !parts.rightView)
         return;
+    showLocalFolderOnTheRight(window);
 
     const bool scrollBarsHidden = openscp::testsupport::waitUntil(
         [&parts] {
@@ -890,6 +1022,12 @@ OPENSCP_TEST(testMainToolbarCannotBeLost, test) {
 
 OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
     configureMainWindowSettings(settingsRootPath);
+    SiteEntry site;
+    site.siteId = QStringLiteral("site-staging");
+    site.name = QStringLiteral("Staging");
+    site.opt.host = "staging.example";
+    test.check(static_cast<bool>(SavedSitesPersistence::saveSites({site})),
+               "the right panel needs a saved site");
     MainWindow window;
     window.resize(760, 520);
     window.show();
@@ -901,6 +1039,29 @@ OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
     if (!hasAllFocusParts(parts))
         return;
 
+    const auto traverse = [&](const QList<QWidget *> &expected) {
+        QWidget *receiver = QApplication::focusWidget();
+        if (!receiver || receiver->window() != &window)
+            receiver = &window;
+        for (QWidget *expectedWidget : expected) {
+            sendTab(receiver);
+            test.check(QApplication::focusWidget() == expectedWidget,
+                       "Tab should follow the complete MainWindow focus order");
+            receiver = expectedWidget;
+        }
+        sendTab(receiver);
+        test.check(QApplication::focusWidget() == expected.first(),
+                   "the complete MainWindow focus order should wrap once");
+    };
+    const QList<QWidget *> withSites = expectedFocusOrder(parts);
+    test.check(withSites.contains(parts.siteList) &&
+                   !withSites.contains(parts.rightView),
+               "the saved sites should be in the focus order");
+    if (withSites.isEmpty())
+        return;
+    traverse(withSites);
+
+    showLocalFolderOnTheRight(window);
     // Narrow enough that the buttons after the path do not fit.
     parts.rightToolbar->setMaximumWidth(160);
     flushUiEvents();
@@ -915,6 +1076,7 @@ OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
     test.check(!expected.isEmpty() && expected.first() == connectButton &&
                    expected.contains(parts.leftPath->focusProxy()) &&
                    expected.contains(parts.leftView) &&
+                   expected.contains(parts.showSites) &&
                    expected.contains(parts.rightPath->focusProxy()) &&
                    expected.contains(parts.rightView) &&
                    expected.contains(overflow),
@@ -922,19 +1084,9 @@ OPENSCP_TEST(testMainWindowTraversesItsCompleteVisibleFocusOrder, test) {
                "overflow controls");
     if (expected.isEmpty())
         return;
-
-    QWidget *receiver = QApplication::focusWidget();
-    if (!receiver || receiver->window() != &window)
-        receiver = &window;
-    for (QWidget *expectedWidget : expected) {
-        sendTab(receiver);
-        test.check(QApplication::focusWidget() == expectedWidget,
-                   "Tab should follow the complete MainWindow focus order");
-        receiver = expectedWidget;
-    }
-    sendTab(receiver);
-    test.check(QApplication::focusWidget() == expected.first(),
-               "the complete MainWindow focus order should wrap once");
+    // From the last one, as the traversal of a window that just opened does.
+    expected.last()->setFocus();
+    traverse(expected);
 }
 
 OPENSCP_TEST(testForeignStagingDropCopiesWithoutDeleting, test) {
@@ -1203,9 +1355,9 @@ OPENSCP_TEST(testThePanelInUseHasTheColorOfItsSide, test) {
     auto *left = window.findChild<QWidget *>(QStringLiteral("leftPanelHeader"));
     auto *right =
         window.findChild<QWidget *>(QStringLiteral("rightPanelHeader"));
-    test.check(left && right && parts.leftView && parts.rightPath,
+    test.check(left && right && hasAllFocusParts(parts),
                "each panel should have its header");
-    if (!left || !right || !parts.leftView || !parts.rightPath)
+    if (!left || !right || !hasAllFocusParts(parts))
         return;
     const auto band = [](QWidget *header) {
         return header->grab().toImage().pixelColor(2, 2);
@@ -1213,13 +1365,18 @@ OPENSCP_TEST(testThePanelInUseHasTheColorOfItsSide, test) {
     const QColor inUse = band(left);
     const QColor idle = band(right);
     test.check(inUse != idle, "the panel in use should stand out");
+    parts.sites->setFocus();
+    flushUiEvents();
+    test.check(band(left) == inUse && band(right) == idle,
+               "the saved sites have no files for the commands to act on");
+    showLocalFolderOnTheRight(window);
+    parts.leftView->setFocus();
     // The path is part of its panel as well.
     parts.rightPath->setFocus();
     flushUiEvents();
     test.check(band(right) == inUse && band(left) == idle,
                "the color should follow the focus to the other panel");
-    if (parts.mainToolbar && parts.connectAction)
-        parts.mainToolbar->widgetForAction(parts.connectAction)->setFocus();
+    parts.mainToolbar->widgetForAction(parts.connectAction)->setFocus();
     flushUiEvents();
     test.check(band(right) == inUse,
                "the panel used last should keep it while the focus is out");
@@ -2496,7 +2653,23 @@ OPENSCP_TEST(testPanelsCanStartWhereTheyWereClosed, test) {
                       reopen ? base.path() : home),
             reopen ? "the panels should start where they were closed"
                    : "the panels should start in the home folder");
+        test.check(parts.sites->isVisible() != reopen,
+                   "only a folder from the last time should take the place of "
+                   "the saved sites");
         QDir().mkpath(right);
+    }
+    {
+        MainWindow window;
+        window.show();
+        focusParts(window).showSites->click();
+        window.close();
+    }
+    {
+        MainWindow window;
+        window.show();
+        test.check(
+            focusParts(window).sites->isVisible(),
+            "a window closed with the saved sites should open with them");
     }
     configureMainWindowSettings(settingsRootPath);
 }
@@ -2699,18 +2872,17 @@ OPENSCP_TEST(testPointerInteractionCancelsInitialConnectOverride, test) {
     test.check(QApplication::focusWidget() == parts.leftView,
                "the simulated pointer interaction should focus the left panel");
 
-    QList<QWidget *> rightToolbarOrder;
-    appendAvailable(rightToolbarOrder,
-                    openscpui::toolbarKeyboardFocusWidgets(parts.rightToolbar));
-    test.check(!rightToolbarOrder.isEmpty(),
-               "the right toolbar should have an available focus target");
-    if (rightToolbarOrder.isEmpty())
+    QList<QWidget *> rightPanelOrder;
+    appendAvailable(rightPanelOrder, parts.sites->keyboardFocusWidgets());
+    test.check(!rightPanelOrder.isEmpty(),
+               "the right panel should have an available focus target");
+    if (rightPanelOrder.isEmpty())
         return;
 
     sendTab(parts.leftView);
     QWidget *connectButton =
         parts.mainToolbar->widgetForAction(parts.connectAction);
-    test.check(QApplication::focusWidget() == rightToolbarOrder.first() &&
+    test.check(QApplication::focusWidget() == rightPanelOrder.first() &&
                    QApplication::focusWidget() != connectButton,
                "Tab after a pointer interaction should continue from the "
                "panel instead of restarting at Connect");

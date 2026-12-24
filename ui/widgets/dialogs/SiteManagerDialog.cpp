@@ -636,7 +636,15 @@ bool SiteManagerDialog::selectedOptions(openscp::SessionOptions &out) const {
     const int modelIndex = selectedSiteIndex();
     if (modelIndex < 0 || modelIndex >= sites_.size())
         return false;
-    out = sites_[modelIndex].opt;
+    optionsForConnection(sites_[modelIndex], out,
+                         const_cast<SiteManagerDialog *>(this));
+    return true;
+}
+
+void SiteManagerDialog::optionsForConnection(const SiteEntry &site,
+                                             openscp::SessionOptions &out,
+                                             QWidget *parent) {
+    out = site.opt;
     // Apply global security preferences
     {
         openscpui::AppSettings settings;
@@ -647,11 +655,8 @@ bool SiteManagerDialog::selectedOptions(openscp::SessionOptions &out) const {
             settings.value(openscpui::settingskeys::kFingerprintHex, false)
                 .toBool();
     }
-    const SiteEntry &selected = sites_[modelIndex];
     SiteCredentialRepository credentials;
-    showReadIssues(const_cast<SiteManagerDialog *>(this),
-                   credentials.load(selected, out).issueMessages());
-    return true;
+    showReadIssues(parent, credentials.load(site, out).issueMessages());
 }
 
 bool SiteManagerDialog::selectedSite(SiteEntry &out) const {

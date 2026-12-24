@@ -17,8 +17,7 @@ namespace {
 constexpr int kRowHeight = 24;
 constexpr int kSectionRowHeight = 30;
 constexpr qreal kCorner = 5;
-// Around what a flat button holds, and between its icon and its words.
-constexpr int kSide = 8;
+// Between the icon and the words of a flat button.
 constexpr int kGap = 6;
 
 bool isSectionList(const QWidget *widget) {
@@ -27,6 +26,10 @@ bool isSectionList(const QWidget *widget) {
 
 bool isPanelList(const QWidget *widget) {
     return widget && widget->property(kPanelListProperty).toBool();
+}
+
+bool isButtonList(const QWidget *widget) {
+    return widget && widget->property(kButtonListProperty).toBool();
 }
 
 // The cell with the icon and the name of a file.
@@ -98,6 +101,12 @@ void AppStyle::drawPrimitive(PrimitiveElement element,
                         kCorner);
         return;
     }
+    case PE_PanelItemViewRow:
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+        if (enabled && option->state.testFlag(State_MouseOver) &&
+            isButtonList(widget))
+            painter->fillRect(area, hoverColor(option->palette));
+        return;
     case PE_PanelItemViewItem:
         if (!isSectionList(widget))
             break;
@@ -186,7 +195,7 @@ void AppStyle::drawFlatButton(const QStyleOptionToolButton &tool,
         words.setTop(icon.bottom() + 1);
         words.setBottom(area.bottom() - 2);
     } else if (hasWords(tool) && !iconSize.isEmpty()) {
-        icon.moveLeft(area.left() + kSide);
+        icon.moveLeft(area.left() + kButtonSide);
         words.setLeft(icon.right() + 1 + kGap);
         alignment = Qt::AlignVCenter | Qt::AlignLeft;
     }
@@ -276,7 +285,7 @@ QSize AppStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
             tool->icon.isNull() ? 0 : tool->iconSize.width() + kGap;
         const int words =
             tool->fontMetrics.size(Qt::TextShowMnemonic, tool->text).width();
-        return {2 * kSide + icon + words, 26};
+        return {2 * kButtonSide + icon + words, 26};
     }
     QSize whole = QProxyStyle::sizeFromContents(type, option, size, widget);
     if (type == CT_ItemViewItem &&

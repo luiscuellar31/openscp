@@ -730,8 +730,8 @@ saving keeps them unchanged.
 
 Saving rewrites the whole saved-site list, so the Site Manager applies each
 change to the list as stored at that moment rather than to the copy it loaded.
-The main window keeps one Site Manager open at a time and reloads it after
-saving a site.
+The main window reads its own list again each time that it shows it, and after
+saving a site, along with the Site Manager when that is open.
 
 ## Path navigation
 
@@ -765,6 +765,10 @@ holds. What is free on the disk is asked in a pool that nobody waits for, as a
 network disk may never answer. The panel used last is the active one, also while
 the focus is elsewhere; its header shows it, and what serves both panels, such
 as searching, acts there.
+The right panel holds one of three things, which only `updateRightPanel()`
+chooses: the files of the server or of a local folder, the buttons of a
+transfer-only connection, or the saved sites (`SavedSiteList`), which have no
+files for the commands and so never make that panel the active one.
 
 It builds the status bar too, where `reportAction()` keeps what was done last,
 how it ended, and when. Whoever carries out an action describes its end with an
