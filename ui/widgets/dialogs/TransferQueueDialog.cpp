@@ -1284,6 +1284,7 @@ void TransferQueueDialog::closeEvent(QCloseEvent *event) {
         if (windowTransition_ != WindowTransition::None) {
             stopWindowTransition();
             setGeometry(restingGeometry_);
+            hide();
             setWindowOpacity(1.0);
         }
         QDialog::reject();
@@ -1345,6 +1346,9 @@ void TransferQueueDialog::startWindowTransition(WindowTransition transition) {
                 windowTransitionAnimation_.clear();
                 windowTransition_ = WindowTransition::None;
                 setGeometry(restingGeometry_);
+                // Opaque again while still on screen, it would flash.
+                if (transition == WindowTransition::Hiding)
+                    hide();
                 setWindowOpacity(1.0);
                 group->deleteLater();
                 if (transition == WindowTransition::Hiding)

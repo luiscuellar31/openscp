@@ -23,6 +23,7 @@
 #include <QTableView>
 #include <QTextDocumentFragment>
 #include <QToolButton>
+#include <QWindow>
 
 #include <algorithm>
 #include <iostream>
@@ -127,6 +128,46 @@ OPENSCP_TEST(testClosingTheWindowNeverWaitsForItsAnimation, test) {
                    "closing should leave the window as it was");
     }
     test.check(finished == 2, "closing should save the layout, once each time");
+}
+
+OPENSCP_TEST(testTheWindowOnlyFadesWhileItCloses, test) {
+    // It turned opaque again just before it was hidden, and flashed. The
+    // animation runs only on real platforms.
+    TransferManager manager;
+    TransferQueueDialog dialog(&manager);
+    const QRect geometry(120, 120, 900, 500);
+    dialog.setGeometry(geometry);
+    for (const bool quitting : {false, true}) {
+        dialog.presentAnimated();
+        test.check(waitUntil([&] {
+                       return dialog.geometry() == geometry &&
+                              dialog.windowOpacity() == 1.0;
+                   }),
+                   "the queue should open with the size that it had");
+        bool cameBack = false;
+        qreal last = 1.0;
+        QObject::connect(dialog.windowHandle(), &QWindow::opacityChanged,
+                         &dialog, [&](qreal opacity) {
+                             cameBack |= dialog.isVisible() && opacity > last;
+                             last = opacity;
+                         });
+        dialog.reject();
+        const bool animated = dialog.isVisible();
+        if (quitting) {
+            waitUntil([&] {
+                return !dialog.isVisible() || dialog.windowOpacity() < 0.5;
+            });
+            dialog.close();
+        }
+        test.check(waitUntil([&] { return !dialog.isVisible(); }) && !cameBack,
+                   "the queue should not show again while it closes");
+        // The system can still change a window that it is hiding.
+        test.check(!animated ||
+                       !waitUntil([&] { return dialog.geometry() != geometry; },
+                                  std::chrono::milliseconds(300)),
+                   "the queue should keep its size once closed");
+        dialog.windowHandle()->disconnect(&dialog);
+    }
 }
 
 OPENSCP_TEST(testTheQueueFollowsTheCleanupInSettingsUntilItHasItsOwn, test) {
