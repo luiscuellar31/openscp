@@ -372,6 +372,8 @@ add_library(openscp_ui_logic STATIC
     ui/logic/updates/MacUpdater.hpp
     ui/logic/updates/WindowsSetupInstaller.hpp
     ui/logic/updates/WindowsSetupInstaller.cpp
+    ui/logic/common/ActionReport.hpp
+    ui/logic/common/ActionReport.cpp
     ui/logic/common/AppSettings.hpp
     ui/logic/common/AppSettings.cpp
     ui/logic/common/KeepAwake.hpp
@@ -503,6 +505,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/common/ElidedLabel.cpp
     ui/widgets/common/PaletteIcon.hpp
     ui/widgets/common/PaletteIcon.cpp
+    ui/widgets/common/StatusCell.hpp
+    ui/widgets/common/StatusCell.cpp
     ui/widgets/common/TwoLineItemDelegate.hpp
     ui/widgets/common/TwoLineItemDelegate.cpp
     ui/widgets/common/FocusTraversalController.hpp
@@ -836,6 +840,7 @@ set(ICON_FILES
     assets/icons/status-error.svg
     assets/icons/status-paused.svg
     assets/icons/status-running.svg
+    assets/icons/status-secure.svg
     assets/icons/status-skipped.svg
     assets/icons/status-waiting.svg
     assets/icons/status-warning.svg

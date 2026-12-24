@@ -1,5 +1,6 @@
 #pragma once
 
+#include "logic/common/ActionReport.hpp"
 #include "logic/remote/RemoteOperationTypes.hpp"
 #include "openscp/RemoteClient.hpp"
 
@@ -47,6 +48,7 @@ class RemoteActionController final : public QObject {
         std::function<bool()> isSessionActive;
         std::function<void(const QString &)> refreshPath;
         std::function<void()> remoteActivitySucceeded;
+        std::function<void(const ActionReport &)> actionEnded;
         std::function<std::optional<PermissionSelection>(
             const QString &path, std::uint32_t currentMode, bool isDirectory)>
             requestPermissions;
@@ -74,9 +76,14 @@ class RemoteActionController final : public QObject {
     void showStatus(const QString &message, int timeoutMs = 0) const;
     void reportRemoteActivity() const;
     void refresh(const QString &path) const;
+    // Says how it ended, in place of the message that it was under way.
+    void reportEnd(const ActionReport &report) const;
+    // `failureMessage` is for the dialog of a failure, with its reason in %1;
+    // the other two say in the status bar how it ended.
     std::shared_ptr<quint64> watchMutation(const QString &basePath,
                                            const QString &failureMessage,
-                                           const QString &successMessage = {});
+                                           const QString &failure,
+                                           const QString &success);
 
     Context context_;
 };

@@ -21,6 +21,12 @@ el otro la tiene gris. Buscar y abrir una ruta actúan en el panel en uso, sin
 importar dónde esté el foco del teclado. La línea bajo cada panel cuenta lo que
 contiene su carpeta y lo que está seleccionado.
 
+La barra de estado conserva lo último que se hizo, cómo terminó y a qué hora. Si
+algo falla, deja el puntero encima para leer el motivo. A su derecha están el
+protocolo en uso, con un candado o con una advertencia si la conexión no es
+segura, y el tiempo que llevas conectado. Una conexión que no es segura también
+tiene su advertencia sobre los archivos del servidor.
+
 Un clic derecho en los títulos de una lista muestra u oculta sus columnas. Los
 nombres ocupan el espacio que dejan las demás.
 

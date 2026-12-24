@@ -48,10 +48,14 @@ void RemoteActionController::refresh(const QString &path) const {
         context_.refreshPath(path);
 }
 
-std::shared_ptr<quint64>
-RemoteActionController::watchMutation(const QString &basePath,
-                                      const QString &failureMessage,
-                                      const QString &successMessage) {
+void RemoteActionController::reportEnd(const ActionReport &report) const {
+    if (context_.actionEnded)
+        context_.actionEnded(report);
+}
+
+std::shared_ptr<quint64> RemoteActionController::watchMutation(
+    const QString &basePath, const QString &failureMessage,
+    const QString &failure, const QString &success) {
     if (!isReady())
         return {};
 
@@ -60,8 +64,8 @@ RemoteActionController::watchMutation(const QString &basePath,
     *connection = connect(
         context_.operations, &RemoteOperationController::mutationCompleted,
         this,
-        [this, jobId, connection, basePath, failureMessage, successMessage](
-            const RemoteOperationController::MutationResult &result) {
+        [this, jobId, connection, basePath, failureMessage, failure,
+         success](const RemoteOperationController::MutationResult &result) {
             if (result.result.job.id != *jobId)
                 return;
             QObject::disconnect(*connection);
@@ -70,19 +74,19 @@ RemoteActionController::watchMutation(const QString &basePath,
                 return;
             if (result.result.outcome !=
                 RemoteOperationController::Outcome::Succeeded) {
+                const QString reason = shortRemoteError(
+                    result.result.error,
+                    QCoreApplication::translate("MainWindow", "Remote error"));
+                reportEnd({failure, ActionResult::Failed, reason});
                 UiAlerts::critical(
                     context_.dialogParent,
                     QCoreApplication::translate("MainWindow", "Remote"),
-                    failureMessage.arg(
-                        shortRemoteError(result.result.error,
-                                         QCoreApplication::translate(
-                                             "MainWindow", "Remote error"))));
+                    failureMessage.arg(reason));
                 return;
             }
             reportRemoteActivity();
+            reportEnd({success});
             refresh(basePath);
-            if (!successMessage.isEmpty())
-                showStatus(successMessage, 4000);
         });
     return jobId;
 }
@@ -90,8 +94,14 @@ RemoteActionController::watchMutation(const QString &basePath,
 void RemoteActionController::createDirectory(const QString &basePath,
                                              const QString &name) {
     const auto jobId = watchMutation(
-        basePath, QCoreApplication::translate(
-                      "MainWindow", "Could not create the remote folder.\n%1"));
+        basePath,
+        QCoreApplication::translate("MainWindow",
+                                    "Could not create the remote folder.\n%1"),
+        QCoreApplication::translate("MainWindow",
+                                    "Could not create the folder %1")
+            .arg(name),
+        QCoreApplication::translate("MainWindow", "Created the folder %1")
+            .arg(name));
     if (!jobId)
         return;
 
@@ -109,13 +119,18 @@ void RemoteActionController::createFile(const QString &basePath,
         return;
     const QString remotePath = joinRemotePath(basePath, name);
 
-    auto submitCreate = [this, basePath, remotePath](bool overwrite) {
+    const QString failure = QCoreApplication::translate(
+                                "MainWindow", "Could not create the file %1")
+                                .arg(name);
+    auto submitCreate = [this, basePath, name, remotePath,
+                         failure](bool overwrite) {
         const auto jobId = watchMutation(
             basePath,
             QCoreApplication::translate(
                 "MainWindow", "Could not create the remote file.\n%1"),
-            QCoreApplication::translate("MainWindow", "File created: ") +
-                remotePath);
+            failure,
+            QCoreApplication::translate("MainWindow", "Created the file %1")
+                .arg(name));
         if (!jobId)
             return;
         RemoteOperationController::CreateFileRequest request;
@@ -130,15 +145,20 @@ void RemoteActionController::createFile(const QString &basePath,
     auto statConnection = std::make_shared<QMetaObject::Connection>();
     *statConnection = connect(
         context_.operations, &RemoteOperationController::statCompleted, this,
-        [this, statJob, statConnection, submitCreate,
-         remotePath](const RemoteOperationController::StatResult &result) {
+        [this, statJob, statConnection, submitCreate, remotePath,
+         failure](const RemoteOperationController::StatResult &result) {
             if (result.result.job.id != *statJob)
                 return;
             QObject::disconnect(*statConnection);
             if (!isReady())
                 return;
+            showStatus({});
             if (result.result.outcome !=
                 RemoteOperationController::Outcome::Succeeded) {
+                const QString reason = shortRemoteError(
+                    result.result.error,
+                    QCoreApplication::translate("MainWindow", "Remote error"));
+                reportEnd({failure, ActionResult::Failed, reason});
                 UiAlerts::critical(
                     context_.dialogParent,
                     QCoreApplication::translate("MainWindow", "Remote"),
@@ -146,10 +166,7 @@ void RemoteActionController::createFile(const QString &basePath,
                         "MainWindow",
                         "Could not check whether the remote file already "
                         "exists.\n%1")
-                        .arg(shortRemoteError(
-                            result.result.error,
-                            QCoreApplication::translate("MainWindow",
-                                                        "Remote error"))));
+                        .arg(reason));
                 return;
             }
             reportRemoteActivity();
@@ -176,8 +193,13 @@ void RemoteActionController::rename(const QString &basePath,
                                     const QString &oldName,
                                     const QString &newName) {
     const auto jobId = watchMutation(
-        basePath, QCoreApplication::translate(
-                      "MainWindow", "Could not rename the remote item.\n%1"));
+        basePath,
+        QCoreApplication::translate("MainWindow",
+                                    "Could not rename the remote item.\n%1"),
+        QCoreApplication::translate("MainWindow", "Could not rename %1")
+            .arg(oldName),
+        QCoreApplication::translate("MainWindow", "Renamed %1 to %2")
+            .arg(oldName, newName));
     if (!jobId)
         return;
 
@@ -215,11 +237,9 @@ void RemoteActionController::remove(const QString &basePath,
 
     struct DeleteState {
         QSet<quint64> pending;
-        quint64 deletedCount = 0;
-        quint64 failedCount = 0;
         int completedRequests = 0;
-        bool canceled = false;
-        QString lastError;
+        bool partlyDeleted = false;
+        EntryOutcome outcome;
         QString basePath;
         QPointer<QProgressDialog> progress;
         QMetaObject::Connection mutationConnection;
@@ -227,6 +247,8 @@ void RemoteActionController::remove(const QString &basePath,
     };
     auto state = std::make_shared<DeleteState>();
     state->basePath = basePath;
+    if (entries.size() == 1)
+        state->outcome.name = entries.front().name;
     state->progress = new QProgressDialog(
         QCoreApplication::translate("MainWindow", "Deleting remote items…"),
         QCoreApplication::translate("MainWindow", "Cancel"), 0,
@@ -246,18 +268,20 @@ void RemoteActionController::remove(const QString &basePath,
             if (!state->pending.remove(result.result.job.id))
                 return;
             ++state->completedRequests;
-            state->deletedCount += result.affectedEntries;
-            state->failedCount += result.failedEntries;
-            if (result.result.outcome !=
-                RemoteOperationController::Outcome::Succeeded) {
-                if (result.result.outcome ==
-                    RemoteOperationController::Outcome::Canceled) {
-                    state->canceled = true;
-                } else if (result.failedEntries == 0) {
-                    ++state->failedCount;
-                }
+            EntryOutcome &outcome = state->outcome;
+            if (result.result.outcome ==
+                RemoteOperationController::Outcome::Canceled) {
+                outcome.canceled = true;
+            } else if (result.result.outcome ==
+                           RemoteOperationController::Outcome::Succeeded &&
+                       result.failedEntries == 0) {
+                ++outcome.succeeded;
+            } else {
+                ++outcome.failed;
+                if (result.result.partial)
+                    state->partlyDeleted = true;
                 if (!result.result.error.isEmpty())
-                    state->lastError = result.result.error;
+                    outcome.error = result.result.error;
             }
             if (state->progress)
                 state->progress->setValue(state->completedRequests);
@@ -274,23 +298,16 @@ void RemoteActionController::remove(const QString &basePath,
                 return;
             }
 
-            QString status = QCoreApplication::translate(
-                                 "MainWindow", "Deleted OK: %1  |  Failed: %2")
-                                 .arg(state->deletedCount)
-                                 .arg(state->failedCount);
-            if (state->canceled)
-                status += QStringLiteral("  |  ") +
-                          QCoreApplication::translate("MainWindow", "Canceled");
-            if (state->failedCount > 0 && !state->lastError.isEmpty()) {
-                status +=
-                    QStringLiteral("\n") +
-                    QCoreApplication::translate("MainWindow", "Last error: ") +
-                    state->lastError;
+            if (state->partlyDeleted) {
+                outcome.error =
+                    QCoreApplication::translate(
+                        "MainWindow", "Part of the contents was already "
+                                      "deleted.") +
+                    QLatin1Char('\n') + outcome.error;
             }
-            showStatus(status, 6000);
-            if (state->failedCount == 0 && state->deletedCount > 0) {
+            reportEnd(describe(EntryOperation::Delete, outcome));
+            if (outcome.failed == 0 && outcome.succeeded > 0)
                 reportRemoteActivity();
-            }
             refresh(state->basePath);
         });
     state->progressConnection = connect(
@@ -307,7 +324,7 @@ void RemoteActionController::remove(const QString &basePath,
                          QString::number(progress.failedEntries)));
         });
     connect(state->progress, &QProgressDialog::canceled, this, [this, state] {
-        state->canceled = true;
+        state->outcome.canceled = true;
         if (!context_.operations)
             return;
         const auto pending = state->pending;
@@ -351,6 +368,7 @@ void RemoteActionController::changePermissions(const QString &basePath,
             QObject::disconnect(*statConnection);
             if (!isReady())
                 return;
+            showStatus({});
             if (result.result.outcome !=
                     RemoteOperationController::Outcome::Succeeded ||
                 !result.found) {
@@ -431,11 +449,29 @@ void RemoteActionController::changePermissions(const QString &basePath,
                     }
                     if (!isReady())
                         return;
+                    if (mutation.result.outcome ==
+                        RemoteOperationController::Outcome::Canceled) {
+                        reportEnd(
+                            {QCoreApplication::translate(
+                                 "MainWindow", "Canceled before finishing"),
+                             ActionResult::Canceled});
+                        refresh(basePath);
+                        return;
+                    }
+                    QString item = QFileInfo(path).fileName();
+                    if (item.isEmpty())
+                        item = path;
                     if (mutation.result.outcome !=
                         RemoteOperationController::Outcome::Succeeded) {
-                        QString item = QFileInfo(path).fileName();
-                        if (item.isEmpty())
-                            item = path;
+                        const QString reason = shortRemoteError(
+                            mutation.result.error,
+                            QCoreApplication::translate(
+                                "MainWindow", "Error applying changes."));
+                        reportEnd({QCoreApplication::translate(
+                                       "MainWindow", "Could not change the "
+                                                     "permissions of %1")
+                                       .arg(item),
+                                   ActionResult::Failed, reason});
                         UiAlerts::critical(
                             context_.dialogParent,
                             QCoreApplication::translate("MainWindow",
@@ -443,22 +479,15 @@ void RemoteActionController::changePermissions(const QString &basePath,
                             QCoreApplication::translate(
                                 "MainWindow", "Could not apply permissions to "
                                               "\"%1\".\n%2")
-                                .arg(item,
-                                     shortRemoteError(
-                                         mutation.result.error,
-                                         QCoreApplication::translate(
-                                             "MainWindow",
-                                             "Error applying changes."))));
+                                .arg(item, reason));
                         return;
                     }
                     reportRemoteActivity();
+                    reportEnd(
+                        {QCoreApplication::translate(
+                             "MainWindow", "Changed the permissions of %1")
+                             .arg(item)});
                     refresh(basePath);
-                    showStatus(QCoreApplication::translate(
-                                   "MainWindow",
-                                   "Permissions updated: %1  |  Failed: %2")
-                                   .arg(mutation.affectedEntries)
-                                   .arg(mutation.failedEntries),
-                               4000);
                 });
 
             RemoteOperationController::ChmodRequest request;

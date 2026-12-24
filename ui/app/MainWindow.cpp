@@ -113,18 +113,6 @@ void setEvenPanelSizes(QSplitter *splitter, int referenceWidth) {
     splitter->setSizes({halfWidth, halfWidth});
 }
 
-QString formatConnectionElapsed(qint64 totalSeconds) {
-    if (totalSeconds < 0)
-        totalSeconds = 0;
-    const qint64 hours = totalSeconds / 3600;
-    const qint64 minutes = (totalSeconds % 3600) / 60;
-    const qint64 seconds = totalSeconds % 60;
-    return QStringLiteral("%1:%2:%3")
-        .arg(hours, 2, 10, QLatin1Char('0'))
-        .arg(minutes, 2, 10, QLatin1Char('0'))
-        .arg(seconds, 2, 10, QLatin1Char('0'));
-}
-
 } // namespace
 
 MainWindow::~MainWindow() {
@@ -489,7 +477,7 @@ void MainWindow::initializeRuntimeState() {
     }
     QDir().mkpath(downloadDir_);
 
-    initializeConnectionSessionIndicators();
+    initializeStatusBar();
     setWindowTitle(QStringLiteral("OpenSCP"));
     resize(1100, 650);
     // Smaller, the panels and toolbars stop being usable; this still fits a
@@ -555,7 +543,12 @@ void MainWindow::initializeRuntimeState() {
                     .arg(context.reason,
                          shortRemoteError(QString::fromStdString(error.message),
                                           tr("Transport error."))));
-            disconnectRemote();
+            // It can end by another way while the alert is open.
+            if (!sessionController_->hasSession())
+                return;
+            connectionWasLost_ = true;
+            if (!disconnectRemote())
+                connectionWasLost_ = false;
         };
     sessionHealthMonitor_.setCallbacks(std::move(healthCallbacks));
 
@@ -573,6 +566,8 @@ void MainWindow::initializeRuntimeState() {
     remoteActionContext.remoteActivitySucceeded = [this] {
         sessionHealthMonitor_.recordActivity();
     };
+    remoteActionContext.actionEnded =
+        [this](const openscpui::ActionReport &report) { reportAction(report); };
     remoteActionContext.requestPermissions =
         [this](const QString &path, std::uint32_t currentMode, bool isDirectory)
         -> std::optional<
@@ -732,8 +727,14 @@ void MainWindow::initializeRuntimeState() {
                     tr("The connection to the server was lost and could not be "
                        "opened again.\n%1")
                         .arg(shortRemoteError(reason, tr("Transport error."))));
+                if (!sessionController_->hasSession())
+                    return;
+                connectionWasLost_ = true;
+                if (disconnectRemote())
+                    return;
+                connectionWasLost_ = false;
                 // Whoever stays, for the transfers, gets another try.
-                if (!disconnectRemote() && sessionController_->hasSession())
+                if (sessionController_->hasSession())
                     remoteOps_->keepSession();
             });
     connect(remoteOps_, &RemoteOperationController::healthCheckCompleted, this,
@@ -781,7 +782,7 @@ void MainWindow::initializeRuntimeState() {
     transferUiController_.initialize(restoredTasks);
     for (const TransferTask &task : restoredTasks) {
         if (isActiveTransfer(task))
-            activeTransferIds_.insert(task.taskId);
+            activeTransferIds_.insert(task.taskId, task.batchId);
     }
     updateTransfersButton();
     // Uploads in a batch finish close together, so the visible folder is
@@ -928,53 +929,8 @@ void MainWindow::rebuildContextMenu(QMenu *menu,
         menu->removeAction(actions.back());
 }
 
-void MainWindow::initializeConnectionSessionIndicators() {
-    if (!statusBar())
-        return;
-
-    if (!connectionTypeLabel_) {
-        connectionTypeLabel_ = new QLabel(this);
-        connectionTypeLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        // Wide enough that the label does not move as the time ticks.
-        connectionTypeLabel_->setMinimumWidth(
-            connectionTypeLabel_->fontMetrics().horizontalAdvance(
-                QStringLiteral("WebDAV · 000:00:00")) +
-            12);
-        statusBar()->addPermanentWidget(connectionTypeLabel_);
-    }
-
-    connectionStatusCoordinator_.setRenderCallback(
-        [this](
-            const openscpui::ConnectionStatusCoordinator::Snapshot &snapshot) {
-            if (!connectionTypeLabel_)
-                return;
-            // Without a connection it would only say there is none.
-            connectionTypeLabel_->setVisible(snapshot.connected);
-            if (!snapshot.connected)
-                return;
-            const bool insecure = !activeSecurityWarning_.trimmed().isEmpty();
-            QStringList parts{snapshot.connectionType,
-                              formatConnectionElapsed(snapshot.elapsedSeconds)};
-            if (insecure)
-                parts << tr("UNSAFE");
-            connectionTypeLabel_->setText(parts.join(QStringLiteral(" · ")));
-            QFont connectionTypeFont = connectionTypeLabel_->font();
-            connectionTypeFont.setBold(insecure);
-            connectionTypeLabel_->setFont(connectionTypeFont);
-            connectionTypeLabel_->setToolTip(
-                insecure ? activeSecurityWarning_
-                         : tr("Protocol and time connected"));
-            connectionTypeLabel_->setAccessibleDescription(
-                connectionTypeLabel_->toolTip());
-        });
-    resetConnectionSessionIndicators();
-}
-
 void MainWindow::startConnectionSessionIndicators(
     const QString &connectionType) {
-    if (!connectionTypeLabel_)
-        initializeConnectionSessionIndicators();
-
     const QString normalizedType = connectionType.trimmed();
     connectionStatusCoordinator_.start(
         normalizedType.isEmpty() ? tr("Unknown") : normalizedType);
@@ -1121,7 +1077,7 @@ void MainWindow::resetMainWindowLayoutToDefaults() {
     // A classic SCP session keeps the local model in this panel.
     applyDefaultPanelColumns(rightView_, rightRemoteModel_ != nullptr);
 
-    statusBar()->showMessage(tr("Window layout restored to defaults"), 3500);
+    reportAction({tr("Restored the window layout")});
 }
 
 void MainWindow::saveRightHeaderState() const {
@@ -1255,6 +1211,8 @@ void MainWindow::followTransferActivity() {
     if (busy) {
         transferActivityTimer_->start();
     } else {
+        transferUiController_.endReport(
+            {activeTransferIds_.cbegin(), activeTransferIds_.cend()});
         updateFreeSpace();
         if (prefAlertWhenFinished_ && !QApplication::activeWindow())
             QApplication::alert(this, kFinishedAlertMs);
@@ -1272,9 +1230,11 @@ void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
         rightRemoteModel_ ? rightRemoteModel_->rootPath() : QString();
     const QVector<TransferTask> upserts =
         transferMgr_->tasksSnapshot(upsertIds);
+    if (activeTransferIds_.isEmpty())
+        transferUiController_.startNewReport();
     for (const TransferTask &task : upserts) {
         if (isActiveTransfer(task))
-            activeTransferIds_.insert(task.taskId);
+            activeTransferIds_.insert(task.taskId, task.batchId);
         else
             activeTransferIds_.remove(task.taskId);
     }
@@ -1289,14 +1249,17 @@ void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                     name.startsWith(QLatin1Char('.'))) ||
                    rightRemoteModel_->hasEntry(name);
         });
+    // Those that a disconnection stops are not what was done last.
+    if (!update.report.text.isEmpty() &&
+        !sessionController_->isDisconnecting()) {
+        reportAction(update.report);
+        // A short one can end without having been seen running.
+        transferActivityTimer_->start();
+    }
     if (transferUiController_.transfersRunning())
         followTransferActivity();
-    if (!update.completionMessage.isEmpty())
-        statusBar()->showMessage(update.completionMessage, 5000);
-    for (const QString &localPath : update.completedDownloadPathsToOpen) {
+    for (const QString &localPath : update.completedDownloadPathsToOpen)
         openLocalPathWithPreference(localPath);
-        statusBar()->showMessage(tr("Downloaded: ") + localPath, 5000);
-    }
     for (const QString &path : update.uploadsInRemoteRoot)
         uploadedRemoteRows_.insert(path);
     uploadRefreshNeedsListing_ =
@@ -1541,7 +1504,7 @@ void MainWindow::showOpenPathDialog(bool rightPane) {
                                                  remoteScope)) {
                     navigationStore_.toggleFavorite(location, normalized,
                                                     remoteScope);
-                    statusBar()->showMessage(tr("Favorite added"), 2500);
+                    reportFavorite(normalized, true);
                 }
                 refreshFavoritesActions();
                 refreshDialogFavorites();
@@ -1560,7 +1523,7 @@ void MainWindow::showOpenPathDialog(bool rightPane) {
             navigationStore_.toggleFavorite(location, normalized, remoteScope);
             refreshFavoritesActions();
             refreshDialogFavorites();
-            statusBar()->showMessage(tr("Favorite removed"), 2500);
+            reportFavorite(normalized, false);
         });
 
     if (dialog.exec() != QDialog::Accepted)
@@ -1600,8 +1563,15 @@ void MainWindow::toggleCurrentFavorite(bool rightPane) {
     const bool added = navigationStore_.toggleFavorite(
         location, normalizedCurrent, remoteScope);
     refreshFavoritesActions();
-    statusBar()->showMessage(
-        added ? tr("Favorite added") : tr("Favorite removed"), 2500);
+    reportFavorite(normalizedCurrent, added);
+}
+
+void MainWindow::reportFavorite(const QString &path, bool added) {
+    const QString folder = QFileInfo(path).fileName();
+    const QString name = folder.isEmpty() ? path : folder;
+    reportAction({added ? tr("Added %1 to Favorites").arg(name)
+                        : tr("Removed %1 from Favorites").arg(name),
+                  openscpui::ActionResult::Done, path});
 }
 
 void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,

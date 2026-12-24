@@ -1,5 +1,6 @@
 // What surrounds the list of a file panel: the band over it that says whose
-// files it shows, and the line under it that says what it holds.
+// files it shows, a warning about them when there is one, and the line under it
+// that says what it holds.
 #pragma once
 
 #include <QWidget>
@@ -28,6 +29,19 @@ class PanelHeader final : public QWidget {
     ElidedLabel *detail_ = nullptr;
     bool server_ = false;
     bool active_ = false;
+};
+
+class PanelWarning final : public QWidget {
+    public:
+    explicit PanelWarning(QWidget *parent);
+    // Only shows while there is a text.
+    void setText(const QString &text);
+
+    protected:
+    void paintEvent(QPaintEvent *event) override;
+
+    private:
+    QLabel *text_ = nullptr;
 };
 
 QLabel *createPanelFooter(QWidget *parent);

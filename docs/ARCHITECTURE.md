@@ -766,6 +766,14 @@ network disk may never answer. The panel used last is the active one, also while
 the focus is elsewhere; its header shows it, and what serves both panels, such
 as searching, acts there.
 
+It builds the status bar too, where `reportAction()` keeps what was done last,
+how it ended, and when. Whoever carries out an action describes its end with an
+`ActionReport`: `describe()` words the operations on local and remote files, and
+`TransferUiController` adds up what the transfers of a batch did, also when the
+batch goes on after a pause or in the next connection. What is only true for a
+while goes through `QStatusBar::showMessage()`, which covers the last action
+meanwhile.
+
 When deciding where new code belongs, start with the component that already
 owns the data. Extract a new class when it has a clear lifetime, invariant, or
 testable responsibility—not just to make another file shorter.

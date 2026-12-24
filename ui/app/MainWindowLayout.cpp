@@ -1,5 +1,5 @@
 // How the main window is laid out: its two file panels, with the bar and the
-// texts around each one.
+// texts around each one, and the status bar.
 #include "app/MainWindow.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
@@ -11,6 +11,7 @@
 #include "widgets/common/AppStyle.hpp"
 #include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/PaletteIcon.hpp"
+#include "widgets/common/StatusCell.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/files/FileIcons.hpp"
@@ -132,6 +133,37 @@ QToolBar *createPanelToolbar(const QString &title, QWidget *parent) {
     return bar;
 }
 
+QString formatConnectionElapsed(qint64 totalSeconds) {
+    if (totalSeconds < 0)
+        totalSeconds = 0;
+    const qint64 hours = totalSeconds / 3600;
+    const qint64 minutes = (totalSeconds % 3600) / 60;
+    const qint64 seconds = totalSeconds % 60;
+    return QStringLiteral("%1:%2:%3")
+        .arg(hours, 2, 10, QLatin1Char('0'))
+        .arg(minutes, 2, 10, QLatin1Char('0'))
+        .arg(seconds, 2, 10, QLatin1Char('0'));
+}
+
+QIcon statusIcon(const char *name) {
+    return openscpui::paletteIcon(QStringLiteral(":/assets/icons/status-%1.svg")
+                                      .arg(QLatin1String(name)));
+}
+
+QIcon resultIcon(openscpui::ActionResult result) {
+    switch (result) {
+    case openscpui::ActionResult::Failed:
+        return statusIcon("error");
+    case openscpui::ActionResult::Warning:
+        return statusIcon("warning");
+    case openscpui::ActionResult::Canceled:
+        return statusIcon("canceled");
+    case openscpui::ActionResult::Done:
+        break;
+    }
+    return statusIcon("completed");
+}
+
 } // namespace
 
 void MainWindow::initializePanels(const QString &leftFolder,
@@ -180,8 +212,11 @@ void MainWindow::initializePanels(const QString &leftFolder,
     rightHeader_->setObjectName(QStringLiteral("rightPanelHeader"));
     leftFooter_->setObjectName(QStringLiteral("leftPanelSummary"));
     rightFooter_->setObjectName(QStringLiteral("rightPanelSummary"));
+    securityWarning_ = new openscpui::PanelWarning(this);
+    securityWarning_->setObjectName(QStringLiteral("securityWarning"));
     addPanel({leftHeader_, leftPaneBar_, leftView_, leftFooter_});
-    addPanel({rightHeader_, rightPaneBar_, rightContentStack_, rightFooter_});
+    addPanel({rightHeader_, securityWarning_, rightPaneBar_, rightContentStack_,
+              rightFooter_});
     setCentralWidget(mainSplitter_);
     // Only out of the window's own bars does a toolbar have a menu for the
     // buttons that do not fit, which the keyboard has to reach as well.
@@ -507,6 +542,54 @@ void MainWindow::updateFreeSpace() {
             },
             Qt::QueuedConnection);
     });
+}
+
+void MainWindow::initializeStatusBar() {
+    statusBar()->setSizeGripEnabled(false);
+    lastActionCell_ = new openscpui::StatusCell(false, this);
+    protocolCell_ = new openscpui::StatusCell(true, this);
+    connectionTimeCell_ = new openscpui::StatusCell(true, this);
+    lastActionCell_->setObjectName(QStringLiteral("lastActionCell"));
+    protocolCell_->setObjectName(QStringLiteral("protocolCell"));
+    connectionTimeCell_->setObjectName(QStringLiteral("connectionTimeCell"));
+    // Permanent, or a message would hide it and be written in another place
+    // and another type.
+    statusBar()->addPermanentWidget(lastActionCell_, 1);
+    connect(statusBar(), &QStatusBar::messageChanged, lastActionCell_,
+            &openscpui::StatusCell::cover);
+    statusBar()->addPermanentWidget(protocolCell_);
+    statusBar()->addPermanentWidget(connectionTimeCell_);
+
+    connectionStatusCoordinator_.setRenderCallback(
+        [this](
+            const openscpui::ConnectionStatusCoordinator::Snapshot &snapshot) {
+            protocolCell_->setVisible(snapshot.connected);
+            if (!snapshot.connected) {
+                connectionTimeCell_->reserve({});
+                connectionTimeCell_->setContent({}, tr("Not connected"));
+                return;
+            }
+            const bool secure = activeSecurityWarning_.isEmpty();
+            protocolCell_->setContent(
+                statusIcon(secure ? "secure" : "warning"),
+                secure ? snapshot.connectionType
+                       : tr("%1, not secure").arg(snapshot.connectionType),
+                {}, activeSecurityWarning_);
+            const QString text = tr("Connected %1");
+            connectionTimeCell_->reserve(text.arg(formatConnectionElapsed(0)));
+            connectionTimeCell_->setContent(
+                {}, text.arg(formatConnectionElapsed(snapshot.elapsedSeconds)));
+        });
+    resetConnectionSessionIndicators();
+}
+
+void MainWindow::reportAction(const openscpui::ActionReport &report) {
+    // What said that it was under way is no longer true.
+    statusBar()->clearMessage();
+    lastActionCell_->setContent(
+        resultIcon(report.result), report.text,
+        QLocale().toString(QTime::currentTime(), QLocale::ShortFormat),
+        report.detail);
 }
 
 void MainWindow::followPanelModel(QAbstractItemModel *model) {

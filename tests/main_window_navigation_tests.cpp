@@ -15,6 +15,7 @@
 #include "mock/MockSftpClient.hpp"
 #include "widgets/common/AppStyle.hpp"
 #include "widgets/common/HeaderColumnMenu.hpp"
+#include "widgets/common/StatusCell.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/dialogs/AuthenticationInput.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
@@ -151,6 +152,16 @@ struct MainWindowFocusParts {
     QPushButton *scpUpload = nullptr;
     QPushButton *scpDownload = nullptr;
 };
+
+openscpui::StatusCell *lastActionCell(const MainWindow &window) {
+    return static_cast<openscpui::StatusCell *>(
+        window.findChild<QWidget *>(QStringLiteral("lastActionCell")));
+}
+
+// What the status bar says that was done last.
+QString lastAction(const MainWindow &window) {
+    return lastActionCell(window)->findChild<QLabel *>()->text();
+}
 
 MainWindowFocusParts focusParts(MainWindow &window) {
     return {
@@ -1072,9 +1083,8 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
     const auto declinedResult = [&](int skipped) {
         return openscp::testsupport::waitUntil(
             [&] {
-                return window.statusBar()->currentMessage() ==
-                       QStringLiteral("Copied: 0  |  Failed: 0  |  Skipped: %1")
-                           .arg(skipped);
+                return lastAction(window) ==
+                       QStringLiteral("Skipped %1 items").arg(skipped);
             },
             std::chrono::milliseconds(3000));
     };
@@ -1112,8 +1122,8 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
                "two folders should have a file with the same name");
     const auto onlyFirstCopied = [&] {
         return openscp::testsupport::waitUntil([&] {
-                   return window.statusBar()->currentMessage().startsWith(
-                       QStringLiteral("Copied: 1  |  Failed: 1"));
+                   return lastAction(window) ==
+                          QStringLiteral("Copied 1 items, 1 failed");
                }) &&
                read(twin) == "first";
     };
@@ -1122,7 +1132,7 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
                "the second file should not replace the first");
 
     // The first replaces what is there now, but the second still does not.
-    window.statusBar()->clearMessage();
+    lastActionCell(window)->setContent({}, {});
     test.check(write(twin, "older"), "the target should exist this time");
     drop(parts.leftView, twins);
     test.check(onlyFirstCopied() && prompts.size() == 1,
@@ -1332,6 +1342,38 @@ OPENSCP_TEST(testEachPanelCountsWhatItHolds, test) {
                "neither the other panel nor a message should replace it");
 }
 
+// How an action ended was gone in a few seconds, and nothing told when it was.
+OPENSCP_TEST(testTheStatusBarKeepsWhatWasDoneLast, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const auto *protocol =
+        window.findChild<QWidget *>(QStringLiteral("protocolCell"));
+    const auto *connection =
+        window.findChild<QWidget *>(QStringLiteral("connectionTimeCell"));
+    test.check(protocol && !protocol->isVisible() && connection &&
+                   connection->isVisible() &&
+                   connection->findChild<QLabel *>()->text() ==
+                       QStringLiteral("Not connected"),
+               "without a connection it should only say so");
+
+    window.resetMainWindowLayoutToDefaults();
+    const QString restored = QStringLiteral("Restored the window layout");
+    const QLabel *when = lastActionCell(window)->findChildren<QLabel *>().at(1);
+    test.check(lastAction(window) == restored && when->isVisible() &&
+                   !when->text().isEmpty(),
+               "it should say what was done and when: " +
+                   lastAction(window).toStdString());
+    const QString message = QStringLiteral("Select items to download");
+    window.statusBar()->showMessage(message, 60000);
+    test.check(lastAction(window) == message && !when->isVisible(),
+               "a message of the moment should be read in its place");
+    window.statusBar()->clearMessage();
+    test.check(lastAction(window) == restored && when->isVisible(),
+               "what was done last should be back after the message");
+}
+
 OPENSCP_TEST(testLocalCopyResultStaysInTheStatusBar, test) {
     // Refreshing the panels after a copy, move or deletion showed "Left: …"
     // and "Right: …" over its result, failures included.
@@ -1370,18 +1412,16 @@ OPENSCP_TEST(testLocalCopyResultStaysInTheStatusBar, test) {
                     Qt::NoModifier);
     static_cast<QObject &>(window).eventFilter(parts.rightView->viewport(),
                                                &drop);
-    const auto message = [&] { return window.statusBar()->currentMessage(); };
-    test.check(openscp::testsupport::waitUntil(
-                   [&] {
-                       return message().startsWith(QStringLiteral("Copied")) ||
-                              message().startsWith(QStringLiteral("Right: "));
-                   },
-                   std::chrono::milliseconds(5000)),
+    const auto copied = [&] {
+        return lastAction(window) == QStringLiteral("Copied report.txt");
+    };
+    test.check(openscp::testsupport::waitUntil(copied,
+                                               std::chrono::milliseconds(5000)),
                "the copy should finish");
     flushUiEvents();
-    test.check(message().startsWith(QStringLiteral("Copied: 1")),
+    test.check(copied() && window.statusBar()->currentMessage().isEmpty(),
                "the copy's result should stay in the status bar: " +
-                   message().toStdString());
+                   lastAction(window).toStdString());
 }
 
 OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
@@ -1464,20 +1504,15 @@ OPENSCP_TEST(testALocalCopyCanBeCanceledFromItsProgress, test) {
     if (!cancel)
         return;
     cancel->click();
-    const auto message = [&] { return window.statusBar()->currentMessage(); };
     test.check(openscp::testsupport::waitUntil(
                    [&] {
-                       return message().startsWith(QStringLiteral("Copied")) ||
-                              message().startsWith(QStringLiteral("Right: "));
+                       return lastAction(window) ==
+                              QStringLiteral("Canceled before finishing");
                    },
                    std::chrono::milliseconds(10000)),
-               "the copy should stop");
-    flushUiEvents();
-    test.check(message().contains(QStringLiteral("Failed: 0")) &&
-                   message().contains(QStringLiteral("Canceled")),
                "the result should say that the copy was canceled, not that it "
                "failed: " +
-                   message().toStdString());
+                   lastAction(window).toStdString());
     test.check(
         QDir(right)
             .entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot)
@@ -1810,15 +1845,13 @@ OPENSCP_TEST(testLocalDeleteGoesToTheTrash, test) {
     });
     answerer.start();
     const auto result = [&](const char *text) {
-        return openscp::testsupport::waitUntil([&] {
-            return window.statusBar()->currentMessage().startsWith(
-                QString::fromLatin1(text));
-        });
+        return openscp::testsupport::waitUntil(
+            [&] { return lastAction(window) == QString::fromLatin1(text); });
     };
 
     yesLeft = 1;
     deleteFiles({"one"});
-    test.check(result("Moved to the Trash: 1  |  Failed: 0") &&
+    test.check(result("Moved one to the Trash") &&
                    !panel.exists(QStringLiteral("one")) &&
                    trash.exists(QStringLiteral("one")),
                "a deleted file should be in the Trash");
@@ -1846,9 +1879,9 @@ OPENSCP_TEST(testLocalDeleteGoesToTheTrash, test) {
     questions.clear();
     yesLeft = 1;
     deleteFiles({"two"});
-    test.check(result("Moved to the Trash: 0  |  Failed: 0  |  Canceled"),
+    test.check(result("Canceled before finishing"),
                "the canceled deletion should say so: " +
-                   window.statusBar()->currentMessage().toStdString());
+                   lastAction(window).toStdString());
     flushUiEvents();
     test.check(questions.size() == 1 && panel.exists(QStringLiteral("two")),
                "a canceled deletion should not ask to delete for good: " +
@@ -1879,7 +1912,7 @@ OPENSCP_TEST(testLocalDeleteGoesToTheTrash, test) {
 
     yesLeft = 2;
     deleteFiles({"two", "three"});
-    test.check(result("Deleted: 2  |  Failed: 0") && panel.isEmpty(),
+    test.check(result("Deleted 2 items") && panel.isEmpty(),
                "a second Yes should delete what the Trash did not take");
 }
 
@@ -1995,16 +2028,18 @@ OPENSCP_TEST(testALocalDeleteCanBeCanceledFromItsProgress, test) {
     if (!cancel)
         return;
     cancel->click();
-    const auto message = [&] { return window.statusBar()->currentMessage(); };
+    const QString canceled = QStringLiteral("Canceled before finishing");
+    const QString deleted =
+        QStringLiteral("Deleted %1").arg(QFileInfo(tree).fileName());
     test.check(openscp::testsupport::waitUntil([&] {
-                   return message().startsWith(QStringLiteral("Deleted: "));
+                   return lastAction(window) == canceled ||
+                          lastAction(window) == deleted;
                }),
-               "the deletion should stop");
+               "the deletion should stop: " + lastAction(window).toStdString());
     const bool some = !QDir(tree).isEmpty();
-    test.check(message().contains(QStringLiteral("Failed: 0")) &&
-                   message().contains(QStringLiteral("Canceled")) == some,
+    test.check((lastAction(window) == canceled) == some,
                "the result should say that the deletion was canceled: " +
-                   message().toStdString());
+                   lastAction(window).toStdString());
 }
 
 // Windows does not let a test choose the home folder.
@@ -2101,13 +2136,15 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
                                            : QMessageBox::No);
             }
         });
-        window.statusBar()->clearMessage();
+        lastActionCell(window)->setContent({}, {});
         QMetaObject::invokeMethod(&window, command.slot);
+        // Deleting what is already gone is no failure.
         test.check(openscp::testsupport::waitUntil([&] {
-                       return window.statusBar()->currentMessage().contains(
-                           QStringLiteral("Failed: "));
+                       const QString ended = lastAction(window);
+                       return ended == QStringLiteral("Deleted 5 items") ||
+                              ended == QStringLiteral("Could not move 5 items");
                    }),
-                   name + " should end");
+                   name + " should end: " + lastAction(window).toStdString());
         test.check(folder.entryList(QDir::Files).size() == 40 &&
                        other.entryList(QDir::Files).isEmpty(),
                    name + " should leave the files it did not ask about");

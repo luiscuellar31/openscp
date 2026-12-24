@@ -32,30 +32,6 @@
 
 namespace {
 
-QString buildLocalFsSummaryMessage(bool deleteSource, int successCount,
-                                   int failureCount, int skippedCount) {
-    if (deleteSource) {
-        return QString(QCoreApplication::translate(
-                           "MainWindow",
-                           "Moved OK: %1  |  Failed: %2  |  Skipped: %3"))
-            .arg(successCount)
-            .arg(failureCount)
-            .arg(skippedCount);
-    }
-    if (skippedCount > 0) {
-        return QString(QCoreApplication::translate(
-                           "MainWindow",
-                           "Copied: %1  |  Failed: %2  |  Skipped: %3"))
-            .arg(successCount)
-            .arg(failureCount)
-            .arg(skippedCount);
-    }
-    return QString(QCoreApplication::translate("MainWindow",
-                                               "Copied: %1  |  Failed: %2"))
-        .arg(successCount)
-        .arg(failureCount);
-}
-
 // The progress of a local operation on `items` entries. It shows once the
 // operation has taken a second, so a short one never flashes it, and its
 // Cancel sets `canceled`.
@@ -246,15 +222,23 @@ void MainWindow::reopenLostLocalFolders() {
 void MainWindow::runLocalFsOperation(
     const QVector<LocalFsPair> &pairs, bool deleteSource, int skippedCount,
     std::function<void(bool allSucceeded)> onFinished) {
+    using openscpui::EntryOperation;
+    const EntryOperation operation =
+        deleteSource ? EntryOperation::Move : EntryOperation::Copy;
     if (pairs.isEmpty()) {
-        statusBar()->showMessage(
-            buildLocalFsSummaryMessage(deleteSource, 0, 0, skippedCount), 5000);
+        if (skippedCount > 0) {
+            openscpui::EntryOutcome outcome;
+            outcome.skipped = skippedCount;
+            reportAction(openscpui::describe(operation, outcome));
+        }
         if (onFinished)
             onFinished(true);
         return;
     }
 
     LocalFsJob job;
+    job.operation = operation;
+    job.skipped = skippedCount;
     job.title = deleteSource ? tr("Move") : tr("Copy");
     job.label = deleteSource ? tr("Moving selected items...")
                              : tr("Copying selected items...");
@@ -268,10 +252,6 @@ void MainWindow::runLocalFsOperation(
                                              error, shouldCancel, pair.replace)
                             : copyLocalEntry(pair.sourcePath, pair.targetPath,
                                              error, shouldCancel, pair.replace);
-    };
-    job.summary = [deleteSource, skippedCount](int succeeded, int failed) {
-        return buildLocalFsSummaryMessage(deleteSource, succeeded, failed,
-                                          skippedCount);
     };
     job.onFinished = [onFinished = std::move(onFinished)](bool allSucceeded,
                                                           bool) {
@@ -356,19 +336,15 @@ void MainWindow::runLocalFsJob(const LocalFsJob &job) {
                 self->reloadLocalPanels();
                 self->refreshActionStates();
 
-                QString statusMessage = job.summary(successCount, failureCount);
-                if (wasCanceled) {
-                    statusMessage +=
-                        QStringLiteral("  |  ") +
-                        QCoreApplication::translate("MainWindow", "Canceled");
-                }
-                if (failureCount > 0 && !lastError.isEmpty()) {
-                    statusMessage += "\n" +
-                                     QCoreApplication::translate(
-                                         "MainWindow", "Last error: ") +
-                                     lastError;
-                }
-                self->statusBar()->showMessage(statusMessage, 6000);
+                openscpui::EntryOutcome outcome;
+                if (job.paths.size() == 1)
+                    outcome.name = QFileInfo(job.paths.front()).fileName();
+                outcome.succeeded = successCount;
+                outcome.failed = failureCount;
+                outcome.skipped = job.skipped;
+                outcome.canceled = wasCanceled;
+                outcome.error = lastError;
+                self->reportAction(openscpui::describe(job.operation, outcome));
             },
             Qt::QueuedConnection);
     });
@@ -554,6 +530,7 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
         return;
 
     LocalFsJob job;
+    job.operation = openscpui::EntryOperation::MoveToTrash;
     job.title = tr("Delete");
     job.label = tr("Moving selected items to the Trash...");
     job.paths = paths;
@@ -564,11 +541,6 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
         if (result == LocalTrashResult::Failed)
             notMoved->push_back(paths[index]);
         return result == LocalTrashResult::Moved;
-    };
-    job.summary = [](int moved, int failed) {
-        return tr("Moved to the Trash: %1  |  Failed: %2")
-            .arg(moved)
-            .arg(failed);
     };
     job.onFinished = [this, notMoved](bool, bool canceled) {
         // Who canceled wanted nothing else to go.
@@ -601,15 +573,13 @@ void MainWindow::deleteLocalEntries(const QStringList &paths,
 
     // A large tree, or a network volume, can take long to delete.
     LocalFsJob job;
+    job.operation = openscpui::EntryOperation::Delete;
     job.title = tr("Delete");
     job.label = tr("Deleting selected items...");
     job.paths = paths;
     job.step = [paths](qsizetype index, QString &error,
                        const std::function<bool()> &shouldCancel) {
         return removeLocalEntry(paths[index], &error, shouldCancel);
-    };
-    job.summary = [](int deleted, int failed) {
-        return tr("Deleted: %1  |  Failed: %2").arg(deleted).arg(failed);
     };
     runLocalFsJob(job);
 }
@@ -702,9 +672,14 @@ bool MainWindow::renameLocalSelectedEntry(const QFileInfo &selectedFileInfo) {
         renamed = QDir(selectedFileInfo.absolutePath())
                       .rename(selectedFileInfo.absoluteFilePath(), newPath);
     if (!renamed) {
+        reportAction(
+            {tr("Could not rename %1").arg(selectedFileInfo.fileName()),
+             openscpui::ActionResult::Failed});
         UiAlerts::critical(this, tr("Local"), tr("Could not rename."));
         return false;
     }
+    reportAction(
+        {tr("Renamed %1 to %2").arg(selectedFileInfo.fileName(), newName)});
     return true;
 }
 
@@ -722,8 +697,12 @@ void MainWindow::renameLeftSelected() {
 }
 
 bool MainWindow::createLocalDirectory(const QDir &base, const QString &name) {
-    if (base.mkpath(base.filePath(name)))
+    if (base.mkpath(base.filePath(name))) {
+        reportAction({tr("Created the folder %1").arg(name)});
         return true;
+    }
+    reportAction({tr("Could not create the folder %1").arg(name),
+                  openscpui::ActionResult::Failed});
     UiAlerts::critical(this, tr("Local"), tr("Could not create folder."));
     return false;
 }
@@ -744,10 +723,13 @@ bool MainWindow::createLocalFile(const QDir &base, const QString &name) {
     // One that shows up meanwhile stays: nobody agreed to replace it.
     QFile newFile(path);
     if (!newFile.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+        reportAction({tr("Could not create the file %1").arg(name),
+                      openscpui::ActionResult::Failed, newFile.errorString()});
         UiAlerts::critical(this, tr("Local"), tr("Could not create file."));
         return false;
     }
     newFile.close();
+    reportAction({tr("Created the file %1").arg(name)});
     return true;
 }
 
@@ -775,7 +757,6 @@ void MainWindow::newFileLeft() {
     if (!createLocalFile(base, name))
         return;
     setLeftRoot(base.absolutePath());
-    statusBar()->showMessage(tr("File created: ") + base.filePath(name), 4000);
 }
 
 void MainWindow::showLeftContextMenu(const QPoint &pos) {

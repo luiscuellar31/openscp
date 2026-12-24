@@ -20,6 +20,12 @@ Searching and opening a path act on the panel in use, wherever the keyboard
 focus is. The line under each panel counts what its folder holds and what is
 selected.
 
+The status bar keeps what was done last, how it ended and at what time. When
+something fails, point at it to read why. On its right are the protocol in use,
+with a padlock or with a warning when the connection is not secure, and how long
+you have been connected. A connection that is not secure also has its warning
+over the files of the server.
+
 A right click on the titles of a list shows or hides its columns. The names take
 the room that the other columns leave.
 

@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QMessageBox>
+#include <QStatusBar>
 #include <QTimer>
 
 #include <atomic>
@@ -13,6 +14,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -206,6 +208,129 @@ OPENSCP_TEST(testPermissionsDoNotGoThroughALink, test) {
                "a folder should be changed with all it holds");
     test.check(change(false) && offeredAsFolder == false && changed == 1U,
                "a link to a folder should change only that folder");
+}
+
+// A message that lasted a few seconds told that a file was created and nothing
+// told the rest, and the one that said "Checking remote file…" stayed after
+// the question was declined.
+OPENSCP_TEST(testTheStatusBarLearnsHowEachActionEnded, test) {
+    using openscpui::ActionResult;
+    RemoteOperationController operations;
+    operations.installSession(connectedClient(test));
+    QStatusBar statusBar;
+    openscpui::RemoteActionController actions;
+    openscpui::RemoteActionController::Context context;
+    context.operations = &operations;
+    context.statusBar = &statusBar;
+    std::optional<openscpui::ActionReport> report;
+    context.actionEnded = [&](const openscpui::ActionReport &ended) {
+        report = ended;
+    };
+    context.requestPermissions = [](const QString &, std::uint32_t, bool) {
+        return openscpui::RemoteActionController::PermissionSelection{0600,
+                                                                      false};
+    };
+    actions.setContext(context);
+    QMessageBox::StandardButton answer = QMessageBox::No;
+    int boxes = 0;
+    QTimer answers;
+    QObject::connect(&answers, &QTimer::timeout, &actions, [&] {
+        if (auto *box = qobject_cast<QMessageBox *>(
+                QApplication::activeModalWidget())) {
+            ++boxes;
+            box->done(answer);
+        }
+    });
+    answers.start(5);
+
+    const QString home = QStringLiteral("/home");
+    const QString file = QStringLiteral("notes.md");
+    actions.createFile(home, file);
+    test.check(waitUntil([&] { return boxes == 1; }) &&
+                   statusBar.currentMessage().isEmpty() && !report,
+               "a file that is not replaced should leave no message: " +
+                   statusBar.currentMessage().toStdString());
+
+    answer = QMessageBox::Yes;
+    const auto ends = [&](const char *text, ActionResult result) {
+        test.check(waitUntil([&] { return report.has_value(); }) &&
+                       report->text == QString::fromLatin1(text) &&
+                       report->result == result,
+                   "it should say \"" + std::string(text) + "\": " +
+                       (report ? report->text.toStdString() : "nothing"));
+        report.reset();
+    };
+    actions.createDirectory(home, QStringLiteral("logs"));
+    ends("Created the folder logs", ActionResult::Done);
+    // The mock takes no uploads.
+    actions.createFile(home, QStringLiteral("draft.md"));
+    ends("Could not create the file draft.md", ActionResult::Failed);
+    actions.changePermissions(home, {file, false});
+    ends("Changed the permissions of notes.md", ActionResult::Done);
+    actions.rename(home, file, QStringLiteral("final.md"));
+    ends("Renamed notes.md to final.md", ActionResult::Done);
+    actions.rename(home, file, QStringLiteral("other.md"));
+    ends("Could not rename notes.md", ActionResult::Failed);
+    actions.remove(home, {{QStringLiteral("final.md"), false}});
+    ends("Deleted final.md", ActionResult::Done);
+    actions.remove(home, {{QStringLiteral("logs"), true}, {file, false}});
+    ends("Deleted 1 items, 1 failed", ActionResult::Failed);
+}
+
+// Deletes the first thing it is asked to and nothing else.
+class StuckClient final : public openscp::MockSftpClient {
+    public:
+    bool removeFile(const std::string &path, std::string &error) override {
+        return allows(error) && MockSftpClient::removeFile(path, error);
+    }
+    bool removeDir(const std::string &path, std::string &error) override {
+        return allows(error) && MockSftpClient::removeDir(path, error);
+    }
+
+    private:
+    bool allows(std::string &error) {
+        if (!std::exchange(used_, true))
+            return true;
+        error = "The disk is read-only.";
+        return false;
+    }
+
+    bool used_ = false;
+};
+
+// "Could not delete demo" hid that part of what it held was gone.
+OPENSCP_TEST(testAPartialDeletionSaysSo, test) {
+    auto client = std::make_unique<StuckClient>();
+    openscp::SessionOptions options;
+    options.host = "demo.example";
+    options.username = "tester";
+    std::string error;
+    test.check(client->connect(options, error), error);
+    RemoteOperationController operations;
+    operations.installSession(std::move(client));
+    openscpui::RemoteActionController actions;
+    openscpui::RemoteActionController::Context context;
+    context.operations = &operations;
+    std::optional<openscpui::ActionReport> report;
+    context.actionEnded = [&](const openscpui::ActionReport &ended) {
+        report = ended;
+    };
+    actions.setContext(context);
+    QTimer answers;
+    QObject::connect(&answers, &QTimer::timeout, &actions, [] {
+        if (auto *box =
+                qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            box->done(QMessageBox::Yes);
+    });
+    answers.start(5);
+    actions.remove(QStringLiteral("/home"), {{QStringLiteral("demo"), true}});
+    test.check(waitUntil([&] { return report.has_value(); }) &&
+                   report->text == QStringLiteral("Could not delete demo") &&
+                   report->detail ==
+                       QStringLiteral("Part of the contents was already "
+                                      "deleted.\nThe disk is read-only."),
+               "it should say that part of the folder is gone: " +
+                   (report ? report->detail.toStdString() : "nothing"));
 }
 
 // The name alone does not say in which folder a file would be emptied.

@@ -7,6 +7,7 @@
 #include "widgets/common/FocusTraversalController.hpp"
 #include "widgets/common/InputModalityTracker.hpp"
 #include "widgets/common/PaletteIcon.hpp"
+#include "widgets/common/StatusCell.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/dialogs/AboutDialog.hpp"
@@ -16,6 +17,7 @@
 #include "widgets/dialogs/SyncDialog.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
+#include "widgets/files/PanelHeader.hpp"
 #include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 
@@ -840,6 +842,38 @@ OPENSCP_TEST(testATextThatDoesNotFitCanStillBeRead, test) {
     // A tool tip takes a moment to go.
     test.check(waitUntil([&] { return toolTip().isEmpty(); }),
                "a text that fits should not be said twice");
+}
+
+// Nothing but color or an icon would tell a failure from its reason.
+OPENSCP_TEST(testTheStatusBarGivesTheReasonAsText, test) {
+    QWidget window;
+    openscpui::StatusCell cell(false, &window);
+    const QString text = QStringLiteral("Could not copy <b>.txt");
+    const QString reason = QStringLiteral("The disk is full");
+    cell.setContent({}, text, QStringLiteral("16:20"), reason);
+    const QLabel *label = cell.findChild<QLabel *>();
+    const QString toolTip =
+        QTextDocumentFragment::fromHtml(label->toolTip()).toPlainText();
+    test.check(label->text() == text &&
+                   label->accessibleDescription() == reason &&
+                   toolTip == text + QLatin1Char('\n') + reason,
+               "who points at it and a screen reader should get the reason: " +
+                   toolTip.toStdString());
+    cell.cover(QStringLiteral("Two\nlines"));
+    test.check(label->text() == QStringLiteral("Two lines") &&
+                   label->accessibleDescription().isEmpty() &&
+                   label->toolTip().isEmpty(),
+               "a message should not keep the reason of what it covers");
+
+    openscpui::PanelWarning warning(&window);
+    test.check(warning.isHidden(), "without a warning there should be no band");
+    warning.setText(QStringLiteral("FTP traffic is not encrypted"));
+    test.check(!warning.isHidden() &&
+                   warning.findChild<QLabel *>()->text().startsWith(
+                       QStringLiteral("FTP")),
+               "a warning should be read in its panel");
+    warning.setText({});
+    test.check(warning.isHidden(), "the band should go with its warning");
 }
 
 OPENSCP_TEST(testFilePanelScrollBarsHideWhenIdleOnlyOnMacos, test) {

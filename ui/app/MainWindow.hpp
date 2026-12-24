@@ -1,5 +1,6 @@
 // Declaration of the main window and its state/actions.
 #pragma once
+#include "logic/common/ActionReport.hpp"
 #include "logic/connections/ConnectionStatusCoordinator.hpp"
 #include "logic/connections/HostKeyPromptCoordinator.hpp"
 #include "logic/connections/SessionHealthMonitor.hpp"
@@ -10,6 +11,7 @@
 #include <QAction>
 #include <QDir>
 #include <QFileSystemModel>
+#include <QHash>
 #include <QMainWindow>
 #include <QPair>
 #include <QPointer>
@@ -37,12 +39,14 @@ namespace openscpui {
 class FocusTraversalController;
 class PaneController;
 class PanelHeader;
+class PanelWarning;
 class PathNavigationBar;
 class PlacesDialog;
 class PlatformFilePicker;
 struct PathActionResult;
 class RemoteActionController;
 class SessionController;
+class StatusCell;
 class UpdateController;
 class MacUpdater;
 struct UpdateRelease;
@@ -155,6 +159,7 @@ class MainWindow : public QMainWindow {
     // Adds a panel made of these parts, from top to bottom.
     void addPanel(const QList<QWidget *> &parts);
     void initializeMainToolbar();
+    void initializeStatusBar();
     void initializeMenuBarActions();
     void initializePanelInteractions();
     void initializeRuntimeState();
@@ -218,6 +223,8 @@ class MainWindow : public QMainWindow {
     // Whose files each panel shows, over it, and what it holds, under it.
     openscpui::PanelHeader *leftHeader_ = nullptr;
     openscpui::PanelHeader *rightHeader_ = nullptr;
+    // Why the connection of the right panel is not secure.
+    openscpui::PanelWarning *securityWarning_ = nullptr;
     QLabel *leftFooter_ = nullptr;
     QLabel *rightFooter_ = nullptr;
     QSplitter *mainSplitter_ = nullptr;
@@ -294,7 +301,6 @@ class MainWindow : public QMainWindow {
     bool
     confirmInsecureHostPolicyForSession(const openscp::SessionOptions &opt);
     void updateHostPolicyRiskBanner();
-    void initializeConnectionSessionIndicators();
     void startConnectionSessionIndicators(const QString &connectionType);
     void resetConnectionSessionIndicators();
     void updateTransfersButton();
@@ -307,6 +313,8 @@ class MainWindow : public QMainWindow {
     QString connectedServerName() const;
     void updateRightHeader();
     void updateFreeSpace();
+    // Leaves in the status bar what was done last, and when.
+    void reportAction(const openscpui::ActionReport &report);
     void followPanelModel(QAbstractItemModel *model);
     void schedulePanelSummary();
     QString panelSummary(const QTreeView &view) const;
@@ -321,6 +329,7 @@ class MainWindow : public QMainWindow {
     void addRecentServer(const openscp::SessionOptions &opt);
     QString remoteNavigationScope() const;
     void toggleCurrentFavorite(bool rightPane);
+    void reportFavorite(const QString &path, bool added);
     void refreshFavoriteToggleAction(QAction *action,
                                      const QString &currentPath, bool remote);
     void refreshFavoritesActions();
@@ -370,13 +379,15 @@ class MainWindow : public QMainWindow {
     // One operation on local entries. `step` runs on the local pool with the
     // index of each path, and the rest on the UI thread.
     struct LocalFsJob {
+        openscpui::EntryOperation operation = openscpui::EntryOperation::Copy;
         QString title;
         QString label;
         QStringList paths;
+        // How many others were left out before it started.
+        int skipped = 0;
         std::function<bool(qsizetype index, QString &error,
                            const std::function<bool()> &shouldCancel)>
             step;
-        std::function<QString(int succeeded, int failed)> summary;
         std::function<void(bool allSucceeded, bool canceled)> onFinished;
     };
     // Shows its progress, which can cancel it, and then its result; closing
@@ -474,14 +485,20 @@ class MainWindow : public QMainWindow {
     bool pendingCloseAfterDisconnect_ = false;
     bool sessionNoHostVerification_ = false;
     QString activeSecurityWarning_;
-    QLabel *hostPolicyRiskLabel_ = nullptr;
-    QLabel *connectionTypeLabel_ = nullptr;
+    // The server of the session that ends, and whether it was lost.
+    QString disconnectingFrom_;
+    bool connectionWasLost_ = false;
+    // The status bar.
+    openscpui::StatusCell *lastActionCell_ = nullptr;
+    openscpui::StatusCell *protocolCell_ = nullptr;
+    openscpui::StatusCell *connectionTimeCell_ = nullptr;
     // The panel used last, which has the color of its side.
     bool rightPanelActive_ = false;
     bool panelSummaryScheduled_ = false;
     bool askingFreeSpace_ = false;
-    // The unfinished transfers, which the Transfers button counts.
-    QSet<quint64> activeTransferIds_;
+    // The unfinished transfers, which the Transfers button counts, with the
+    // batch of each one.
+    QHash<quint64, quint64> activeTransferIds_;
     // Connection progress dialog (non-modal), to avoid blocking TOFU
     QPointer<class QProgressDialog> connectProgress_;
     bool connectProgressDimmed_ = false;
@@ -516,8 +533,8 @@ class MainWindow : public QMainWindow {
     // The remote view had the keyboard focus when a listing disabled it.
     bool remoteViewHadFocus_ = false;
     QString requestedRemotePath_;
-    // Shown with no timeout while a folder is listed; a successful listing
-    // removes it unless another message has replaced it.
+    // Shown with no timeout once a folder takes a while to list; a successful
+    // listing removes it unless another message has replaced it.
     QString remoteListingMessage_;
     bool activeRemoteListIsRefresh_ = false;
     bool activeRemoteListIsInitial_ = false;

@@ -21,6 +21,7 @@
 #include "widgets/dialogs/SiteManagerDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/files/FileIcons.hpp"
+#include "widgets/files/PanelHeader.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 
 #include <QAbstractButton>
@@ -324,6 +325,7 @@ void MainWindow::connectRemote() {
 
 // Tear down the current remote session and restore local mode.
 quint64 MainWindow::beginDisconnectFlow() {
+    disconnectingFrom_ = connectedServerName();
     sessionHealthMonitor_.stop();
     hostKeyPromptCoordinator_.cancel();
     const quint64 disconnectSeq = sessionController_->beginDisconnect();
@@ -598,12 +600,17 @@ void MainWindow::completeDisconnectRemote(quint64 disconnectSeq, bool forced) {
     // Per spec: non‑modal Site Manager after disconnect (if enabled), without
     // blocking UI
     sessionController_->finishDisconnect(disconnectSeq);
+    using openscpui::ActionResult;
+    if (std::exchange(connectionWasLost_, false))
+        reportAction(
+            {tr("The connection to %1 was lost").arg(disconnectingFrom_),
+             ActionResult::Failed});
+    else
+        reportAction({tr("Disconnected from %1").arg(disconnectingFrom_)});
     if (forced) {
         statusBar()->showMessage(
             tr("Disconnected (transfer cleanup still finishing in background)"),
             5000);
-    } else {
-        statusBar()->showMessage(tr("Disconnected"), 3000);
     }
     if (pendingCloseAfterDisconnect_) {
         pendingCloseAfterDisconnect_ = false;
@@ -750,26 +757,8 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
 }
 
 void MainWindow::updateHostPolicyRiskBanner() {
-    const bool show =
-        rightIsRemote_ && !activeSecurityWarning_.trimmed().isEmpty();
-    if (!show) {
-        if (hostPolicyRiskLabel_)
-            hostPolicyRiskLabel_->hide();
-        return;
-    }
-    if (!hostPolicyRiskLabel_) {
-        hostPolicyRiskLabel_ = new QLabel(this);
-        QFont warningFont = hostPolicyRiskLabel_->font();
-        warningFont.setBold(true);
-        hostPolicyRiskLabel_->setFont(warningFont);
-        statusBar()->addPermanentWidget(hostPolicyRiskLabel_);
-    }
-    hostPolicyRiskLabel_->setText(activeSecurityWarning_);
-    hostPolicyRiskLabel_->setToolTip(
-        tr("This security exception applies only to the current session."));
-    hostPolicyRiskLabel_->setAccessibleDescription(
-        hostPolicyRiskLabel_->toolTip());
-    hostPolicyRiskLabel_->show();
+    securityWarning_->setText(rightIsRemote_ ? activeSecurityWarning_
+                                             : QString());
 }
 
 QString MainWindow::defaultDownloadDirFromSettings(const QSettings &settings) {
@@ -1247,17 +1236,25 @@ void MainWindow::finalizeConnection(
         actSites_->setEnabled(true);
 
     if (!connectionOk) {
+        QString server = pendingSavedSiteContext_
+                             ? pendingSavedSiteContext_->siteName.trimmed()
+                             : QString();
+        if (server.isEmpty())
+            server = QString::fromStdString(uiOpt.host);
         pendingSavedSiteContext_.reset();
         if (actConnect_ && !rightIsRemote_)
             actConnect_->setEnabled(true);
-        if (canceledByUser)
-            statusBar()->showMessage(tr("Connection canceled"), 4000);
-        else {
+        using openscpui::ActionResult;
+        if (canceledByUser) {
+            reportAction({tr("Connection canceled"), ActionResult::Canceled});
+        } else {
+            const QString reason = shortRemoteError(
+                errorText, tr("Check host, port, and credentials."));
+            reportAction({tr("Could not connect to %1").arg(server),
+                          ActionResult::Failed, reason});
             UiAlerts::critical(
                 this, tr("Connection error"),
-                tr("Could not connect to the server.\n%1")
-                    .arg(shortRemoteError(
-                        errorText, tr("Check host, port, and credentials."))));
+                tr("Could not connect to the server.\n%1").arg(reason));
         }
         return;
     }
@@ -1481,15 +1478,16 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
 
     const QString activeProtocol = protocolDisplayLabel(opt.protocol);
     startConnectionSessionIndicators(activeProtocol);
-    statusBar()->showMessage(
-        tr("Connected (%1) to %2")
-            .arg(activeProtocol, QString::fromStdString(opt.host)),
-        4000);
+    const QString server = connectedServerName();
+    const QString account = connectedAccount();
+    reportAction({tr("Connected to %1").arg(server),
+                  openscpui::ActionResult::Done,
+                  server == account ? QString() : account});
     addRecentServer(opt);
     updateRightHeader();
     // The server comes first, since the Dock, Alt+Tab and the taskbar cut
     // long titles; the protocol is in the status bar.
-    setWindowTitle(QStringLiteral("%1 - OpenSCP").arg(connectedServerName()));
+    setWindowTitle(QStringLiteral("%1 - OpenSCP").arg(server));
     updateHostPolicyRiskBanner();
     sessionHealthMonitor_.start();
     refreshActionStates();

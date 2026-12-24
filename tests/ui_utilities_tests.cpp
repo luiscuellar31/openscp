@@ -2,6 +2,7 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "TestTrash.hpp"
+#include "logic/common/ActionReport.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
@@ -1327,6 +1328,7 @@ OPENSCP_TEST(testCountsTakeTheirPluralForms, test) {
     // said "Queued: 1 downloads".
     const std::vector<std::pair<const char *, const char *>> messages = {
         {"MainWindow", "Queued: %n downloads"},
+        {"MainWindow", "Uploaded %n files"},
         {"SyncCoordinator", "%n folders could not be read."},
         {"SyncDialog", "%n conflicts"}};
     for (const char *language : {"de", "en", "es", "fr", "pt"}) {
@@ -1350,6 +1352,42 @@ OPENSCP_TEST(testCountsTakeTheirPluralForms, test) {
         }
         QCoreApplication::removeTranslator(&translator);
     }
+}
+
+// The result read "Moved OK: 1  |  Failed: 0  |  Skipped: 0".
+OPENSCP_TEST(testAnOperationOnFilesSaysHowItEnded, test) {
+    using openscpui::ActionResult;
+    using openscpui::EntryOperation;
+    const QString name = QStringLiteral("a%1.txt");
+    const auto says = [&](EntryOperation operation,
+                          const openscpui::EntryOutcome &outcome,
+                          const char *text, ActionResult result) {
+        const openscpui::ActionReport report =
+            openscpui::describe(operation, outcome);
+        test.check(report.text == QString::fromLatin1(text) &&
+                       report.result == result &&
+                       report.detail == outcome.error,
+                   "it should say \"" + std::string(text) +
+                       "\": " + report.text.toStdString());
+    };
+    const EntryOperation copy = EntryOperation::Copy;
+    says(copy, {name, 1}, "Copied a%1.txt", ActionResult::Done);
+    says(EntryOperation::Move, {name, 1}, "Moved a%1.txt", ActionResult::Done);
+    says(EntryOperation::MoveToTrash, {name, 1}, "Moved a%1.txt to the Trash",
+         ActionResult::Done);
+    says(EntryOperation::Delete,
+         {name, 0, 1, 0, false, QStringLiteral("In use")},
+         "Could not delete a%1.txt", ActionResult::Failed);
+    says(copy, {{}, 3}, "Copied 3 items", ActionResult::Done);
+    says(copy, {{}, 0, 2}, "Could not copy 2 items", ActionResult::Failed);
+    says(copy, {{}, 3, 2, 1}, "Copied 3 items, 2 failed, 1 skipped",
+         ActionResult::Failed);
+    says(copy, {{}, 0, 0, 2}, "Skipped 2 items", ActionResult::Canceled);
+    says(copy, {{}, 3, 0, 0, true}, "Copied 3 items before canceling",
+         ActionResult::Canceled);
+    // Part of a folder can be gone, so it does not say that nothing was.
+    says(EntryOperation::Delete, {name, 0, 0, 0, true},
+         "Canceled before finishing", ActionResult::Canceled);
 }
 
 // A value from another version, or one edited by hand, must not replace files

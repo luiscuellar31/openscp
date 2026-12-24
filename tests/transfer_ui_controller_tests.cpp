@@ -45,14 +45,14 @@ OPENSCP_TEST(testCompletionIsNotRepeated, test) {
                    !first.scheduleRemoteRefresh,
                "a completed upload in the visible folder should update its "
                "row");
-    test.check(!first.completionMessage.isEmpty(),
+    test.check(!first.report.text.isEmpty(),
                "a newly completed transfer should produce one notification");
 
     const auto repeated =
         controller.observe(completion, {}, true, QStringLiteral("/team"));
     test.check(!repeated.scheduleRemoteRefresh &&
                    repeated.uploadsInRemoteRoot.isEmpty() &&
-                   repeated.completionMessage.isEmpty(),
+                   repeated.report.text.isEmpty(),
                "unchanged terminal tasks should not repeat UI effects");
 }
 
@@ -103,14 +103,15 @@ OPENSCP_TEST(testBatchNotification, test) {
     const QVector<TransferTask> tasks{
         completedUpload(3, QStringLiteral("/remote/a.txt")), download};
     const auto update = controller.observe(tasks, {}, false, {});
-    test.check(update.completionMessage.contains(QStringLiteral("2")),
-               "simultaneous completions should be summarized once");
+    test.check(update.report.text == QStringLiteral("Transferred 2 files"),
+               "simultaneous completions should be summarized once: " +
+                   update.report.text.toStdString());
     test.check(!update.scheduleRemoteRefresh &&
                    update.uploadsInRemoteRoot.isEmpty(),
                "local mode should not schedule a remote refresh");
 }
 
-OPENSCP_TEST(testResetAllowsFreshSessionEffects, test) {
+OPENSCP_TEST(testANewConnectionDoesNotRepeatWhatEnded, test) {
     openscpui::TransferUiController controller;
     const QVector<TransferTask> tasks{
         completedUpload(5, QStringLiteral("/a.txt"))};
@@ -118,9 +119,9 @@ OPENSCP_TEST(testResetAllowsFreshSessionEffects, test) {
     controller.reset();
     const auto update =
         controller.observe(tasks, {}, true, QStringLiteral("/"));
-    test.check(!update.uploadsInRemoteRoot.isEmpty() &&
-                   !update.completionMessage.isEmpty(),
-               "session reset should discard prior UI observation state");
+    test.check(update.uploadsInRemoteRoot.isEmpty() &&
+                   update.report.text.isEmpty(),
+               "an upload of the connection before should not be told again");
 }
 
 OPENSCP_TEST(testInitializationAndRemovalDeltas, test) {
@@ -131,14 +132,14 @@ OPENSCP_TEST(testInitializationAndRemovalDeltas, test) {
     const auto unchanged =
         controller.observe({completed}, {}, true, QStringLiteral("/"));
     test.check(unchanged.uploadsInRemoteRoot.isEmpty() &&
-                   unchanged.completionMessage.isEmpty(),
+                   unchanged.report.text.isEmpty(),
                "initial terminal tasks should not replay UI effects");
 
     (void)controller.observe({}, {completed.taskId}, true, QStringLiteral("/"));
     const auto reinserted =
         controller.observe({completed}, {}, true, QStringLiteral("/"));
     test.check(!reinserted.uploadsInRemoteRoot.isEmpty() &&
-                   !reinserted.completionMessage.isEmpty(),
+                   !reinserted.report.text.isEmpty(),
                "removal deltas should release per-task observation state");
 }
 
@@ -156,7 +157,7 @@ OPENSCP_TEST(testFrequentDeltasStayIncremental, test) {
         changing.progress = updateIndex % 100;
         const auto update =
             controller.observe({changing}, {}, true, QStringLiteral("/bulk"));
-        test.check(update.completionMessage.isEmpty() &&
+        test.check(update.report.text.isEmpty() &&
                        update.uploadsInRemoteRoot.isEmpty(),
                    "non-terminal deltas should not produce UI effects");
     }
@@ -165,7 +166,7 @@ OPENSCP_TEST(testFrequentDeltasStayIncremental, test) {
         controller.observe({changing}, {}, true, QStringLiteral("/bulk"));
     test.check(
         !completed.uploadsInRemoteRoot.isEmpty() &&
-            !completed.completionMessage.isEmpty(),
+            !completed.report.text.isEmpty(),
         "one terminal delta should complete independently of queue size");
 }
 
@@ -198,7 +199,7 @@ OPENSCP_TEST(testOnlyAnUploadThatAddsAFolderListsTheFolderAgain, test) {
 
 OPENSCP_TEST(testFoldersAndDeletionsShowInTheRemotePanel, test) {
     // An uploaded empty folder did not appear in the panel, and what a
-    // synchronization deleted stayed in it, announced as "Download completed".
+    // synchronization deleted stayed in it.
     openscpui::TransferUiController controller;
     const auto listed = [](const QString &name) {
         return name == QStringLiteral("old.txt");
@@ -210,12 +211,8 @@ OPENSCP_TEST(testFoldersAndDeletionsShowInTheRemotePanel, test) {
         task.type = type;
         task.dst = path;
         task.status = TransferTask::Status::Done;
-        const auto update = controller.observe({task}, {}, true,
-                                               QStringLiteral("/team"), listed);
-        test.check(update.completionMessage.isEmpty(),
-                   "only files copied should be announced, not " +
-                       path.toStdString());
-        return update;
+        return controller.observe({task}, {}, true, QStringLiteral("/team"),
+                                  listed);
     };
     using Type = TransferTask::Type;
     test.check(
@@ -244,6 +241,225 @@ OPENSCP_TEST(testFoldersAndDeletionsShowInTheRemotePanel, test) {
             !observe(Type::DeleteLocalFile, QStringLiteral("/team/old.txt"))
                  .scheduleRemoteRefresh,
         "a deletion the panel does not show should list nothing");
+}
+
+// A single file was announced by its name even when it was the last of many,
+// and nothing told how many had failed or been skipped.
+OPENSCP_TEST(testTheReportCountsWhatTheTransfersDid, test) {
+    using openscpui::ActionResult;
+    using Status = TransferTask::Status;
+    using Type = TransferTask::Type;
+    openscpui::TransferUiController controller;
+    quint64 nextId = 0;
+    quint64 batch = 0;
+    openscpui::ActionReport report;
+    const auto end = [&](Type type, const QString &path, Status status,
+                         const QString &error = {}) {
+        TransferTask task;
+        task.taskId = ++nextId;
+        task.batchId = batch;
+        task.type = type;
+        task.src = task.dst = path;
+        task.status = status;
+        task.error = error;
+        report = controller.observe({task}, {}, false, {}).report;
+    };
+    const auto says = [&](const char *text, ActionResult result) {
+        test.check(report.text == QString::fromUtf8(text) &&
+                       report.result == result,
+                   "it should say \"" + std::string(text) +
+                       "\": " + report.text.toStdString());
+    };
+    // What someone starts once the queue is at rest.
+    const auto startBatch = [&] {
+        controller.startNewReport();
+        ++batch;
+    };
+    const QString folder = QStringLiteral("/srv/photos");
+    const QString first = QStringLiteral("/srv/photos/a.jpg");
+    const QString second = QStringLiteral("/srv/photos/b.jpg");
+    end(Type::CreateRemoteDirectory, folder, Status::Done);
+    says("Created the folder photos", ActionResult::Done);
+    end(Type::Upload, first, Status::Done);
+    says("Uploaded a.jpg", ActionResult::Done);
+    end(Type::Upload, second, Status::Done);
+    says("Uploaded 2 files", ActionResult::Done);
+    end(Type::Upload, second, Status::Error, QStringLiteral("Disk full"));
+    says("Uploaded 2 files, 1 failed", ActionResult::Failed);
+    test.check(report.detail == QStringLiteral("b.jpg: Disk full"),
+               "it should name what failed and why: " +
+                   report.detail.toStdString());
+    end(Type::Upload, first, Status::Canceled);
+    end(Type::Upload, first, Status::Skipped);
+    says("Uploaded 2 files, 1 failed, 1 canceled, 1 skipped",
+         ActionResult::Failed);
+
+    startBatch();
+    end(Type::Download, first, Status::Error, QStringLiteral("Gone"));
+    says("Could not download a.jpg", ActionResult::Failed);
+    test.check(report.detail == QStringLiteral("Gone"),
+               "a failure already named should only add its reason: " +
+                   report.detail.toStdString());
+    end(Type::Download, second, Status::Error);
+    says("2 transfers failed", ActionResult::Failed);
+
+    // One that waited for another that failed did not run.
+    TransferTask waiting;
+    waiting.taskId = ++nextId;
+    waiting.batchId = batch;
+    waiting.status = Status::Skipped;
+    waiting.skippedByFailedDependency = true;
+    report = controller.observe({waiting}, {}, false, {}).report;
+    says("3 transfers failed", ActionResult::Failed);
+
+    // Tried again, it is no longer one of them.
+    waiting.status = Status::Queued;
+    test.check(
+        controller.observe({waiting}, {}, false, {}).report.text.isEmpty(),
+        "a transfer that has not ended should not be told");
+    end(Type::Download, second, Status::Done);
+    says("Downloaded b.jpg, 2 failed", ActionResult::Failed);
+
+    startBatch();
+    end(Type::Upload, first, Status::Canceled);
+    end(Type::Upload, second, Status::Canceled);
+    says("2 transfers canceled", ActionResult::Canceled);
+    startBatch();
+    end(Type::Upload, first, Status::Skipped);
+    end(Type::Upload, second, Status::Skipped);
+    says("Skipped 2 items", ActionResult::Canceled);
+    startBatch();
+    end(Type::DeleteRemoteFile, first, Status::Done);
+    says("Deleted a.jpg", ActionResult::Done);
+    end(Type::DeleteRemoteFile, second, Status::Done);
+    says("Made 2 changes", ActionResult::Done);
+}
+
+// Moving to the server from macOS or Linux leaves the originals to the user,
+// and every one of them was told as a transfer that failed.
+OPENSCP_TEST(testWhatHasToBeCheckedDidNotFail, test) {
+    using openscpui::ActionResult;
+    using Status = TransferTask::Status;
+    openscpui::TransferUiController controller;
+    TransferTask task;
+    task.type = TransferTask::Type::Upload;
+    openscpui::ActionReport report;
+    const auto end = [&](const char *name, Status status, const char *why = "",
+                         TransferPhase phase = TransferPhase::Finished) {
+        ++task.taskId;
+        task.src = task.dst = QStringLiteral("/srv/") + QLatin1String(name);
+        task.status = status;
+        task.phase = phase;
+        task.error = QLatin1String(why);
+        report = controller.observe({task}, {}, false, {}).report;
+    };
+    const auto move = [&](const char *name) {
+        end(name, Status::Warning, "Still here", TransferPhase::DeleteSource);
+    };
+    const auto says = [&](const char *text, const char *detail,
+                          ActionResult result) {
+        test.check(report.text == QLatin1String(text) &&
+                       report.detail == QLatin1String(detail) &&
+                       report.result == result,
+                   "it should say \"" + std::string(text) + "\" and \"" +
+                       detail + "\": " + report.text.toStdString() + " / " +
+                       report.detail.toStdString());
+    };
+    move("a.jpg");
+    says("Uploaded a.jpg", "Still here", ActionResult::Warning);
+    // The deletion of the original is tried again, and fails again.
+    task.status = Status::Queued;
+    (void)controller.observe({task}, {}, false, {});
+    --task.taskId;
+    move("a.jpg");
+    says("Uploaded a.jpg", "Still here", ActionResult::Warning);
+    move("b.jpg");
+    says("Uploaded 2 files, 2 to check", "a.jpg: Still here",
+         ActionResult::Warning);
+    end("c.jpg", Status::Error, "Disk full");
+    says("Uploaded 2 files, 1 failed, 2 to check", "c.jpg: Disk full",
+         ActionResult::Failed);
+
+    // The server did not confirm these, so they may not be there.
+    ++task.batchId;
+    controller.startNewReport();
+    end("a.jpg", Status::Warning, "No answer");
+    says("Check a.jpg", "No answer", ActionResult::Warning);
+    end("b.jpg", Status::Warning, "No answer");
+    says("2 transfers to check", "a.jpg: No answer", ActionResult::Warning);
+    end("c.jpg", Status::Done);
+    says("Uploaded c.jpg, 2 to check", "a.jpg: No answer",
+         ActionResult::Warning);
+}
+
+// After a pause, or the next connection, the rest of a batch ended as if none
+// of its transfers had failed before.
+OPENSCP_TEST(testABatchGoesOnWithWhatItHadDone, test) {
+    using openscpui::ActionResult;
+    using Status = TransferTask::Status;
+    openscpui::TransferUiController controller;
+    quint64 nextId = 0;
+    const auto end = [&](quint64 batch, const char *name, Status status) {
+        TransferTask task;
+        task.type = TransferTask::Type::Upload;
+        task.taskId = ++nextId;
+        task.batchId = batch;
+        task.src = task.dst = QStringLiteral("/srv/") + QLatin1String(name);
+        task.status = status;
+        return controller.observe({task}, {}, false, {}).report.text;
+    };
+    // Someone tries again one that failed, and now it goes well.
+    const auto tryAgain = [&](quint64 batch, quint64 taskId, const char *name) {
+        TransferTask task;
+        task.type = TransferTask::Type::Upload;
+        task.taskId = taskId;
+        task.batchId = batch;
+        task.src = task.dst = QStringLiteral("/srv/") + QLatin1String(name);
+        (void)controller.observe({task}, {}, false, {});
+        task.status = Status::Done;
+        return controller.observe({task}, {}, false, {}).report;
+    };
+    const auto check = [&](const QString &said, const char *expected) {
+        test.check(said == QLatin1String(expected),
+                   "it should say \"" + std::string(expected) +
+                       "\": " + said.toStdString());
+    };
+    check(end(1, "a.jpg", Status::Error), "Could not upload a.jpg");
+    controller.startNewReport();
+    check(end(2, "other.txt", Status::Done), "Uploaded other.txt");
+    controller.startNewReport();
+    check(end(1, "b.jpg", Status::Done), "Uploaded b.jpg, 1 failed");
+    controller.reset();
+    check(end(1, "c.jpg", Status::Done), "Uploaded 2 files, 1 failed");
+    // Batches that overlap are told together.
+    check(end(3, "folder.zip", Status::Skipped),
+          "Uploaded 2 files, 1 failed, 1 skipped");
+    check(end(2, "last.txt", Status::Done),
+          "Uploaded 4 files, 1 failed, 1 skipped");
+
+    // The one that failed is tried again, also after another connection.
+    controller.reset();
+    check(tryAgain(1, 1, "a.jpg").text, "Uploaded 3 files");
+
+    // That one goes well does not hide that another failed. Its reason is in
+    // the queue, as only the one of the first is known here.
+    controller.startNewReport();
+    const quint64 firstFailed = nextId + 1;
+    check(end(4, "d.jpg", Status::Error), "Could not upload d.jpg");
+    check(end(4, "e.jpg", Status::Error), "2 transfers failed");
+    const auto report = tryAgain(4, firstFailed, "d.jpg");
+    check(report.text, "Uploaded d.jpg, 1 failed");
+    test.check(report.detail.isEmpty(),
+               "it should not give the reason of the one that went well: " +
+                   report.detail.toStdString());
+
+    // Once the queue is at rest, what runs later in a batch that had ended,
+    // such as deleting an incomplete file, does not tell its failure again.
+    check(end(5, "f.jpg", Status::Error), "Uploaded d.jpg, 2 failed");
+    controller.endReport({5});
+    check(end(4, "g.jpg", Status::Done), "Uploaded g.jpg");
+    controller.startNewReport();
+    check(end(5, "h.jpg", Status::Done), "Uploaded h.jpg, 1 failed");
 }
 
 OPENSCP_TEST(testDownloadOpenIntentFollowsTaskLifecycle, test) {

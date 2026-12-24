@@ -26,6 +26,7 @@
 #include <QMessageBox>
 #include <QScrollBar>
 #include <QStatusBar>
+#include <QTimer>
 #include <QToolBar>
 
 namespace {
@@ -222,22 +223,27 @@ void MainWindow::requestRemoteListing(const QString &path, bool refresh,
             openscpui::disableWithoutPassingFocus(rightView_) ||
             remoteViewHadFocus_;
     }
-    // A refresh keeps the entries usable, so it leaves another message in
-    // place, such as the result of the deletion that asked for it.
-    const QString shownMessage = statusBar()->currentMessage();
-    if (!refresh || shownMessage.isEmpty() ||
-        shownMessage == remoteListingMessage_) {
-        remoteListingMessage_ = refresh ? tr("Refreshing remote folder…")
-                                        : tr("Opening remote folder…");
-        statusBar()->showMessage(remoteListingMessage_, 0);
-    } else {
-        remoteListingMessage_.clear();
-    }
-
     RemoteOperationController::ListRequest request;
     request.path = normalized;
     request.includeHidden = prefShowHidden_;
     activeRemoteListJob_ = remoteOps_->submit(request);
+
+    // Most take an instant, in which the message would only flash over what
+    // was done last.
+    constexpr int kSlowListingMs = 400;
+    QTimer::singleShot(
+        kSlowListingMs, this, [this, refresh, job = activeRemoteListJob_] {
+            if (job == 0 || job != activeRemoteListJob_)
+                return;
+            // A refresh keeps the entries usable, so it leaves another message
+            // in place.
+            const QString shown = statusBar()->currentMessage();
+            if (refresh && !shown.isEmpty() && shown != remoteListingMessage_)
+                return;
+            remoteListingMessage_ = refresh ? tr("Refreshing remote folder…")
+                                            : tr("Opening remote folder…");
+            statusBar()->showMessage(remoteListingMessage_, 0);
+        });
 }
 
 void MainWindow::rightItemActivated(const QModelIndex &idx) {
@@ -606,8 +612,6 @@ void MainWindow::newFileRight() {
         if (!createLocalFile(base, name))
             return;
         setRightRoot(base.absolutePath());
-        statusBar()->showMessage(tr("File created: ") + base.filePath(name),
-                                 4000);
     }
 }
 

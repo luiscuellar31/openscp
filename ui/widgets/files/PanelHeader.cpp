@@ -70,6 +70,30 @@ void PanelHeader::paintEvent(QPaintEvent *) {
                QRect(kEdge, (height() - kIconSize) / 2, kIconSize, kIconSize));
 }
 
+PanelWarning::PanelWarning(QWidget *parent) : QWidget(parent) {
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    auto *line = new QHBoxLayout(this);
+    line->setContentsMargins(kEdge + kIconSize + kIconGap, 5, kEdge, 6);
+    text_ = new QLabel(this);
+    text_->setTextFormat(Qt::PlainText);
+    text_->setWordWrap(true);
+    line->addWidget(text_);
+    hide();
+}
+
+void PanelWarning::setText(const QString &text) {
+    text_->setText(text);
+    setVisible(!text.isEmpty());
+}
+
+void PanelWarning::paintEvent(QPaintEvent *) {
+    QPainter painter(this);
+    painter.fillRect(rect(), isDark(palette()) ? QColor(0x3b, 0x33, 0x13)
+                                               : QColor(0xff, 0xf5, 0xcf));
+    paletteIcon(QStringLiteral(":/assets/icons/status-warning.svg"))
+        .paint(&painter, QRect(kEdge, 5, kIconSize, kIconSize));
+}
+
 QLabel *createPanelFooter(QWidget *parent) {
     auto *footer = new ElidedLabel(Qt::ElideRight, parent);
     footer->setFont(smallFont());

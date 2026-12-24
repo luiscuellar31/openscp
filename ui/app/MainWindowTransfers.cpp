@@ -303,7 +303,10 @@ void MainWindow::runRemoteDownloadPrescan(
                         message += QStringLiteral("\n") + tr("Last error: ") +
                                    state->lastError;
                     }
-                    statusBar()->showMessage(message, 6000);
+                    // A small copy may have ended already, which says more.
+                    if (!activeTransferIds_.isEmpty() || !leftOut.isEmpty() ||
+                        state->canceled)
+                        statusBar()->showMessage(message, 6000);
                     if (state->enqueuedDownloads > 0 ||
                         state->enqueuedDirectories > 0) {
                         maybeShowTransferQueue();
@@ -1027,7 +1030,9 @@ void MainWindow::startLocalUploadDiscovery(
                 const QString notes = countersSummary(counters);
                 if (!notes.isEmpty())
                     message += QStringLiteral("  |  ") + notes;
-                statusBar()->showMessage(message, 7000);
+                // A small copy may have ended already, which says more.
+                if (!activeTransferIds_.isEmpty() || !notes.isEmpty())
+                    statusBar()->showMessage(message, 7000);
                 if (state->uploadCount > 0 || state->directoryCount > 0) {
                     maybeShowTransferQueue();
                 }
