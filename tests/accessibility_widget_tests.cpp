@@ -933,6 +933,14 @@ OPENSCP_TEST(testTheStatusBarGivesTheReasonAsText, test) {
                    label->accessibleDescription().isEmpty() &&
                    label->toolTip().isEmpty(),
                "a message should not keep the reason of what it covers");
+    cell.setBlank(true);
+    test.check(label->text() == QStringLiteral("Two lines"),
+               "a message should be read even over nothing");
+    cell.cover({});
+    test.check(label->text().isEmpty() && label->toolTip().isEmpty(),
+               "what is told somewhere else should not be said twice");
+    cell.setBlank(false);
+    test.check(label->text() == text, "and then it should be back");
 
     openscpui::PanelWarning warning(&window);
     test.check(warning.isHidden(), "without a warning there should be no band");

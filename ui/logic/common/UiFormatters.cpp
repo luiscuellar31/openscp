@@ -23,3 +23,21 @@ QString formatTransferRate(double kibibytesPerSecond) {
         static_cast<quint64>(kibibytesPerSecond * 1024.0);
     return formatByteSize(bytesPerSecond) + QStringLiteral("/s");
 }
+
+QString formatTimeLeft(int seconds) {
+    if (seconds < 0)
+        return QString::fromUtf8("—");
+    const auto twoParts = [](int first, const char *firstUnit, int second,
+                             const char *secondUnit) {
+        return QStringLiteral("%1 %2 %3 %4")
+            .arg(first)
+            .arg(QLatin1String(firstUnit))
+            .arg(second, 2, 10, QLatin1Char('0'))
+            .arg(QLatin1String(secondUnit));
+    };
+    if (seconds >= 3600)
+        return twoParts(seconds / 3600, "h", seconds % 3600 / 60, "min");
+    if (seconds >= 60)
+        return twoParts(seconds / 60, "min", seconds % 60, "s");
+    return QStringLiteral("%1 s").arg(seconds);
+}

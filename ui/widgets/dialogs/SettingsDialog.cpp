@@ -424,7 +424,7 @@ SettingsDialog::buildSettingBindings() const {
 
     addStringCombo(openscpui::settingskeys::kUiLocalDeleteMode,
                    QStringLiteral("trash"), localDeleteMode_);
-    addBool(openscpui::settingskeys::kUiShowQueueOnEnqueue, true,
+    addBool(openscpui::settingskeys::kUiShowQueueOnEnqueue, false,
             showQueueOnEnqueue_);
     addShortcut(openscpui::settingskeys::kShortcutOpenTransfers,
                 QStringLiteral("F12"), queueShortcutEdit_);
@@ -1146,7 +1146,8 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
         behaviorForm, generalPage,
         {{&showHidden_, tr("Show hidden files")},
          {&reopenLocalFolders_, tr("Open the last used folders on startup")},
-         {&showQueueOnEnqueue_, tr("Open queue when enqueuing transfers")}});
+         {&showQueueOnEnqueue_,
+          tr("Open the queue when transfers are added")}});
     reopenLocalFolders_->setObjectName(
         QStringLiteral("settingsReopenLocalFolders"));
     reopenLocalFolders_->setToolTip(

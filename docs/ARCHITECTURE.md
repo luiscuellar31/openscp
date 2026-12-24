@@ -422,6 +422,15 @@ the selection again only after it changes or loses rows, and takes the
 selected tasks' state from the table model, never from the queue under its
 lock.
 
+`TransferStrip`, under the panels of the main window, shows a few of the tasks
+that the connection in use has pending. It keeps only their IDs, and asks the
+queue for the data of the ones it shows. A row belongs to one task until a
+moment after it ends, so what is under the pointer never becomes another file.
+Once no row is left it tells why the last batch failed, or what of it someone has
+to check, and until someone dismisses that the status bar leaves it out. What a
+task is called, and its icon, come from `TransferPresentation`, for the strip and
+the dialog alike.
+
 `MainWindow::followTransferActivity()` tells when the queue is at work: from the
 first task that runs, while any runs or waits to be tried again
 (`TransferUiController`) or a folder is still being scanned, and until nothing

@@ -33,6 +33,14 @@ saved, and **Manage sites** is where you add, edit or delete them. **Open a
 local folder** uses the panel for another folder of this computer, and **Connect
 to a server**, in the band over it, brings the sites back.
 
+While files are transferred, up to three of them are listed under the panels,
+each with its progress, its speed and the time left, and with buttons to pause
+or cancel it. When a transfer fails, or leaves something for you to check, the
+reason stays there until you dismiss it. **Show transfers**, beside it, opens the
+queue, as **Transfers** does in the main bar: it has all of them. The number on
+that button says how many are not finished. **Settings → General → Open the
+queue when transfers are added** opens it by itself.
+
 The status bar keeps what was done last, how it ended and at what time. When
 something fails, point at it to read why. On its right are the protocol in use,
 with a padlock or with a warning when the connection is not secure, and how long

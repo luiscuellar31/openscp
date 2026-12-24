@@ -48,6 +48,9 @@ Disconnect pointing devices while checking these paths:
 7. Connected to a server, open a remote folder with `Enter` and refresh with
    the keyboard. No other control, such as **Disconnect**, may take the focus
    while the folder lists, and the remote panel must have it again afterwards.
+8. While a file is transferred, press `Shift+Tab` from **Disconnect** to reach
+   the buttons of its row under the panels. Each one must say which file it acts
+   on. Cancel it: once its row is gone, the panel in use must have the focus.
 
 ## Screen-reader matrix
 

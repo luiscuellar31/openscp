@@ -23,7 +23,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="503"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="505"/>
         <source>%n transfers are still active for this session.</source>
         <translation>
             <numerusform>%n transfer is still active for this session.</numerusform>
@@ -33,8 +33,8 @@
     <message numerus="yes">
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="296"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="357"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="187"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="279"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="188"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="280"/>
         <source>Queued: %n downloads</source>
         <translation>
             <numerusform>Queued: %n download</numerusform>
@@ -83,7 +83,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="277"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
         <source>Queued: %n downloads (move)</source>
         <translation>
             <numerusform>Queued: %n download (move)</numerusform>
@@ -91,8 +91,8 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="597"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1023"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="598"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1024"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -100,7 +100,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="599"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="600"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -108,7 +108,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1021"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1022"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>
@@ -132,7 +132,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="777"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="799"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -140,7 +140,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="781"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="803"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -297,7 +297,7 @@ Continue?</numerusform>
     </message>
     <message numerus="yes">
         <location filename="../ui/logic/common/ActionReport.cpp" line="91"/>
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="295"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="289"/>
         <source>%1, %n failed</source>
         <translation>
             <numerusform>%1, %n failed</numerusform>
@@ -306,7 +306,7 @@ Continue?</numerusform>
     </message>
     <message numerus="yes">
         <location filename="../ui/logic/common/ActionReport.cpp" line="98"/>
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="337"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="331"/>
         <source>Skipped %n items</source>
         <translation>
             <numerusform>Skipped %n item</numerusform>
@@ -315,7 +315,7 @@ Continue?</numerusform>
     </message>
     <message numerus="yes">
         <location filename="../ui/logic/common/ActionReport.cpp" line="100"/>
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="339"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="333"/>
         <source>%1, %n skipped</source>
         <translation>
             <numerusform>%1, %n skipped</numerusform>
@@ -323,7 +323,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="269"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="263"/>
         <source>Made %n changes</source>
         <translation>
             <numerusform>Made %n change</numerusform>
@@ -331,7 +331,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="274"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="268"/>
         <source>Uploaded %n files</source>
         <translation>
             <numerusform>Uploaded %n file</numerusform>
@@ -339,7 +339,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="277"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="271"/>
         <source>Downloaded %n files</source>
         <translation>
             <numerusform>Downloaded %n file</numerusform>
@@ -347,7 +347,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="280"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="274"/>
         <source>Transferred %n files</source>
         <translation>
             <numerusform>Transferred %n file</numerusform>
@@ -355,7 +355,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="292"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="286"/>
         <source>%n transfers failed</source>
         <translation>
             <numerusform>%n transfer failed</numerusform>
@@ -363,7 +363,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="314"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="308"/>
         <source>%n transfers to check</source>
         <translation>
             <numerusform>%n transfer to check</numerusform>
@@ -371,7 +371,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="317"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="311"/>
         <source>%1, %n to check</source>
         <translation>
             <numerusform>%1, %n to check</numerusform>
@@ -379,7 +379,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="328"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="322"/>
         <source>%n transfers canceled</source>
         <translation>
             <numerusform>%n transfer canceled</numerusform>
@@ -387,7 +387,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="331"/>
+        <location filename="../ui/logic/transfers/TransferUiController.cpp" line="325"/>
         <source>%1, %n canceled</source>
         <translation>
             <numerusform>%1, %n canceled</numerusform>
@@ -484,7 +484,7 @@ Continue?</numerusform>
 <context>
     <name>TransferQueueDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1460"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1383"/>
         <source>Limit for %n tasks</source>
         <translation>
             <numerusform>Limit for %n task</numerusform>
@@ -500,6 +500,17 @@ Continue?</numerusform>
         <translation>
             <numerusform>%n site. Click it to connect.</numerusform>
             <numerusform>%n sites. Click one to connect.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>openscpui::TransferStrip</name>
+    <message numerus="yes">
+        <location filename="../ui/widgets/transfers/TransferStrip.cpp" line="349"/>
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>and %Ln more</numerusform>
+            <numerusform>and %Ln more</numerusform>
         </translation>
     </message>
 </context>

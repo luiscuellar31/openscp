@@ -13,6 +13,12 @@ struct ActionReport {
     ActionResult result = ActionResult::Done;
     // More about it, such as why it failed.
     QString detail = {};
+
+    // Whether the detail has to be in sight.
+    bool needsAttention() const {
+        return result == ActionResult::Failed ||
+               result == ActionResult::Warning;
+    }
 };
 
 enum class EntryOperation { Copy, Move, MoveToTrash, Delete };

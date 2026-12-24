@@ -105,6 +105,24 @@ OPENSCP_TEST(testByteFormatting, test) {
                "unknown transfer rates should use an em dash");
 }
 
+// "02:34" read as an hour of the day.
+OPENSCP_TEST(testTheTimeLeftNamesItsUnits, test) {
+    for (const auto &[seconds, expected] :
+         std::initializer_list<std::pair<int, const char *>>{
+             {-1, "—"},
+             {0, "0 s"},
+             {59, "59 s"},
+             {60, "1 min 00 s"},
+             {154, "2 min 34 s"},
+             {3599, "59 min 59 s"},
+             {3900, "1 h 05 min"},
+             {90000, "25 h 00 min"}}) {
+        const QString text = formatTimeLeft(seconds);
+        test.check(text == QString::fromUtf8(expected),
+                   std::string(expected) + ", not " + text.toStdString());
+    }
+}
+
 OPENSCP_TEST(testShortTimesReadAsTheSystemWritesThem, test) {
     const QDateTime evening(QDate(2026, 3, 9), QTime(19, 5));
     const QString expected =

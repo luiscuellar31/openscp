@@ -1,22 +1,16 @@
 #include "logic/transfers/TransferUiController.hpp"
 
 #include "logic/navigation/RemotePath.hpp"
+#include "logic/transfers/TransferPresentation.hpp"
 
 #include <QCoreApplication>
 #include <QDir>
-#include <QFileInfo>
 
 namespace openscpui {
 namespace {
 
 using Status = TransferTask::Status;
 using Type = TransferTask::Type;
-
-QString entryName(const TransferTask &task) {
-    const QString &path = task.type == Type::Upload ? task.src : task.dst;
-    const QString name = QFileInfo(path).fileName();
-    return name.isEmpty() ? path : name;
-}
 
 // A move is done once its copy is, even if its original is still there.
 bool isDone(const TransferTask &task) {
@@ -26,7 +20,7 @@ bool isDone(const TransferTask &task) {
 }
 
 QString doneText(const TransferTask &task) {
-    const QString name = entryName(task);
+    const QString name = transferName(task);
     switch (task.type) {
     case Type::Upload:
         return QCoreApplication::translate("MainWindow", "Uploaded %1")
@@ -46,7 +40,7 @@ QString doneText(const TransferTask &task) {
 }
 
 QString failedText(const TransferTask &task) {
-    const QString name = entryName(task);
+    const QString name = transferName(task);
     switch (task.type) {
     case Type::Upload:
         return QCoreApplication::translate("MainWindow", "Could not upload %1")
@@ -71,7 +65,7 @@ QString failedText(const TransferTask &task) {
 QString reasonOf(const TransferTask &task) {
     return task.taskId == 0
                ? QString()
-               : QStringLiteral("%1: %2").arg(entryName(task), task.error);
+               : QStringLiteral("%1: %2").arg(transferName(task), task.error);
 }
 
 } // namespace
@@ -320,7 +314,7 @@ ActionReport TransferUiController::describeReport() const {
                              .arg(text);
         else if (text.isEmpty())
             text = QCoreApplication::translate("MainWindow", "Check %1")
-                       .arg(entryName(total.doubt));
+                       .arg(transferName(total.doubt));
     }
     if (total.canceled > 0)
         text =

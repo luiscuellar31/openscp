@@ -19,6 +19,8 @@ class StatusCell final : public QWidget {
     // Whoever points at the text reads `detail` as well.
     void setContent(const QIcon &icon, const QString &text,
                     const QString &time = {}, const QString &detail = {});
+    // Leaves the content out, for as long as it is told somewhere else.
+    void setBlank(bool blank);
     // Shows this message instead, until it is empty.
     void cover(const QString &message);
     // Leaves room for this text, so one that changes does not move the rest.
@@ -35,6 +37,7 @@ class StatusCell final : public QWidget {
     QString text_;
     QString detail_;
     QString message_;
+    bool blank_ = false;
     ElidedLabel *textLabel_ = nullptr;
     QLabel *timeLabel_ = nullptr;
     const bool divided_;

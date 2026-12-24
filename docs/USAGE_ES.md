@@ -34,6 +34,14 @@ que no has guardado, y en **Administrar sitios** los añades, editas o eliminas.
 **Abrir una carpeta local** usa el panel para otra carpeta de esta computadora, y
 **Conectar a un servidor**, en la franja sobre ella, trae de vuelta los sitios.
 
+Mientras se transfieren archivos, hasta tres de ellos aparecen bajo los paneles,
+cada uno con su avance, su velocidad y el tiempo que falta, y con botones para
+pausarlo o cancelarlo. Cuando una transferencia falla, o deja algo por revisar,
+el motivo se queda ahí hasta que quites el aviso. **Ver transferencias**, a su
+lado, abre la cola, igual que **Transferencias** en la barra principal: ahí están
+todas. El número sobre ese botón dice cuántas faltan por terminar. **Ajustes →
+General → Abrir la cola al añadir transferencias** hace que se abra sola.
+
 La barra de estado conserva lo último que se hizo, cómo terminó y a qué hora. Si
 algo falla, deja el puntero encima para leer el motivo. A su derecha están el
 protocolo en uso, con un candado o con una advertencia si la conexión no es

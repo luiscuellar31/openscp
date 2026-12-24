@@ -12,6 +12,7 @@
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 #include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/transfers/TransferStrip.hpp"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -1081,6 +1082,8 @@ void MainWindow::showTransferQueue() {
     }
 
     transferDlg_->presentAnimated();
+    // The window tells how each transfer ended.
+    transferStrip_->setOutcome({});
 }
 
 void MainWindow::maybeShowTransferQueue() {

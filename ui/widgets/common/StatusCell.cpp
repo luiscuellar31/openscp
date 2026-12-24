@@ -42,6 +42,11 @@ void StatusCell::setContent(const QIcon &icon, const QString &text,
     refresh();
 }
 
+void StatusCell::setBlank(bool blank) {
+    blank_ = blank;
+    refresh();
+}
+
 void StatusCell::cover(const QString &message) {
     message_ = message.simplified();
     refresh();
@@ -53,11 +58,11 @@ void StatusCell::reserve(const QString &longest) {
 }
 
 bool StatusCell::showsIcon() const {
-    return message_.isEmpty() && !icon_.isNull();
+    return message_.isEmpty() && !blank_ && !icon_.isNull();
 }
 
 void StatusCell::refresh() {
-    const bool covered = !message_.isEmpty();
+    const bool covered = blank_ || !message_.isEmpty();
     textLabel_->setText(covered ? message_ : text_);
     // Without one of its own, the label shows its text when it is cut.
     textLabel_->setToolTip(

@@ -20,6 +20,7 @@
 #include "widgets/files/PanelHeader.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 #include "widgets/navigation/SavedSiteList.hpp"
+#include "widgets/transfers/TransferStrip.hpp"
 
 #include <QApplication>
 #include <QCursor>
@@ -226,7 +227,12 @@ void MainWindow::initializePanels(const QString &leftFolder,
     addPanel({leftHeader_, leftPaneBar_, leftView_, leftFooter_});
     addPanel({rightHeader_, securityWarning_, rightPaneBar_, rightContentStack_,
               rightFooter_});
-    setCentralWidget(mainSplitter_);
+    auto *body = new QWidget(this);
+    auto *column = new QVBoxLayout(body);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    column->addWidget(mainSplitter_, 1);
+    setCentralWidget(body);
     // Only out of the window's own bars does a toolbar have a menu for the
     // buttons that do not fit, which the keyboard has to reach as well.
     openscpui::configureToolbarKeyboardNavigation(leftPaneBar_);
@@ -724,9 +730,25 @@ void MainWindow::initializeStatusBar() {
     resetConnectionSessionIndicators();
 }
 
+// It goes under both panels, as the transfers are from one to the other.
+void MainWindow::createTransferStrip() {
+    using openscpui::TransferStrip;
+    transferStrip_ = new TransferStrip(transferMgr_, this);
+    transferStrip_->setObjectName(QStringLiteral("transferStrip"));
+    connect(transferStrip_, &TransferStrip::queueRequested, this,
+            &MainWindow::showTransferQueue);
+    connect(transferStrip_, &TransferStrip::failureShown, lastActionCell_,
+            &openscpui::StatusCell::setBlank);
+    connect(transferStrip_, &TransferStrip::focusLost, this, [this] {
+        (rightPanelActive_ ? rightView_ : leftView_)->setFocus();
+    });
+    centralWidget()->layout()->addWidget(transferStrip_);
+}
+
 void MainWindow::reportAction(const openscpui::ActionReport &report) {
     // What said that it was under way is no longer true.
     statusBar()->clearMessage();
+    lastActionCell_->setBlank(false);
     lastActionCell_->setContent(
         resultIcon(report.result), report.text,
         QLocale().toString(QTime::currentTime(), QLocale::ShortFormat),

@@ -24,6 +24,7 @@
 #include "widgets/files/FileIcons.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
 #include "widgets/navigation/SavedSiteList.hpp"
+#include "widgets/transfers/TransferStrip.hpp"
 
 #include <QAbstractAnimation>
 #include <QAction>
@@ -1041,7 +1042,7 @@ OPENSCP_TEST(testMainWindowSplitterPreservesAnEvenPanelResize, test) {
     window.show();
     flushUiEvents();
 
-    auto *splitter = qobject_cast<QSplitter *>(window.centralWidget());
+    auto *splitter = window.centralWidget()->findChild<QSplitter *>();
     test.check(splitter && splitter->count() == 2,
                "the main window should expose its two-panel splitter");
     if (!splitter || splitter->count() != 2)
@@ -1100,7 +1101,7 @@ OPENSCP_TEST(testMainWindowPreservesAnExplicitPanelSplit, test) {
         window.show();
         flushUiEvents();
 
-        auto *splitter = qobject_cast<QSplitter *>(window.centralWidget());
+        auto *splitter = window.centralWidget()->findChild<QSplitter *>();
         test.check(
             splitter && splitter->count() == 2,
             "the custom-layout fixture should expose the panel splitter");
@@ -1118,7 +1119,7 @@ OPENSCP_TEST(testMainWindowPreservesAnExplicitPanelSplit, test) {
     restoredWindow.show();
     flushUiEvents();
     auto *restoredSplitter =
-        qobject_cast<QSplitter *>(restoredWindow.centralWidget());
+        restoredWindow.centralWidget()->findChild<QSplitter *>();
     test.check(restoredSplitter && restoredSplitter->count() == 2,
                "the restored window should expose the panel splitter");
     if (!restoredSplitter || restoredSplitter->count() != 2)
@@ -1681,6 +1682,48 @@ OPENSCP_TEST(testTheStatusBarKeepsWhatWasDoneLast, test) {
     window.statusBar()->clearMessage();
     test.check(lastAction(window) == restored && when->isVisible(),
                "what was done last should be back after the message");
+}
+
+// A failed transfer was told twice, once above the other.
+OPENSCP_TEST(testAFailedTransferIsToldInOnePlace, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    auto *strip = window.findChild<openscpui::TransferStrip *>();
+    test.check(strip && !strip->isVisible(),
+               "without transfers the panels should have the whole window");
+    if (!strip)
+        return;
+    window.resetMainWindowLayoutToDefaults();
+    const QString before = lastAction(window);
+    const openscpui::ActionReport failure{
+        QStringLiteral("Could not upload report.txt"),
+        openscpui::ActionResult::Failed, QStringLiteral("permission denied")};
+    strip->setOutcome(failure);
+    test.check(strip->isVisible() && lastAction(window).isEmpty(),
+               "the status bar should leave it to the notice");
+    const MainWindowFocusParts parts = focusParts(window);
+    QWidget *connectButton =
+        parts.mainToolbar->widgetForAction(parts.connectAction);
+    connectButton->setFocus();
+    QWidget *dismiss = strip->keyboardFocusWidgets().constLast();
+    sendTab(connectButton, false);
+    test.check(QApplication::focusWidget() == dismiss,
+               "the keyboard should reach the notice after everything else");
+    static_cast<QToolButton *>(dismiss)->click();
+    test.check(!strip->isVisible() && lastAction(window) == before &&
+                   QApplication::focusWidget() == parts.leftView,
+               "once dismissed, the panel in use should have the focus");
+
+    strip->setOutcome(failure);
+    strip->findChild<QPushButton *>()->click();
+    const auto *queue = window.findChild<TransferQueueDialog *>();
+    test.check(queue && queue->isVisible(),
+               "the notice should lead to the transfers");
+    test.check(!strip->isVisible() && lastAction(window) == before,
+               "and be over once they are in view: " +
+                   lastAction(window).toStdString());
 }
 
 OPENSCP_TEST(testLocalCopyResultStaysInTheStatusBar, test) {

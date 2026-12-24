@@ -48,6 +48,7 @@ class RemoteActionController;
 class SavedSiteList;
 class SessionController;
 class StatusCell;
+class TransferStrip;
 class UpdateController;
 class MacUpdater;
 struct UpdateRelease;
@@ -161,6 +162,7 @@ class MainWindow : public QMainWindow {
     openscpui::SavedSiteList *createSavedSiteList();
     // Adds a panel made of these parts, from top to bottom.
     void addPanel(const QList<QWidget *> &parts);
+    void createTransferStrip();
     void initializeMainToolbar();
     void initializeFileToolbar();
     // Follows the connection, the selection and the panel in use.
@@ -296,6 +298,7 @@ class MainWindow : public QMainWindow {
     // Transfer queue
     class TransferManager *transferMgr_ = nullptr;
     class TransferQueueDialog *transferDlg_ = nullptr;
+    openscpui::TransferStrip *transferStrip_ = nullptr;
     QAction *actShowQueue_ = nullptr;
     QAction *actShowHistory_ = nullptr;
     QAction *actShowFavorites_ = nullptr;
@@ -487,7 +490,7 @@ class MainWindow : public QMainWindow {
     bool prefSingleClick_ = false;
     QString prefOpenBehaviorMode_ = QStringLiteral("ask"); // ask|reveal|open
     bool prefDeleteToTrash_ = true;
-    bool prefShowQueueOnEnqueue_ = true;
+    bool prefShowQueueOnEnqueue_ = false;
     TransferConflictPolicy prefExistingFilePolicy_ =
         TransferConflictPolicy::Ask;
     bool prefSkipSystemFiles_ = false;

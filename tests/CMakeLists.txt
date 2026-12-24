@@ -203,6 +203,10 @@ openscp_add_test(openscp_transfer_queue_dialog_tests
     SOURCES transfer_queue_dialog_tests.cpp
     LINK_LIBRARIES openscp_ui_widgets
 )
+openscp_add_test(openscp_transfer_strip_tests
+    SOURCES transfer_strip_tests.cpp
+    LINK_LIBRARIES openscp_ui_widgets
+)
 openscp_add_test(openscp_sync_dialog_tests
     SOURCES sync_dialog_tests.cpp
     LINK_LIBRARIES openscp_ui_widgets
@@ -237,6 +241,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
         openscp_authentication_input_tests
         openscp_accessibility_widget_tests
         openscp_transfer_queue_dialog_tests
+        openscp_transfer_strip_tests
         openscp_sync_dialog_tests
         openscp_places_dialogs_tests
         openscp_main_window_navigation_tests

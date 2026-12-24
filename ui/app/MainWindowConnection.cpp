@@ -23,6 +23,7 @@
 #include "widgets/files/FileIcons.hpp"
 #include "widgets/files/PanelHeader.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/transfers/TransferStrip.hpp"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -389,6 +390,7 @@ void MainWindow::applyDisconnectLocalUiState() {
     rightIsRemote_ = false;
     updateRightPanel();
     transferUiController_.reset();
+    transferStrip_->clear();
     uploadRefreshTimer_->stop();
     uploadedRemoteRows_.clear();
     uploadRefreshNeedsListing_ = false;

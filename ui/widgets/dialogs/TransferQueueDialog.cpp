@@ -6,6 +6,7 @@
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "logic/transfers/TransferAutoClear.hpp"
+#include "logic/transfers/TransferPresentation.hpp"
 #include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/TwoLineItemDelegate.hpp"
@@ -20,7 +21,6 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QEasingCurve>
-#include <QFileInfo>
 #include <QFormLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -66,32 +66,6 @@ QRect compactWindowRect(const QRect &restingGeometry) {
     return compact;
 }
 
-QString statusText(TransferTask::Status s) {
-    switch (s) {
-    case TransferTask::Status::Queued:
-        return TransferQueueDialog::tr("Queued");
-    case TransferTask::Status::Running:
-        return TransferQueueDialog::tr("Running");
-    case TransferTask::Status::Paused:
-        return TransferQueueDialog::tr("Paused");
-    case TransferTask::Status::Done:
-        return TransferQueueDialog::tr("Completed");
-    case TransferTask::Status::Error:
-        return TransferQueueDialog::tr("Error");
-    case TransferTask::Status::Canceled:
-        return TransferQueueDialog::tr("Canceled");
-    case TransferTask::Status::WaitingForConnection:
-        return TransferQueueDialog::tr("Waiting for connection");
-    case TransferTask::Status::RetryWaiting:
-        return TransferQueueDialog::tr("Retrying");
-    case TransferTask::Status::Skipped:
-        return TransferQueueDialog::tr("Skipped");
-    case TransferTask::Status::Warning:
-        return TransferQueueDialog::tr("Warning");
-    }
-    return {};
-}
-
 // Each state has a color of its own, so that it reads at a glance; the word
 // beside it says which.
 QString statusIconPath(TransferTask::Status s) {
@@ -116,58 +90,6 @@ QString statusIconPath(TransferTask::Status s) {
         break;
     }
     return QStringLiteral(":/assets/icons/status-waiting.svg");
-}
-
-// With the Type column hidden, the icon beside a name says what the task does.
-QString typeIconPath(TransferTask::Type type) {
-    switch (type) {
-    case TransferTask::Type::Upload:
-        return QStringLiteral(":/assets/icons/action-upload.svg");
-    case TransferTask::Type::Download:
-        return QStringLiteral(":/assets/icons/action-download.svg");
-    case TransferTask::Type::CreateLocalDirectory:
-    case TransferTask::Type::CreateRemoteDirectory:
-        return QStringLiteral(":/assets/icons/action-new-folder.svg");
-    case TransferTask::Type::DeleteLocalFile:
-    case TransferTask::Type::DeleteLocalDirectory:
-    case TransferTask::Type::DeleteRemoteFile:
-    case TransferTask::Type::DeleteRemoteDirectory:
-        break;
-    }
-    return QStringLiteral(":/assets/icons/action-delete.svg");
-}
-
-QString displayNameForTask(const TransferTask &task) {
-    const QString path =
-        (task.type == TransferTask::Type::Upload) ? task.src : task.dst;
-    QFileInfo taskFileInfo(path);
-    if (!taskFileInfo.fileName().isEmpty())
-        return taskFileInfo.fileName();
-
-    const QString alternatePath =
-        (task.type == TransferTask::Type::Upload) ? task.dst : task.src;
-    QString trimmed = alternatePath;
-    while (trimmed.endsWith('/'))
-        trimmed.chop(1);
-    const qsizetype slash = trimmed.lastIndexOf('/');
-    if (slash >= 0 && slash + 1 < trimmed.size())
-        return trimmed.mid(slash + 1);
-    if (!trimmed.isEmpty())
-        return trimmed;
-    return TransferQueueDialog::tr("(unnamed)");
-}
-
-QString formatEta(int sec) {
-    if (sec < 0)
-        return QString::fromUtf8("—");
-    const int hours = sec / 3600;
-    const int minutes = (sec % 3600) / 60;
-    const int seconds = sec % 60;
-    if (hours > 0)
-        return QString("%1h %2m").arg(hours).arg(minutes, 2, 10, QChar('0'));
-    if (minutes > 0)
-        return QString("%1m %2s").arg(minutes).arg(seconds, 2, 10, QChar('0'));
-    return QString("%1s").arg(seconds);
 }
 
 bool canPauseStatus(TransferTask::Status s) {
@@ -423,7 +345,7 @@ class TransferTaskTableModel final : public QAbstractTableModel {
                 !task.error.isEmpty())
                 return asText(task.error);
             if (index.column() == ColName)
-                return asText(displayNameForTask(task));
+                return asText(transferName(task));
         }
         // Read by screen readers, and in gray under the name. Only a copy
         // goes from one path to another.
@@ -437,8 +359,9 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         if (role == Qt::AccessibleDescriptionRole &&
             index.column() == ColStatus)
             return task.error;
+        // With the Type column hidden, this says what the task does.
         if (role == Qt::DecorationRole && index.column() == ColName)
-            return cachedIcon(typeIconPath(task.type));
+            return cachedIcon(transferIconPath(task.type));
         if (role == Qt::DecorationRole && index.column() == ColStatus)
             return cachedIcon(statusIconPath(task.status));
 
@@ -447,9 +370,9 @@ class TransferTaskTableModel final : public QAbstractTableModel {
 
         switch (index.column()) {
         case ColName:
-            return displayNameForTask(task);
+            return transferName(task);
         case ColStatus:
-            return statusText(task.status);
+            return transferStatusText(task.status);
         case ColProgress:
             return QString::number(task.progress) + "%";
         case ColTransferred:
@@ -460,7 +383,7 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         case ColSpeed:
             return formatTransferRate(task.currentSpeedKBps);
         case ColEta:
-            return formatEta(task.etaSeconds);
+            return formatTimeLeft(task.etaSeconds);
         case ColType:
             switch (task.type) {
             case TransferTask::Type::Upload:

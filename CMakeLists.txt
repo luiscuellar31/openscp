@@ -444,6 +444,8 @@ add_library(openscp_ui_logic STATIC
     ui/logic/transfers/TransferExecutor.cpp
     ui/logic/transfers/TransferManager.hpp
     ui/logic/transfers/TransferManager.cpp
+    ui/logic/transfers/TransferPresentation.hpp
+    ui/logic/transfers/TransferPresentation.cpp
     ui/logic/transfers/TransferQueue.hpp
     ui/logic/transfers/TransferQueue.cpp
     ui/logic/transfers/TransferQueuePersistence.hpp
@@ -555,6 +557,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/platform/PlatformPathActions.hpp
     ui/widgets/platform/PlatformPathActions_p.hpp
     ui/widgets/platform/PlatformPathActions.cpp
+    ui/widgets/transfers/TransferStrip.hpp
+    ui/widgets/transfers/TransferStrip.cpp
 )
 
 if(APPLE)
@@ -785,6 +789,7 @@ qt_add_resources(openscp i18n
 
 # Application icons. Packaged as Qt resources.
 set(ICON_FILES
+    assets/icons/action-close.svg
     assets/icons/action-connect.svg
     assets/icons/action-connect-32.svg
     assets/icons/action-copy.svg
@@ -818,8 +823,10 @@ set(ICON_FILES
     assets/icons/action-open-transfer-queue-32.svg
     assets/icons/action-open-settings.svg
     assets/icons/action-open-settings-32.svg
+    assets/icons/action-pause.svg
     assets/icons/action-permissions.svg
     assets/icons/action-refresh.svg
+    assets/icons/action-resume.svg
     assets/icons/action-search-item.svg
     assets/icons/action-show-password.svg
     assets/icons/action-sync.svg

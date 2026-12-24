@@ -39,6 +39,7 @@
 #include "widgets/navigation/PlacesDialogs.hpp"
 #include "widgets/navigation/SavedSiteList.hpp"
 #include "widgets/platform/PlatformFilePicker.hpp"
+#include "widgets/transfers/TransferStrip.hpp"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -382,6 +383,7 @@ bool MainWindow::focusNextPrevChild(bool next) {
     order.push_back(scpQuickUploadBtn_);
     order.push_back(scpQuickDownloadBtn_);
     order.append(savedSites_->keyboardFocusWidgets());
+    order.append(transferStrip_->keyboardFocusWidgets());
 
     QWidget *current = QApplication::focusWidget();
     if (focusTraversalController_ &&
@@ -822,6 +824,7 @@ void MainWindow::initializeRuntimeState() {
                         .arg(shortRemoteError(error, tr("Transport error."))),
                     0);
             });
+    createTransferStrip();
     (void)transferMgr_->enablePersistence();
     // A single cold snapshot seeds the delta-based UI observer at startup.
     const QVector<TransferTask> restoredTasks = transferMgr_->tasksSnapshot();
@@ -1273,10 +1276,13 @@ void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                     name.startsWith(QLatin1Char('.'))) ||
                    rightRemoteModel_->hasEntry(name);
         });
+    if (rightIsRemote_)
+        transferStrip_->observe(upserts, removedIds);
     // Those that a disconnection stops are not what was done last.
     if (!update.report.text.isEmpty() &&
         !sessionController_->isDisconnecting()) {
         reportAction(update.report);
+        transferStrip_->setOutcome(update.report);
         // A short one can end without having been seen running.
         transferActivityTimer_->start();
     }
@@ -1324,7 +1330,7 @@ void MainWindow::applyPreferences() {
         settings.value(openscpui::settingskeys::kUiLocalDeleteMode)
             .toString() != QStringLiteral("permanent");
     prefShowQueueOnEnqueue_ =
-        settings.value(openscpui::settingskeys::kUiShowQueueOnEnqueue, true)
+        settings.value(openscpui::settingskeys::kUiShowQueueOnEnqueue, false)
             .toBool();
     prefNoHostVerificationTtlMin_ =
         openscpui::effectiveNoHostVerificationTtlMinutes(settings);
