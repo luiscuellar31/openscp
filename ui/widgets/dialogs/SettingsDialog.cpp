@@ -1184,7 +1184,6 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
         openscpui::AppSettings settings;
         removeSettingsKeys(
             &settings, {openscpui::settingskeys::kMainWindowGeometry,
-                        openscpui::settingskeys::kMainWindowState,
                         openscpui::settingskeys::kMainWindowSplitterState,
                         openscpui::settingskeys::kMainWindowLeftHeaderState,
                         openscpui::settingskeys::kMainWindowRightHeaderLocal,

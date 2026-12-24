@@ -188,7 +188,7 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     list_->setObjectName(QStringLiteral("savedSitesList"));
     list_->setModel(proxy_);
     list_->setItemDelegate(new openscpui::TwoLineItemDelegate(list_));
-    list_->setIconSize(QSize(24, 24));
+    list_->setIconSize(QSize(32, 32));
     list_->setAlternatingRowColors(true);
     list_->setUniformItemSizes(true);
     // Whole rows, so that selectedRows() finds the site.

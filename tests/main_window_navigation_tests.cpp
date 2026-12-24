@@ -38,6 +38,7 @@
 #include <QFileSystemModel>
 #include <QHeaderView>
 #include <QIcon>
+#include <QImage>
 #include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
@@ -57,6 +58,7 @@
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QSemaphore>
+#include <QSet>
 #include <QSplitter>
 #include <QSplitterHandle>
 #include <QStandardPaths>
@@ -150,6 +152,8 @@ struct MainWindowFocusParts {
     DragAwareTreeView *rightView = nullptr;
     QPushButton *scpUpload = nullptr;
     QPushButton *scpDownload = nullptr;
+    // The commands for the files of the panel in use.
+    QToolBar *fileToolbar = nullptr;
     // The saved sites, in place of the files of the right panel.
     QToolButton *showSites = nullptr;
     openscpui::SavedSiteList *sites = nullptr;
@@ -181,6 +185,7 @@ MainWindowFocusParts focusParts(MainWindow &window) {
         window.findChild<QPushButton *>(QStringLiteral("scpQuickUploadButton")),
         window.findChild<QPushButton *>(
             QStringLiteral("scpQuickDownloadButton")),
+        window.findChild<QToolBar *>(QStringLiteral("fileToolbar")),
         window.findChild<QToolButton *>(QStringLiteral("showSavedSitesButton")),
         window.findChild<openscpui::SavedSiteList *>(),
         window.findChild<QTreeWidget *>(QStringLiteral("panelSiteList"))};
@@ -198,6 +203,8 @@ QList<QWidget *> expectedFocusOrder(const MainWindowFocusParts &parts) {
     appendAvailable(order,
                     openscpui::toolbarKeyboardFocusWidgets(parts.mainToolbar));
     appendAvailable(order,
+                    openscpui::toolbarKeyboardFocusWidgets(parts.fileToolbar));
+    appendAvailable(order,
                     openscpui::toolbarKeyboardFocusWidgets(parts.leftToolbar));
     appendAvailable(order, {parts.leftView, parts.showSites});
     appendAvailable(order,
@@ -212,8 +219,8 @@ bool hasAllFocusParts(const MainWindowFocusParts &parts) {
     return parts.mainToolbar && parts.leftToolbar && parts.rightToolbar &&
            parts.connectAction && parts.leftPath && parts.rightPath &&
            parts.leftView && parts.rightView && parts.scpUpload &&
-           parts.scpDownload && parts.showSites && parts.sites &&
-           parts.siteList;
+           parts.scpDownload && parts.fileToolbar && parts.showSites &&
+           parts.sites && parts.siteList;
 }
 
 // Opens `folder` in a panel, which starts in the real home folder. A test that
@@ -268,8 +275,8 @@ OPENSCP_TEST(testMainToolbarGroupsItsActions, test) {
     const QStringList expected{
         QStringLiteral("Connect"),   QStringLiteral("Disconnect"),
         QStringLiteral("|"),         QStringLiteral("Upload"),
-        QStringLiteral("Download"),  QStringLiteral("|"),
-        QStringLiteral("Sync"),      QStringLiteral("Transfers"),
+        QStringLiteral("Download"),  QStringLiteral("Sync"),
+        QStringLiteral("|"),         QStringLiteral("Transfers"),
         QStringLiteral("~"),         QStringLiteral("History"),
         QStringLiteral("Favorites"), QStringLiteral("Settings")};
     test.check(items == expected,
@@ -281,6 +288,141 @@ OPENSCP_TEST(testMainToolbarGroupsItsActions, test) {
                    "the right panel's toolbar should leave Upload and "
                    "Download to the main one");
     }
+    const auto visible = [&items, &parts](const char *name) {
+        return parts.mainToolbar->actions()
+            .at(items.indexOf(QLatin1String(name)))
+            ->isVisible();
+    };
+    test.check(visible("Connect") && !visible("Disconnect"),
+               "only what can be done with the connection should be there");
+}
+
+OPENSCP_TEST(testMovingFilesWaitsForAServer, test) {
+    TemporaryDir temporary;
+    configureMainWindowSettings(settingsRootPath);
+    test.check(QDir(temporary.path()).mkdir(QStringLiteral("album")),
+               "the left panel needs something to upload");
+    MainWindow window;
+    const MainWindowFocusParts parts = focusParts(window);
+    const auto *upload =
+        window.findChild<QAction *>(QStringLiteral("uploadAction"));
+    const auto *download =
+        window.findChild<QAction *>(QStringLiteral("downloadAction"));
+    test.check(upload && download, "the bar should move files both ways");
+    if (!upload || !download ||
+        !openFolder(test, parts.leftPath, temporary.path()))
+        return;
+    showLocalFolderOnTheRight(window);
+    test.check(openscp::testsupport::waitUntil([&] {
+                   parts.leftView->selectAll();
+                   return parts.leftView->selectionModel()->hasSelection();
+               }),
+               "the folder should be selected");
+    test.check(!upload->isEnabled() && !download->isEnabled(),
+               "between two local folders there is nothing to upload");
+    test.check(upload->toolTip() ==
+                       QStringLiteral("Connect to a server first") &&
+                   download->toolTip() == upload->toolTip(),
+               "a button that waits should say what for: " +
+                   upload->toolTip().toStdString());
+}
+
+// Those commands were only in a menu, and nothing told whose files they took.
+OPENSCP_TEST(testTheFileBarActsOnThePanelInUse, test) {
+    TemporaryDir temporary;
+    configureMainWindowSettings(settingsRootPath);
+    const QDir base(temporary.path());
+    test.check(base.mkpath(QStringLiteral("left/album")) &&
+                   base.mkpath(QStringLiteral("right")),
+               "the panels need their folders");
+    MainWindow window;
+    window.show();
+    const MainWindowFocusParts parts = focusParts(window);
+    test.check(hasAllFocusParts(parts), "the window should have its bars");
+    if (!hasAllFocusParts(parts) ||
+        !openFolder(test, parts.leftPath,
+                    base.filePath(QStringLiteral("left"))))
+        return;
+    const auto *place =
+        window.findChild<QLabel *>(QStringLiteral("fileToolbarPlace"));
+    const auto command = [&parts](const char *name) -> QAction * {
+        for (QAction *action : parts.fileToolbar->actions()) {
+            if (action->text().startsWith(QLatin1String(name)))
+                return action;
+        }
+        return nullptr;
+    };
+    const QAction *rename = command("Rename");
+    QAction *newFolder = command("New folder");
+    test.check(place && rename && newFolder && command("New file") &&
+                   command("Delete"),
+               "the bar should have its commands");
+    if (!place || !rename || !newFolder)
+        return;
+    test.check(rename->text() == QStringLiteral("Rename\tF2"),
+               "each command should show its key");
+    test.check(place->text() == QStringLiteral("On this computer") &&
+                   newFolder->isEnabled() && !rename->isEnabled(),
+               "without a selection there is nothing to rename");
+    test.check(openscp::testsupport::waitUntil([&] {
+                   parts.leftView->selectAll();
+                   return rename->isEnabled();
+               }),
+               "what is selected can be renamed");
+
+    showLocalFolderOnTheRight(window);
+    test.check(place->text() == QStringLiteral("In the right panel") &&
+                   !rename->isEnabled(),
+               "the commands should follow the panel in use: " +
+                   place->text().toStdString());
+    if (!openFolder(test, parts.rightPath,
+                    base.filePath(QStringLiteral("right"))))
+        return;
+    parts.leftView->setFocus();
+    flushUiEvents();
+    const QWidget *button = parts.fileToolbar->widgetForAction(
+        parts.fileToolbar->actions().constLast());
+    test.check(place->text() == QStringLiteral("In the left panel") &&
+                   rename->isEnabled(),
+               "and go back with it to the other one");
+    test.check(button->accessibleName() == QStringLiteral("Delete") &&
+                   button->accessibleDescription() == place->text(),
+               "a screen reader should tell the command and its panel apart: " +
+                   button->accessibleName().toStdString());
+    parts.rightView->setFocus();
+    flushUiEvents();
+    QTimer::singleShot(0, &window, [] {
+        if (auto *prompt = qobject_cast<QInputDialog *>(
+                QApplication::activeModalWidget())) {
+            prompt->setTextValue(QStringLiteral("photos"));
+            prompt->accept();
+        }
+    });
+    newFolder->trigger();
+    test.check(QFileInfo(base.filePath(QStringLiteral("right/photos"))).isDir(),
+               "the folder should be made in the panel in use");
+}
+
+// Each button was as wide as its own word, so the bar looked uneven.
+OPENSCP_TEST(testMainToolbarButtonsShareOneWidth, test) {
+    configureMainWindowSettings(settingsRootPath);
+    MainWindow window;
+    const MainWindowFocusParts parts = focusParts(window);
+    test.check(parts.mainToolbar, "the window should have its main toolbar");
+    if (!parts.mainToolbar)
+        return;
+    QSet<int> widths;
+    for (QAction *action : parts.mainToolbar->actions()) {
+        const auto *button = qobject_cast<QToolButton *>(
+            parts.mainToolbar->widgetForAction(action));
+        if (!button)
+            continue;
+        widths << button->minimumWidth();
+        test.check(button->sizeHint().width() <= button->minimumWidth(),
+                   "no button should need more than the others: " +
+                       button->text().toStdString());
+    }
+    test.check(widths.size() == 1, "every button should have the same width");
 }
 
 // The Transfers button gave no sign of the work still in the queue.
@@ -302,27 +444,37 @@ OPENSCP_TEST(testTransfersButtonCountsUnfinishedTransfers, test) {
     test.check(manager && button, "the window should have its queue");
     if (!manager || !button)
         return;
-    test.check(button->text() == QStringLiteral("Transfers"),
+    test.check(button->toolTip() == QStringLiteral("Transfers"),
                "an empty queue should leave the button as it was");
+    const QImage plain = button->icon().pixmap(32, 32).toImage();
 
     // Paused, the download waits without trying to connect.
     manager->pauseAll();
     const quint64 taskId = manager->enqueueDownload(
         QStringLiteral("/remote/report.txt"),
         temporary.filePath(QStringLiteral("report.txt")));
-    test.check(
-        openscp::testsupport::waitUntil(
-            [&] { return button->text() == QStringLiteral("Transfers (1)"); },
-            std::chrono::milliseconds(3000)),
-        "the button should count the unfinished transfer: " +
-            button->text().toStdString());
+    test.check(openscp::testsupport::waitUntil(
+                   [&] {
+                       return button->toolTip() ==
+                              QStringLiteral("Transfers (1)");
+                   },
+                   std::chrono::milliseconds(3000)),
+               "the button should count the unfinished transfer: " +
+                   button->toolTip().toStdString());
+    test.check(button->accessibleName() == QStringLiteral("Transfers (1)") &&
+                   button->icon().pixmap(32, 32).toImage() != plain,
+               "the number should be seen on the icon, and read aloud");
+    test.check(button->text() == QStringLiteral("Transfers"),
+               "the number should not make the words longer");
     manager->removeTasks({taskId});
     test.check(
         openscp::testsupport::waitUntil(
-            [&] { return button->text() == QStringLiteral("Transfers"); },
+            [&] { return button->toolTip() == QStringLiteral("Transfers"); },
             std::chrono::milliseconds(3000)),
         "the count should go once the transfer is removed: " +
-            button->text().toStdString());
+            button->toolTip().toStdString());
+    test.check(button->icon().pixmap(32, 32).toImage() == plain,
+               "without a count the icon should be as it was");
     manager->resumeAll();
 }
 

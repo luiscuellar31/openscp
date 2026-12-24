@@ -88,9 +88,25 @@ constexpr int kFinishedAlertMs = 2000;
 constexpr int kFinishedAlertMs = 0;
 #endif
 
-QIcon mainWindowActionIcon(const char *name) {
-    return openscpui::paletteIcon(QStringLiteral(":/assets/icons/") +
-                                  QLatin1String(name));
+QIcon mainWindowActionIcon(const char *name, int count = 0) {
+    return openscpui::paletteIcon(
+        QStringLiteral(":/assets/icons/") + QLatin1String(name), count);
+}
+
+// As wide as the longest word needs: the bar looks even, and nothing in it
+// moves when Disconnect takes the place of Connect.
+void makeButtonsEquallyWide(const QToolBar *toolbar) {
+    QList<QToolButton *> buttons;
+    int widest = 0;
+    for (QAction *action : toolbar->actions()) {
+        if (auto *button =
+                qobject_cast<QToolButton *>(toolbar->widgetForAction(action))) {
+            buttons.append(button);
+            widest = qMax(widest, button->sizeHint().width());
+        }
+    }
+    for (QToolButton *button : buttons)
+        button->setMinimumWidth(widest);
 }
 
 bool isActiveTransfer(const TransferTask &task) {
@@ -189,6 +205,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
                          openscpui::settingskeys::kMainWindowLeftFolder)),
                      closestLocalFolder(rightFolder));
     initializeMainToolbar();
+    initializeFileToolbar();
     initializeMenuBarActions();
     initializePanelInteractions();
     initializeRuntimeState();
@@ -201,14 +218,12 @@ void MainWindow::initializeMainToolbar() {
     mainToolbar_ = addToolBar("Main");
     auto *mainToolbar = mainToolbar_;
     mainToolbar->setObjectName("mainToolbar");
-    mainToolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mainToolbar->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
     mainToolbar->setMovable(false);
     // On macOS the toolbar shares the title bar, as in Finder; Qt advises
     // against it only for OpenGL content and movable toolbars.
     setUnifiedTitleAndToolBarOnMac(true);
-    // The icons, drawn for 16 points, read well below the styles' toolbar
-    // size; the panels' are a little smaller.
-    mainToolbar->setIconSize(QSize(20, 20));
+    mainToolbar->setIconSize(QSize(32, 32));
     // The File menu shares these actions. Their tooltips use iconText(),
     // which leaves out the "&" of the menu's access key.
     actConnect_ = mainToolbar->addAction(tr("&Connect"), this,
@@ -261,14 +276,24 @@ void MainWindow::initializeMainToolbar() {
     mainToolbar->addSeparator();
     // Moving files is what the window is for, so it comes right after the
     // connection.
-    actUploadRight_->setIconText(tr("Upload"));
-    mainToolbar->addAction(actUploadRight_);
-    mainToolbar->addAction(actDownloadF7_);
-    mainToolbar->addSeparator();
+    actUpload_ = mainToolbar->addAction(
+        mainWindowActionIcon("action-upload.svg"), tr("Upload"), this,
+        &MainWindow::copyLeftToRight);
+    actUpload_->setObjectName(QStringLiteral("uploadAction"));
+    actDownload_ = mainToolbar->addAction(
+        mainWindowActionIcon("action-download.svg"), tr("Download"));
+    actDownload_->setObjectName(QStringLiteral("downloadAction"));
+    connect(actDownload_, &QAction::triggered, this, [this] {
+        // SCP lists no files, so it asks for the path of one.
+        if (isScpTransferMode())
+            downloadRightToLeft();
+        else
+            copyRightToLeft();
+    });
     actSync_ =
         mainToolbar->addAction(tr("S&ync"), this, &MainWindow::showSyncDialog);
     actSync_->setIcon(mainWindowActionIcon("action-sync.svg"));
-    actSync_->setToolTip(tr("Compare and synchronize the current folders"));
+    mainToolbar->addSeparator();
     actShowQueue_ = mainToolbar->addAction(tr("&Transfers"),
                                            [this] { showTransferQueue(); });
     actShowQueue_->setIcon(
@@ -317,25 +342,28 @@ void MainWindow::initializeMainToolbar() {
         this->addAction(actToggleFs);
     }
 
-    // Settings button (far right), only its icon; About is in the menus.
+    // About is in the menus.
     actPrefsToolbar_ = mainToolbar->addAction(
         mainWindowActionIcon("action-open-settings.svg"), tr("Settings"), this,
         &MainWindow::showSettingsDialog);
-    actPrefsToolbar_->setToolTip(actPrefsToolbar_->text());
-    if (auto *button = qobject_cast<QToolButton *>(
-            mainToolbar->widgetForAction(actPrefsToolbar_)))
-        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    makeButtonsEquallyWide(mainToolbar);
     openscpui::configureToolbarKeyboardNavigation(mainToolbar);
 }
 
 void MainWindow::updateTransfersButton() {
     if (!actShowQueue_)
         return;
-    // The button shows the icon text, which counts the unfinished transfers.
-    actShowQueue_->setIconText(
-        activeTransferIds_.isEmpty()
-            ? tr("Transfers")
-            : tr("Transfers (%1)").arg(activeTransferIds_.size()));
+    const int count = static_cast<int>(activeTransferIds_.size());
+    const QString text =
+        count == 0 ? tr("Transfers") : tr("Transfers (%1)").arg(count);
+    if (actShowQueue_->toolTip() == text)
+        return;
+    // The number goes on the icon: in the button's words, it would not fit in
+    // the width that the whole bar shares.
+    actShowQueue_->setIcon(
+        mainWindowActionIcon("action-open-transfer-queue.svg", count));
+    actShowQueue_->setToolTip(text);
+    mainToolbar_->widgetForAction(actShowQueue_)->setAccessibleName(text);
 }
 
 bool MainWindow::focusNextPrevChild(bool next) {
@@ -345,6 +373,7 @@ bool MainWindow::focusNextPrevChild(bool next) {
     };
 
     appendToolbar(mainToolbar_);
+    appendToolbar(fileToolbar_);
     appendToolbar(leftPaneBar_);
     order.push_back(leftView_);
     order.push_back(showSitesButton_);
@@ -970,11 +999,14 @@ void MainWindow::restoreFocusAfterDialog(
         }
 
         const auto *tracker = openscpui::inputModalityTracker();
-        if (tracker && tracker->isKeyboardActive() && mainToolbar_ &&
-            actConnect_) {
-            if (QWidget *connectButton =
-                    mainToolbar_->widgetForAction(actConnect_)) {
-                connectButton->setFocus(Qt::OtherFocusReason);
+        if (tracker && tracker->isKeyboardActive()) {
+            // While connected, "Disconnect" has the place of "Connect", and
+            // the next Enter would end the connection.
+            QWidget *next = mainToolbar_->widgetForAction(actConnect_);
+            if (rightIsRemote_)
+                next = rightPanelActive_ ? rightView_ : leftView_;
+            if (next && next->isVisibleTo(this) && next->isEnabled()) {
+                next->setFocus(Qt::OtherFocusReason);
                 return;
             }
         }
@@ -1058,7 +1090,6 @@ void MainWindow::resetMainWindowLayoutToDefaults() {
     {
         openscpui::AppSettings settings;
         settings.remove(openscpui::settingskeys::kMainWindowGeometry);
-        settings.remove(openscpui::settingskeys::kMainWindowState);
         settings.remove(openscpui::settingskeys::kMainWindowSplitterState);
         settings.remove(openscpui::settingskeys::kMainWindowLeftHeaderState);
         settings.remove(openscpui::settingskeys::kMainWindowRightHeaderLocal);
@@ -1112,7 +1143,6 @@ void MainWindow::saveMainWindowUiState() const {
     openscpui::AppSettings settings;
     settings.setValue(openscpui::settingskeys::kMainWindowGeometry,
                       saveGeometry());
-    settings.setValue(openscpui::settingskeys::kMainWindowState, saveState());
     if (mainSplitter_)
         settings.setValue(openscpui::settingskeys::kMainWindowSplitterState,
                           mainSplitter_->saveState());
@@ -1140,12 +1170,6 @@ void MainWindow::restoreMainWindowUiState() {
         restoreGeometry(geometry);
         restoredWindowGeometry_ = true;
     }
-    const QByteArray winState =
-        settings.value(openscpui::settingskeys::kMainWindowState).toByteArray();
-    if (!winState.isEmpty())
-        restoreState(winState);
-    // Earlier versions let the user hide it, with no way to show it again.
-    mainToolbar_->show();
     if (mainSplitter_) {
         const QByteArray splitterState =
             settings.value(openscpui::settingskeys::kMainWindowSplitterState)
@@ -1725,12 +1749,16 @@ void MainWindow::refreshActionStates() {
     enable(actSearchRight_, !scpMode);
     enable(actUpRight_, canGoUpRight());
 
-    enable(actUploadRight_, scpMode || remote.canUpload);
+    const bool takesUploads = scpMode || remote.canUpload;
+    enable(actUploadRight_, takesUploads);
+    enable(actUpload_, takesUploads && leftSelected);
     // Without a selection it downloads the whole folder.
     enable(actDownloadF7_, rightIsRemote_);
+    enable(actDownload_, scpMode || (rightIsRemote_ && rightSelected));
     enable(actRefreshRight_, rightIsRemote_ && !scpMode);
     enable(actOpenTerminalRight_,
            rightIsRemote_ && sessionController_->options().has_value());
     enable(actSync_,
            rightIsRemote_ && !scpMode && caps.can_upload && caps.can_download);
+    refreshToolbars();
 }

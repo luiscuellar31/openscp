@@ -28,8 +28,10 @@ Disconnect pointing devices while checking these paths:
    file panels only for keyboard traversal, and disappear when focus leaves or
    the mouse is used. `Shift+Esc` must reveal the current focus without moving
    it, while `Esc` and other non-traversal keys must not reveal a hidden focus
-   indicator. Enabled actions in the main, left, and right toolbars must all
-   participate in the traversal and respond to both `Space` and `Enter`.
+   indicator. Enabled actions in the two bars at the top and in the left and
+   right toolbars must all participate in the traversal and respond to both
+   `Space` and `Enter`. The commands of the second bar must say which panel they
+   act on.
 2. In a path field, use `Left`, `Right`, `Home`, and `End` to select a segment.
    Press `Space` or `Enter`; a parent must navigate to that folder and the
    current segment must open path entry.

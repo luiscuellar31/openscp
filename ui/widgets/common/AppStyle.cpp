@@ -17,8 +17,9 @@ namespace {
 constexpr int kRowHeight = 24;
 constexpr int kSectionRowHeight = 30;
 constexpr qreal kCorner = 5;
-// Between the icon and the words of a flat button.
+// Between the icon and the words of a flat button, and before its key.
 constexpr int kGap = 6;
+constexpr int kKeyGap = 10;
 
 bool isSectionList(const QWidget *widget) {
     return widget && widget->property(kSectionListProperty).toBool();
@@ -48,6 +49,20 @@ const QStyleOptionToolButton *flatButton(const QStyleOption *option) {
                    !tool->features.testFlag(QStyleOptionToolButton::Menu)
                ? tool
                : nullptr;
+}
+
+// As in a menu, the words of a button and, after a tab, the key that does the
+// same.
+QString wordsOf(const QStyleOptionToolButton &tool) {
+    return tool.text.section(QLatin1Char('\t'), 0, 0);
+}
+
+QString keyOf(const QStyleOptionToolButton &tool) {
+    return tool.text.section(QLatin1Char('\t'), 1);
+}
+
+int widthOf(const QFontMetrics &metrics, const QString &text) {
+    return metrics.size(Qt::TextShowMnemonic, text).width();
 }
 
 bool hasWords(const QStyleOptionToolButton &tool) {
@@ -208,12 +223,21 @@ void AppStyle::drawFlatButton(const QStyleOptionToolButton &tool,
     const int mnemonic = proxy()->styleHint(SH_UnderlineShortcut, &tool, widget)
                              ? Qt::TextShowMnemonic
                              : Qt::TextHideMnemonic;
+    const auto group = enabled ? QPalette::Active : QPalette::Disabled;
+    const QString text = wordsOf(tool);
     painter->save();
     painter->setFont(tool.font);
-    painter->setPen(tool.palette.color(
-        enabled ? QPalette::Active : QPalette::Disabled, QPalette::WindowText));
+    painter->setPen(tool.palette.color(group, QPalette::WindowText));
     painter->drawText(visualRect(tool.direction, area, words),
-                      alignment | mnemonic, tool.text);
+                      alignment | mnemonic, text);
+    if (const QString key = keyOf(tool); !key.isEmpty()) {
+        words.setLeft(words.left() + widthOf(tool.fontMetrics, text) + kKeyGap);
+        if (enabled)
+            painter->setPen(
+                tool.palette.color(group, QPalette::PlaceholderText));
+        painter->drawText(visualRect(tool.direction, area, words), alignment,
+                          key);
+    }
     painter->restore();
 }
 
@@ -280,12 +304,14 @@ QSize AppStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
         if (!hasWords(*tool))
             return tool->iconSize + QSize(12, 10);
         if (tool->toolButtonStyle == Qt::ToolButtonTextUnderIcon)
-            return size + QSize(16, 10);
-        const int icon =
-            tool->icon.isNull() ? 0 : tool->iconSize.width() + kGap;
-        const int words =
-            tool->fontMetrics.size(Qt::TextShowMnemonic, tool->text).width();
-        return {2 * kButtonSide + icon + words, 26};
+            return size + QSize(6, 10);
+        int width =
+            2 * kButtonSide + widthOf(tool->fontMetrics, wordsOf(*tool));
+        if (!tool->icon.isNull())
+            width += tool->iconSize.width() + kGap;
+        if (const QString key = keyOf(*tool); !key.isEmpty())
+            width += kKeyGap + widthOf(tool->fontMetrics, key);
+        return {width, 26};
     }
     QSize whole = QProxyStyle::sizeFromContents(type, option, size, widget);
     if (type == CT_ItemViewItem &&

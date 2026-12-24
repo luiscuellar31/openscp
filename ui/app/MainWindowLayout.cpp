@@ -1,5 +1,5 @@
-// How the main window is laid out: its two file panels, with the bar and the
-// texts around each one, and the status bar.
+// How the main window is laid out: the bar over its files, its two panels, with
+// what each one has around them, and the status bar.
 #include "app/MainWindow.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
@@ -10,6 +10,7 @@
 #include "logic/persistence/SavedSitesPersistence.hpp"
 #include "logic/remote/RemoteModel.hpp"
 #include "widgets/common/AppStyle.hpp"
+#include "widgets/common/Appearance.hpp"
 #include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/StatusCell.hpp"
@@ -292,6 +293,87 @@ QWidget *MainWindow::createScpTransferPanel() {
     return scpTransferPanel_;
 }
 
+// The commands that both panels have, for the files of the one in use.
+void MainWindow::initializeFileToolbar() {
+    addToolBarBreak();
+    fileToolbar_ = addToolBar("Files");
+    fileToolbar_->setObjectName(QStringLiteral("fileToolbar"));
+    fileToolbar_->setMovable(false);
+    fileToolbar_->setIconSize(QSize(16, 16));
+    fileToolbar_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+
+    fileToolbarPlace_ = new QLabel(fileToolbar_);
+    fileToolbarPlace_->setObjectName(QStringLiteral("fileToolbarPlace"));
+    fileToolbarPlace_->setFont(openscpui::smallFont());
+    // In line with what the panels have at their edge.
+    fileToolbarPlace_->setContentsMargins(
+        openscpui::kEdge - fileToolbar_->layout()->contentsMargins().left(), 0,
+        4, 0);
+    // With room for the longest, the buttons stay put from panel to panel.
+    for (const QString &place :
+         {tr("On this computer"), tr("On the server"), tr("In the left panel"),
+          tr("In the right panel")}) {
+        fileToolbarPlace_->setText(place);
+        fileToolbarPlace_->setMinimumWidth(
+            qMax(fileToolbarPlace_->minimumWidth(),
+                 fileToolbarPlace_->sizeHint().width()));
+    }
+    fileToolbar_->addWidget(fileToolbarPlace_);
+    fileToolbar_->addSeparator();
+
+    const auto add = [this](QAction *left, QAction *right) {
+        const QString key = left->shortcut().toString(QKeySequence::NativeText);
+        QAction *shown = fileToolbar_->addAction(
+            left->icon(), left->text() + QLatin1Char('\t') + key, this,
+            [this, left, right] {
+                (rightPanelActive_ ? right : left)->trigger();
+            });
+        shown->setToolTip(QStringLiteral("%1 (%2)").arg(left->text(), key));
+        fileToolbar_->widgetForAction(shown)->setAccessibleName(left->text());
+        fileCommands_.append({shown, left, right});
+    };
+    add(actNewDirLeft_, actNewDirRight_);
+    add(actNewFileLeft_, actNewFileRight_);
+    add(actRenameLeft_, actRenameRight_);
+    fileToolbar_->addSeparator();
+    add(actDelete_, actDeleteRight_);
+    openscpui::configureToolbarKeyboardNavigation(fileToolbar_);
+}
+
+void MainWindow::refreshToolbars() {
+    actConnect_->setVisible(!rightIsRemote_);
+    actDisconnect_->setVisible(rightIsRemote_);
+    // A button that cannot be used says what it waits for.
+    const auto explain = [this](QAction *action, const QString &use,
+                                const QString &missing) {
+        action->setToolTip(!rightIsRemote_ ? tr("Connect to a server first")
+                           : action->isEnabled() ? use
+                                                 : missing);
+    };
+    explain(actUpload_, tr("Upload the selection to the server (F5)"),
+            tr("Select on the left what you want to upload"));
+    explain(actDownload_,
+            isScpTransferMode() ? tr("Download a file by its path")
+                                : tr("Download the selection (F5)"),
+            tr("Select on the right what you want to download"));
+    explain(actSync_, tr("Compare and synchronize the current folders"),
+            tr("This protocol cannot synchronize folders"));
+
+    QString place = tr("On this computer");
+    if (rightIsRemote_ && rightPanelActive_)
+        place = tr("On the server");
+    else if (rightShowsLocalFolder_ && !rightIsRemote_)
+        place = rightPanelActive_ ? tr("In the right panel")
+                                  : tr("In the left panel");
+    fileToolbarPlace_->setText(place);
+    for (const FileCommand &command : std::as_const(fileCommands_)) {
+        command.shown->setEnabled(
+            (rightPanelActive_ ? command.right : command.left)->isEnabled());
+        fileToolbar_->widgetForAction(command.shown)
+            ->setAccessibleDescription(place);
+    }
+}
+
 openscpui::SavedSiteList *MainWindow::createSavedSiteList() {
     using openscpui::SavedSiteList;
     savedSites_ = new SavedSiteList(this);
@@ -504,6 +586,7 @@ void MainWindow::setActivePanel(bool right) {
     rightPanelActive_ = right;
     leftHeader_->setActive(!right);
     rightHeader_->setActive(right);
+    refreshToolbars();
 }
 
 QString MainWindow::connectedAccount() const {

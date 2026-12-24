@@ -65,6 +65,21 @@ OPENSCP_TEST(testFlatButtonsShowAFrameOnlyUnderThePointer, test) {
                "the mark of a mnemonic should take no room");
 }
 
+OPENSCP_TEST(testAFlatButtonCanShowItsKey, test) {
+    const AppStyle style;
+    QStyleOptionToolButton tool;
+    tool.state = QStyle::State_AutoRaise | QStyle::State_Enabled;
+    tool.toolButtonStyle = Qt::ToolButtonTextOnly;
+    tool.arrowType = Qt::NoArrow;
+    const auto widthOf = [&](const char *text) {
+        tool.text = QLatin1String(text);
+        return style.sizeFromContents(QStyle::CT_ToolButton, &tool, {}).width();
+    };
+    const int key = tool.fontMetrics.horizontalAdvance(QStringLiteral("F5"));
+    test.check(widthOf("Copy\tF5") > widthOf("Copy") + key,
+               "the key should have its own room after the words");
+}
+
 OPENSCP_TEST(testTheRowsOfAListHaveRoom, test) {
     AppStyle style;
     QListWidget list;

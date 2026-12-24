@@ -30,7 +30,6 @@ inline constexpr char kUiLocalDeleteMode[] = "UI/localDeleteMode";
 inline constexpr char kUiShowQueueOnEnqueue[] = "UI/showQueueOnEnqueue";
 inline constexpr char kUiDefaultDownloadDir[] = "UI/defaultDownloadDir";
 inline constexpr char kMainWindowGeometry[] = "UI/mainWindow/geometry";
-inline constexpr char kMainWindowState[] = "UI/mainWindow/windowState";
 inline constexpr char kMainWindowSplitterState[] =
     "UI/mainWindow/splitterState";
 inline constexpr char kMainWindowLeftFolder[] = "UI/mainWindow/leftFolder";

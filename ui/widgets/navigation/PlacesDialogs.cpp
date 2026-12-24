@@ -30,7 +30,7 @@ PlacesDialog::PlacesDialog(NavigationStore &store, const QString &remoteScope,
 void PlacesDialog::addTab(const QString &title) {
     auto *list = new QListWidget(tabs_);
     list->setItemDelegate(new TwoLineItemDelegate(list));
-    list->setIconSize(QSize(24, 24));
+    list->setIconSize(QSize(32, 32));
     list->setSelectionMode(QAbstractItemView::SingleSelection);
     list->setAlternatingRowColors(true);
     list->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);

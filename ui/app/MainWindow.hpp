@@ -162,6 +162,9 @@ class MainWindow : public QMainWindow {
     // Adds a panel made of these parts, from top to bottom.
     void addPanel(const QList<QWidget *> &parts);
     void initializeMainToolbar();
+    void initializeFileToolbar();
+    // Follows the connection, the selection and the panel in use.
+    void refreshToolbars();
     void initializeStatusBar();
     void initializeMenuBarActions();
     void initializePanelInteractions();
@@ -249,6 +252,9 @@ class MainWindow : public QMainWindow {
     QAction *actDelete_ = nullptr;
     QAction *actConnect_ = nullptr;
     QAction *actDisconnect_ = nullptr;
+    // What is selected, between this computer and the server.
+    QAction *actUpload_ = nullptr;
+    QAction *actDownload_ = nullptr;
     QAction *actDownloadF7_ = nullptr;
     QAction *actUploadRight_ = nullptr;
     QAction *actRefreshRight_ = nullptr;
@@ -273,6 +279,15 @@ class MainWindow : public QMainWindow {
 
     // Sub-toolbars
     QToolBar *mainToolbar_ = nullptr;
+    // What can be done with the files of the panel in use, and which one it is.
+    QToolBar *fileToolbar_ = nullptr;
+    QLabel *fileToolbarPlace_ = nullptr;
+    struct FileCommand {
+        QAction *shown = nullptr;
+        QAction *left = nullptr;
+        QAction *right = nullptr;
+    };
+    QVector<FileCommand> fileCommands_;
     QToolBar *leftPaneBar_ = nullptr;
     QToolBar *rightPaneBar_ = nullptr;
     QMenu *rightContextMenu_ = nullptr;

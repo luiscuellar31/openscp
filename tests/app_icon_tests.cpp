@@ -141,6 +141,39 @@ OPENSCP_TEST(testActionIconsTakeTheThemesTextColor, test) {
     QGuiApplication::setPalette(original);
 }
 
+OPENSCP_TEST(testALargeIconHasADrawingOfItsOwn, test) {
+    TemporaryDir directory;
+    const QString path = directory.filePath(QStringLiteral("square.svg"));
+    test.check(
+        writeSquare(path, "#c00000") &&
+            writeSquare(directory.filePath(QStringLiteral("square-32.svg")),
+                        "#0000c0"),
+        "the icon needs its files");
+    const QIcon icon = openscpui::paletteIcon(path);
+    const QColor small(0xc0, 0, 0);
+    test.check(centerOf(icon.pixmap(QSize(16, 16))) == small &&
+                   centerOf(icon.pixmap(QSize(16, 16), 2.0)) == small,
+               "a small icon should stay the same on a dense screen");
+    test.check(centerOf(icon.pixmap(QSize(32, 32))) == QColor(0, 0, 0xc0),
+               "a large one should not be the small one made bigger");
+}
+
+OPENSCP_TEST(testOnlyALargeIconShowsItsCount, test) {
+    TemporaryDir directory;
+    const QString path = directory.filePath(QStringLiteral("square.svg"));
+    test.check(writeSquare(path, "#c00000"), "the icon needs its file");
+    const auto picture = [&path](int size, int count) {
+        return openscpui::paletteIcon(path, count)
+            .pixmap(QSize(size, size))
+            .toImage();
+    };
+    test.check(picture(32, 3) != picture(32, 0) &&
+                   picture(32, 3) != picture(32, 4),
+               "a large icon should show its number");
+    test.check(picture(16, 3) == picture(16, 0),
+               "a small one has no room for it");
+}
+
 OPENSCP_TEST(testIconsWithTheirOwnColorKeepIt, test) {
     TemporaryDir directory;
     const QString path = directory.filePath(QStringLiteral("star.svg"));

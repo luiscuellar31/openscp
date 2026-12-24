@@ -786,35 +786,47 @@ qt_add_resources(openscp i18n
 # Application icons. Packaged as Qt resources.
 set(ICON_FILES
     assets/icons/action-connect.svg
+    assets/icons/action-connect-32.svg
     assets/icons/action-copy.svg
     assets/icons/action-delete.svg
     assets/icons/action-disconnect.svg
+    assets/icons/action-disconnect-32.svg
     assets/icons/action-download.svg
+    assets/icons/action-download-32.svg
     assets/icons/action-favorite-active.svg
     assets/icons/action-favorite-inactive.svg
     assets/icons/action-go-home.svg
     assets/icons/action-go-up.svg
     assets/icons/action-hide-password.svg
     assets/icons/action-open-favorites.svg
+    assets/icons/action-open-favorites-32.svg
     assets/icons/action-move-to-left.svg
     assets/icons/action-move-to-right.svg
     assets/icons/action-more.svg
     assets/icons/action-new-file.svg
     assets/icons/action-new-folder.svg
     assets/icons/action-open-folder.svg
+    assets/icons/action-open-folder-32.svg
     assets/icons/action-open-folder-remote.svg
+    assets/icons/action-open-folder-remote-32.svg
     assets/icons/action-open-history.svg
+    assets/icons/action-open-history-32.svg
     assets/icons/action-open-saved-sites.svg
+    assets/icons/action-open-saved-sites-32.svg
     assets/icons/action-open-terminal.svg
     assets/icons/action-open-transfer-queue.svg
+    assets/icons/action-open-transfer-queue-32.svg
     assets/icons/action-open-settings.svg
+    assets/icons/action-open-settings-32.svg
     assets/icons/action-permissions.svg
     assets/icons/action-refresh.svg
     assets/icons/action-search-item.svg
     assets/icons/action-show-password.svg
     assets/icons/action-sync.svg
+    assets/icons/action-sync-32.svg
     assets/icons/action-rename.svg
     assets/icons/action-upload.svg
+    assets/icons/action-upload-32.svg
     assets/icons/file.svg
     assets/icons/file-archive.svg
     assets/icons/file-audio.svg
@@ -829,6 +841,7 @@ set(ICON_FILES
     assets/icons/file-text.svg
     assets/icons/file-video.svg
     assets/icons/folder.svg
+    assets/icons/folder-32.svg
     assets/icons/folder-link.svg
     assets/icons/place-computer.svg
     assets/icons/place-server.svg

@@ -13,6 +13,13 @@ de la documentación está en inglés:
 
 ## La ventana
 
+**Conectar** y **Desconectar** comparten el primer lugar de la barra principal.
+**Subir** y **Descargar**, a su lado, copian lo seleccionado a la carpeta del
+otro panel. Mientras uno de estos botones no se pueda usar, deja el puntero
+encima para leer qué falta. La barra de abajo crea, renombra y elimina archivos
+en el panel en uso: empieza por decir cuál es, y cada orden muestra la tecla que
+hace lo mismo.
+
 La franja sobre cada panel dice de quién son los archivos que muestra: de esta
 computadora o del servidor, con tu cuenta en él. La izquierda, adonde van las
 descargas, también dice cuánto espacio queda libre en su disco. El panel en uso

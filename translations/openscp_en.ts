@@ -132,7 +132,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="694"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="777"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -140,7 +140,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="698"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="781"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>

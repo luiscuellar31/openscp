@@ -642,15 +642,17 @@ downloads only. See [UPDATES.md](UPDATES.md) for user-facing update instructions
 The icons in `assets/icons/` are OpenSCP's own SVG drawings, listed in the
 top-level `CMakeLists.txt`. `PaletteIcon` draws each one at the size and pixel
 ratio it is asked for, and in gray while it is disabled, and keeps the result
-for the next time.
+for the next time. From 24 pixels up it uses the drawing whose name ends in
+`-32`, if there is one, and can put a count over it, as in the Transfers button.
 
-They are smooth drawings made for 16 points. Most level and upright edges lie on
-half units, so that each outline falls on one pixel of an ordinary screen. An
-outline is a darker tone of what it encloses, and the light comes from above, so
-that both sides of an arrow look the same. Their colors mean the same
-everywhere: blue is this computer and downloads, green the server and uploads,
-gold folders, keys, favorites and warnings, and red deletions and errors. What
-an icon paints with `currentColor` takes the text color instead.
+They are smooth drawings made for 16 points, or for 32 in the `-32` files. Most
+level and upright edges lie on half units, so that each outline falls on one
+pixel of an ordinary screen. An outline is a darker tone of what it encloses,
+and the light comes from above, so that both sides of an arrow look the same.
+Their colors mean the same everywhere: blue is this computer and downloads,
+green the server and uploads, gold folders, keys, favorites and warnings, and
+red deletions and errors. What an icon paints with `currentColor` takes the text
+color instead.
 
 `FileIcons` chooses the icon of a file by its extension, the same in both
 panels. `RemoteModel` is application logic, so the main window hands it the
@@ -764,7 +766,9 @@ with the place, the toolbar with the path, the list, and a count of what it
 holds. What is free on the disk is asked in a pool that nobody waits for, as a
 network disk may never answer. The panel used last is the active one, also while
 the focus is elsewhere; its header shows it, and what serves both panels, such
-as searching, acts there.
+as searching, acts there. So does the bar for files, whose commands stand for
+the action that each panel has. `refreshToolbars()` makes both bars follow the
+panels, and tells what a button of the main one waits for.
 The right panel holds one of three things, which only `updateRightPanel()`
 chooses: the files of the server or of a local folder, the buttons of a
 transfer-only connection, or the saved sites (`SavedSiteList`), which have no

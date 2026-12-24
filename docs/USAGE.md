@@ -12,6 +12,13 @@ and how to get diagnostic output. See also:
 
 ## The window
 
+**Connect** and **Disconnect** share the first place of the main bar. **Upload**
+and **Download**, beside them, copy what is selected to the folder of the other
+panel. While one of these buttons cannot be used, point at it to read what is
+missing. The bar below creates, renames and deletes files in the panel in use:
+it starts by saying which one that is, and each command shows the key that does
+the same.
+
 The band over each panel says whose files it shows: those of this computer or
 those of the server, with your account there. The left one, where downloads go,
 also says how much is free on its disk. The panel in use has its band in color,
