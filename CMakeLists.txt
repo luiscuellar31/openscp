@@ -495,6 +495,10 @@ endif()
 add_library(openscp_ui_widgets STATIC
     ui/widgets/common/AppIcon.hpp
     ui/widgets/common/AppIcon.cpp
+    ui/widgets/common/AppStyle.hpp
+    ui/widgets/common/AppStyle.cpp
+    ui/widgets/common/Appearance.hpp
+    ui/widgets/common/Appearance.cpp
     ui/widgets/common/PaletteIcon.hpp
     ui/widgets/common/PaletteIcon.cpp
     ui/widgets/common/TwoLineItemDelegate.hpp
@@ -545,6 +549,8 @@ add_library(openscp_ui_widgets STATIC
 
 if(APPLE)
     target_sources(openscp_ui_widgets PRIVATE
+        ui/widgets/common/MacAppStyle.hpp
+        ui/widgets/common/MacAppStyle.cpp
         ui/widgets/platform/PlatformFilePicker_mac.mm)
     target_link_libraries(openscp_ui_widgets PRIVATE "-framework AppKit")
 elseif(WIN32)
@@ -813,6 +819,11 @@ set(ICON_FILES
     assets/icons/file-video.svg
     assets/icons/folder.svg
     assets/icons/folder-link.svg
+    assets/icons/place-server.svg
+    assets/icons/settings-keyboard.svg
+    assets/icons/settings-network.svg
+    assets/icons/settings-security.svg
+    assets/icons/settings-staging.svg
     assets/icons/status-canceled.svg
     assets/icons/status-completed.svg
     assets/icons/status-error.svg

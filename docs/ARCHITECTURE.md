@@ -657,6 +657,20 @@ panels. `RemoteModel` is application logic, so the main window hands it the
 function that chooses them. Qt's model of the local files asks for icons from
 threads of its own, so the table behind them never changes once it is built.
 
+## Style of the controls
+
+`main.cpp` sets `AppStyle`, a proxy over the system's own style: buttons,
+fields and menus stay those of the system, in its colors, light or dark. On
+every system `AppStyle` draws flat tool buttons, thin lines between areas and
+rows with room; dialogs use it instead of style sheets. A list asks for the look
+of a dialog's sections with `kSectionListProperty`.
+
+On macOS, `MacAppStyle` adds what Qt draws square, out of line or not at all
+there. macOS gives its taller controls only to programs built with the SDK of
+macOS 26 or later, so their measures depend on that SDK too. Its tests need the
+`cocoa` platform, as the `offscreen` one does not draw those controls.
+`Appearance` holds the colors and fonts that widgets share with the style.
+
 ## Application icon
 
 `AppIcon` owns the icon styles, the platform default and the embedded artwork.

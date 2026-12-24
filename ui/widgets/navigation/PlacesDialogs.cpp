@@ -23,8 +23,7 @@ PlacesDialog::PlacesDialog(NavigationStore &store, const QString &remoteScope,
     : QDialog(parent), store_(store), remoteScope_(remoteScope),
       tabs_(new QTabWidget(this)) {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(8);
+    layout->setSpacing(16);
     layout->addWidget(tabs_, 1);
 }
 

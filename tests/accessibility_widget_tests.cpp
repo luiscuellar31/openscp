@@ -2,6 +2,7 @@
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/transfers/TransferManager.hpp"
+#include "widgets/common/AppStyle.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
 #include "widgets/common/InputModalityTracker.hpp"
 #include "widgets/common/PaletteIcon.hpp"
@@ -1001,8 +1002,8 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
                "an empty queue should explain the otherwise blank table");
 
     auto *allFilter =
-        dialog.findChild<QToolButton *>(QStringLiteral("transferFilterAll"));
-    auto *completedFilter = dialog.findChild<QToolButton *>(
+        dialog.findChild<QPushButton *>(QStringLiteral("transferFilterAll"));
+    auto *completedFilter = dialog.findChild<QPushButton *>(
         QStringLiteral("transferFilterCompleted"));
     QAccessibleInterface *filterInterface =
         allFilter ? QAccessible::queryAccessibleInterface(allFilter) : nullptr;
@@ -2080,6 +2081,7 @@ int main(int argc, char **argv) {
     QApplication::setOrganizationName(QStringLiteral("OpenSCP-tests"));
     QApplication::setApplicationName(
         QStringLiteral("accessibility-widget-tests"));
+    QApplication::setStyle(openscpui::createAppStyle());
 
     openscp::testsupport::IsolatedSettings settingsRoot;
     if (!settingsRoot.isValid()) {

@@ -132,7 +132,6 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("About OpenSCP"));
 
     auto *root = new QVBoxLayout(this);
-    root->setContentsMargins(12, 12, 12, 12);
     root->setSpacing(10);
 
     auto *topRow = new QHBoxLayout();
@@ -212,7 +211,6 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
             creditsDialog.setWindowTitle(tr("Credits"));
 
             auto *creditsLayout = new QVBoxLayout(&creditsDialog);
-            creditsLayout->setContentsMargins(12, 12, 12, 12);
             creditsLayout->setSpacing(10);
 
             auto *splitter = new QSplitter(Qt::Horizontal, &creditsDialog);

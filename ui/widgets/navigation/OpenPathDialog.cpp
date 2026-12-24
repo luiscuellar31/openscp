@@ -36,7 +36,6 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
     setMinimumSize(480, 320);
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(12, 12, 12, 12);
     layout->setSpacing(10);
 
     auto *headingLayout = new QHBoxLayout;

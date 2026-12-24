@@ -41,7 +41,6 @@
 #include <QTableView>
 #include <QTextDocument>
 #include <QTimer>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -879,10 +878,10 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     // Screen readers take a filter's name from its text, count included.
     auto makeChip = [filters](const QString &objectName,
                               const QString &accessibleDescription) {
-        auto *chipButton = new QToolButton(filters);
+        auto *chipButton = new QPushButton(filters);
         chipButton->setObjectName(objectName);
         chipButton->setCheckable(true);
-        chipButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        chipButton->setAutoDefault(false);
         chipButton->setAccessibleDescription(accessibleDescription);
         return chipButton;
     };
@@ -1015,11 +1014,11 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     badges->setAccessibleName(tr("Transfer summary"));
     auto *hbBadges = new QHBoxLayout(badges);
     hbBadges->setContentsMargins(0, 0, 0, 0);
-    hbBadges->setSpacing(6);
+    hbBadges->setSpacing(14);
     auto makeBadge = [badges](const QString &text, const QString &objectName) {
         auto *badgeLabel = new QLabel(text, badges);
         badgeLabel->setObjectName(objectName);
-        badgeLabel->setMargin(4);
+        badgeLabel->setContentsMargins(0, 4, 0, 4);
         return badgeLabel;
     };
     badgeRunning_ =

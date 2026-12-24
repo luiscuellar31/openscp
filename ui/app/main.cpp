@@ -7,6 +7,7 @@
 #if defined(OPENSCP_DEMO_MODE) && OPENSCP_DEMO_MODE
 #include "logic/demo/DemoData.hpp"
 #endif
+#include "widgets/common/AppStyle.hpp"
 
 #include <QApplication>
 #include <QDir>
@@ -44,7 +45,8 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationVersion(
         QStringLiteral(OPENSCP_APP_VERSION));
 
-    // Theme: use system default (no overrides)
+    // The colors, light or dark, stay the system's.
+    QApplication::setStyle(openscpui::createAppStyle());
 
     // Load translation if available (supports resources and disk)
     openscpui::AppSettings settings;

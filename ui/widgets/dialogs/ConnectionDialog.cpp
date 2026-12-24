@@ -3,9 +3,11 @@
 
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "widgets/common/Appearance.hpp"
 #include "widgets/common/KeyboardFocusIndicator.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 
+#include <QAbstractButton>
 #include <QByteArray>
 #include <QCheckBox>
 #include <QComboBox>
@@ -86,7 +88,7 @@ class ConnectionDisclosureHeader final : public QWidget {
         toggle_->setIconSize(QSize(10, 10));
         toggle_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         toggle_->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-        QFont titleFont = toggle_->font();
+        QFont titleFont = openscpui::textFont();
         titleFont.setBold(true);
         toggle_->setFont(titleFont);
         new openscpui::KeyboardFocusIndicator(toggle_);
@@ -192,7 +194,7 @@ void nameFieldsInRows(QFormLayout *layout) {
             continue;
         for (QWidget *field : fieldItem->widget()->findChildren<QWidget *>(
                  QString(), Qt::FindDirectChildrenOnly)) {
-            if (!qobject_cast<QToolButton *>(field))
+            if (!qobject_cast<QAbstractButton *>(field))
                 field->setAccessibleName(label->text());
         }
     }
@@ -363,9 +365,9 @@ void ConnectionDialog::addPathRows() {
         tr("Startup folders"), QStringLiteral("connectionPathsSection"), this);
     initialLocalPath_ =
         makeTextField(tr("Home/current directory when empty"), this);
-    auto *chooseLocalPath = new QToolButton(this);
-    chooseLocalPath->setText(tr("Choose…"));
-    connect(chooseLocalPath, &QToolButton::clicked, this, [this] {
+    auto *chooseLocalPath = new QPushButton(tr("Choose…"), this);
+    chooseLocalPath->setAutoDefault(false);
+    connect(chooseLocalPath, &QPushButton::clicked, this, [this] {
         const QString start = initialLocalPath_->text().trimmed().isEmpty()
                                   ? QDir::homePath()
                                   : initialLocalPath_->text().trimmed();
@@ -519,6 +521,7 @@ void ConnectionDialog::addSecurityRows() {
     formLayout_->addRow(tr("FTPS CA bundle:"), ftpsCaPathRow_);
     formLayout_->addRow(QString(), webDavVerifyPeer_);
     formLayout_->addRow(tr("WebDAV CA bundle:"), webDavCaPathRow_);
+    openscpui::centerRowLabels(*formLayout_);
 }
 
 QToolButton *ConnectionDialog::makeRevealButton(QLineEdit *field,
@@ -547,12 +550,12 @@ QToolButton *ConnectionDialog::makeRevealButton(QLineEdit *field,
     return button;
 }
 
-QToolButton *ConnectionDialog::makeFileChooser(QLineEdit *field,
+QPushButton *ConnectionDialog::makeFileChooser(QLineEdit *field,
                                                const QString &title,
                                                const QString &folder) {
-    auto *button = new QToolButton(this);
-    button->setText(tr("Choose…"));
-    connect(button, &QToolButton::clicked, this, [this, field, title, folder] {
+    auto *button = new QPushButton(tr("Choose…"), this);
+    button->setAutoDefault(false);
+    connect(button, &QPushButton::clicked, this, [this, field, title, folder] {
         const QString selectedPath =
             QFileDialog::getOpenFileName(this, title, folder);
         if (!selectedPath.isEmpty())
@@ -819,7 +822,7 @@ void ConnectionDialog::updateSectionSummaries() {
         if (securitySummary.isEmpty())
             securitySummary.push_back(tr("Default security"));
         securitySection_->setSummary(
-            securitySummary.join(QStringLiteral(" · ")));
+            securitySummary.join(QStringLiteral(", ")));
     }
 }
 

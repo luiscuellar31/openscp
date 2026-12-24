@@ -6,6 +6,7 @@
 #include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
+#include "widgets/common/Appearance.hpp"
 
 #include <QAbstractItemView>
 #include <QAbstractTableModel>
@@ -111,7 +112,7 @@ QString entryMetadataText(const std::optional<SyncSnapshotEntry> &entry) {
     if (!entry->checksumAlgorithm.isEmpty() && !entry->checksum.isEmpty())
         details.push_back(
             QCoreApplication::translate("SyncDialog", "checksum available"));
-    return details.join(QStringLiteral(" · "));
+    return details.join(QStringLiteral(", "));
 }
 
 QString selectionKey(const SyncComparisonItem &item) {
@@ -182,9 +183,6 @@ class SyncComparisonTableModel final : public QAbstractTableModel {
                                                      "Destination"),
                          entryMetadataText(item.destination), item.reason),
                 Qt::WhiteSpacePre);
-        }
-        if (role == Qt::TextAlignmentRole && index.column() == ActionColumn) {
-            return static_cast<int>(Qt::AlignCenter);
         }
         if (role == Qt::UserRole) {
             if (index.column() == ActionColumn)
@@ -334,6 +332,7 @@ void SyncDialog::buildUi() {
 
     auto *filterGroup = new QGroupBox(tr("Filters"), this);
     auto *filterLayout = new QFormLayout(filterGroup);
+    filterLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     auto *presetRow = new QWidget(filterGroup);
     auto *presetLayout = new QHBoxLayout(presetRow);
     presetLayout->setContentsMargins(0, 0, 0, 0);
@@ -345,6 +344,7 @@ void SyncDialog::buildUi() {
     presetLayout->addWidget(savePresetButton_);
     presetLayout->addWidget(deletePresetButton_);
     filterLayout->addRow(tr("Preset"), presetRow);
+    openscpui::centerRowLabels(*filterLayout);
 
     includeEdit_ = new QLineEdit(filterGroup);
     includeEdit_->setPlaceholderText(tr("For example: **/*.cpp; assets/**"));
@@ -360,12 +360,11 @@ void SyncDialog::buildUi() {
         tr("Matching files, folders, and their descendants are omitted."));
     filterLayout->addRow(tr("Exclude"), excludeEdit_);
 
-    auto *filterFlags = new QWidget(filterGroup);
-    auto *filterFlagsLayout = new QGridLayout(filterFlags);
-    filterFlagsLayout->setContentsMargins(0, 0, 0, 0);
+    auto *filterFlagsLayout = new QGridLayout;
+    filterFlagsLayout->setHorizontalSpacing(20);
     includeHiddenCheck_ =
-        new QCheckBox(tr("Include hidden files"), filterFlags);
-    mirrorCheck_ = new QCheckBox(tr("Mirror destination"), filterFlags);
+        new QCheckBox(tr("Include hidden files"), filterGroup);
+    mirrorCheck_ = new QCheckBox(tr("Mirror destination"), filterGroup);
     mirrorCheck_->setToolTip(
         tr("Destination-only items are kept unless mirror is enabled. "
            "Executing mirror deletions always requires confirmation."));
@@ -374,7 +373,7 @@ void SyncDialog::buildUi() {
     auto *mirrorNote = new QLabel(
         tr("Deletes items that exist only in the destination, after you "
            "confirm."),
-        filterFlags);
+        filterGroup);
     mirrorNote->setForegroundRole(QPalette::PlaceholderText);
     mirrorNote->setIndent(
         style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, mirrorCheck_) +
@@ -384,7 +383,7 @@ void SyncDialog::buildUi() {
     filterFlagsLayout->addWidget(mirrorCheck_, 0, 1);
     filterFlagsLayout->addWidget(mirrorNote, 1, 1);
     filterFlagsLayout->setColumnStretch(2, 1);
-    filterLayout->addRow(QString(), filterFlags);
+    filterLayout->addRow(QString(), filterFlagsLayout);
     root->addWidget(filterGroup);
 
     // macOS centers each form on its own. Both start at the left instead,
@@ -433,12 +432,15 @@ void SyncDialog::buildUi() {
     previewTable_->setAccessibleName(windowTitle());
     previewTable_->setModel(sortProxy_);
     previewTable_->setAlternatingRowColors(true);
+    previewTable_->setShowGrid(false);
     previewTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     previewTable_->setSelectionMode(QAbstractItemView::ExtendedSelection);
     previewTable_->setSortingEnabled(true);
     previewTable_->sortByColumn(SyncComparisonTableModel::PathColumn,
                                 Qt::AscendingOrder);
     previewTable_->verticalHeader()->setVisible(false);
+    previewTable_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft |
+                                                           Qt::AlignVCenter);
     previewTable_->horizontalHeader()->setStretchLastSection(true);
     previewTable_->horizontalHeader()->setSectionResizeMode(
         SyncComparisonTableModel::PathColumn, QHeaderView::Stretch);
@@ -709,7 +711,7 @@ void SyncDialog::updateSummary() {
         tr("%n selected operations", nullptr, pluralCount(selectedChanges)),
         tr("%n conflicts", nullptr, pluralCount(conflicts)),
         tr("%n unknown", nullptr, pluralCount(unknown))}
-                               .join(QStringLiteral(" · ")));
+                               .join(QStringLiteral(", ")));
 }
 
 void SyncDialog::syncOptionsFromControls() {

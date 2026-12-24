@@ -53,7 +53,7 @@ class ConnectionDialog : public QDialog {
     // An eye that shows or hides the text of a password field.
     QToolButton *makeRevealButton(QLineEdit *field, const QString &name);
     // Puts the path of the chosen file in the field.
-    QToolButton *makeFileChooser(QLineEdit *field, const QString &title,
+    QPushButton *makeFileChooser(QLineEdit *field, const QString &title,
                                  const QString &folder);
     void applyDefaultSettings();
     void connectFields();

@@ -22,7 +22,6 @@
 #include <QSortFilterProxyModel>
 #include <QTableView>
 #include <QTextDocumentFragment>
-#include <QToolButton>
 #include <QWindow>
 
 #include <algorithm>
@@ -55,7 +54,7 @@ QPushButton *pauseSelectedButton(const QWidget &dialog) {
 
 // A filter's text, which carries its count.
 QString filterText(const QWidget *dialog, const QString &objectName) {
-    const auto *filter = dialog->findChild<QToolButton *>(objectName);
+    const auto *filter = dialog->findChild<QPushButton *>(objectName);
     return filter ? filter->text() : QString();
 }
 

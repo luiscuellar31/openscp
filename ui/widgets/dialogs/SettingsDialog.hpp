@@ -64,7 +64,8 @@ class SettingsDialog : public QDialog {
 
     void setupSectionList(class QListWidget *sectionList) const;
     void recalcSectionListWidth(class QListWidget *sectionList) const;
-    QWidget *createFormPage(const PageBuildContext &ctx, const QString &title);
+    QWidget *createFormPage(const PageBuildContext &ctx, const QString &title,
+                            const QString &iconName);
     class QFormLayout *addSection(QWidget *page, const QString &title) const;
     void setFieldWidth(QWidget *field) const;
     void setCompactFieldWidth(QWidget *field, int minWidth) const;

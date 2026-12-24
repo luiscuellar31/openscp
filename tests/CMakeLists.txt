@@ -177,6 +177,11 @@ openscp_add_test(openscp_app_icon_tests
     LINK_LIBRARIES openscp_ui_widgets
 )
 
+openscp_add_test(openscp_app_style_tests
+    SOURCES app_style_tests.cpp
+    LINK_LIBRARIES openscp_ui_widgets
+)
+
 openscp_add_test(openscp_site_manager_dialog_tests
     SOURCES site_manager_dialog_tests.cpp
     LINK_LIBRARIES openscp_ui_widgets
@@ -226,6 +231,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
         openscp_pane_controller_tests
         openscp_remote_action_controller_tests
         openscp_app_icon_tests
+        openscp_app_style_tests
         openscp_site_manager_dialog_tests
         openscp_connection_dialog_tests
         openscp_authentication_input_tests

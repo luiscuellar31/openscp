@@ -1,0 +1,258 @@
+#include "widgets/common/AppStyle.hpp"
+
+#include "widgets/common/Appearance.hpp"
+#ifdef Q_OS_MACOS
+#include "widgets/common/MacAppStyle.hpp"
+#endif
+
+#include <QAbstractItemView>
+#include <QApplication>
+#include <QMainWindow>
+#include <QPainter>
+#include <QStyleOption>
+
+namespace openscpui {
+namespace {
+
+constexpr int kRowHeight = 24;
+constexpr int kSectionRowHeight = 30;
+constexpr qreal kCorner = 5;
+// Around what a flat button holds, and between its icon and its words.
+constexpr int kSide = 8;
+constexpr int kGap = 6;
+
+bool isSectionList(const QWidget *widget) {
+    return widget && widget->property(kSectionListProperty).toBool();
+}
+
+// A tool button that shows its frame only under the pointer. One that opens a
+// menu from an arrow of its own is left to the system.
+const QStyleOptionToolButton *flatButton(const QStyleOption *option) {
+    const auto *tool =
+        qstyleoption_cast<const QStyleOptionToolButton *>(option);
+    return tool && tool->state.testFlag(QStyle::State_AutoRaise) &&
+                   tool->arrowType == Qt::NoArrow &&
+                   !tool->features.testFlag(QStyleOptionToolButton::Menu)
+               ? tool
+               : nullptr;
+}
+
+bool hasWords(const QStyleOptionToolButton &tool) {
+    return !tool.text.isEmpty() &&
+           tool.toolButtonStyle != Qt::ToolButtonIconOnly;
+}
+
+void fillRounded(QPainter *painter, const QRect &area, const QBrush &brush,
+                 qreal corner) {
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(brush);
+    painter->drawRoundedRect(QRectF(area).adjusted(1, 1, -1, -1), corner,
+                             corner);
+    painter->restore();
+}
+
+} // namespace
+
+AppStyle::AppStyle() {
+    // Some widgets ask for the name of the system's style.
+    setObjectName(baseStyle()->objectName());
+}
+
+void AppStyle::drawPrimitive(PrimitiveElement element,
+                             const QStyleOption *option, QPainter *painter,
+                             const QWidget *widget) const {
+    const QRect &area = option->rect;
+    const bool enabled = option->state.testFlag(State_Enabled);
+    switch (element) {
+    case PE_IndicatorToolBarSeparator: {
+        const int inset = qMin(10, (area.height() - 16) / 2);
+        painter->fillRect(area.center().x(), area.top() + inset, 1,
+                          area.height() - 2 * inset,
+                          lineColor(option->palette));
+        return;
+    }
+    case PE_PanelStatusBar:
+        painter->fillRect(area.left(), area.top(), area.width(), 1,
+                          lineColor(option->palette));
+        return;
+    case PE_FrameStatusBarItem:
+        return;
+    case PE_PanelButtonTool: {
+        if (!option->state.testFlag(State_AutoRaise))
+            break;
+        const bool pressed = option->state & (State_Sunken | State_On);
+        if (enabled && (pressed || option->state.testFlag(State_MouseOver)))
+            fillRounded(painter, area, hoverColor(option->palette, pressed),
+                        kCorner);
+        return;
+    }
+    case PE_PanelItemViewItem:
+        if (!isSectionList(widget))
+            break;
+        if (option->state.testFlag(State_Selected)) {
+            fillRounded(
+                painter, area,
+                option->palette.brush(option->state.testFlag(State_Active)
+                                          ? QPalette::Active
+                                          : QPalette::Inactive,
+                                      QPalette::Highlight),
+                kCorner + 1);
+        }
+        return;
+    default:
+        break;
+    }
+    QProxyStyle::drawPrimitive(element, option, painter, widget);
+}
+
+void AppStyle::drawControl(ControlElement element, const QStyleOption *option,
+                           QPainter *painter, const QWidget *widget) const {
+    const QRect &area = option->rect;
+    const QColor line = lineColor(option->palette);
+    switch (element) {
+    case CE_ToolBar:
+        // The bars have no background of their own: with the title, they make
+        // a single surface around the lists.
+        if (widget && qobject_cast<QMainWindow *>(widget->parentWidget()))
+            painter->fillRect(area.left(), area.bottom(), area.width(), 1,
+                              line);
+        return;
+    case CE_Splitter:
+        if (option->state.testFlag(State_Horizontal))
+            painter->fillRect(area.center().x(), area.top(), 1, area.height(),
+                              line);
+        else
+            painter->fillRect(area.left(), area.center().y(), area.width(), 1,
+                              line);
+        return;
+    case CE_HeaderSection: {
+        painter->fillRect(area, option->palette.base());
+        painter->fillRect(area.left(), area.bottom(), area.width(), 1, line);
+        const auto *header =
+            qstyleoption_cast<const QStyleOptionHeader *>(option);
+        if (header && header->position != QStyleOptionHeader::End &&
+            header->position != QStyleOptionHeader::OnlyOneSection)
+            painter->fillRect(area.right(), area.top() + 5, 1,
+                              area.height() - 11, line);
+        return;
+    }
+    default:
+        QProxyStyle::drawControl(element, option, painter, widget);
+    }
+}
+
+void AppStyle::drawFlatButton(const QStyleOptionToolButton &tool,
+                              QPainter *painter, const QWidget *widget) const {
+    proxy()->drawPrimitive(PE_PanelButtonTool, &tool, painter, widget);
+    const bool enabled = tool.state.testFlag(State_Enabled);
+    const QRect &area = tool.rect;
+    const QSize iconSize = tool.icon.isNull() ? QSize(0, 0) : tool.iconSize;
+    QRect icon(QPoint(area.left() + (area.width() - iconSize.width()) / 2,
+                      area.top() + (area.height() - iconSize.height()) / 2),
+               iconSize);
+    QRect words = area;
+    int alignment = Qt::AlignCenter;
+    if (hasWords(tool) && tool.toolButtonStyle == Qt::ToolButtonTextUnderIcon) {
+        icon.moveTop(area.top() + 6);
+        words.setTop(icon.bottom() + 1);
+        words.setBottom(area.bottom() - 2);
+    } else if (hasWords(tool) && !iconSize.isEmpty()) {
+        icon.moveLeft(area.left() + kSide);
+        words.setLeft(icon.right() + 1 + kGap);
+        alignment = Qt::AlignVCenter | Qt::AlignLeft;
+    }
+    if (!iconSize.isEmpty())
+        tool.icon.paint(painter, visualRect(tool.direction, area, icon),
+                        Qt::AlignCenter,
+                        enabled ? QIcon::Normal : QIcon::Disabled);
+    if (!hasWords(tool))
+        return;
+    const int mnemonic = proxy()->styleHint(SH_UnderlineShortcut, &tool, widget)
+                             ? Qt::TextShowMnemonic
+                             : Qt::TextHideMnemonic;
+    painter->save();
+    painter->setFont(tool.font);
+    painter->setPen(tool.palette.color(
+        enabled ? QPalette::Active : QPalette::Disabled, QPalette::WindowText));
+    painter->drawText(visualRect(tool.direction, area, words),
+                      alignment | mnemonic, tool.text);
+    painter->restore();
+}
+
+void AppStyle::drawComplexControl(ComplexControl control,
+                                  const QStyleOptionComplex *option,
+                                  QPainter *painter,
+                                  const QWidget *widget) const {
+    if (const QStyleOptionToolButton *tool = flatButton(option);
+        tool && control == CC_ToolButton) {
+        drawFlatButton(*tool, painter, widget);
+        return;
+    }
+    QProxyStyle::drawComplexControl(control, option, painter, widget);
+}
+
+int AppStyle::layoutSpacing(QSizePolicy::ControlType first,
+                            QSizePolicy::ControlType second,
+                            Qt::Orientation orientation,
+                            const QStyleOption *option,
+                            const QWidget *widget) const {
+    const int spacing =
+        QProxyStyle::layoutSpacing(first, second, orientation, option, widget);
+    // The buttons that close a dialog are as far from the rest of it as from
+    // its edges, also in the small ones that Qt makes.
+    return orientation == Qt::Vertical && second == QSizePolicy::ButtonBox
+               ? qMax(spacing, 20)
+               : spacing;
+}
+
+int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
+                          const QWidget *widget) const {
+    switch (metric) {
+    case PM_ToolBarFrameWidth:
+    case PM_ToolBarItemSpacing:
+        return 0;
+    case PM_ToolBarItemMargin:
+        return 3;
+    case PM_ToolBarSeparatorExtent:
+        return 13;
+    default:
+        return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+}
+
+QSize AppStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
+                                 const QSize &size,
+                                 const QWidget *widget) const {
+    if (const QStyleOptionToolButton *tool = flatButton(option);
+        tool && type == CT_ToolButton) {
+        if (!hasWords(*tool))
+            return tool->iconSize + QSize(12, 10);
+        if (tool->toolButtonStyle == Qt::ToolButtonTextUnderIcon)
+            return size + QSize(16, 10);
+        const int icon =
+            tool->icon.isNull() ? 0 : tool->iconSize.width() + kGap;
+        const int words =
+            tool->fontMetrics.size(Qt::TextShowMnemonic, tool->text).width();
+        return {2 * kSide + icon + words, 26};
+    }
+    QSize whole = QProxyStyle::sizeFromContents(type, option, size, widget);
+    if (type == CT_ItemViewItem &&
+        qobject_cast<const QAbstractItemView *>(widget))
+        whole.setHeight(qMax(whole.height(), isSectionList(widget)
+                                                 ? kSectionRowHeight
+                                                 : kRowHeight));
+    return whole;
+}
+
+QStyle *createAppStyle() {
+#ifdef Q_OS_MACOS
+    // Unless it was started with another style.
+    if (QApplication::style()->name() == QLatin1String("macos"))
+        return new MacAppStyle;
+#endif
+    return new AppStyle;
+}
+
+} // namespace openscpui

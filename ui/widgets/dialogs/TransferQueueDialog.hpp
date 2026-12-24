@@ -10,7 +10,6 @@ class QLabel;
 class QPushButton;
 class QTableView;
 class QButtonGroup;
-class QToolButton;
 class QComboBox;
 class QAction;
 class QParallelAnimationGroup;
@@ -108,11 +107,11 @@ class TransferQueueDialog : public QDialog {
     QDialog *queueOptionsDialog_ = nullptr;
     class QSpinBox *speedSpin_ = nullptr; // global limit value
     QButtonGroup *filterGroup_ = nullptr;
-    QToolButton *filterAllBtn_ = nullptr;
-    QToolButton *filterActiveBtn_ = nullptr;
-    QToolButton *filterErrorsBtn_ = nullptr;
-    QToolButton *filterCompletedBtn_ = nullptr;
-    QToolButton *filterCanceledBtn_ = nullptr;
+    QPushButton *filterAllBtn_ = nullptr;
+    QPushButton *filterActiveBtn_ = nullptr;
+    QPushButton *filterErrorsBtn_ = nullptr;
+    QPushButton *filterCompletedBtn_ = nullptr;
+    QPushButton *filterCanceledBtn_ = nullptr;
     QComboBox *autoClearModeCombo_ = nullptr;
     class QSpinBox *autoClearMinutesSpin_ = nullptr;
     bool suppressAutoClearSignal_ = false;

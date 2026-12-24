@@ -5,6 +5,9 @@
 #include "logic/common/UiAlerts.hpp"
 #include "openscp/Protocol.hpp"
 #include "widgets/common/AppIcon.hpp"
+#include "widgets/common/AppStyle.hpp"
+#include "widgets/common/Appearance.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -816,13 +819,10 @@ void SettingsDialog::setupSectionList(QListWidget *sectionList) const {
     sectionList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     sectionList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     sectionList->setFixedWidth(150);
-    sectionList->setStyleSheet(
-        "QListWidget { border: 1px solid palette(midlight); border-radius: "
-        "8px; padding: 6px; }"
-        "QListWidget::item { padding: 8px 10px; border-radius: 6px; margin: "
-        "1px 0; }"
-        "QListWidget::item:selected { background: palette(highlight); color: "
-        "palette(highlighted-text); }");
+    sectionList->setFrameShape(QFrame::NoFrame);
+    sectionList->viewport()->setAutoFillBackground(false);
+    sectionList->setIconSize(QSize(16, 16));
+    sectionList->setProperty(openscpui::kSectionListProperty, true);
 }
 
 void SettingsDialog::recalcSectionListWidth(QListWidget *sectionList) const {
@@ -840,7 +840,8 @@ void SettingsDialog::recalcSectionListWidth(QListWidget *sectionList) const {
 }
 
 QWidget *SettingsDialog::createFormPage(const PageBuildContext &ctx,
-                                        const QString &title) {
+                                        const QString &title,
+                                        const QString &iconName) {
     auto *scroll = new QScrollArea(ctx.pages);
     scroll->setProperty("settingsPageScroll", true);
     scroll->setWidgetResizable(true);
@@ -856,8 +857,11 @@ QWidget *SettingsDialog::createFormPage(const PageBuildContext &ctx,
     scroll->setWidget(page);
     if (ctx.pages)
         ctx.pages->addWidget(scroll);
-    if (ctx.sectionList)
-        ctx.sectionList->addItem(title);
+    if (ctx.sectionList) {
+        const QString icon = QStringLiteral(":/assets/icons/%1.svg");
+        new QListWidgetItem(openscpui::paletteIcon(icon.arg(iconName)), title,
+                            ctx.sectionList);
+    }
     recalcSectionListWidth(ctx.sectionList);
 
     return page;
@@ -953,6 +957,9 @@ void SettingsDialog::normalizeFormAxes() {
             continue;
         label->setFixedWidth(sharedWidth);
     }
+
+    for (const QFormLayout *form : findChildren<QFormLayout *>())
+        openscpui::centerRowLabels(*form);
 
     // Rows without a label (checks) start where the labelled fields do.
     const int fieldAxisIndent = sharedWidth + kFormSpacing;
@@ -1112,7 +1119,8 @@ void SettingsDialog::addBrowsePathRow(
 }
 
 void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
-    QWidget *generalPage = createFormPage(ctx, tr("General"));
+    QWidget *generalPage = createFormPage(
+        ctx, tr("General"), QStringLiteral("action-open-settings"));
     QFormLayout *behaviorForm = addSection(generalPage, tr("Behavior"));
     langCombo_ = addComboRow(behaviorForm, generalPage, tr("Language:"));
     addComboItems(langCombo_, {{tr("Spanish"), QStringLiteral("es")},
@@ -1218,7 +1226,8 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildShortcutsPage(const PageBuildContext &ctx) {
-    QWidget *shortcutsPage = createFormPage(ctx, tr("Shortcuts"));
+    QWidget *shortcutsPage = createFormPage(
+        ctx, tr("Shortcuts"), QStringLiteral("settings-keyboard"));
     QFormLayout *shortcutsForm =
         addSection(shortcutsPage, tr("Keyboard shortcuts"));
     addFormNote(
@@ -1236,7 +1245,8 @@ void SettingsDialog::buildShortcutsPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
-    QWidget *transfersPage = createFormPage(ctx, tr("Transfers"));
+    QWidget *transfersPage = createFormPage(
+        ctx, tr("Transfers"), QStringLiteral("action-open-transfer-queue"));
     QFormLayout *behaviorForm = addSection(transfersPage, tr("Behavior"));
     existingFileMode_ = addComboRow(behaviorForm, transfersPage,
                                     tr("When a file already exists:"));
@@ -1336,7 +1346,8 @@ void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildSitesPage(const PageBuildContext &ctx) {
-    QWidget *sitesPage = createFormPage(ctx, tr("Sites"));
+    QWidget *sitesPage =
+        createFormPage(ctx, tr("Sites"), QStringLiteral("place-server"));
     QFormLayout *sitesForm = addSection(sitesPage, tr("Connection defaults"));
     defaultProtocol_ = new QComboBox(sitesPage);
     setFieldWidth(defaultProtocol_);
@@ -1376,7 +1387,8 @@ void SettingsDialog::buildSitesPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildSecurityPage(const PageBuildContext &ctx) {
-    QWidget *securityPage = createFormPage(ctx, tr("Security"));
+    QWidget *securityPage = createFormPage(ctx, tr("Security"),
+                                           QStringLiteral("settings-security"));
     QFormLayout *policiesForm =
         addSection(securityPage, tr("Connection policies"));
     defaultKnownHostsPolicy_ = new QComboBox(securityPage);
@@ -1452,7 +1464,8 @@ void SettingsDialog::buildSecurityPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildNetworkPage(const PageBuildContext &ctx) {
-    QWidget *networkPage = createFormPage(ctx, tr("Network"));
+    QWidget *networkPage =
+        createFormPage(ctx, tr("Network"), QStringLiteral("settings-network"));
     QFormLayout *networkForm = addSection(networkPage, tr("Session health"));
     sessionHealthIntervalSecSpin_ = addSpinRow(
         networkForm, networkPage, tr("Session health check interval:"), 60,
@@ -1460,7 +1473,8 @@ void SettingsDialog::buildNetworkPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildStagingPage(const PageBuildContext &ctx) {
-    QWidget *stagingPage = createFormPage(ctx, tr("Staging and drag-out"));
+    QWidget *stagingPage = createFormPage(ctx, tr("Staging and drag-out"),
+                                          QStringLiteral("settings-staging"));
     QFormLayout *folderForm = addSection(stagingPage, tr("Folder and cleanup"));
     const QString defaultStagingRoot = openscpui::defaultStagingRootPath();
     addBrowsePathRow(folderForm, stagingPage, tr("Staging folder:"),
@@ -1531,7 +1545,8 @@ void SettingsDialog::setupSectionNavigation(const PageBuildContext &ctx) {
 void SettingsDialog::buildBottomButtons(QVBoxLayout *root) {
     auto *btnRow = new QWidget(this);
     auto *buttonLayout = new QHBoxLayout(btnRow);
-    buttonLayout->setContentsMargins(0, 0, 0, 0);
+    // Their right edge is that of the fields.
+    buttonLayout->setContentsMargins(0, 0, 12, 8);
     buttonLayout->addStretch();
     closeBtn_ = new QPushButton(tr("Close"), btnRow);
     applyBtn_ = new QPushButton(tr("Apply"), btnRow);

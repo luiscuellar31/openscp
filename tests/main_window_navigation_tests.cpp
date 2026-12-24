@@ -13,6 +13,7 @@
 #include "logic/remote/RemoteOperationController.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "mock/MockSftpClient.hpp"
+#include "widgets/common/AppStyle.hpp"
 #include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/dialogs/AuthenticationInput.hpp"
@@ -2796,6 +2797,7 @@ int main(int argc, char **argv) {
     QApplication::setOrganizationName(QStringLiteral("OpenSCP-tests"));
     QApplication::setApplicationName(
         QStringLiteral("main-window-navigation-tests"));
+    QApplication::setStyle(openscpui::createAppStyle());
     QStandardPaths::setTestModeEnabled(true);
 
     openscp::testsupport::IsolatedSettings isolatedSettings;
