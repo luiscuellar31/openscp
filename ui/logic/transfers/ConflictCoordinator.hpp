@@ -18,6 +18,12 @@ enum class TransferConflictPolicy {
     NewerOnly
 };
 
+// One of the two files of a conflict, as far as it is known.
+struct ConflictFile {
+    std::optional<std::uint64_t> size;
+    std::optional<std::int64_t> mtime;
+};
+
 struct ConflictRequest {
     std::uint64_t batchId = 0;
     bool allowResume = false;

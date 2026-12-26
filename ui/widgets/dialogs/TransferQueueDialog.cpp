@@ -1121,7 +1121,7 @@ void TransferQueueDialog::buildQueueOptionsDialog() {
     speedSpin_->setObjectName(QStringLiteral("transferQueueSpeedLimit"));
     speedSpin_->setRange(0, 1'000'000);
     speedSpin_->setValue(mgr_->globalSpeedLimitKBps());
-    speedSpin_->setSuffix(QStringLiteral(" KB/s"));
+    speedSpin_->setSuffix(tr(" kB/s"));
     speedSpin_->setAccessibleName(tr("Global speed limit"));
     auto *applySpeedButton = new QPushButton(tr("Apply limit"), speedField);
     applySpeedButton->setObjectName(QStringLiteral("transferQueueApplyLimit"));
@@ -1381,7 +1381,7 @@ void TransferQueueDialog::onLimitSelected() {
     bool inputAccepted = false;
     const int speedLimitKbps = QInputDialog::getInt(
         this, tr("Limit for %n tasks", nullptr, pluralCount(eligible.size())),
-        tr("KB/s (0 = no limit)"), 0, 0, 1'000'000, 1, &inputAccepted);
+        tr("kB/s (0 = no limit)"), 0, 0, 1'000'000, 1, &inputAccepted);
     if (!inputAccepted)
         return;
     for (quint64 taskId : eligible)
@@ -1578,8 +1578,9 @@ void TransferQueueDialog::updateSummary() {
 
     const int gkb = mgr_->globalSpeedLimitKBps();
     if (badgeLimit_) {
-        badgeLimit_->setText(gkb > 0 ? tr("Global limit: %1 KB/s").arg(gkb)
-                                     : tr("Global limit: off"));
+        badgeLimit_->setText(
+            gkb > 0 ? tr("Global limit: %1").arg(formatTransferRate(gkb))
+                    : tr("Global limit: off"));
     }
 
     updateEmptyState();

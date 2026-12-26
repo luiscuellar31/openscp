@@ -57,8 +57,7 @@ class LocalFileModel final : public QFileSystemModel {
         if (index.column() == 1 && role == Qt::DisplayRole) {
             if (isDir(index))
                 return {};
-            return QLocale().formattedDataSize(size(index), 1,
-                                               QLocale::DataSizeIecFormat);
+            return formatByteSize(static_cast<quint64>(size(index)));
         }
         // Qt's own asks the system how to write each date, slow on macOS.
         if (index.column() == 3 && role == Qt::DisplayRole) {
@@ -681,11 +680,11 @@ void MainWindow::updateFreeSpace() {
                     self->updateFreeSpace();
                     return;
                 }
-                self->leftHeader_->setPlace(
-                    false, tr("This computer"),
-                    bytes < 0 ? QString()
-                              : tr("%1 free").arg(QLocale().formattedDataSize(
-                                    bytes, 1, QLocale::DataSizeIecFormat)));
+                QString space;
+                if (bytes >= 0)
+                    space = tr("%1 free").arg(
+                        formatByteSize(static_cast<quint64>(bytes)));
+                self->leftHeader_->setPlace(false, tr("This computer"), space);
             },
             Qt::QueuedConnection);
     });
@@ -784,14 +783,14 @@ QString MainWindow::panelSummary(const QTreeView &view) const {
     if ((!local && !remote) || (remote && remote->isLoading()))
         return {};
     const QModelIndexList selected = openscpui::selectedRows(view);
-    qint64 bytes = 0;
+    quint64 bytes = 0;
     bool hasFiles = false;
     for (const QModelIndex &row : selected) {
         if (local && !local->isDir(row)) {
-            bytes += local->size(row);
+            bytes += static_cast<quint64>(local->size(row));
             hasFiles = true;
         } else if (remote && !remote->isDir(row) && remote->hasSize(row)) {
-            bytes += static_cast<qint64>(remote->sizeAt(row));
+            bytes += remote->sizeAt(row);
             hasFiles = true;
         }
     }
@@ -801,11 +800,8 @@ QString MainWindow::panelSummary(const QTreeView &view) const {
     if (!selected.isEmpty()) {
         QString selection =
             tr("%n selected", nullptr, pluralCount(selected.size()));
-        if (hasFiles) {
-            selection +=
-                QStringLiteral(" (%1)").arg(QLocale().formattedDataSize(
-                    bytes, 1, QLocale::DataSizeIecFormat));
-        }
+        if (hasFiles)
+            selection += QStringLiteral(" (%1)").arg(formatByteSize(bytes));
         parts << selection;
     }
     return parts.join(QStringLiteral(", "));
@@ -830,9 +826,7 @@ void MainWindow::applyDefaultPanelColumns(QTreeView *view, bool remote) {
     const auto widthFor = [view](const QString &longest) {
         return view->fontMetrics().horizontalAdvance(longest) + 16;
     };
-    constexpr qint64 kThousandMiB = 1000LL * 1024 * 1024;
-    header->resizeSection(1, widthFor(QLocale().formattedDataSize(
-                                 kThousandMiB, 1, QLocale::DataSizeIecFormat)));
+    header->resizeSection(1, widthFor(formatByteSize(1023)));
     header->resizeSection(dateColumn,
                           widthFor(openscpui::localShortTime(
                               QDateTime(QDate(2028, 12, 28), QTime(22, 58)))));

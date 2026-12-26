@@ -2,8 +2,10 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/transfers/TransferAutoClear.hpp"
 #include "logic/transfers/TransferManager.hpp"
+#include "mock/MockSftpClient.hpp"
 #include "widgets/dialogs/TransferQueueDialog.hpp"
 
 #include <QAbstractItemModel>
@@ -11,17 +13,21 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QGuiApplication>
 #include <QHeaderView>
 #include <QIcon>
 #include <QImage>
 #include <QItemSelectionModel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPersistentModelIndex>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
 #include <QTableView>
+#include <QTemporaryDir>
 #include <QTextDocumentFragment>
+#include <QTimer>
 #include <QWindow>
 
 #include <algorithm>
@@ -885,6 +891,58 @@ OPENSCP_TEST(testBulkRemovalThroughSortedFilterAndFullClear, test) {
                    !survivor.isValid() && selection->selectedRows().isEmpty() &&
                    layouts == 1 && rowRemovals == 1,
                "full contiguous clear must empty view, selection and indexes");
+}
+
+// Two versions of a file can have almost the same size.
+OPENSCP_TEST(testAConflictTellsItsTwoFilesApart, test) {
+    const QTemporaryDir folder;
+    const QString path = folder.filePath(QStringLiteral("readme.txt"));
+    // The one on the server has 1280 bytes and no date.
+    const auto question = [&](qsizetype localSize) {
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly) ||
+            file.write(QByteArray(localSize, 'x')) != localSize)
+            return QString();
+        file.close();
+        TransferManager manager;
+        manager.setSessionIdentity(QStringLiteral("test-session"));
+        manager.setConnectionFactory(
+            [](std::stop_token,
+               std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
+                auto client = std::make_unique<openscp::MockSftpClient>();
+                openscp::SessionOptions options;
+                options.host = "demo.example";
+                options.username = "tester";
+                if (!client->connect(options, error))
+                    return nullptr;
+                return client;
+            });
+        QString details;
+        QTimer answerer;
+        QObject::connect(&answerer, &QTimer::timeout, &answerer, [&details] {
+            if (auto *box = qobject_cast<QMessageBox *>(
+                    QApplication::activeModalWidget())) {
+                details = box->informativeText();
+                box->reject();
+            }
+        });
+        answerer.start(10);
+        manager.enqueueDownload(QStringLiteral("/readme.txt"), path);
+        waitUntil([&details] { return !details.isEmpty(); });
+        return details;
+    };
+
+    const QString other = question(5);
+    test.check(other.contains(formatByteSize(1280) +
+                              QStringLiteral(", unknown date")) &&
+                   other.contains(formatByteSize(5) + QStringLiteral(", ")),
+               "the question should tell the size and the date of both: " +
+                   other.toStdString());
+    const QString alike = question(1281);
+    test.check(alike.contains(formatExactByteSize(1280)) &&
+                   alike.contains(formatExactByteSize(1281)),
+               "sizes that differ in one byte should not read the same: " +
+                   alike.toStdString());
 }
 
 } // namespace

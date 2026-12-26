@@ -372,10 +372,8 @@ class TransferManager : public QObject {
                             const std::string &rawError) const;
     ConflictResolution resolveConflict(TransferTask &task, bool allowResume,
                                        const QString &name,
-                                       const QString &sourceInfo,
-                                       const QString &destinationInfo,
-                                       std::optional<qint64> sourceMtime,
-                                       std::optional<qint64> destinationMtime);
+                                       const ConflictFile &source,
+                                       const ConflictFile &destination);
     bool chooseRenamedDestination(
         TransferTask &task,
         const std::shared_ptr<openscp::RemoteClient> &workerClient,

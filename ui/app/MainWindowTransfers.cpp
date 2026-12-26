@@ -21,7 +21,6 @@
 #include <QDropEvent>
 #include <QFileInfo>
 #include <QGuiApplication>
-#include <QLocale>
 #include <QMimeData>
 #include <QPointer>
 #include <QProgressDialog>
@@ -520,17 +519,12 @@ void MainWindow::runRemoteDownloadPrescan(
                 const auto scanJobs = state->pending;
                 for (const auto jobId : scanJobs)
                     remoteOps_->setPaused(jobId, true);
-                const QString sizeText = QLocale().formattedDataSize(
-                    static_cast<qint64>(std::min<quint64>(
-                        state->knownBytes,
-                        static_cast<quint64>(
-                            std::numeric_limits<qint64>::max()))));
                 const bool keepGoing = UiAlerts::confirm(
                     this, QMessageBox::NoIcon, tr("Very large transfer"),
                     tr("This download is very large.\n\nFound so far: %Ln "
                        "items, %1.\nPreparing it can take a long time.",
                        nullptr, pluralCount(state->discoveredItems))
-                        .arg(sizeText),
+                        .arg(formatByteSize(state->knownBytes)),
                     tr("Continue"));
                 state->thresholdPromptActive = false;
                 // Losing the connection meanwhile stopped the scan.
@@ -973,15 +967,12 @@ void MainWindow::startLocalUploadDiscovery(
             [this, state](const LocalTreeDiscoveryCounters &counters) {
                 if (state->canceled || !state->discovery)
                     return;
-                const QString knownSize = QLocale().formattedDataSize(qint64(
-                    std::min(counters.knownBytes,
-                             quint64(std::numeric_limits<qint64>::max()))));
                 const bool keepGoing = UiAlerts::confirm(
                     this, QMessageBox::NoIcon, tr("Large upload"),
                     tr("This upload is very large.\n\nFound so far: %Ln items, "
                        "%1.\nPreparing it can take a long time.",
                        nullptr, pluralCount(counters.itemCount))
-                        .arg(knownSize),
+                        .arg(formatByteSize(counters.knownBytes)),
                     tr("Continue"));
                 // Losing the connection meanwhile stopped the scan.
                 if (!state->discovery)

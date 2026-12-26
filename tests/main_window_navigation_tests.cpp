@@ -8,6 +8,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/persistence/SavedSitesPersistence.hpp"
 #include "logic/remote/RemoteModel.hpp"
@@ -46,7 +47,6 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
-#include <QLocale>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
@@ -545,9 +545,7 @@ OPENSCP_TEST(testLocalPanelShowsWhatTheRemoteOneShows, test) {
                    [&] { return !report.data().toString().isEmpty(); },
                    std::chrono::milliseconds(5000)),
                "the panel should list its folder");
-    test.check(report.data().toString() ==
-                       QLocale().formattedDataSize(
-                           4321, 1, QLocale::DataSizeIecFormat) &&
+    test.check(report.data().toString() == formatByteSize(4321) &&
                    assets.data().toString().isEmpty(),
                "sizes should read as the remote panel's: " +
                    report.data().toString().toStdString());
@@ -1643,22 +1641,22 @@ OPENSCP_TEST(testEachPanelCountsWhatItHolds, test) {
     };
     select(QStringLiteral("a.txt"));
     select(QStringLiteral("b.txt"));
-    test.check(shows(QStringLiteral("3 items, 2 selected (%1)")
-                         .arg(QLocale().formattedDataSize(
-                             8, 1, QLocale::DataSizeIecFormat))),
-               "selected files should be counted with their size: " +
-                   summary->text().toStdString());
+    test.check(
+        shows(
+            QStringLiteral("3 items, 2 selected (%1)").arg(formatByteSize(8))),
+        "selected files should be counted with their size: " +
+            summary->text().toStdString());
     selection->clearSelection();
     select(QStringLiteral("assets"));
     test.check(shows(QStringLiteral("3 items, 1 selected")),
                "a folder alone should have no size: " +
                    summary->text().toStdString());
     select(QStringLiteral("b.txt"));
-    test.check(shows(QStringLiteral("3 items, 2 selected (%1)")
-                         .arg(QLocale().formattedDataSize(
-                             5, 1, QLocale::DataSizeIecFormat))),
-               "rows selected apart should be counted together: " +
-                   summary->text().toStdString());
+    test.check(
+        shows(
+            QStringLiteral("3 items, 2 selected (%1)").arg(formatByteSize(5))),
+        "rows selected apart should be counted together: " +
+            summary->text().toStdString());
 
     window.statusBar()->showMessage(QStringLiteral("Copied: 1"), 60000);
     parts.rightPath->pathRequested(root.filePath(QStringLiteral("assets")));

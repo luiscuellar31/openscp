@@ -1289,7 +1289,7 @@ void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
         QString(), 90, 1, tr("Maximum number of concurrent transfers."));
     globalSpeedDefaultSpin_ = addSpinRow(
         concurrencyForm, transfersPage, tr("Default global limit:"), 0,
-        1'000'000, 0, tr(" KB/s"), 120, 1, tr("0 = no global speed limit."));
+        1'000'000, 0, tr(" kB/s"), 120, 1, tr("0 = no global speed limit."));
     localFileDurability_ = new QComboBox(transfersPage);
     localFileDurability_->setObjectName(
         QStringLiteral("settingsLocalFileDurability"));
@@ -1498,8 +1498,8 @@ void SettingsDialog::buildStagingPage(const PageBuildContext &ctx) {
         tr("Item count threshold to request confirmation for large batches."));
     stagingConfirmMiBSpin_ = addSpinRow(
         limitsForm, stagingPage, tr("Confirm from size:"), 128, 1024 * 1024,
-        openscpui::settingskeys::kDefaultStagingConfirmationMiB, tr(" MiB"),
-        120, 1,
+        openscpui::settingskeys::kDefaultStagingConfirmationMiB, tr(" MB"), 120,
+        1,
         tr("Estimated size threshold to request confirmation for large "
            "batches."));
     auto *rowWidget = new QWidget(stagingPage);

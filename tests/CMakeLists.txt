@@ -201,6 +201,7 @@ openscp_add_test(openscp_accessibility_widget_tests
 )
 openscp_add_test(openscp_transfer_queue_dialog_tests
     SOURCES transfer_queue_dialog_tests.cpp
+    INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/core/src
     LINK_LIBRARIES openscp_ui_widgets
 )
 openscp_add_test(openscp_transfer_strip_tests

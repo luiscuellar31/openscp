@@ -28,11 +28,6 @@ void closeSyncProgress(QPointer<QProgressDialog> &progress) {
     progress.clear();
 }
 
-qint64 displayableByteCount(quint64 bytes) {
-    return static_cast<qint64>(std::min<quint64>(
-        bytes, static_cast<quint64>(std::numeric_limits<qint64>::max())));
-}
-
 } // namespace
 
 QProgressDialog *MainWindow::makeComparisonProgress(const QString &label) {
@@ -54,20 +49,15 @@ void MainWindow::initializeSyncCoordinator() {
         return;
     syncCoordinator_ = new SyncCoordinator(remoteOps_, transferMgr_, this);
 
-    connect(
-        syncCoordinator_, &SyncCoordinator::progressChanged, this,
-        [this](quint64 items, quint64 bytes, const QString &path) {
-            if (!syncProgress_)
-                return;
-            syncProgress_->setLabelText(
-                tr("Comparing folders… %Ln items, %1\n%2", nullptr,
-                   pluralCount(items))
-                    .arg(QLocale().formattedDataSize(
-                             static_cast<qint64>(std::min<quint64>(
-                                 bytes,
-                                 quint64(std::numeric_limits<qint64>::max())))),
-                         path));
-        });
+    connect(syncCoordinator_, &SyncCoordinator::progressChanged, this,
+            [this](quint64 items, quint64 bytes, const QString &path) {
+                if (!syncProgress_)
+                    return;
+                syncProgress_->setLabelText(
+                    tr("Comparing folders… %Ln items, %1\n%2", nullptr,
+                       pluralCount(items))
+                        .arg(formatByteSize(bytes), path));
+            });
     connect(
         syncCoordinator_, &SyncCoordinator::preparationCanceled, this, [this] {
             closeSyncProgress(syncProgress_);
@@ -87,10 +77,7 @@ void MainWindow::initializeSyncCoordinator() {
                 tr("These folders are very large.\n\nFound so far: %Ln items, "
                    "%1.\nComparing them can take a long time.",
                    nullptr, pluralCount(items))
-                    .arg(QLocale().formattedDataSize(
-                        static_cast<qint64>(std::min<quint64>(
-                            bytes,
-                            quint64(std::numeric_limits<qint64>::max()))))),
+                    .arg(formatByteSize(bytes)),
                 tr("Continue"));
             // Losing the connection meanwhile stopped the comparison.
             if (!syncCoordinator_->isPreparing())
@@ -211,15 +198,11 @@ void MainWindow::connectChecksumFlow(
                 completed, std::numeric_limits<int>::max())));
             QString byteProgress;
             if (processedBytes > 0 || totalBytes > 0) {
-                byteProgress =
-                    totalBytes > 0
-                        ? tr("%1 of %2")
-                              .arg(QLocale().formattedDataSize(
-                                       displayableByteCount(processedBytes)),
-                                   QLocale().formattedDataSize(
-                                       displayableByteCount(totalBytes)))
-                        : QLocale().formattedDataSize(
-                              displayableByteCount(processedBytes));
+                byteProgress = formatByteSize(processedBytes);
+                if (totalBytes > 0)
+                    byteProgress =
+                        tr("%1 of %2")
+                            .arg(byteProgress, formatByteSize(totalBytes));
             }
             syncProgress_->setLabelText(
                 tr("Calculating SHA-256 checksums…\n"

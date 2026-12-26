@@ -3,8 +3,10 @@
 
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/TimeUtils.hpp"
+#include "logic/common/UiFormatters.hpp"
 
 #include <QCollator>
+#include <QLocale>
 #include <QMimeData>
 #include <QVariant>
 
@@ -77,8 +79,7 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
                 return QVariant();
             if (!item.hasSize)
                 return QStringLiteral("—");
-            return locale_.formattedDataSize(static_cast<qint64>(item.size), 1,
-                                             QLocale::DataSizeIecFormat);
+            return formatByteSize(item.size);
         case 2:
             if (item.mtime > 0)
                 return openscpui::localShortTime(item.mtime);
@@ -100,15 +101,12 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
         if (!item.hasSize) {
             return tr("Size: unknown (not provided by the server)");
         }
-        QString tip = tr("File");
-        const QString human = locale_.formattedDataSize(
-            static_cast<qint64>(item.size), 1, QLocale::DataSizeIecFormat);
-        const QString bytes =
-            locale_.toString(static_cast<qulonglong>(item.size));
-        tip += QString(" • %1 (%2 bytes)").arg(human, bytes);
+        QStringList details{tr("File"), formatByteSize(item.size)};
+        if (item.size >= 1024)
+            details << formatExactByteSize(item.size);
         if (item.mtime > 0)
-            tip += " • " + openscpui::localShortTime(item.mtime);
-        return tip;
+            details << openscpui::localShortTime(item.mtime);
+        return details.join(QStringLiteral(", "));
     }
     return {};
 }

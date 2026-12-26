@@ -4,7 +4,6 @@
 
 #include <QAbstractTableModel>
 #include <QIcon>
-#include <QLocale>
 
 #include <functional>
 #include <utility>
@@ -72,7 +71,6 @@ class RemoteModel : public QAbstractTableModel {
         quint32 mode;
     };
     std::vector<Item> items_;
-    QLocale locale_;
     IconFor iconFor_;
     bool showHidden_ = false; // hide names starting with '.' if false
     bool loading_ = false;

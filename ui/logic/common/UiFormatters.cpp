@@ -1,19 +1,25 @@
 #include "logic/common/UiFormatters.hpp"
 
-#include <array>
+#include <QCoreApplication>
+#include <QLocale>
+
+#include <algorithm>
 
 QString formatByteSize(quint64 bytes) {
-    static constexpr std::array<const char *, 5> units{"B", "KiB", "MiB", "GiB",
-                                                       "TiB"};
-    double value = static_cast<double>(bytes);
-    std::size_t unitIndex = 0;
-    while (value >= 1024.0 && unitIndex + 1 < units.size()) {
+    const auto size = static_cast<qint64>(std::min(
+        bytes, static_cast<quint64>(std::numeric_limits<qint64>::max())));
+    double value = static_cast<double>(size);
+    while (value >= 1024.0)
         value /= 1024.0;
-        ++unitIndex;
-    }
-    const int precision = unitIndex > 0 && value < 10.0 ? 1 : 0;
-    return QStringLiteral("%1 %2").arg(QString::number(value, 'f', precision),
-                                       QString::fromLatin1(units[unitIndex]));
+    // A decimal tells 1.5 MB from 1.9 MB, but adds nothing to 48 MB.
+    const int decimals = value < 9.95 ? 1 : 0;
+    return QLocale().formattedDataSize(size, decimals,
+                                       QLocale::DataSizeTraditionalFormat);
+}
+
+QString formatExactByteSize(quint64 bytes) {
+    return QCoreApplication::translate("MainWindow", "%1 bytes")
+        .arg(QLocale().toString(bytes));
 }
 
 QString formatTransferRate(double kibibytesPerSecond) {

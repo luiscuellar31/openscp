@@ -448,9 +448,7 @@ void DragAwareTreeView::finishRemoteDragEnumeration() {
         return;
     }
 
-    QString bytesText =
-        QLocale().formattedDataSize(static_cast<qint64>(enumStats_.totalBytes),
-                                    1, QLocale::DataSizeIecFormat);
+    QString bytesText = formatByteSize(enumStats_.totalBytes);
     if (enumStats_.anySizeUnknown) {
         bytesText = QStringLiteral("~%1 (%2)")
                         .arg(bytesText)
@@ -514,15 +512,9 @@ bool DragAwareTreeView::confirmRemoteDragThreshold(
                                  : static_cast<QWidget *>(this);
     QString sizePart;
     if (tooBig) {
-        sizePart = stats.anySizeUnknown
-                       ? QString(" (%1)").arg(
-                             tr("~%1 (some unknown)")
-                                 .arg(QLocale().formattedDataSize(
-                                     static_cast<qint64>(stats.totalBytes), 1,
-                                     QLocale::DataSizeIecFormat)))
-                       : QString(" (%1)").arg(QLocale().formattedDataSize(
-                             static_cast<qint64>(stats.totalBytes), 1,
-                             QLocale::DataSizeIecFormat));
+        const QString size = formatByteSize(stats.totalBytes);
+        sizePart = QStringLiteral(" (%1)").arg(
+            stats.anySizeUnknown ? tr("~%1 (some unknown)").arg(size) : size);
     }
     return UiAlerts::confirm(
         parent, QMessageBox::NoIcon, tr("Preparing files…"),

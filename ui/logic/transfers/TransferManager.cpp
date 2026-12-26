@@ -3,6 +3,7 @@
 
 #include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/transfers/MarkOfTheWeb.hpp"
 #include "openscp/RemoteClient.hpp"
@@ -62,6 +63,22 @@ bool keepsPartialData(const TransferTask &task) {
     return task.phase == TransferPhase::Transfer && task.bytesDone > 0 &&
            (task.type == TransferTask::Type::Download ||
             task.type == TransferTask::Type::Upload);
+}
+
+ConflictFile conflictFile(const QFileInfo &local) {
+    if (!local.exists())
+        return {};
+    return {static_cast<quint64>(local.size()),
+            local.lastModified().toSecsSinceEpoch()};
+}
+
+ConflictFile conflictFile(const openscp::FileInfo &remote) {
+    ConflictFile file;
+    if (remote.has_size)
+        file.size = remote.size;
+    if (remote.mtime)
+        file.mtime = static_cast<qint64>(remote.mtime);
+    return file;
 }
 
 const char *statusName(Status status) {
@@ -2234,14 +2251,31 @@ bool TransferManager::isTransportFailure(
 
 ConflictResolution TransferManager::resolveConflict(
     TransferTask &task, bool allowResume, const QString &name,
-    const QString &sourceInfo, const QString &destinationInfo,
-    std::optional<qint64> sourceMtime, std::optional<qint64> destinationMtime) {
+    const ConflictFile &source, const ConflictFile &destination) {
     const ConflictRequest request{
         task.batchId,
         allowResume,
-        sourceMtime,
-        destinationMtime,
+        source.mtime,
+        destination.mtime,
     };
+    // Two sizes that differ should not read the same.
+    const bool everyByte =
+        source.size && destination.size && *source.size != *destination.size &&
+        formatByteSize(*source.size) == formatByteSize(*destination.size);
+    const auto details = [everyByte](const ConflictFile &file) {
+        const QString size =
+            !file.size
+                ? QCoreApplication::translate("TransferManager", "unknown size")
+            : everyByte ? formatExactByteSize(*file.size)
+                        : formatByteSize(*file.size);
+        const QString date =
+            file.mtime ? openscpui::localShortTime(quint64(*file.mtime))
+                       : QCoreApplication::translate("TransferManager",
+                                                     "unknown date");
+        return QStringLiteral("%1, %2").arg(size, date);
+    };
+    const QString sourceInfo = details(source);
+    const QString destinationInfo = details(destination);
     const auto promptResolver = [this, taskId = task.taskId, name, sourceInfo,
                                  destinationInfo](
                                     const ConflictRequest &promptRequest) {
@@ -2445,25 +2479,9 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
             }
             if (exists) {
                 const QFileInfo localInfo(task.src);
-                const QString sourceInfo = QStringLiteral("%1 bytes, %2")
-                                               .arg(localInfo.size())
-                                               .arg(openscpui::localShortTime(
-                                                   localInfo.lastModified()));
-                const QString destinationInfo =
-                    QStringLiteral("%1 bytes, %2")
-                        .arg(remoteInfo.size)
-                        .arg(remoteInfo.mtime
-                                 ? openscpui::localShortTime(remoteInfo.mtime)
-                                 : QStringLiteral("?"));
                 const auto decision = resolveConflict(
                     task, caps.can_resume_upload, localInfo.fileName(),
-                    sourceInfo, destinationInfo,
-                    localInfo.exists()
-                        ? std::optional<qint64>(
-                              localInfo.lastModified().toSecsSinceEpoch())
-                        : std::nullopt,
-                    remoteInfo.mtime ? std::optional<qint64>(remoteInfo.mtime)
-                                     : std::nullopt);
+                    conflictFile(localInfo), conflictFile(remoteInfo));
                 if (decision.canceled)
                     return PrecheckOutcome::Canceled;
                 if (decision.policy == Policy::Skip)
@@ -2600,26 +2618,10 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                 caps.can_stat && caps.can_read_metadata &&
                 workerClient->stat(task.src.toStdString(), remoteInfo,
                                    statError);
-            const QString sourceInfo =
-                hasRemoteInfo
-                    ? QStringLiteral("%1 bytes, %2")
-                          .arg(remoteInfo.size)
-                          .arg(remoteInfo.mtime
-                                   ? openscpui::localShortTime(remoteInfo.mtime)
-                                   : QStringLiteral("?"))
-                    : QStringLiteral("? bytes, ?");
-            const QString destinationInfo =
-                QStringLiteral("%1 bytes, %2")
-                    .arg(localInfo.size())
-                    .arg(openscpui::localShortTime(localInfo.lastModified()));
             const auto decision = resolveConflict(
                 task, caps.can_resume_download, localInfo.fileName(),
-                sourceInfo, destinationInfo,
-                hasRemoteInfo && remoteInfo.mtime
-                    ? std::optional<qint64>(remoteInfo.mtime)
-                    : std::nullopt,
-                std::optional<qint64>(
-                    localInfo.lastModified().toSecsSinceEpoch()));
+                hasRemoteInfo ? conflictFile(remoteInfo) : ConflictFile{},
+                conflictFile(localInfo));
             if (decision.canceled)
                 return PrecheckOutcome::Canceled;
             if (decision.policy == Policy::Skip)

@@ -34,6 +34,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -95,14 +96,34 @@ OPENSCP_TEST(testRemoteEntryNameSafety, test) {
 }
 
 OPENSCP_TEST(testByteFormatting, test) {
-    test.check(formatByteSize(0) == QStringLiteral("0 B"),
-               "zero bytes should use the byte unit");
-    test.check(formatByteSize(1536) == QStringLiteral("1.5 KiB"),
-               "binary byte sizes should use IEC units");
-    test.check(formatTransferRate(1.5) == QStringLiteral("1.5 KiB/s"),
+    const QLocale original;
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    for (const auto &[bytes, expected] :
+         {std::pair<quint64, const char *>{0, "0 bytes"},
+          {1023, "1,023 bytes"},
+          {1536, "1.5 kB"},
+          {10220, "10 kB"},
+          {48000000, "46 MB"},
+          {5ULL << 30, "5.0 GB"}}) {
+        const QString text = formatByteSize(bytes);
+        test.check(text == QLatin1String(expected),
+                   std::string(expected) + " was " + text.toStdString());
+    }
+    test.check(
+        !formatByteSize(std::numeric_limits<quint64>::max()).startsWith(u'-'),
+        "a size that a server makes up should not turn negative");
+    test.check(formatExactByteSize(1572864) ==
+                   QStringLiteral("1,572,864 bytes"),
+               "the exact size should count every byte");
+    test.check(formatTransferRate(1.5) == QStringLiteral("1.5 kB/s"),
                "transfer rates should reuse byte-size formatting");
     test.check(formatTransferRate(0.0) == QString::fromUtf8("—"),
                "unknown transfer rates should use an em dash");
+
+    QLocale::setDefault(QLocale(QLocale::Spanish, QLocale::Spain));
+    test.check(formatByteSize(1536) == QStringLiteral("1,5 kB"),
+               "sizes should use the decimal sign of the user's language");
+    QLocale::setDefault(original);
 }
 
 // "02:34" read as an hour of the day.
