@@ -84,11 +84,12 @@ other than 22, and connect again to check the new fingerprint.
 ## Deleting
 
 On this computer, Delete moves the selection to the Trash, or to the Recycle Bin
-on Windows. **Settings → General → On local delete** can make it permanent
-instead. What the Trash does not take is deleted permanently only after a second
-question, which names up to five items. That happens on many network disks, with
-links in the Flatpak, and with links, folders and read-only files in the Snap.
-On a server, and in a synchronization, deleting is always permanent.
+on Windows. **Settings → General → When deleting on this computer** can make it
+permanent instead. What the Trash does not take is deleted permanently only
+after a second question, which names up to five items. That happens on many
+network disks, with links in the Flatpak, and with links, folders and read-only
+files in the Snap. On a server, and in a synchronization, deleting is always
+permanent.
 
 The question names the item, or says how many would go and from which folder. On
 this computer, OpenSCP never deletes, moves or replaces a whole disk, the home

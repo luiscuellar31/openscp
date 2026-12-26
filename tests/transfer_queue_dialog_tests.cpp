@@ -258,7 +258,8 @@ OPENSCP_TEST(testSkippedDependentsCountAsErrors, test) {
         QStringLiteral("transferQueueMenuButton"));
     QAction *clearFailed = nullptr;
     for (QAction *action : queueMenu->menu()->actions()) {
-        if (action->text() == TransferQueueDialog::tr("Clear failed/canceled"))
+        if (action->text() ==
+            TransferQueueDialog::tr("Remove failed or canceled"))
             clearFailed = action;
     }
     test.check(clearFailed && waitUntil([&] {

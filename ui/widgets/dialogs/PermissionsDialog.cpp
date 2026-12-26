@@ -45,16 +45,16 @@ PermissionsDialog::PermissionsDialog(const QString &path, QWidget *parent)
     presets_->addItem(tr("File (644)"), 0644);
     presets_->addItem(tr("Executable file (755)"), 0755);
     presets_->addItem(tr("Private (600)"), 0600);
-    presets_->addItem(tr("Private directory (700)"), 0700);
+    presets_->addItem(tr("Private folder (700)"), 0700);
     presets_->addItem(tr("Shared (664)"), 0664);
-    presets_->addItem(tr("Shared directory (775)"), 0775);
+    presets_->addItem(tr("Shared folder (775)"), 0775);
     presetLabel->setBuddy(presets_);
     lay->addWidget(presets_, 4, 1, 1, 3);
 
     octalPreview_ = new QLabel(this);
     lay->addWidget(octalPreview_, 5, 0, 1, 4);
 
-    recursive_ = new QCheckBox(tr("Apply recursively to subfolders"), this);
+    recursive_ = new QCheckBox(tr("Also apply to everything inside"), this);
     lay->addWidget(recursive_, 6, 0, 1, 4);
 
     auto *dialogButtons = new QDialogButtonBox(

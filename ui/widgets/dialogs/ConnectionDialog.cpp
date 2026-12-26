@@ -6,6 +6,7 @@
 #include "widgets/common/Appearance.hpp"
 #include "widgets/common/KeyboardFocusIndicator.hpp"
 #include "widgets/common/PaletteIcon.hpp"
+#include "widgets/dialogs/ConnectionChoices.hpp"
 
 #include <QAbstractButton>
 #include <QByteArray>
@@ -283,9 +284,9 @@ ConnectionDialog::ConnectionDialog(QWidget *parent) : QDialog(parent) {
 void ConnectionDialog::addSiteRows() {
     siteName_ = makeTextField(tr("My server"), this);
     siteName_->setObjectName(QStringLiteral("connectionSiteName"));
-    saveSite_ = new QCheckBox(tr("Save to saved sites"), this);
+    saveSite_ = new QCheckBox(tr("Save this site"), this);
     saveSite_->setChecked(true);
-    saveCredentials_ = new QCheckBox(tr("Save passwords/passphrases"), this);
+    saveCredentials_ = new QCheckBox(tr("Save the passwords too"), this);
 
     formLayout_->addRow(tr("Site name:"), siteName_);
     siteNameLabel_ = formLayout_->labelForField(siteName_);
@@ -304,21 +305,7 @@ void ConnectionDialog::addServerRows() {
                        static_cast<int>(openscp::Protocol::WebDav));
 
     scpMode_ = new QComboBox(this);
-    scpMode_->addItem(tr("Automatic (safe SFTP uploads)"),
-                      static_cast<int>(openscp::ScpTransferMode::Auto));
-    scpMode_->addItem(tr("SCP only (uploads are non-atomic)"),
-                      static_cast<int>(openscp::ScpTransferMode::ScpOnly));
-    scpMode_->setItemData(
-        0,
-        tr("Uploads use a temporary remote file and atomic rename through "
-           "SFTP."),
-        Qt::ToolTipRole);
-    scpMode_->setItemData(
-        1,
-        tr("Classic SCP writes directly to the final remote path and "
-           "replaces a file of the same name without asking. A canceled or "
-           "failed upload may leave a partial destination."),
-        Qt::ToolTipRole);
+    openscpui::addScpModes(*scpMode_);
 
     ftpsMode_ = new QComboBox(this);
     ftpsMode_->addItem(tr("Automatic (based on port)"),
@@ -331,12 +318,12 @@ void ConnectionDialog::addServerRows() {
     webDavScheme_ = new QComboBox(this);
     webDavScheme_->addItem(tr("HTTPS (recommended)"),
                            static_cast<int>(openscp::WebDavScheme::Https));
-    webDavScheme_->addItem(tr("HTTP (insecure)"),
+    webDavScheme_->addItem(tr("HTTP (not encrypted)"),
                            static_cast<int>(openscp::WebDavScheme::Http));
     webDavBasePath_ = makeTextField(QStringLiteral("/"), this);
     webDavBasePath_->setText(QStringLiteral("/"));
     webDavBasePath_->setToolTip(
-        tr("Remote paths are confined below this WebDAV collection."));
+        tr("You will only see what is inside this folder."));
 
     // No implicit host or user, to avoid accidental connections.
     host_ = makeTextField(QString(), this);
@@ -355,9 +342,10 @@ void ConnectionDialog::addServerRows() {
     formLayout_->addRow(tr("Protocol:"), protocol_);
     formLayout_->addRow(tr("SCP mode:"), scpMode_);
     formLayout_->addRow(tr("FTPS mode:"), ftpsMode_);
-    formLayout_->addRow(tr("WebDAV scheme:"), webDavScheme_);
-    formLayout_->addRow(tr("WebDAV base path:"), webDavBasePath_);
-    formLayout_->addRow(tr("Host / Port:"), makeFieldRow(host_, port_, this));
+    formLayout_->addRow(tr("Connection:"), webDavScheme_);
+    formLayout_->addRow(tr("WebDAV folder:"), webDavBasePath_);
+    formLayout_->addRow(tr("Server and port:"),
+                        makeFieldRow(host_, port_, this));
     formLayout_->addRow(tr("User:"), user_);
     formLayout_->addRow(tr("Password:"),
                         makeFieldRow(pass_, showPassword, this));
@@ -366,8 +354,7 @@ void ConnectionDialog::addServerRows() {
 void ConnectionDialog::addPathRows() {
     pathsSection_ = new ConnectionDisclosureHeader(
         tr("Startup folders"), QStringLiteral("connectionPathsSection"), this);
-    initialLocalPath_ =
-        makeTextField(tr("Home/current directory when empty"), this);
+    initialLocalPath_ = makeTextField(tr("Stay in the current folder"), this);
     auto *chooseLocalPath = new QPushButton(tr("Choose…"), this);
     chooseLocalPath->setAutoDefault(false);
     connect(chooseLocalPath, &QPushButton::clicked, this, [this] {
@@ -375,7 +362,7 @@ void ConnectionDialog::addPathRows() {
                                   ? QDir::homePath()
                                   : initialLocalPath_->text().trimmed();
         const QString selectedPath = QFileDialog::getExistingDirectory(
-            this, tr("Select initial local path"), start);
+            this, tr("Choose the folder to start in"), start);
         if (!selectedPath.isEmpty())
             initialLocalPath_->setText(QDir::cleanPath(selectedPath));
     });
@@ -388,13 +375,13 @@ void ConnectionDialog::addPathRows() {
         QStringLiteral("connectionInitialRemotePath"));
     initialRemotePath_->setText(QStringLiteral("/"));
     rememberLastPaths_ =
-        new QCheckBox(tr("Remember the last local and remote paths"), this);
+        new QCheckBox(tr("Remember the last folders of both sides"), this);
     rememberLastPaths_->setObjectName(
         QStringLiteral("connectionRememberLastPaths"));
 
     formLayout_->addRow(pathsSection_);
-    formLayout_->addRow(tr("Initial local path:"), initialLocalPathRow_);
-    formLayout_->addRow(tr("Initial remote path:"), initialRemotePath_);
+    formLayout_->addRow(tr("On this computer:"), initialLocalPathRow_);
+    formLayout_->addRow(tr("On the server:"), initialRemotePath_);
     formLayout_->addRow(QString(), rememberLastPaths_);
 }
 
@@ -404,7 +391,7 @@ void ConnectionDialog::addSshKeyRows() {
     keyPath_ = makeTextField(tr("~/.ssh/id_ed25519"), this);
     keyPathRow_ =
         makeFieldRow(keyPath_,
-                     makeFileChooser(keyPath_, tr("Select private key"),
+                     makeFileChooser(keyPath_, tr("Choose the private key"),
                                      QDir::homePath() + "/.ssh"),
                      this);
     keyPathRow_->setObjectName(QStringLiteral("connectionSshKeyPathRow"));
@@ -414,7 +401,7 @@ void ConnectionDialog::addSshKeyRows() {
     keyPassRow_->setObjectName(QStringLiteral("connectionSshKeyPassphraseRow"));
 
     formLayout_->addRow(sshKeySection_);
-    formLayout_->addRow(tr("Private key path:"), keyPathRow_);
+    formLayout_->addRow(tr("Private key:"), keyPathRow_);
     formLayout_->addRow(tr("Key passphrase:"), keyPassRow_);
 }
 
@@ -441,7 +428,7 @@ void ConnectionDialog::addNetworkRows() {
     proxyPassRow_ = makeFieldRow(
         proxyPass_, makeRevealButton(proxyPass_, tr("Show password")), this);
 
-    jumpEnabled_ = new QCheckBox(tr("Use SSH jump host (bastion)"), this);
+    jumpEnabled_ = new QCheckBox(tr("Connect through an SSH jump host"), this);
     jumpEnabled_->setObjectName(QStringLiteral("connectionJumpEnabled"));
     jumpHost_ = makeTextField(tr("bastion.example.com"), this);
     jumpHost_->setObjectName(QStringLiteral("connectionJumpHost"));
@@ -451,79 +438,64 @@ void ConnectionDialog::addNetworkRows() {
     jumpKeyPath_ = makeTextField(tr("optional"), this);
     jumpKeyPathRow_ = makeFieldRow(
         jumpKeyPath_,
-        makeFileChooser(jumpKeyPath_, tr("Select jump private key"),
+        makeFileChooser(jumpKeyPath_,
+                        tr("Choose the private key of the jump host"),
                         QDir::homePath() + "/.ssh"),
         this);
 
     formLayout_->addRow(networkSection_);
     formLayout_->addRow(tr("Proxy:"), proxyType_);
-    formLayout_->addRow(tr("Proxy host / port:"), proxyHostPortRow_);
+    formLayout_->addRow(tr("Proxy server and port:"), proxyHostPortRow_);
     formLayout_->addRow(tr("Proxy user:"), proxyUser_);
     formLayout_->addRow(tr("Proxy password:"), proxyPassRow_);
     formLayout_->addRow(QString(), jumpEnabled_);
-    formLayout_->addRow(tr("Jump host / port:"), jumpHostPortRow_);
-    formLayout_->addRow(tr("Jump user:"), jumpUser_);
-    formLayout_->addRow(tr("Jump private key:"), jumpKeyPathRow_);
+    formLayout_->addRow(tr("Jump host and port:"), jumpHostPortRow_);
+    formLayout_->addRow(tr("Jump host user:"), jumpUser_);
+    formLayout_->addRow(tr("Jump host private key:"), jumpKeyPathRow_);
 }
 
 void ConnectionDialog::addSecurityRows() {
     securitySection_ = new ConnectionDisclosureHeader(
         tr("Security"), QStringLiteral("connectionSecuritySection"), this);
     khPath_ = makeTextField(tr("~/.ssh/known_hosts"), this);
-    khPathRow_ = makeFieldRow(khPath_,
-                              makeFileChooser(khPath_, tr("Select known_hosts"),
-                                              QDir::homePath() + "/.ssh"),
-                              this);
+    khPathRow_ =
+        makeFieldRow(khPath_,
+                     makeFileChooser(khPath_, tr("Choose the known_hosts file"),
+                                     QDir::homePath() + "/.ssh"),
+                     this);
     khPathRow_->setObjectName(QStringLiteral("connectionKnownHostsPathRow"));
     khPolicy_ = new QComboBox(this);
-    khPolicy_->addItem(tr("Strict"),
-                       static_cast<int>(openscp::KnownHostsPolicy::Strict));
-    khPolicy_->addItem(tr("Accept new (TOFU)"),
-                       static_cast<int>(openscp::KnownHostsPolicy::AcceptNew));
-    khPolicy_->addItem(
-        tr("No verification (double confirmation, expires in %1 min)")
-            .arg(openscpui::effectiveNoHostVerificationTtlMinutes(
-                openscpui::AppSettings())),
-        static_cast<int>(openscp::KnownHostsPolicy::Off));
-
+    openscpui::addServerChecks(*khPolicy_);
     integrityPolicy_ = new QComboBox(this);
-    integrityPolicy_->addItem(
-        tr("Optional (recommended)"),
-        static_cast<int>(openscp::TransferIntegrityPolicy::Optional));
-    integrityPolicy_->addItem(
-        tr("Required (strict)"),
-        static_cast<int>(openscp::TransferIntegrityPolicy::Required));
-    integrityPolicy_->addItem(
-        tr("Off (not recommended)"),
-        static_cast<int>(openscp::TransferIntegrityPolicy::Off));
-    integrityPolicy_->setToolTip(
-        tr("Checksum verification for resume and final transfer validation."));
+    openscpui::addCopyChecks(*integrityPolicy_);
 
     ftpsVerifyPeer_ =
-        new QCheckBox(tr("Verify FTPS server certificate (recommended)"), this);
-    ftpsCaPath_ = makeTextField(tr("System CA bundle"), this);
-    ftpsCaPathRow_ =
-        makeFieldRow(ftpsCaPath_,
-                     makeFileChooser(ftpsCaPath_, tr("Select FTPS CA bundle"),
-                                     QDir::homePath()),
-                     this);
-    webDavVerifyPeer_ = new QCheckBox(
-        tr("Verify WebDAV server certificate (recommended)"), this);
-    webDavCaPath_ = makeTextField(tr("System CA bundle"), this);
+        new QCheckBox(tr("Check the server certificate (recommended)"), this);
+    ftpsCaPath_ = makeTextField(tr("Those of the system"), this);
+    ftpsCaPathRow_ = makeFieldRow(
+        ftpsCaPath_,
+        makeFileChooser(ftpsCaPath_,
+                        tr("Choose a file of CA certificates (PEM)"),
+                        QDir::homePath()),
+        this);
+    webDavVerifyPeer_ =
+        new QCheckBox(tr("Check the server certificate (recommended)"), this);
+    webDavCaPath_ = makeTextField(tr("Those of the system"), this);
     webDavCaPathRow_ = makeFieldRow(
         webDavCaPath_,
-        makeFileChooser(webDavCaPath_, tr("Select WebDAV CA bundle"),
+        makeFileChooser(webDavCaPath_,
+                        tr("Choose a file of CA certificates (PEM)"),
                         QDir::homePath()),
         this);
 
     formLayout_->addRow(securitySection_);
-    formLayout_->addRow(tr("Known hosts file:"), khPathRow_);
-    formLayout_->addRow(tr("Policy:"), khPolicy_);
-    formLayout_->addRow(tr("Integrity:"), integrityPolicy_);
+    formLayout_->addRow(tr("Known servers:"), khPathRow_);
+    formLayout_->addRow(tr("Server identity:"), khPolicy_);
+    formLayout_->addRow(tr("Check the copies:"), integrityPolicy_);
     formLayout_->addRow(QString(), ftpsVerifyPeer_);
-    formLayout_->addRow(tr("FTPS CA bundle:"), ftpsCaPathRow_);
+    formLayout_->addRow(tr("Trusted certificates:"), ftpsCaPathRow_);
     formLayout_->addRow(QString(), webDavVerifyPeer_);
-    formLayout_->addRow(tr("WebDAV CA bundle:"), webDavCaPathRow_);
+    formLayout_->addRow(tr("Trusted certificates:"), webDavCaPathRow_);
     openscpui::centerRowLabels(*formLayout_);
 }
 
@@ -794,13 +766,13 @@ void ConnectionDialog::updateSectionSummaries() {
                 static_cast<openscp::KnownHostsPolicy>(
                     khPolicy_->currentData().toInt()));
             if (knownHostsPolicy == openscp::KnownHostsPolicy::AcceptNew)
-                securitySummary.push_back(tr("Accept new hosts"));
+                securitySummary.push_back(tr("Asks the first time"));
             else if (knownHostsPolicy == openscp::KnownHostsPolicy::Off)
-                securitySummary.push_back(tr("No host verification"));
+                securitySummary.push_back(tr("Does not check the server"));
         }
         if (protocol == openscp::Protocol::Ftps && ftpsVerifyPeer_ &&
             !ftpsVerifyPeer_->isChecked())
-            securitySummary.push_back(tr("Certificate verification off"));
+            securitySummary.push_back(tr("Does not check the certificate"));
         if (protocol == openscp::Protocol::WebDav && webDavVerifyPeer_ &&
             webDavScheme_) {
             const auto scheme = openscp::normalizeWebDavScheme(
@@ -808,7 +780,7 @@ void ConnectionDialog::updateSectionSummaries() {
                     webDavScheme_->currentData().toInt()));
             if (scheme == openscp::WebDavScheme::Https &&
                 !webDavVerifyPeer_->isChecked())
-                securitySummary.push_back(tr("Certificate verification off"));
+                securitySummary.push_back(tr("Does not check the certificate"));
         }
         if (caps.can_checksum && integrityPolicy_) {
             const auto integrityPolicy =
@@ -816,10 +788,10 @@ void ConnectionDialog::updateSectionSummaries() {
                     static_cast<openscp::TransferIntegrityPolicy>(
                         integrityPolicy_->currentData().toInt()));
             if (integrityPolicy == openscp::TransferIntegrityPolicy::Required) {
-                securitySummary.push_back(tr("Integrity required"));
+                securitySummary.push_back(tr("Always checks the copies"));
             } else if (integrityPolicy ==
                        openscp::TransferIntegrityPolicy::Off) {
-                securitySummary.push_back(tr("Integrity off"));
+                securitySummary.push_back(tr("Does not check the copies"));
             }
         }
         if (securitySummary.isEmpty())

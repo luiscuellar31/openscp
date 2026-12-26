@@ -84,16 +84,16 @@ el puerto no es el 22, y conéctate de nuevo para comprobar la nueva huella.
 
 ## Borrado
 
-En este equipo, Eliminar mueve la selección a la Papelera. En **Ajustes →
-General → Al eliminar en este equipo** se puede elegir que sea definitivo. Lo
-que la Papelera no acepta solo se borra para siempre después de una segunda
+En esta computadora, Eliminar mueve la selección a la Papelera. En **Ajustes →
+General → Al eliminar en esta computadora** se puede elegir que sea definitivo.
+Lo que la Papelera no acepta solo se borra para siempre después de una segunda
 pregunta, que nombra hasta cinco elementos. Eso pasa en muchos discos de red,
 con los enlaces en el Flatpak, y con los enlaces, las carpetas y los archivos de
 solo lectura en el Snap. En un servidor, y en una sincronización, borrar siempre
 es definitivo.
 
 La pregunta nombra el elemento, o dice cuántos se borrarían y de qué carpeta. En
-este equipo, OpenSCP nunca borra, mueve ni reemplaza un disco completo, la
+esta computadora, OpenSCP nunca borra, mueve ni reemplaza un disco completo, la
 carpeta personal ni una carpeta que la contenga. Una carpeta con otro disco
 montado dentro no va a la Papelera, y borrarla para siempre deja ese disco
 intacto. Una carpeta que el sistema no permite borrar conserva todo su
@@ -102,11 +102,11 @@ Cancelar lo detiene antes del siguiente elemento.
 
 Un servidor puede mostrar un enlace como la carpeta a la que lleva, como la
 `www` de muchos alojamientos web. Por FTP y SFTP, borrarlo borra solo el enlace,
-y moverlo a este equipo o cambiar los permisos de forma recursiva deja fuera los
-archivos que hay detrás; una copia sí los incluye. Para moverlos, elige la
-carpeta a la que lleva el enlace. WebDAV no distingue los enlaces, así que ahí
-borrar y mover sí alcanzan esos archivos, igual que mover desde un servidor FTP
-que oculta sus enlaces.
+y moverlo a esta computadora o cambiar los permisos de forma recursiva deja
+fuera los archivos que hay detrás; una copia sí los incluye. Para moverlos,
+elige la carpeta a la que lleva el enlace. WebDAV no distingue los enlaces, así
+que ahí borrar y mover sí alcanzan esos archivos, igual que mover desde un
+servidor FTP que oculta sus enlaces.
 
 Mover también pregunta antes, desde cualquiera de los dos paneles, y dice el
 origen y el destino. Al mover a otro disco, OpenSCP copia y después borra el
@@ -118,19 +118,20 @@ puede leer algo falla y dice qué es, en vez de dejarlo fuera.
 
 Cuando un archivo ya existe en el destino, OpenSCP pregunta. **Ajustes →
 Transferencias → Cuando un archivo ya existe** puede responder por las
-transferencias entre este equipo y un servidor: omitirlo, copiar solo lo que sea
-más reciente o conservar ambos, que añade un número al nombre del archivo nuevo.
-Un movimiento deja en su sitio lo que omite. OpenSCP sigue preguntando cuando un
-servidor no dice la fecha, en una sincronización y al abrir un archivo remoto.
-Las subidas solo con SCP no pueden mirar antes, así que reemplazan el archivo.
+transferencias entre esta computadora y un servidor: omitirlo, copiar solo lo
+que sea más reciente o conservar ambos, que añade un número al nombre del
+archivo nuevo. Un movimiento deja en su sitio lo que omite. OpenSCP sigue
+preguntando cuando un servidor no dice la fecha, en una sincronización y al
+abrir un archivo remoto. Las subidas solo con SCP no pueden mirar antes, así que
+reemplazan el archivo.
 
 La misma página permite dejar fuera `.DS_Store`, `Thumbs.db` y `desktop.ini`,
 que el Finder y el Explorador guardan en las carpetas que muestran, al subir una
 carpeta. Mover una carpeta sí se los lleva, y un archivo elegido por separado se
 sube siempre.
 
-También puede mantener despierto el equipo mientras se transfieren archivos, o
-mientras una pregunta sobre ellos espera tu respuesta. La pantalla puede
+También puede mantener despierta la computadora mientras se transfieren archivos
+o mientras una pregunta sobre ellos espera tu respuesta. La pantalla puede
 apagarse igualmente, y cerrar la tapa o elegir Reposo funcionan como siempre. En
 Linux lo hace el escritorio, a través de su portal (`xdg-desktop-portal`).
 

@@ -287,7 +287,7 @@ class TransferTaskTableModel final : public QAbstractTableModel {
             case ColSpeed:
                 return TransferQueueDialog::tr("Speed");
             case ColEta:
-                return TransferQueueDialog::tr("ETA");
+                return TransferQueueDialog::tr("Time left");
             case ColType:
                 return TransferQueueDialog::tr("Type");
             case ColSource:
@@ -374,7 +374,7 @@ class TransferTaskTableModel final : public QAbstractTableModel {
         case ColStatus:
             return transferStatusText(task.status);
         case ColProgress:
-            return QString::number(task.progress) + "%";
+            return formatPercent(task.progress);
         case ColTransferred:
             if (task.bytesTotal > 0)
                 return QString("%1 / %2").arg(formatByteSize(task.bytesDone),
@@ -391,17 +391,19 @@ class TransferTaskTableModel final : public QAbstractTableModel {
             case TransferTask::Type::Download:
                 return TransferQueueDialog::tr("Download");
             case TransferTask::Type::CreateLocalDirectory:
-                return TransferQueueDialog::tr("Create local folder");
+                return TransferQueueDialog::tr(
+                    "Create folder on this computer");
             case TransferTask::Type::CreateRemoteDirectory:
-                return TransferQueueDialog::tr("Create remote folder");
+                return TransferQueueDialog::tr("Create folder on the server");
             case TransferTask::Type::DeleteLocalFile:
-                return TransferQueueDialog::tr("Delete local file");
+                return TransferQueueDialog::tr("Delete file on this computer");
             case TransferTask::Type::DeleteLocalDirectory:
-                return TransferQueueDialog::tr("Delete local folder");
+                return TransferQueueDialog::tr(
+                    "Delete folder on this computer");
             case TransferTask::Type::DeleteRemoteFile:
-                return TransferQueueDialog::tr("Delete remote file");
+                return TransferQueueDialog::tr("Delete file on the server");
             case TransferTask::Type::DeleteRemoteDirectory:
-                return TransferQueueDialog::tr("Delete remote folder");
+                return TransferQueueDialog::tr("Delete folder on the server");
             }
             return {};
         case ColSource:
@@ -742,7 +744,7 @@ class TransferProgressDelegate final : public QStyledItemDelegate {
 
         const QRect area = item.rect.adjusted(6, 0, -6, 0);
         const int percentWidth =
-            item.fontMetrics.horizontalAdvance(QStringLiteral("100%"));
+            item.fontMetrics.horizontalAdvance(formatPercent(100));
         const int barHeight = qMin(area.height(), item.fontMetrics.height());
         QStyleOptionProgressBar bar;
         bar.state =
@@ -948,10 +950,10 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
         makeBadge(tr("Running: 0"), QStringLiteral("transferBadgeRunning"));
     badgePaused_ =
         makeBadge(tr("Paused: 0"), QStringLiteral("transferBadgePaused"));
-    badgeParallel_ = makeBadge(tr("Parallel: %1").arg(mgr_->maxConcurrent()),
+    badgeParallel_ = makeBadge(tr("At once: %1").arg(mgr_->maxConcurrent()),
                                QStringLiteral("transferBadgeParallel"));
-    badgeLimit_ = makeBadge(tr("Global limit: off"),
-                            QStringLiteral("transferBadgeLimit"));
+    badgeLimit_ =
+        makeBadge(tr("No speed limit"), QStringLiteral("transferBadgeLimit"));
     hbBadges->addWidget(badgeRunning_);
     hbBadges->addWidget(badgePaused_);
     hbBadges->addStretch();
@@ -1013,8 +1015,8 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     retryAction_ = queueMenu->addAction(tr("Retry"));
     cancelAllAction_ = queueMenu->addAction(tr("Cancel all"));
     queueMenu->addSeparator();
-    clearCompletedAction_ = queueMenu->addAction(tr("Clear completed"));
-    clearFailedAction_ = queueMenu->addAction(tr("Clear failed/canceled"));
+    clearCompletedAction_ = queueMenu->addAction(tr("Remove completed"));
+    clearFailedAction_ = queueMenu->addAction(tr("Remove failed or canceled"));
     queueMenu->addSeparator();
     QAction *queueOptionsAction = queueMenu->addAction(tr("Options…"));
     queueOptionsAction->setObjectName(
@@ -1023,13 +1025,12 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
 
     pauseAllAction_->setToolTip(tr("Pause all queued and running transfers"));
     resumeAllAction_->setToolTip(
-        tr("Resume the paused queue and paused tasks"));
+        tr("Resume the queue and the paused transfers"));
     retryAction_->setToolTip(
-        tr("Retry transfers with Error or Canceled status"));
+        tr("Retry the transfers that failed or were canceled"));
     cancelAllAction_->setToolTip(
         tr("Cancel all queued, running, and paused transfers"));
-    queueOptionsAction->setToolTip(
-        tr("Configure speed limits and automatic cleanup"));
+    queueOptionsAction->setToolTip(tr("Speed limit and queue cleanup"));
 
     closeBtn_ = new QPushButton(tr("Close"), queueActions);
     closeBtn_->setObjectName(QStringLiteral("transferQueueCloseButton"));
@@ -1122,37 +1123,39 @@ void TransferQueueDialog::buildQueueOptionsDialog() {
     speedSpin_->setRange(0, 1'000'000);
     speedSpin_->setValue(mgr_->globalSpeedLimitKBps());
     speedSpin_->setSuffix(tr(" kB/s"));
-    speedSpin_->setAccessibleName(tr("Global speed limit"));
+    speedSpin_->setAccessibleName(tr("Speed limit"));
     auto *applySpeedButton = new QPushButton(tr("Apply limit"), speedField);
     applySpeedButton->setObjectName(QStringLiteral("transferQueueApplyLimit"));
     applySpeedButton->setAccessibleDescription(
-        tr("Apply the global speed limit to the transfer queue"));
+        tr("Apply this limit to all the transfers together"));
     speedFieldLayout->addWidget(speedSpin_);
     speedFieldLayout->addWidget(applySpeedButton);
-    optionsForm->addRow(tr("Global speed limit:"), speedField);
+    optionsForm->addRow(tr("Speed limit:"), speedField);
 
     autoClearModeCombo_ = new QComboBox(queueOptionsDialog_);
     autoClearModeCombo_->setObjectName(
         QStringLiteral("transferQueueAutoClearMode"));
-    autoClearModeCombo_->addItem(tr("Off"),
+    autoClearModeCombo_->addItem(tr("Nothing"),
                                  static_cast<int>(TransferAutoClearMode::Off));
     autoClearModeCombo_->addItem(
-        tr("Completed"), static_cast<int>(TransferAutoClearMode::Completed));
+        tr("Completed transfers"),
+        static_cast<int>(TransferAutoClearMode::Completed));
     autoClearModeCombo_->addItem(
-        tr("Failed/Canceled"),
+        tr("Failed or canceled transfers"),
         static_cast<int>(TransferAutoClearMode::FailedCanceled));
     autoClearModeCombo_->addItem(
-        tr("All finished"), static_cast<int>(TransferAutoClearMode::Finished));
-    autoClearModeCombo_->setAccessibleName(tr("Automatic queue cleanup"));
-    optionsForm->addRow(tr("Automatic cleanup:"), autoClearModeCombo_);
+        tr("All finished transfers"),
+        static_cast<int>(TransferAutoClearMode::Finished));
+    autoClearModeCombo_->setAccessibleName(tr("Remove automatically"));
+    optionsForm->addRow(tr("Remove automatically:"), autoClearModeCombo_);
 
     autoClearMinutesSpin_ = new QSpinBox(queueOptionsDialog_);
     autoClearMinutesSpin_->setObjectName(
         QStringLiteral("transferQueueAutoClearDelay"));
     autoClearMinutesSpin_->setRange(1, 1440);
     autoClearMinutesSpin_->setSuffix(tr(" min"));
-    autoClearMinutesSpin_->setAccessibleName(tr("Automatic cleanup delay"));
-    optionsForm->addRow(tr("Cleanup delay:"), autoClearMinutesSpin_);
+    autoClearMinutesSpin_->setAccessibleName(tr("Remove after"));
+    optionsForm->addRow(tr("After:"), autoClearMinutesSpin_);
     optionsLayout->addLayout(optionsForm);
 
     auto *buttons =
@@ -1380,7 +1383,8 @@ void TransferQueueDialog::onLimitSelected() {
 
     bool inputAccepted = false;
     const int speedLimitKbps = QInputDialog::getInt(
-        this, tr("Limit for %n tasks", nullptr, pluralCount(eligible.size())),
+        this,
+        tr("Limit for %n transfers", nullptr, pluralCount(eligible.size())),
         tr("kB/s (0 = no limit)"), 0, 0, 1'000'000, 1, &inputAccepted);
     if (!inputAccepted)
         return;
@@ -1574,13 +1578,13 @@ void TransferQueueDialog::updateSummary() {
     if (badgePaused_)
         badgePaused_->setText(tr("Paused: %1").arg(paused));
     if (badgeParallel_)
-        badgeParallel_->setText(tr("Parallel: %1").arg(mgr_->maxConcurrent()));
+        badgeParallel_->setText(tr("At once: %1").arg(mgr_->maxConcurrent()));
 
     const int gkb = mgr_->globalSpeedLimitKBps();
     if (badgeLimit_) {
         badgeLimit_->setText(
-            gkb > 0 ? tr("Global limit: %1").arg(formatTransferRate(gkb))
-                    : tr("Global limit: off"));
+            gkb > 0 ? tr("Speed limit: %1").arg(formatTransferRate(gkb))
+                    : tr("No speed limit"));
     }
 
     updateEmptyState();
@@ -1685,10 +1689,10 @@ void TransferQueueDialog::showContextMenu(const QPoint &pos) {
     QAction *actCopySrc = menu.addAction(tr("Copy source path"));
     QAction *actCopyDst = menu.addAction(tr("Copy destination path"));
     menu.addSeparator();
-    QAction *actClearFinished = menu.addAction(tr("Clear finished"));
-    QAction *actRemove = menu.addAction(tr("Remove selected tasks"));
+    QAction *actClearFinished = menu.addAction(tr("Remove finished"));
+    QAction *actRemove = menu.addAction(tr("Remove selected"));
     QAction *actRemoveWithPartial =
-        menu.addAction(tr("Remove tasks and partial data"));
+        menu.addAction(tr("Remove selected and delete incomplete files"));
 
     actPauseSel->setEnabled(selectedState.canPause);
     actResumeSel->setEnabled(selectedState.canResume);

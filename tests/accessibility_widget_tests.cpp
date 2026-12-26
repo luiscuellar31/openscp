@@ -1320,7 +1320,7 @@ OPENSCP_TEST(testTransferQueueUsesNativeFocusAndAccessibleState, test) {
     }
     if (autoClearMode && autoClearDelay) {
         const int completedIndex = autoClearMode->findText(
-            TransferQueueDialog::tr("Completed"), Qt::MatchExactly);
+            TransferQueueDialog::tr("Completed transfers"), Qt::MatchExactly);
         autoClearMode->setCurrentIndex(completedIndex);
         flushUiEvents();
         test.check(completedIndex >= 0 && autoClearDelay->isEnabled(),
@@ -1476,38 +1476,53 @@ OPENSCP_TEST(testSettingsDownloadDurabilityFailsSafeAndPersists, test) {
     settings.sync();
 }
 
+// The same choices are found in Settings and in each connection, so they read
+// the same in both and explain themselves without opening the list.
+OPENSCP_TEST(testConnectionChoicesExplainThemselvesAlikeInBothDialogs, test) {
+    {
+        openscpui::AppSettings settings;
+        settings.clear();
+        settings.sync();
+    }
+    ConnectionDialog connection;
+    SettingsDialog settingsDialog;
+    const auto comboWith = [](QWidget &dialog, const QString &choice) {
+        const auto combos = dialog.findChildren<QComboBox *>();
+        const auto found = std::find_if(combos.cbegin(), combos.cend(),
+                                        [&choice](const QComboBox *combo) {
+                                            return combo->findText(choice) >= 0;
+                                        });
+        return found == combos.cend() ? nullptr : *found;
+    };
+    for (const QString &choice :
+         {QStringLiteral("SCP only (less safe uploads)"),
+          QStringLiteral("Do not check (not recommended)"),
+          QStringLiteral("Never (not recommended)")}) {
+        auto *inConnection = comboWith(connection, choice);
+        auto *inSettings = comboWith(settingsDialog, choice);
+        test.check(inConnection && inSettings,
+                   "both dialogs should offer " + choice.toStdString());
+        if (!inConnection || !inSettings)
+            continue;
+        const QString first = inConnection->toolTip();
+        test.check(!first.isEmpty() && first == inSettings->toolTip(),
+                   "the closed box should explain its choice in both dialogs");
+        inConnection->setCurrentText(choice);
+        test.check(!inConnection->toolTip().isEmpty() &&
+                       inConnection->toolTip() != first,
+                   "another choice should bring its own explanation");
+    }
+}
+
 OPENSCP_TEST(testSettingsShowAndKeepApplicationDefaults, test) {
     using namespace openscpui::settingskeys;
     {
         openscpui::AppSettings settings;
         settings.clear();
-        settings.setValue(kNoHostVerificationTtlMinutes, 30);
         settings.sync();
     }
 
-    const auto noVerificationText = [](QWidget &parent) {
-        for (auto *combo : parent.findChildren<QComboBox *>()) {
-            for (int index = 0; index < combo->count(); ++index) {
-                if (combo->itemText(index).startsWith(
-                        QStringLiteral("No verification")))
-                    return combo->itemText(index);
-            }
-        }
-        return QString();
-    };
-    {
-        ConnectionDialog connection;
-        test.check(noVerificationText(connection)
-                       .contains(QStringLiteral("expires in 30 min")),
-                   "the connection policy should state the configured "
-                   "exception lifetime");
-    }
-
     SettingsDialog dialog;
-    test.check(noVerificationText(dialog).contains(
-                   QStringLiteral("expires in 30 min")),
-               "the default policy should state the configured exception "
-               "lifetime");
     QList<int> spinValues;
     for (const auto *spin : dialog.findChildren<QSpinBox *>())
         spinValues << spin->value();
@@ -1544,7 +1559,7 @@ OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
     SettingsDialog &dialog = fixture.dialog;
     auto *sections = fixture.sections;
     auto *pages = fixture.pages;
-    const QList<int> expectedSectionCounts = {3, 1, 3, 1, 3, 1, 2};
+    const QList<int> expectedSectionCounts = {3, 1, 3, 2, 4, 1, 2};
     int sectionCount = 0;
     bool pageStructureMatches = true;
     bool sectionStructureMatches = true;
@@ -1700,10 +1715,10 @@ OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
 
     test.check(pages && pages->count() == 7 && pageStructureMatches,
                "every settings page should use the same responsive form base");
-    test.check(sectionCount == 14 && sectionStructureMatches &&
+    test.check(sectionCount == 16 && sectionStructureMatches &&
                    contentIsIndented,
                "every section should lead one consistently indented form");
-    test.check(noteCount == 2 && notesShareTheHeadingAxis,
+    test.check(noteCount == 3 && notesShareTheHeadingAxis,
                "settings guidance should align with its section heading");
     test.check(checkCount > 0 && checksRideIndentedSpanningRows,
                "settings checks should span their forms from the field axis");
@@ -1963,7 +1978,7 @@ OPENSCP_TEST(testSettingsLabelsAndFieldsShareAxes, test) {
                 fieldsShareAxis =
                     fieldsShareAxis && qAbs(fieldAxis - sharedFieldAxis) <= 4;
                 if (label->text() ==
-                    SettingsDialog::tr("Session health check interval:")) {
+                    SettingsDialog::tr("Check the connection every:")) {
                     int labelRow = -1;
                     QFormLayout::ItemRole labelRole = QFormLayout::SpanningRole;
                     form->getWidgetPosition(label, &labelRow, &labelRole);
@@ -2154,10 +2169,10 @@ OPENSCP_TEST(testSettingsPathsStayResponsiveAndPreserveValues, test) {
     QLabel *longTranslatedLabel = nullptr;
     for (QLabel *label : dialog.findChildren<QLabel *>()) {
         if (label->text() ==
-            SettingsDialog::tr("Session health check interval:")) {
+            SettingsDialog::tr("Check the connection every:")) {
             longTranslatedLabel = label;
             label->setText(QStringLiteral(
-                "Long translated session health check interval setting:"));
+                "Long translated name of the connection check interval:"));
             break;
         }
     }

@@ -85,7 +85,7 @@ class TransferRow final : public QWidget {
         percent_ = new QLabel(this);
         percent_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         percent_->setFixedWidth(
-            percent_->fontMetrics().horizontalAdvance(percentText(100)));
+            percent_->fontMetrics().horizontalAdvance(formatPercent(100)));
         line->addWidget(percent_);
         line->addSpacing(8);
         // With room for the longest, the bars of all the rows line up.
@@ -135,7 +135,7 @@ class TransferRow final : public QWidget {
         taskId_ = task.taskId;
         stopped_ = stopped;
         bar_->setValue(task.progress);
-        percent_->setText(percentText(task.progress));
+        percent_->setText(formatPercent(task.progress));
         detail_->setText(progressText(task));
         if (!isTerminalTransferStatus(task.status))
             endedAt_.invalidate();
@@ -165,10 +165,6 @@ class TransferRow final : public QWidget {
     }
 
     private:
-    static QString percentText(int percent) {
-        return TransferStrip::tr("%1%").arg(percent);
-    }
-
     QIcon icon_;
     ElidedLabel *name_ = nullptr;
     QProgressBar *bar_ = nullptr;

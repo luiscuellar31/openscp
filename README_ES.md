@@ -9,8 +9,8 @@
   <img src="assets/screenshots/screenshot-main-window.png" alt="OpenSCP con una carpeta local y un servidor SFTP lado a lado" width="900">
 </div>
 
-OpenSCP mueve y administra archivos entre tu equipo y un servidor. Muestra los
-archivos locales y remotos lado a lado en dos paneles, con cola de
+OpenSCP mueve y administra archivos entre tu computadora y un servidor. Muestra
+los archivos locales y remotos lado a lado en dos paneles, con cola de
 transferencias, sincronización en un sentido y opciones seguras por defecto, y
 funciona en macOS, Linux y Windows.
 
@@ -32,7 +32,7 @@ funciona en macOS, Linux y Windows.
   `known_hosts` marca como `@revoked` se rechazan, como hace OpenSSH. FTPS y
   WebDAV por HTTPS sin verificación del certificado siguen comprobando la clave
   pública del servidor, en la que confías en la primera conexión.
-- **Proxies:** SOCKS5, HTTP CONNECT y servidores de salto SSH cuando el
+- **Proxies:** SOCKS5, HTTP CONNECT y servidores intermedios SSH cuando el
   protocolo lo permite.
 - **Sincronización:** en un sentido, con vista previa, filtros y sumas de
   comprobación opcionales.
@@ -166,9 +166,9 @@ Los instaladores no tienen firma de código, así que SmartScreen muestra
 **Ejecutar de todas formas**. Igual que en macOS, la suma de verificación
 publicada es lo que te permite validar la descarga.
 
-**Abrir en terminal** y los servidores de salto SSH usan el cliente OpenSSH de
-Windows; si falta, agrega **Cliente OpenSSH** en **Características opcionales**
-de la Configuración de Windows.
+**Abrir en terminal** y los servidores intermedios SSH usan el cliente OpenSSH
+de Windows; si falta, agrega **Cliente OpenSSH** en **Características
+opcionales** de la Configuración de Windows.
 
 Como un navegador, OpenSCP marca los archivos que descarga como procedentes de
 Internet, así que Windows los revisa antes de abrirlos. Los servidores que
@@ -228,7 +228,7 @@ pasos manuales, empaquetado y solución de problemas.
 - Firmar los paquetes de Windows.
 - Probar WebDAV con una mayor variedad de servidores.
 - Ampliar la autenticación interactiva y las configuraciones empresariales de
-  proxies y servidores de salto SSH.
+  proxies y servidores intermedios SSH.
 - Añadir una paleta de comandos y temas seleccionables.
 
 ## Contribuir

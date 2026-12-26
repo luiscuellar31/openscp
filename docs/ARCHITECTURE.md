@@ -799,6 +799,9 @@ text because servers word part of them.
 Every size is written by `formatByteSize()`, in the units and with the decimal
 sign of the user's language.
 
+`ConnectionChoices` fills the lists that `ConnectionDialog` and `SettingsDialog`
+share, so that both offer the same choices in the same words.
+
 When deciding where new code belongs, start with the component that already
 owns the data. Extract a new class when it has a clear lifetime, invariant, or
 testable responsibility—not just to make another file shorter.

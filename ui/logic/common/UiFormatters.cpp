@@ -22,6 +22,10 @@ QString formatExactByteSize(quint64 bytes) {
         .arg(QLocale().toString(bytes));
 }
 
+QString formatPercent(int percent) {
+    return QCoreApplication::translate("MainWindow", "%1%").arg(percent);
+}
+
 QString formatTransferRate(double kibibytesPerSecond) {
     if (kibibytesPerSecond <= 0.0)
         return QString::fromUtf8("—");

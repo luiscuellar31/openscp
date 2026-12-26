@@ -1,4 +1,4 @@
-// Shared formatting for sizes, transfer rates and times.
+// Shared formatting for sizes, percentages, transfer rates and times.
 #pragma once
 
 #include <QString>
@@ -11,6 +11,7 @@
 [[nodiscard]] QString formatByteSize(quint64 bytes);
 // With every byte counted.
 [[nodiscard]] QString formatExactByteSize(quint64 bytes);
+[[nodiscard]] QString formatPercent(int percent);
 [[nodiscard]] QString formatTransferRate(double kibibytesPerSecond);
 // A negative time is not known.
 [[nodiscard]] QString formatTimeLeft(int seconds);

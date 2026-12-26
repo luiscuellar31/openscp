@@ -602,11 +602,18 @@ They do not exist in the source. The preview shows which ones they are.</numerus
 <context>
     <name>TransferQueueDialog</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1383"/>
         <source>Limit for %n tasks</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>Limit for %n task</numerusform>
             <numerusform>Limit for %n tasks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1387"/>
+        <source>Limit for %n transfers</source>
+        <translation>
+            <numerusform>Limit for %n transfer</numerusform>
+            <numerusform>Limit for %n transfers</numerusform>
         </translation>
     </message>
 </context>
@@ -624,7 +631,7 @@ They do not exist in the source. The preview shows which ones they are.</numerus
 <context>
     <name>openscpui::TransferStrip</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/transfers/TransferStrip.cpp" line="349"/>
+        <location filename="../ui/widgets/transfers/TransferStrip.cpp" line="345"/>
         <source>and %Ln more</source>
         <translation>
             <numerusform>and %Ln more</numerusform>

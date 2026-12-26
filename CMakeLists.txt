@@ -525,6 +525,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/dialogs/AboutDialog.cpp
     ui/widgets/dialogs/AuthenticationInput.hpp
     ui/widgets/dialogs/AuthenticationInput.cpp
+    ui/widgets/dialogs/ConnectionChoices.hpp
+    ui/widgets/dialogs/ConnectionChoices.cpp
     ui/widgets/dialogs/ConnectionDialog.hpp
     ui/widgets/dialogs/ConnectionDialog.cpp
     ui/widgets/dialogs/PermissionsDialog.hpp
