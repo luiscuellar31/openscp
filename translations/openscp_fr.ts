@@ -1542,7 +1542,7 @@ Les téléchargements exigent de saisir un chemin de fichier distant.</translati
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="1219"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1386"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1395"/>
         <source>Remote panel</source>
         <translation>Panneau distant</translation>
     </message>
@@ -1782,7 +1782,7 @@ Continuer ?</translation>
         <translation>&amp;Favoris</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1333"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1342"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="633"/>
         <source>Saved sites</source>
         <translation>Sites enregistrés</translation>
@@ -2220,7 +2220,7 @@ Continuer ?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="684"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1201"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1210"/>
         <source>Connection canceled</source>
         <translation>Connexion annulée</translation>
     </message>
@@ -2820,14 +2820,13 @@ L’empreinte ne peut pas être enregistrée. Connexion autorisée cette fois un
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="808"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="811"/>
         <source>Could not save fingerprint; allowing one-time connection</source>
         <translation>Impossible d’enregistrer l’empreinte ; connexion ponctuelle autorisée</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="812"/>
         <source>Connection cancelled: fingerprint not accepted</source>
-        <translation>Connexion annulée : empreinte non acceptée</translation>
+        <translation type="vanished">Connexion annulée : empreinte non acceptée</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="1140"/>
@@ -2873,48 +2872,48 @@ L’empreinte ne peut pas être enregistrée. Connexion autorisée cette fois un
         <translation>Information requise</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1208"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1217"/>
         <source>Connection error</source>
         <translation>Erreur de connexion</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1209"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1218"/>
         <source>Could not connect to the server.
 %1</source>
         <translation>Impossible de se connecter au serveur.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1204"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1213"/>
         <source>Check host, port, and credentials.</source>
         <translation>Vérifiez l’hôte, le port et les identifiants.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1317"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1343"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1326"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1352"/>
         <source>Connected. Site saved.</source>
         <translation>Connecté. Site enregistré.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1318"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1346"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1327"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1355"/>
         <source>Connected. Site already exists.</source>
         <translation>Connecté. Le site existe déjà.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1319"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1349"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1358"/>
         <source>Site saved.</source>
         <translation>Site enregistré.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1319"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1351"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1360"/>
         <source>Site already exists.</source>
         <translation>Le site existe déjà.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1334"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1343"/>
         <source>The site was saved, but some credentials could not be saved:
 %1</source>
         <translation>Le site a été enregistré, mais certains identifiants n’ont pas pu être enregistrés :
@@ -3006,32 +3005,32 @@ Quelqu’un pourrait se faire passer pour le serveur et lire ou modifier tout ce
         <translation>Veuillez patienter : le nettoyage précédent des transferts est toujours en cours (%1 s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1205"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1214"/>
         <source>Could not connect to %1</source>
         <translation>Impossible de se connecter à %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1342"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1351"/>
         <source>Connected. Site and credentials saved.</source>
         <translation>Connecté. Site et identifiants enregistrés.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1345"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1354"/>
         <source>Connected. Credentials updated.</source>
         <translation>Connecté. Identifiants mis à jour.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1348"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1357"/>
         <source>Site and credentials saved.</source>
         <translation>Site et identifiants enregistrés.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1350"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1359"/>
         <source>Credentials updated.</source>
         <translation>Identifiants mis à jour.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1437"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1446"/>
         <source>Connected to %1</source>
         <translation>Connecté à %1</translation>
     </message>
@@ -3583,37 +3582,37 @@ Faire confiance à cette clé ? Les connexions suivantes refuseront toute autre 
         <translation>Connexion annulée : exception de sécurité non confirmée</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1223"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1232"/>
         <source>Insecure: FTP traffic is not encrypted</source>
         <translation>Non sécurisé : le trafic FTP n’est pas chiffré</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1227"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1236"/>
         <source>Insecure: WebDAV HTTP traffic is not encrypted</source>
         <translation>Non sécurisé : le trafic HTTP WebDAV n’est pas chiffré</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1233"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1242"/>
         <source>Risk: TLS certificate is not verified</source>
         <translation>Risque : le certificat TLS n’est pas vérifié</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1235"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1244"/>
         <source>Risk: SSH host key is not verified</source>
         <translation>Risque : la clé d’hôte SSH n’est pas vérifiée</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1303"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1312"/>
         <source>Site not saved</source>
         <translation>Site non enregistré</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1305"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1314"/>
         <source>Connected. Site was not saved.</source>
         <translation>Connecté. Le site n’a pas été enregistré.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1306"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1315"/>
         <source>Site was not saved.</source>
         <translation>Le site n’a pas été enregistré.</translation>
     </message>

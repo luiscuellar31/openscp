@@ -1041,7 +1041,7 @@ Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="1219"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1386"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1395"/>
         <source>Remote panel</source>
         <translation>Remote-Bereich</translation>
     </message>
@@ -1349,7 +1349,7 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
         <translation>&amp;Favoriten</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1333"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1342"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="633"/>
         <source>Saved sites</source>
         <translation>Gespeicherte Verbindungen</translation>
@@ -1939,7 +1939,7 @@ Auf eigenes Risiko fortfahren?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="684"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1201"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1210"/>
         <source>Connection canceled</source>
         <translation>Verbindung abgebrochen</translation>
     </message>
@@ -2098,14 +2098,13 @@ Vertrauen und in known_hosts speichern?</translation>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="808"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="811"/>
         <source>Could not save fingerprint; allowing one-time connection</source>
         <translation>Fingerabdruck konnte nicht gespeichert werden; einmalige Verbindung wird zugelassen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="812"/>
         <source>Connection cancelled: fingerprint not accepted</source>
-        <translation>Verbindung abgebrochen: Fingerabdruck nicht akzeptiert</translation>
+        <translation type="vanished">Verbindung abgebrochen: Fingerabdruck nicht akzeptiert</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="833"/>
@@ -2208,19 +2207,19 @@ Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</t
         <translation>Informationen erforderlich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1208"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1217"/>
         <source>Connection error</source>
         <translation>Verbindungsfehler</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1209"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1218"/>
         <source>Could not connect to the server.
 %1</source>
         <translation>Verbindung zum Server konnte nicht hergestellt werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1204"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1213"/>
         <source>Check host, port, and credentials.</source>
         <translation>Überprüfen Sie Host, Port und Anmeldedaten.</translation>
     </message>
@@ -2267,98 +2266,98 @@ Jemand könnte sich als der Server ausgeben und alles lesen oder verändern, was
         <translation>Trotzdem verbinden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1205"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1214"/>
         <source>Could not connect to %1</source>
         <translation>Verbindung zu %1 konnte nicht hergestellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1223"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1232"/>
         <source>Insecure: FTP traffic is not encrypted</source>
         <translation>Unsicher: FTP-Datenverkehr ist nicht verschlüsselt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1227"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1236"/>
         <source>Insecure: WebDAV HTTP traffic is not encrypted</source>
         <translation>Unsicher: WebDAV-HTTP-Datenverkehr ist nicht verschlüsselt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1233"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1242"/>
         <source>Risk: TLS certificate is not verified</source>
         <translation>Risiko: TLS-Zertifikat wird nicht überprüft</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1235"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1244"/>
         <source>Risk: SSH host key is not verified</source>
         <translation>Risiko: SSH-Hostschlüssel wird nicht überprüft</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1303"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1312"/>
         <source>Site not saved</source>
         <translation>Verbindung nicht gespeichert</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1305"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1314"/>
         <source>Connected. Site was not saved.</source>
         <translation>Verbunden. Verbindung wurde nicht gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1306"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1315"/>
         <source>Site was not saved.</source>
         <translation>Verbindung wurde nicht gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1317"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1343"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1326"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1352"/>
         <source>Connected. Site saved.</source>
         <translation>Verbunden. Verbindung gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1318"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1346"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1327"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1355"/>
         <source>Connected. Site already exists.</source>
         <translation>Verbunden. Verbindung ist bereits vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1319"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1349"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1358"/>
         <source>Site saved.</source>
         <translation>Verbindung gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1319"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1351"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1360"/>
         <source>Site already exists.</source>
         <translation>Verbindung ist bereits vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1334"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1343"/>
         <source>The site was saved, but some credentials could not be saved:
 %1</source>
         <translation>Die Verbindung wurde gespeichert, aber einige Anmeldedaten konnten nicht gespeichert werden:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1342"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1351"/>
         <source>Connected. Site and credentials saved.</source>
         <translation>Verbunden. Verbindung und Anmeldedaten gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1345"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1354"/>
         <source>Connected. Credentials updated.</source>
         <translation>Verbunden. Anmeldedaten aktualisiert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1348"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1357"/>
         <source>Site and credentials saved.</source>
         <translation>Verbindung und Anmeldedaten gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1350"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1359"/>
         <source>Credentials updated.</source>
         <translation>Anmeldedaten aktualisiert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1437"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1446"/>
         <source>Connected to %1</source>
         <translation>Mit %1 verbunden</translation>
     </message>

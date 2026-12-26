@@ -803,13 +803,13 @@ bool MainWindow::consumeTofuDialogDecision(int result) {
 void MainWindow::onTofuFinished(int dialogResult) {
     const auto prompt = hostKeyPromptCoordinator_.pendingPrompt();
     const bool accept = consumeTofuDialogDecision(dialogResult);
-    if (prompt && !prompt->canSave && accept) {
+    if (!accept) {
+        // Whoever declines the server cancels the connection: no error.
+        sessionController_->requestConnectionCancellation();
+    } else if (prompt && !prompt->canSave) {
         statusBar()->showMessage(
             tr("Could not save fingerprint; allowing one-time connection"),
             5000);
-    } else if (!accept) {
-        statusBar()->showMessage(
-            tr("Connection cancelled: fingerprint not accepted"), 5000);
     }
     const bool resumedProgress = (connectProgressDimmed_ && connectProgress_);
     if (resumedProgress) {
@@ -990,6 +990,15 @@ void MainWindow::configureConnectionCallbacks(openscp::SessionOptions &opt) {
                     self, stopToken, title, QString::fromStdString(prompt.text),
                     prompt.echo ? QLineEdit::Normal : QLineEdit::Password,
                     answer)) {
+                // Whoever does not answer cancels the connection: no error.
+                QMetaObject::invokeMethod(
+                    self,
+                    [self] {
+                        if (self)
+                            self->sessionController_
+                                ->requestConnectionCancellation();
+                    },
+                    Qt::QueuedConnection);
                 return openscp::KbdIntPromptResult::Cancelled;
             }
             QByteArray bytes = answer.toUtf8();
