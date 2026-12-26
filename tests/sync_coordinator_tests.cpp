@@ -525,6 +525,8 @@ OPENSCP_TEST(testMirrorDoesNotDeleteUnlistedRemoteSubtree, test) {
     test.check(
         prepared.coverage.remoteUnscannedPaths.contains(QStringLiteral("home")),
         "the failed remote subtree should be recorded");
+    test.check(prepared.warnings.size() == 1,
+               "a folder that could not be read should be told only once");
 
     SyncComparisonOptions options;
     options.direction = SyncDirection::RemoteToLocal;

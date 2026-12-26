@@ -2086,8 +2086,8 @@ Vertrauen und in known_hosts speichern?</translation>
         <location filename="../ui/app/MainWindowConnection.cpp" line="775"/>
         <location filename="../ui/app/MainWindowConnection.cpp" line="906"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="43"/>
-        <location filename="../ui/app/MainWindowSync.cpp" line="34"/>
-        <location filename="../ui/app/MainWindowSync.cpp" line="170"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="33"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="168"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="245"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="727"/>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="170"/>
@@ -3144,10 +3144,10 @@ Fortfahren?</translation>
         <translation>Wählen Sie nur ein Element aus.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="36"/>
-        <location filename="../ui/app/MainWindowSync.cpp" line="69"/>
-        <location filename="../ui/app/MainWindowSync.cpp" line="135"/>
-        <location filename="../ui/app/MainWindowSync.cpp" line="249"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="35"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="68"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="134"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="244"/>
         <source>Compare folders</source>
         <translation>Ordner vergleichen</translation>
     </message>
@@ -3158,12 +3158,12 @@ Fortfahren?</translation>
 %3</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="64"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="63"/>
         <source>Folder comparison canceled</source>
         <translation>Ordnervergleich abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="76"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="75"/>
         <source>Very large comparison</source>
         <translation>Sehr großer Vergleich</translation>
     </message>
@@ -3182,7 +3182,7 @@ Bekannte Datenmenge: %2
 Ohne dieses Limit erneut scannen?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowSync.cpp" line="57"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="56"/>
         <source>Comparing folders… %Ln items, %1
 %2</source>
         <translation>
@@ -3207,7 +3207,7 @@ Bekannte Datenmenge: %2
 Ohne dieses Limit weiter scannen?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowSync.cpp" line="77"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="76"/>
         <source>These folders are very large.
 
 Found so far: %Ln items, %1.
@@ -3224,7 +3224,7 @@ Der Vergleich kann lange dauern.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="81"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="80"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="528"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="976"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="543"/>
@@ -3232,95 +3232,142 @@ Der Vergleich kann lange dauern.</numerusform>
         <translation>Fortfahren</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="89"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="88"/>
         <source>Preparing a large folder comparison…</source>
         <translation>Ein großer Ordnervergleich wird vorbereitet…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="103"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="102"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="220"/>
         <source>Partial comparison</source>
         <translation>Unvollständiger Vergleich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="104"/>
-        <source>The preview is available with these warnings:
+        <location filename="../ui/app/MainWindowSync.cpp" line="103"/>
+        <source>You can go on, but the comparison is not complete:
 %1</source>
-        <translation>Die Vorschau ist mit folgenden Warnungen verfügbar:
+        <translation>Sie können fortfahren, aber der Vergleich ist nicht vollständig:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="136"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="146"/>
+        <source>No changes were selected</source>
+        <translation>Es wurden keine Änderungen ausgewählt</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowSync.cpp" line="149"/>
+        <source>%n changes were added to the transfers</source>
+        <translation>
+            <numerusform>%n Änderung wurde zu den Übertragungen hinzugefügt</numerusform>
+            <numerusform>%n Änderungen wurden zu den Übertragungen hinzugefügt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowSync.cpp" line="168"/>
+        <source>Comparing the contents…</source>
+        <translation>Inhalt wird verglichen…</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowSync.cpp" line="174"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="229"/>
+        <source>Compare the contents</source>
+        <translation>Inhalt vergleichen</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowSync.cpp" line="206"/>
+        <source>Comparing the contents…
+%1
+%2</source>
+        <translation>Inhalt wird verglichen…
+%1
+%2</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowSync.cpp" line="221"/>
+        <source>The contents of some files could not be compared:
+%1</source>
+        <translation>Der Inhalt einiger Dateien konnte nicht verglichen werden:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowSync.cpp" line="236"/>
+        <source>Comparison of the contents canceled</source>
+        <translation>Vergleich des Inhalts abgebrochen</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowSync.cpp" line="245"/>
+        <source>Connect first to a server that shows its files.</source>
+        <translation>Verbinden Sie sich zuerst mit einem Server, der seine Dateien anzeigt.</translation>
+    </message>
+    <message>
+        <source>The preview is available with these warnings:
+%1</source>
+        <translation type="vanished">Die Vorschau ist mit folgenden Warnungen verfügbar:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowSync.cpp" line="135"/>
         <source>The connection closed while the comparison was open, so nothing was queued. Compare the folders again once connected.</source>
         <translation>Die Verbindung wurde getrennt, während der Vergleich geöffnet war; daher wurde nichts eingereiht. Vergleichen Sie die Ordner erneut, sobald Sie verbunden sind.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowSync.cpp" line="151"/>
         <source>Queued %n synchronization operations</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n Synchronisierungsvorgang eingereiht</numerusform>
             <numerusform>%n Synchronisierungsvorgänge eingereiht</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="170"/>
         <source>Calculating SHA-256 checksums…</source>
-        <translation>SHA-256-Prüfsummen werden berechnet…</translation>
+        <translation type="vanished">SHA-256-Prüfsummen werden berechnet…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="176"/>
-        <location filename="../ui/app/MainWindowSync.cpp" line="235"/>
         <source>Compare checksums</source>
-        <translation>Prüfsummen vergleichen</translation>
+        <translation type="vanished">Prüfsummen vergleichen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="204"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="202"/>
         <source>%1 of %2</source>
         <translation>%1 von %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="208"/>
         <source>Calculating SHA-256 checksums…
 %1 of %2 completed
 %3
 %4</source>
-        <translation>SHA-256-Prüfsummen werden berechnet…
+        <translation type="vanished">SHA-256-Prüfsummen werden berechnet…
 %1 von %2 abgeschlossen
 %3
 %4</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="225"/>
         <source>Partial checksum comparison</source>
-        <translation>Unvollständiger Prüfsummenvergleich</translation>
+        <translation type="vanished">Unvollständiger Prüfsummenvergleich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="226"/>
         <source>Some checksums could not be calculated:
 %1</source>
-        <translation>Einige Prüfsummen konnten nicht berechnet werden:
+        <translation type="vanished">Einige Prüfsummen konnten nicht berechnet werden:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="241"/>
         <source>Checksum comparison canceled</source>
-        <translation>Prüfsummenvergleich abgebrochen</translation>
+        <translation type="vanished">Prüfsummenvergleich abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="148"/>
         <source>No synchronization operations were selected</source>
-        <translation>Es wurden keine Synchronisierungsvorgänge ausgewählt</translation>
+        <translation type="vanished">Es wurden keine Synchronisierungsvorgänge ausgewählt</translation>
     </message>
     <message>
         <source>Queued %1 synchronization operations</source>
         <translation type="vanished">%1 Synchronisierungsvorgänge eingereiht</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="250"/>
         <source>Connect to a browsable remote server first.</source>
-        <translation>Stellen Sie zuerst eine durchsuchbare Remote-Verbindung her.</translation>
+        <translation type="vanished">Stellen Sie zuerst eine durchsuchbare Remote-Verbindung her.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowSync.cpp" line="266"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="261"/>
         <source>Preparing folder comparison…</source>
         <translation>Ordnervergleich wird vorbereitet…</translation>
     </message>
@@ -6335,79 +6382,135 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
 <context>
     <name>SyncCoordinator</name>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="322"/>
         <source>Some remote folders could not be read; the comparison is partial.</source>
-        <translation>Einige Remote-Ordner konnten nicht gelesen werden; der Vergleich ist unvollständig.</translation>
+        <translation type="vanished">Einige Remote-Ordner konnten nicht gelesen werden; der Vergleich ist unvollständig.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="329"/>
         <source>Could not scan the remote folder.</source>
-        <translation>Der Remote-Ordner konnte nicht gescannt werden.</translation>
+        <translation type="vanished">Der Remote-Ordner konnte nicht gescannt werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="355"/>
         <source>Could not calculate the remote checksum.</source>
-        <translation>Die Remote-Prüfsumme konnte nicht berechnet werden.</translation>
+        <translation type="vanished">Die Remote-Prüfsumme konnte nicht berechnet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="357"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="324"/>
+        <source>The folders of the server were not read to the end.</source>
+        <translation>Die Ordner des Servers wurden nicht bis zum Ende gelesen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="330"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="694"/>
+        <source>Could not read the folder of the server.</source>
+        <translation>Der Ordner des Servers konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="356"/>
+        <source>The server could not check its contents.</source>
+        <translation>Der Server konnte den Inhalt nicht prüfen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="358"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="426"/>
-        <source>The local folder is no longer available.</source>
-        <translation>Der lokale Ordner ist nicht mehr verfügbar.</translation>
-    </message>
-    <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="430"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="428"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="661"/>
         <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="667"/>
-        <source>No remote session is available.</source>
-        <translation>Es ist keine Remote-Sitzung verfügbar.</translation>
+        <source>The folder on this computer is not available.</source>
+        <translation>Der Ordner auf diesem Computer ist nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="445"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="432"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="671"/>
+        <source>There is no connection to a server.</source>
+        <translation>Es besteht keine Verbindung zu einem Server.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="509"/>
+        <source>%1: the file on this computer is not available, or is outside the folder being compared.</source>
+        <translation>%1: Die Datei auf diesem Computer ist nicht verfügbar oder liegt außerhalb des verglichenen Ordners.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="522"/>
+        <source>%1: the file on this computer could not be opened.</source>
+        <translation>%1: Die Datei auf diesem Computer konnte nicht geöffnet werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="559"/>
+        <source>%1: the file on this computer could not be read.</source>
+        <translation>%1: Die Datei auf diesem Computer konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="609"/>
+        <source>%1: the server could not check its contents.</source>
+        <translation>%1: Der Server konnte den Inhalt nicht prüfen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="647"/>
+        <source>The contents could not be compared.</source>
+        <translation>Der Inhalt konnte nicht verglichen werden.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="956"/>
+        <source>What is inside %n folders was left out: they are %1 levels deep.</source>
+        <translation>
+            <numerusform>Der Inhalt von %n Ordner wurde ausgelassen: Er liegt %1 Ebenen tief.</numerusform>
+            <numerusform>Der Inhalt von %n Ordnern wurde ausgelassen: Sie liegen %1 Ebenen tief.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="968"/>
+        <source>%n items were left out because their names are not valid here.</source>
+        <translation>
+            <numerusform>%n Element wurde ausgelassen, weil sein Name hier nicht gültig ist.</numerusform>
+            <numerusform>%n Elemente wurden ausgelassen, weil ihre Namen hier nicht gültig sind.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The local folder is no longer available.</source>
+        <translation type="vanished">Der lokale Ordner ist nicht mehr verfügbar.</translation>
+    </message>
+    <message>
+        <source>No remote session is available.</source>
+        <translation type="vanished">Es ist keine Remote-Sitzung verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="447"/>
         <source>Select at least one file that exists on both sides.</source>
         <translation>Wählen Sie mindestens eine Datei aus, die auf beiden Seiten vorhanden ist.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="507"/>
         <source>%1: the local file is unavailable or outside the selected root.</source>
-        <translation>%1: Die lokale Datei ist nicht verfügbar oder liegt außerhalb des ausgewählten Stammordners.</translation>
+        <translation type="vanished">%1: Die lokale Datei ist nicht verfügbar oder liegt außerhalb des ausgewählten Stammordners.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="520"/>
         <source>%1: the local file could not be opened.</source>
-        <translation>%1: Die lokale Datei konnte nicht geöffnet werden.</translation>
+        <translation type="vanished">%1: Die lokale Datei konnte nicht geöffnet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="557"/>
         <source>%1: the local file could not be read.</source>
-        <translation>%1: Die lokale Datei konnte nicht gelesen werden.</translation>
+        <translation type="vanished">%1: Die lokale Datei konnte nicht gelesen werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="606"/>
         <source>%1: the remote checksum could not be started.</source>
-        <translation>%1: Die Berechnung der Remote-Prüfsumme konnte nicht gestartet werden.</translation>
+        <translation type="vanished">%1: Die Berechnung der Remote-Prüfsumme konnte nicht gestartet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="645"/>
         <source>No checksums could be calculated.</source>
-        <translation>Es konnten keine Prüfsummen berechnet werden.</translation>
+        <translation type="vanished">Es konnten keine Prüfsummen berechnet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="658"/>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="663"/>
         <source>The current local folder is unavailable.</source>
-        <translation>Der aktuelle lokale Ordner ist nicht verfügbar.</translation>
+        <translation type="vanished">Der aktuelle lokale Ordner ist nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="690"/>
         <source>Could not start the remote scan.</source>
-        <translation>Der Remote-Scan konnte nicht gestartet werden.</translation>
+        <translation type="vanished">Der Remote-Scan konnte nicht gestartet werden.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="947"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="951"/>
         <source>%n symbolic links were skipped.</source>
         <translation>
             <numerusform>%n symbolischer Link wurde übersprungen.</numerusform>
@@ -6415,15 +6518,14 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="952"/>
         <source>%n folders reached the maximum depth of %1.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n Ordner hat die maximale Tiefe von %1 erreicht.</numerusform>
             <numerusform>%n Ordner haben die maximale Tiefe von %1 erreicht.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="958"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="963"/>
         <source>%n folders could not be read.</source>
         <translation>
             <numerusform>%n Ordner konnte nicht gelesen werden.</numerusform>
@@ -6431,15 +6533,14 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="963"/>
         <source>%n entries with unsafe names were skipped.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n Eintrag mit unsicherem Namen wurde übersprungen.</numerusform>
             <numerusform>%n Einträge mit unsicheren Namen wurden übersprungen.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="968"/>
+        <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="973"/>
         <source>%n files have an unknown size.</source>
         <translation>
             <numerusform>%n Datei hat eine unbekannte Größe.</numerusform>
@@ -6470,126 +6571,100 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
 <context>
     <name>SyncDialog</name>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="303"/>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="665"/>
         <source>Source scan did not verify this path; mirror deletion was omitted</source>
-        <translation>Die Quellprüfung konnte diesen Pfad nicht verifizieren; die Löschung durch Spiegelung wurde ausgelassen</translation>
+        <translation type="vanished">Die Quellprüfung konnte diesen Pfad nicht verifizieren; die Löschung durch Spiegelung wurde ausgelassen</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="281"/>
         <source>Folder exists only in the source</source>
-        <translation>Ordner ist nur in der Quelle vorhanden</translation>
+        <translation type="vanished">Ordner ist nur in der Quelle vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="254"/>
         <source>The other side has this name with different letter case or Unicode form</source>
-        <translation>Die andere Seite hat diesen Namen mit anderer Groß-/Kleinschreibung oder Unicode-Form</translation>
+        <translation type="vanished">Die andere Seite hat diesen Namen mit anderer Groß-/Kleinschreibung oder Unicode-Form</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="263"/>
         <source>The source also has this name with different letter case or Unicode form</source>
-        <translation>Die Quelle hat diesen Namen auch mit anderer Groß-/Kleinschreibung oder Unicode-Form</translation>
+        <translation type="vanished">Die Quelle hat diesen Namen auch mit anderer Groß-/Kleinschreibung oder Unicode-Form</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="272"/>
         <source>The destination has a symbolic link here, which is not followed</source>
-        <translation>Das Ziel hat hier einen symbolischen Link, dem nicht gefolgt wird</translation>
+        <translation type="vanished">Das Ziel hat hier einen symbolischen Link, dem nicht gefolgt wird</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="285"/>
         <source>File exists only in the source</source>
-        <translation>Datei ist nur in der Quelle vorhanden</translation>
+        <translation type="vanished">Datei ist nur in der Quelle vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="289"/>
         <source>This source entry type cannot be copied safely</source>
-        <translation>Dieser Quelleintragstyp kann nicht sicher kopiert werden</translation>
+        <translation type="vanished">Dieser Quelleintragstyp kann nicht sicher kopiert werden</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="299"/>
         <source>Only in the destination; mirror is disabled</source>
-        <translation>Nur im Ziel vorhanden; Spiegelung ist deaktiviert</translation>
+        <translation type="vanished">Nur im Ziel vorhanden; Spiegelung ist deaktiviert</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="309"/>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="314"/>
         <source>Only in the destination; mirror will delete it</source>
-        <translation>Nur im Ziel vorhanden; Spiegelung löscht das Element</translation>
+        <translation type="vanished">Nur im Ziel vorhanden; Spiegelung löscht das Element</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="318"/>
         <source>This destination entry type cannot be deleted safely</source>
-        <translation>Dieser Zieleintragstyp kann nicht sicher gelöscht werden</translation>
+        <translation type="vanished">Dieser Zieleintragstyp kann nicht sicher gelöscht werden</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="328"/>
         <source>Snapshot entry is incomplete</source>
-        <translation>Snapshot-Eintrag ist unvollständig</translation>
+        <translation type="vanished">Snapshot-Eintrag ist unvollständig</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="337"/>
         <source>Source and destination types are different</source>
-        <translation>Quell- und Zieltyp unterscheiden sich</translation>
+        <translation type="vanished">Quell- und Zieltyp unterscheiden sich</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="343"/>
         <source>Metadata is not reliable enough to compare</source>
-        <translation>Metadaten sind für einen Vergleich nicht zuverlässig genug</translation>
+        <translation type="vanished">Metadaten sind für einen Vergleich nicht zuverlässig genug</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="349"/>
         <source>Folder exists on both sides</source>
-        <translation>Ordner ist auf beiden Seiten vorhanden</translation>
+        <translation type="vanished">Ordner ist auf beiden Seiten vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="355"/>
         <source>This entry type is not synchronized automatically</source>
-        <translation>Dieser Eintragstyp wird nicht automatisch synchronisiert</translation>
+        <translation type="vanished">Dieser Eintragstyp wird nicht automatisch synchronisiert</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="365"/>
         <source>Checksums match</source>
-        <translation>Prüfsummen stimmen überein</translation>
+        <translation type="vanished">Prüfsummen stimmen überein</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="371"/>
         <source>Size or modification date is unknown</source>
-        <translation>Größe oder Änderungsdatum ist unbekannt</translation>
+        <translation type="vanished">Größe oder Änderungsdatum ist unbekannt</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="380"/>
         <source>Destination is newer than the source</source>
-        <translation>Ziel ist neuer als die Quelle</translation>
+        <translation type="vanished">Ziel ist neuer als die Quelle</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="386"/>
         <source>File sizes are different</source>
-        <translation>Dateigrößen unterscheiden sich</translation>
+        <translation type="vanished">Dateigrößen unterscheiden sich</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="394"/>
         <source>Source is newer than the destination</source>
-        <translation>Quelle ist neuer als das Ziel</translation>
+        <translation type="vanished">Quelle ist neuer als das Ziel</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="401"/>
         <source>Checksums differ but timestamps do not identify a newer source</source>
-        <translation>Prüfsummen unterscheiden sich, aber die Zeitstempel lassen keine neuere Quelle erkennen</translation>
+        <translation type="vanished">Prüfsummen unterscheiden sich, aber die Zeitstempel lassen keine neuere Quelle erkennen</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="408"/>
         <source>Size and modification date match</source>
-        <translation>Größe und Änderungsdatum stimmen überein</translation>
+        <translation type="vanished">Größe und Änderungsdatum stimmen überein</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="628"/>
         <source>An unsafe relative path was omitted from the plan</source>
-        <translation>Ein unsicherer relativer Pfad wurde aus dem Plan ausgelassen</translation>
+        <translation type="vanished">Ein unsicherer relativer Pfad wurde aus dem Plan ausgelassen</translation>
     </message>
     <message>
-        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="711"/>
         <source>A mirror deletion that contains incoming items was omitted: </source>
-        <translation>Eine Spiegellöschung mit eingehenden Elementen wurde ausgelassen: </translation>
+        <translation type="vanished">Eine Spiegellöschung mit eingehenden Elementen wurde ausgelassen: </translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="51"/>
@@ -6623,8 +6698,213 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="63"/>
+        <source>Skip</source>
+        <translation>Überspringen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="111"/>
+        <source>uncertain data</source>
+        <translation>unsichere Angaben</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="114"/>
+        <source>contents compared</source>
+        <translation>Inhalt verglichen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="206"/>
+        <source>Path</source>
+        <translation>Pfad</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="208"/>
+        <source>In the source</source>
+        <translation>In der Quelle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="210"/>
+        <source>In the destination</source>
+        <translation>Im Ziel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="314"/>
+        <source>Compare and synchronize folders</source>
+        <translation>Ordner vergleichen und synchronisieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="319"/>
+        <source>Folders</source>
+        <translation>Ordner</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="322"/>
+        <source>This computer → Server</source>
+        <translation>Dieser Computer → Server</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="324"/>
+        <source>Server → This computer</source>
+        <translation>Server → Dieser Computer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="345"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="351"/>
+        <source>Saved filter</source>
+        <translation>Gespeicherter Filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="346"/>
+        <source>Save filter…</source>
+        <translation>Filter speichern…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="347"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="847"/>
+        <source>Delete filter</source>
+        <translation>Filter löschen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="356"/>
+        <source>The name of a folder covers everything in it.
+* stands for any text in a name, ? for one character, and ** also for the folders in between: photos/**/*.jpg
+Upper and lower case are different.</source>
+        <translation>Der Name eines Ordners gilt für alles darin.
+* steht für beliebigen Text in einem Namen, ? für ein Zeichen und ** auch für die Ordner dazwischen: fotos/**/*.jpg
+Groß- und Kleinschreibung wird unterschieden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="361"/>
+        <source>Everything, or for example: *.jpg; photos</source>
+        <translation>Alles, oder zum Beispiel: *.jpg; fotos</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="363"/>
+        <source>Only what matches is compared. Separate several patterns with semicolons.</source>
+        <translation>Nur Passendes wird verglichen. Trennen Sie mehrere Muster durch Semikolons.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="371"/>
+        <source>Nothing, or for example: *.tmp; backups</source>
+        <translation>Nichts, oder zum Beispiel: *.tmp; backups</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="373"/>
+        <source>What matches is left out. Write one pattern per line, or separate them with semicolons.</source>
+        <translation>Passendes wird ausgelassen. Schreiben Sie ein Muster pro Zeile, oder trennen Sie sie durch Semikolons.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="383"/>
+        <source>Delete what the source does not have</source>
+        <translation>Löschen, was in der Quelle fehlt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="385"/>
+        <source>If this is off, what is only in the destination stays there.</source>
+        <translation>Ist dies ausgeschaltet, bleibt erhalten, was nur im Ziel vorhanden ist.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="389"/>
+        <source>Deleting is permanent, so OpenSCP asks first.</source>
+        <translation>Das Löschen ist endgültig, daher fragt OpenSCP vorher nach.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="426"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="563"/>
+        <source>Compare the contents…</source>
+        <translation>Inhalt vergleichen…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="429"/>
+        <source>Compares files by their contents (SHA-256), not only by size and date.
+Select some rows to compare only those.</source>
+        <translation>Vergleicht Dateien anhand ihres Inhalts (SHA-256), nicht nur anhand von Größe und Datum.
+Wählen Sie Zeilen aus, um nur diese zu vergleichen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="562"/>
+        <source>Comparing the contents…</source>
+        <translation>Inhalt wird verglichen…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="677"/>
+        <source>(current folder of this computer)</source>
+        <translation>(aktueller Ordner dieses Computers)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="680"/>
+        <source>(current folder of the server)</source>
+        <translation>(aktueller Ordner des Servers)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="733"/>
+        <source>%n files to copy</source>
+        <translation>
+            <numerusform>%n Datei zu kopieren</numerusform>
+            <numerusform>%n Dateien zu kopieren</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="737"/>
+        <source>more than %1</source>
+        <translation>mehr als %1</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="740"/>
+        <source>%n folders to create</source>
+        <translation>
+            <numerusform>%n Ordner zu erstellen</numerusform>
+            <numerusform>%n Ordner zu erstellen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="742"/>
+        <source>%n items to delete</source>
+        <translation>
+            <numerusform>%n Element zu löschen</numerusform>
+            <numerusform>%n Elemente zu löschen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="748"/>
+        <source>%n skipped</source>
+        <translation>
+            <numerusform>%n übersprungen</numerusform>
+            <numerusform>%n übersprungen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="777"/>
+        <source>None</source>
+        <translation>Keiner</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="802"/>
+        <source>Save filter</source>
+        <translation>Filter speichern</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="802"/>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="848"/>
+        <source>Delete the filter “%1”?</source>
+        <translation>Filter „%1“ löschen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="947"/>
+        <source>Select at least one change in the “Action” column.</source>
+        <translation>Wählen Sie mindestens eine Änderung in der Spalte „Aktion“ aus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="953"/>
+        <source>Delete at the destination</source>
+        <translation>Am Ziel löschen</translation>
+    </message>
+    <message>
         <source>Unknown</source>
-        <translation>Unbekannt</translation>
+        <translation type="vanished">Unbekannt</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="71"/>
@@ -6657,94 +6937,83 @@ Andere Programme, die diese Datei verwenden, etwa ssh, erkennen den Server erst 
         <translation>unbekanntes Datum</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="111"/>
         <source>unreliable metadata</source>
-        <translation>unzuverlässige Metadaten</translation>
+        <translation type="vanished">unzuverlässige Metadaten</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="114"/>
         <source>checksum available</source>
-        <translation>Prüfsumme verfügbar</translation>
+        <translation type="vanished">Prüfsumme verfügbar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="180"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="329"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="185"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="334"/>
         <source>Source</source>
         <translation>Quelle</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="182"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="330"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="187"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="335"/>
         <source>Destination</source>
         <translation>Ziel</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="201"/>
         <source>Relative path</source>
-        <translation>Relativer Pfad</translation>
+        <translation type="vanished">Relativer Pfad</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="203"/>
         <source>Source metadata</source>
-        <translation>Quellmetadaten</translation>
+        <translation type="vanished">Quellmetadaten</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="205"/>
         <source>Destination metadata</source>
-        <translation>Zielmetadaten</translation>
+        <translation type="vanished">Zielmetadaten</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="208"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="213"/>
         <source>Action</source>
         <translation>Aktion</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="210"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="215"/>
         <source>Reason</source>
         <translation>Grund</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="309"/>
         <source>Compare and synchronize directories</source>
-        <translation>Verzeichnisse vergleichen und synchronisieren</translation>
+        <translation type="vanished">Verzeichnisse vergleichen und synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="314"/>
         <source>Direction</source>
-        <translation>Richtung</translation>
+        <translation type="vanished">Richtung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="317"/>
         <source>Local → Remote</source>
-        <translation>Lokal → Remote</translation>
+        <translation type="vanished">Lokal → Remote</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="319"/>
         <source>Remote → Local</source>
-        <translation>Remote → Lokal</translation>
+        <translation type="vanished">Remote → Lokal</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="321"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="326"/>
         <source>Copy direction</source>
         <translation>Kopierrichtung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="333"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="338"/>
         <source>Filters</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="341"/>
         <source>Save preset…</source>
-        <translation>Voreinstellung speichern…</translation>
+        <translation type="vanished">Voreinstellung speichern…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="342"/>
         <source>Delete preset</source>
-        <translation>Voreinstellung löschen</translation>
+        <translation type="vanished">Voreinstellung löschen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="922"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="954"/>
         <source>Permanently delete %n items at the destination?
 
 They do not exist in the source. The preview shows which ones they are.</source>
@@ -6758,139 +7027,121 @@ Sie sind in der Quelle nicht vorhanden. Die Vorschau zeigt, welche es sind.</num
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="925"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="957"/>
         <source>Delete and synchronize</source>
         <translation>Löschen und synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="340"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="346"/>
         <source>Preset</source>
-        <translation>Voreinstellung</translation>
+        <translation type="vanished">Voreinstellung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="350"/>
         <source>For example: **/*.cpp; assets/**</source>
-        <translation>Zum Beispiel: **/*.cpp; assets/**</translation>
+        <translation type="vanished">Zum Beispiel: **/*.cpp; assets/**</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="352"/>
         <source>Semicolon-separated glob patterns. *, ? and ** are supported.</source>
-        <translation>Durch Semikolons getrennte Glob-Muster. *, ? und ** werden unterstützt.</translation>
+        <translation type="vanished">Durch Semikolons getrennte Glob-Muster. *, ? und ** werden unterstützt.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="353"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="366"/>
         <source>Include</source>
         <translation>Einschließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="358"/>
         <source>One glob per line, or separate patterns with semicolons</source>
-        <translation>Ein Glob-Muster pro Zeile oder Muster durch Semikolons trennen</translation>
+        <translation type="vanished">Ein Glob-Muster pro Zeile oder Muster durch Semikolons trennen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="360"/>
         <source>Matching files, folders, and their descendants are omitted.</source>
-        <translation>Übereinstimmende Dateien, Ordner und deren Unterelemente werden ausgelassen.</translation>
+        <translation type="vanished">Übereinstimmende Dateien, Ordner und deren Unterelemente werden ausgelassen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="361"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="376"/>
         <source>Exclude</source>
         <translation>Ausschließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="366"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="381"/>
         <source>Include hidden files</source>
         <translation>Versteckte Dateien einschließen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="367"/>
         <source>Mirror destination</source>
-        <translation>Ziel spiegeln</translation>
+        <translation type="vanished">Ziel spiegeln</translation>
     </message>
     <message>
         <source>Mirror destination (preview extra-item deletions)</source>
         <translation type="vanished">Ziel spiegeln (Löschungen zusätzlicher Elemente in der Vorschau anzeigen)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="369"/>
         <source>Destination-only items are kept unless mirror is enabled. Executing mirror deletions always requires confirmation.</source>
-        <translation>Elemente, die nur im Ziel vorhanden sind, bleiben erhalten, sofern die Spiegelung nicht aktiviert ist. Das Ausführen von Spiegellöschungen erfordert immer eine Bestätigung.</translation>
+        <translation type="vanished">Elemente, die nur im Ziel vorhanden sind, bleiben erhalten, sofern die Spiegelung nicht aktiviert ist. Das Ausführen von Spiegellöschungen erfordert immer eine Bestätigung.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="374"/>
         <source>Deletes items that exist only in the destination, after you confirm.</source>
-        <translation>Löscht Elemente, die nur im Ziel vorhanden sind, nach Ihrer Bestätigung.</translation>
+        <translation type="vanished">Löscht Elemente, die nur im Ziel vorhanden sind, nach Ihrer Bestätigung.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="411"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="424"/>
         <source>Select all changes</source>
         <translation>Alle Änderungen auswählen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="412"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="425"/>
         <source>Select none</source>
         <translation>Auswahl aufheben</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="413"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="546"/>
         <source>Compare checksums…</source>
-        <translation>Prüfsummen vergleichen…</translation>
+        <translation type="vanished">Prüfsummen vergleichen…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="416"/>
         <source>Calculate checksums on demand for selected files.</source>
-        <translation>Prüfsummen für ausgewählte Dateien bei Bedarf berechnen.</translation>
+        <translation type="vanished">Prüfsummen für ausgewählte Dateien bei Bedarf berechnen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="458"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="469"/>
         <source>Synchronize</source>
         <translation>Synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="545"/>
         <source>Calculating checksums…</source>
-        <translation>Prüfsummen werden berechnet…</translation>
+        <translation type="vanished">Prüfsummen werden berechnet…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="641"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="658"/>
         <source>Comparing folders…</source>
         <translation>Ordner werden verglichen…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="660"/>
         <source>(current local folder)</source>
-        <translation>(aktueller lokaler Ordner)</translation>
+        <translation type="vanished">(aktueller lokaler Ordner)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="662"/>
         <source>(current remote folder)</source>
-        <translation>(aktueller Remote-Ordner)</translation>
+        <translation type="vanished">(aktueller Remote-Ordner)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="708"/>
         <source> + unknown sizes</source>
-        <translation> + unbekannte Größen</translation>
+        <translation type="vanished"> + unbekannte Größen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="710"/>
         <source>%n files</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n Datei</numerusform>
             <numerusform>%n Dateien</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="711"/>
         <source>%n selected operations</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n ausgewählter Vorgang</numerusform>
             <numerusform>%n ausgewählte Vorgänge</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="712"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="746"/>
         <source>%n conflicts</source>
         <translation>
             <numerusform>%n Konflikt</numerusform>
@@ -6898,9 +7149,8 @@ Sie sind in der Quelle nicht vorhanden. Die Vorschau zeigt, welche es sind.</num
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="713"/>
         <source>%n unknown</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n unbekannt</numerusform>
             <numerusform>%n unbekannt</numerusform>
         </translation>
@@ -6917,49 +7167,43 @@ Sie sind in der Quelle nicht vorhanden. Die Vorschau zeigt, welche es sind.</num
         <translation type="vanished">%1 Dateien · %2 · %3 ausgewählte Vorgänge · %4 Konflikte · %5 unbekannt</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="744"/>
         <source>Custom</source>
-        <translation>Benutzerdefiniert</translation>
+        <translation type="vanished">Benutzerdefiniert</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="769"/>
         <source>Save filter preset</source>
-        <translation>Filtervoreinstellung speichern</translation>
+        <translation type="vanished">Filtervoreinstellung speichern</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="769"/>
         <source>Preset name</source>
-        <translation>Name der Voreinstellung</translation>
+        <translation type="vanished">Name der Voreinstellung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="815"/>
         <source>Delete filter preset</source>
-        <translation>Filtervoreinstellung löschen</translation>
+        <translation type="vanished">Filtervoreinstellung löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="816"/>
         <source>Delete the preset “%1”?</source>
-        <translation>Voreinstellung „%1“ löschen?</translation>
+        <translation type="vanished">Voreinstellung „%1“ löschen?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="816"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="849"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="914"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="744"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="946"/>
         <source>Nothing to synchronize</source>
         <translation>Nichts zu synchronisieren</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="915"/>
         <source>Select at least one proposed change before continuing.</source>
-        <translation>Wählen Sie vor dem Fortfahren mindestens eine vorgeschlagene Änderung aus.</translation>
+        <translation type="vanished">Wählen Sie vor dem Fortfahren mindestens eine vorgeschlagene Änderung aus.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="921"/>
         <source>Confirm mirror deletions</source>
-        <translation>Spiegellöschungen bestätigen</translation>
+        <translation type="vanished">Spiegellöschungen bestätigen</translation>
     </message>
     <message>
         <source>Mirror will permanently delete %1 destination items shown in the preview. Copies do not protect deleted extras.</source>
@@ -6968,6 +7212,105 @@ Sie sind in der Quelle nicht vorhanden. Die Vorschau zeigt, welche es sind.</num
     <message>
         <source>Execute mirror</source>
         <translation type="vanished">Spiegelung ausführen</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="254"/>
+        <source>Same name written another way (capitals or accents)</source>
+        <translation>Gleicher Name in anderer Schreibweise (Großbuchstaben oder Akzente)</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="263"/>
+        <source>Twice in the source, written another way (capitals or accents)</source>
+        <translation>Zweimal in der Quelle, in anderer Schreibweise (Großbuchstaben oder Akzente)</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="272"/>
+        <source>The destination has a link here</source>
+        <translation>Im Ziel ist hier ein Link</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="279"/>
+        <source>Only in the source</source>
+        <translation>Nur in der Quelle</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="286"/>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="309"/>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="345"/>
+        <source>Neither a file nor a folder</source>
+        <translation>Weder Datei noch Ordner</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="294"/>
+        <source>Only in the destination</source>
+        <translation>Nur im Ziel</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="300"/>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="654"/>
+        <source>The source could not be checked here</source>
+        <translation>Die Quelle konnte hier nicht geprüft werden</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="318"/>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="333"/>
+        <source>Not enough data to compare it</source>
+        <translation>Zu wenig Angaben für einen Vergleich</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="327"/>
+        <source>Not the same kind of item</source>
+        <translation>Nicht dieselbe Art von Element</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="340"/>
+        <source>On both sides</source>
+        <translation>Auf beiden Seiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="355"/>
+        <source>Same contents</source>
+        <translation>Gleicher Inhalt</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="362"/>
+        <source>Size or date not known</source>
+        <translation>Größe oder Datum nicht bekannt</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="370"/>
+        <source>The destination is newer</source>
+        <translation>Ziel ist neuer</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="377"/>
+        <source>Different size</source>
+        <translation>Andere Größe</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="385"/>
+        <source>The source is newer</source>
+        <translation>Quelle ist neuer</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="391"/>
+        <source>Different contents, but the dates do not tell which is newer</source>
+        <translation>Anderer Inhalt, aber das Datum verrät nicht, was neuer ist</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="399"/>
+        <source>Same size and date</source>
+        <translation>Gleiche Größe, gleiches Datum</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="618"/>
+        <source>An item with an unsafe path was left out</source>
+        <translation>Ein Element mit einem unsicheren Pfad wurde ausgelassen</translation>
+    </message>
+    <message>
+        <location filename="../ui/sync/SyncComparisonEngine.cpp" line="698"/>
+        <source>This folder is not deleted because new items go into it: </source>
+        <translation>Dieser Ordner wird nicht gelöscht, weil neue Elemente hinzukommen: </translation>
     </message>
 </context>
 <context>

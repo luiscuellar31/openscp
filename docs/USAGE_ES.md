@@ -189,13 +189,13 @@ de uno de esos enlaces, o dentro de él, aparece como conflicto y no se copia.
 Para sincronizar la carpeta a la que lleva un enlace, ábrela primero en el
 panel.
 
-El modo espejo solo propone borrar donde el recorrido del origen comprobó que
-los elementos no existen. Los enlaces omitidos, las carpetas ilegibles y los
-límites de profundidad conservan los elementos del destino en esos subárboles
-sin comprobar.
+**Eliminar lo que no esté en el origen** solo propone borrar donde OpenSCP pudo
+leer el origen y el elemento no está. Lo que en el origen queda detrás de un
+enlace, en una carpeta que no se pudo leer o a demasiada profundidad se conserva
+en el destino.
 
 Un servidor FTP o SFTP puede mostrar un enlace como una carpeta. Cuando esa
-carpeta está solo en el destino, el espejo borra el enlace y no los archivos a
+carpeta está solo en el destino, esa opción borra el enlace y no los archivos a
 los que lleva. WebDAV no distingue los enlaces, así que revisa lo que borraría
 la vista previa.
 

@@ -1,6 +1,7 @@
 // Sync dialog tests: how the folder comparison reaches the preview.
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "widgets/dialogs/SyncDialog.hpp"
 
 #include <QApplication>
@@ -11,6 +12,7 @@
 #include <QEvent>
 #include <QLabel>
 #include <QLayoutItem>
+#include <QLineEdit>
 #include <QLocale>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -64,7 +66,8 @@ QPushButton *synchronizeButton(const SyncDialog &dialog) {
 
 QCheckBox *mirrorCheck(const SyncDialog &dialog) {
     for (QCheckBox *check : dialog.findChildren<QCheckBox *>()) {
-        if (check->text().startsWith(QStringLiteral("Mirror destination")))
+        if (check->text().startsWith(
+                QStringLiteral("Delete what the source does not have")))
             return check;
     }
     return nullptr;
@@ -72,7 +75,7 @@ QCheckBox *mirrorCheck(const SyncDialog &dialog) {
 
 QComboBox *directionCombo(const SyncDialog &dialog) {
     for (QComboBox *combo : dialog.findChildren<QComboBox *>()) {
-        if (combo->findText(QStringLiteral("Remote → Local")) >= 0)
+        if (combo->findText(QStringLiteral("Server → This computer")) >= 0)
             return combo;
     }
     return nullptr;
@@ -170,6 +173,55 @@ OPENSCP_TEST(testFoldersShowTheirNamesAsText, test) {
                    QTextDocumentFragment::fromHtml((*label)->toolTip())
                            .toPlainText() == remote,
                "the folder should show as text, also in its tooltip");
+}
+
+// It counted "operations", which did not say that some of them delete.
+OPENSCP_TEST(testSummarySaysWhatSynchronizeWillDo, test) {
+    SyncDialog dialog;
+    QVector<SyncSnapshotEntry> local = snapshotWith(QStringLiteral("a.dat"), 0);
+    SyncSnapshotEntry folder;
+    folder.relativePath = QStringLiteral("new");
+    folder.type = SyncEntryType::Directory;
+    local.push_back(folder);
+    dialog.setSnapshots(local, snapshotWith(QStringLiteral("old.dat"), 0));
+    QCheckBox *mirror = mirrorCheck(dialog);
+    test.check(mirror, "the box that deletes should exist");
+    if (!mirror)
+        return;
+    const auto says = [&dialog](const QString &summary) {
+        const auto labels = dialog.findChildren<QLabel *>();
+        return std::any_of(labels.cbegin(), labels.cend(),
+                           [&summary](const QLabel *label) {
+                               return label->text() == summary;
+                           });
+    };
+    const QString copies = QStringLiteral("1 files to copy, %1, 1 folders to "
+                                          "create")
+                               .arg(formatByteSize(10));
+    test.check(waitUntil([&] { return says(copies); }),
+               "the summary should count copies and new folders");
+    mirror->setChecked(true);
+    test.check(waitUntil([&] {
+                   return says(copies + QStringLiteral(", 1 items to delete"));
+               }),
+               "the summary should count what will be deleted");
+    dialog.setSnapshots({}, {});
+    test.check(says(QStringLiteral("Nothing to synchronize")),
+               "the summary should say when nothing will be done");
+}
+
+OPENSCP_TEST(testAnEmptyIncludeFieldComparesEverything, test) {
+    SyncDialog dialog;
+    auto *include = dialog.findChild<QLineEdit *>();
+    test.check(
+        include && include->text().isEmpty() &&
+            include->placeholderText().startsWith(QStringLiteral("Everything")),
+        "the field should say in words that every file is compared");
+    dialog.setSnapshots(snapshotWith(QStringLiteral("a.dat"), 0), {});
+    test.check(waitUntil([&] {
+                   return hasItemFor(dialog, QStringLiteral("shared/a.dat"));
+               }),
+               "an empty field should leave nothing out");
 }
 
 OPENSCP_TEST(testComparisonRunsWithoutBlockingTheDialog, test) {

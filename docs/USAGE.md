@@ -182,13 +182,14 @@ Links in the destination are not followed either. What the source has with the
 name of such a link, or inside it, appears as a conflict and is not copied. To
 synchronize the folder that a link leads to, open it in the panel first.
 
-Mirror proposes deletions only where the source scan verified that items are
-absent. Skipped links, unreadable folders, and depth limits keep destination
-items in those unverified subtrees.
+**Delete what the source does not have** proposes a deletion only where OpenSCP
+could read the source and the item is not there. What is behind a link, in a
+folder that could not be read, or too deep in the source stays in the
+destination.
 
 An FTP or SFTP server can show a link as a folder. When that folder is only in
-the destination, the mirror deletes the link and not the files that it leads to.
-WebDAV does not tell links apart, so check what the preview would delete.
+the destination, that option deletes the link and not the files that it leads
+to. WebDAV does not tell links apart, so check what the preview would delete.
 
 ## Diagnostics
 

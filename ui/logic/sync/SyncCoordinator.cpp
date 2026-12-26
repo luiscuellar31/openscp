@@ -317,16 +317,17 @@ void SyncCoordinator::finishRemoteScan(
         (completion.result.partial || completion.failedEntries > 0)) {
         state->result.coverage.remoteUnscannedPaths.insert({});
     }
-    if (completion.result.partial) {
+    // Folders that could not be read are counted at the end; a scan that
+    // stopped early may have none.
+    if (completion.result.partial && completion.failedEntries == 0) {
         state->result.warnings.push_back(
-            tr("Some remote folders could not be read; the comparison is "
-               "partial."));
+            tr("The folders of the server were not read to the end."));
     }
     if (completion.result.outcome ==
             RemoteOperationController::Outcome::Failed &&
         !completion.result.partial) {
         state->fatalError = completion.result.error.isEmpty()
-                                ? tr("Could not scan the remote folder.")
+                                ? tr("Could not read the folder of the server.")
                                 : completion.result.error;
     }
     maybeFinish(state);
@@ -352,7 +353,7 @@ void SyncCoordinator::takeRemoteChecksum(
     } else {
         const QString error =
             result.result.error.isEmpty()
-                ? tr("Could not calculate the remote checksum.")
+                ? tr("The server could not check its contents.")
                 : result.result.error;
         state->result.failures.push_back(tr("%1: %2").arg(relativePath, error));
     }
@@ -423,11 +424,12 @@ void SyncCoordinator::startChecksums(const QString &localRoot,
 
     const QFileInfo localRootInfo(localRoot);
     if (!localRootInfo.exists() || !localRootInfo.isDir()) {
-        emit checksumFailed(tr("The local folder is no longer available."));
+        emit checksumFailed(
+            tr("The folder on this computer is not available."));
         return;
     }
     if (!remoteOperations_ || !remoteOperations_->hasRequestedSession()) {
-        emit checksumFailed(tr("No remote session is available."));
+        emit checksumFailed(tr("There is no connection to a server."));
         return;
     }
 
@@ -505,8 +507,8 @@ void SyncCoordinator::startChecksums(const QString &localRoot,
             if (!confined || isLocalLink(fileInfo) || !isLocalFile(fileInfo)) {
                 failures.push_back(
                     SyncCoordinator::tr(
-                        "%1: the local file is unavailable or outside "
-                        "the selected root.")
+                        "%1: the file on this computer is not available, or is "
+                        "outside the folder being compared.")
                         .arg(relativePath));
                 failedPaths.insert(relativePath);
                 completedChecksums += 2;
@@ -518,7 +520,7 @@ void SyncCoordinator::startChecksums(const QString &localRoot,
             if (!file.open(QIODevice::ReadOnly)) {
                 failures.push_back(
                     SyncCoordinator::tr(
-                        "%1: the local file could not be opened.")
+                        "%1: the file on this computer could not be opened.")
                         .arg(relativePath));
                 failedPaths.insert(relativePath);
                 completedChecksums += 2;
@@ -554,7 +556,8 @@ void SyncCoordinator::startChecksums(const QString &localRoot,
                 break;
             if (readFailed) {
                 failures.push_back(
-                    SyncCoordinator::tr("%1: the local file could not be read.")
+                    SyncCoordinator::tr(
+                        "%1: the file on this computer could not be read.")
                         .arg(relativePath));
                 failedPaths.insert(relativePath);
                 completedChecksums += 2;
@@ -604,8 +607,7 @@ void SyncCoordinator::startChecksums(const QString &localRoot,
                         ++state->completedChecksums;
                         state->result.failures.push_back(
                             SyncCoordinator::tr(
-                                "%1: the remote checksum could not be "
-                                "started.")
+                                "%1: the server could not check its contents.")
                                 .arg(relativePath));
                         continue;
                     }
@@ -642,7 +644,7 @@ void SyncCoordinator::maybeFinishChecksums(
     if (!hasComparablePair) {
         emit checksumFailed(
             state->result.failures.isEmpty()
-                ? tr("No checksums could be calculated.")
+                ? tr("The contents could not be compared.")
                 : state->result.failures.join(QLatin1Char('\n')));
         return;
     }
@@ -655,16 +657,18 @@ void SyncCoordinator::start(const QString &localRoot,
 
     const QFileInfo localInfo(localRoot);
     if (!localInfo.exists() || !localInfo.isDir()) {
-        emit preparationFailed(tr("The current local folder is unavailable."));
+        emit preparationFailed(
+            tr("The folder on this computer is not available."));
         return;
     }
     const QString canonicalLocalRoot = localInfo.canonicalFilePath();
     if (canonicalLocalRoot.isEmpty()) {
-        emit preparationFailed(tr("The current local folder is unavailable."));
+        emit preparationFailed(
+            tr("The folder on this computer is not available."));
         return;
     }
     if (!remoteOperations_ || !remoteOperations_->hasRequestedSession()) {
-        emit preparationFailed(tr("No remote session is available."));
+        emit preparationFailed(tr("There is no connection to a server."));
         return;
     }
 
@@ -687,7 +691,7 @@ void SyncCoordinator::start(const QString &localRoot,
     state->remoteJobId = remoteOperations_->submit(request);
     if (state->remoteJobId == 0) {
         state_.reset();
-        emit preparationFailed(tr("Could not start the remote scan."));
+        emit preparationFailed(tr("Could not read the folder of the server."));
         return;
     }
 
@@ -949,8 +953,9 @@ void SyncCoordinator::maybeFinish(
     }
     if (state->result.depthLimits > 0) {
         state->result.warnings.push_back(
-            tr("%n folders reached the maximum depth of %1.", nullptr,
-               pluralCount(state->result.depthLimits))
+            tr("What is inside %n folders was left out: they are %1 levels "
+               "deep.",
+               nullptr, pluralCount(state->result.depthLimits))
                 .arg(kMaximumDepth));
     }
     if (state->result.inaccessibleFolders > 0) {
@@ -960,8 +965,8 @@ void SyncCoordinator::maybeFinish(
     }
     if (state->result.invalidNames > 0) {
         state->result.warnings.push_back(
-            tr("%n entries with unsafe names were skipped.", nullptr,
-               pluralCount(state->result.invalidNames)));
+            tr("%n items were left out because their names are not valid here.",
+               nullptr, pluralCount(state->result.invalidNames)));
     }
     if (state->result.unknownSizes > 0) {
         state->result.warnings.push_back(

@@ -252,8 +252,8 @@ SyncComparisonItem classifyItem(const QString &relativePath,
     if (aliasOnOtherSide) {
         item.action = SyncAction::Conflict;
         item.reason = QCoreApplication::translate(
-            "SyncDialog", "The other side has this name with different letter "
-                          "case or Unicode form");
+            "SyncDialog",
+            "Same name written another way (capitals or accents)");
         return item;
     }
     // Copying both spellings could leave one entry, the second copy
@@ -261,8 +261,8 @@ SyncComparisonItem classifyItem(const QString &relativePath,
     if (aliasInSource) {
         item.action = SyncAction::Conflict;
         item.reason = QCoreApplication::translate(
-            "SyncDialog", "The source also has this name with different letter "
-                          "case or Unicode form");
+            "SyncDialog",
+            "Twice in the source, written another way (capitals or accents)");
         return item;
     }
     // A copy would land in what the link leads to, which is not the folder
@@ -270,54 +270,44 @@ SyncComparisonItem classifyItem(const QString &relativePath,
     if (behindLink) {
         item.action = SyncAction::Conflict;
         item.reason = QCoreApplication::translate(
-            "SyncDialog", "The destination has a symbolic link here, which is "
-                          "not followed");
+            "SyncDialog", "The destination has a link here");
         return item;
     }
 
     if (item.source && !item.destination) {
+        item.reason =
+            QCoreApplication::translate("SyncDialog", "Only in the source");
         if (item.source->type == SyncEntryType::Directory) {
             item.action = SyncAction::CreateDirectory;
-            item.reason = QCoreApplication::translate(
-                "SyncDialog", "Folder exists only in the source");
         } else if (item.source->type == SyncEntryType::File) {
             item.action = SyncAction::Copy;
-            item.reason = QCoreApplication::translate(
-                "SyncDialog", "File exists only in the source");
         } else {
             item.action = SyncAction::Unknown;
             item.reason = QCoreApplication::translate(
-                "SyncDialog", "This source entry type cannot be copied safely");
+                "SyncDialog", "Neither a file nor a folder");
         }
         item.selected = isSyncActionable(item.action);
         return item;
     }
 
     if (!item.source && item.destination) {
+        item.reason = QCoreApplication::translate("SyncDialog",
+                                                  "Only in the destination");
         if (!options.mirror) {
             item.action = SyncAction::Keep;
-            item.reason = QCoreApplication::translate(
-                "SyncDialog", "Only in the destination; mirror is disabled");
         } else if (sourceUnscanned) {
             item.action = SyncAction::Keep;
             item.reason = QCoreApplication::translate(
-                "SyncDialog",
-                "Source scan did not verify this path; mirror deletion was "
-                "omitted");
+                "SyncDialog", "The source could not be checked here");
         } else if (item.destination->type == SyncEntryType::Directory) {
             item.action = SyncAction::DeleteDirectory;
-            item.reason = QCoreApplication::translate(
-                "SyncDialog", "Only in the destination; mirror will delete it");
         } else if (item.destination->type == SyncEntryType::File ||
                    item.destination->type == SyncEntryType::SymbolicLink) {
             item.action = SyncAction::DeleteFile;
-            item.reason = QCoreApplication::translate(
-                "SyncDialog", "Only in the destination; mirror will delete it");
         } else {
             item.action = SyncAction::Unknown;
             item.reason = QCoreApplication::translate(
-                "SyncDialog",
-                "This destination entry type cannot be deleted safely");
+                "SyncDialog", "Neither a file nor a folder");
         }
         item.selected = isSyncActionable(item.action);
         return item;
@@ -326,7 +316,7 @@ SyncComparisonItem classifyItem(const QString &relativePath,
     if (!item.source || !item.destination) {
         item.action = SyncAction::Unknown;
         item.reason = QCoreApplication::translate(
-            "SyncDialog", "Snapshot entry is incomplete");
+            "SyncDialog", "Not enough data to compare it");
         return item;
     }
 
@@ -334,26 +324,26 @@ SyncComparisonItem classifyItem(const QString &relativePath,
     const SyncSnapshotEntry &destinationEntry = *item.destination;
     if (sourceEntry.type != destinationEntry.type) {
         item.action = SyncAction::Conflict;
-        item.reason = QCoreApplication::translate(
-            "SyncDialog", "Source and destination types are different");
+        item.reason = QCoreApplication::translate("SyncDialog",
+                                                  "Not the same kind of item");
         return item;
     }
     if (!sourceEntry.metadataReliable || !destinationEntry.metadataReliable) {
         item.action = SyncAction::Unknown;
         item.reason = QCoreApplication::translate(
-            "SyncDialog", "Metadata is not reliable enough to compare");
+            "SyncDialog", "Not enough data to compare it");
         return item;
     }
     if (sourceEntry.type == SyncEntryType::Directory) {
         item.action = SyncAction::Keep;
-        item.reason = QCoreApplication::translate(
-            "SyncDialog", "Folder exists on both sides");
+        item.reason =
+            QCoreApplication::translate("SyncDialog", "On both sides");
         return item;
     }
     if (sourceEntry.type != SyncEntryType::File) {
         item.action = SyncAction::Unknown;
         item.reason = QCoreApplication::translate(
-            "SyncDialog", "This entry type is not synchronized automatically");
+            "SyncDialog", "Neither a file nor a folder");
         return item;
     }
 
@@ -362,14 +352,14 @@ SyncComparisonItem classifyItem(const QString &relativePath,
     if (checksumEquality && *checksumEquality) {
         item.action = SyncAction::Keep;
         item.reason =
-            QCoreApplication::translate("SyncDialog", "Checksums match");
+            QCoreApplication::translate("SyncDialog", "Same contents");
         return item;
     }
     if (!sourceEntry.size || !destinationEntry.size ||
         !sourceEntry.modifiedMs || !destinationEntry.modifiedMs) {
         item.action = SyncAction::Unknown;
-        item.reason = QCoreApplication::translate(
-            "SyncDialog", "Size or modification date is unknown");
+        item.reason =
+            QCoreApplication::translate("SyncDialog", "Size or date not known");
         return item;
     }
 
@@ -377,22 +367,22 @@ SyncComparisonItem classifyItem(const QString &relativePath,
     if (isNewerBeyondTolerance(*destinationEntry.modifiedMs,
                                *sourceEntry.modifiedMs, tolerance)) {
         item.action = SyncAction::Conflict;
-        item.reason = QCoreApplication::translate(
-            "SyncDialog", "Destination is newer than the source");
+        item.reason = QCoreApplication::translate("SyncDialog",
+                                                  "The destination is newer");
         return item;
     }
     if (*sourceEntry.size != *destinationEntry.size) {
         item.action = SyncAction::Copy;
-        item.reason = QCoreApplication::translate("SyncDialog",
-                                                  "File sizes are different");
+        item.reason =
+            QCoreApplication::translate("SyncDialog", "Different size");
         item.selected = true;
         return item;
     }
     if (isNewerBeyondTolerance(*sourceEntry.modifiedMs,
                                *destinationEntry.modifiedMs, tolerance)) {
         item.action = SyncAction::Copy;
-        item.reason = QCoreApplication::translate(
-            "SyncDialog", "Source is newer than the destination");
+        item.reason =
+            QCoreApplication::translate("SyncDialog", "The source is newer");
         item.selected = true;
         return item;
     }
@@ -400,13 +390,13 @@ SyncComparisonItem classifyItem(const QString &relativePath,
         item.action = SyncAction::Conflict;
         item.reason = QCoreApplication::translate(
             "SyncDialog",
-            "Checksums differ but timestamps do not identify a newer source");
+            "Different contents, but the dates do not tell which is newer");
         return item;
     }
 
     item.action = SyncAction::Keep;
-    item.reason = QCoreApplication::translate(
-        "SyncDialog", "Size and modification date match");
+    item.reason =
+        QCoreApplication::translate("SyncDialog", "Same size and date");
     return item;
 }
 
@@ -626,8 +616,7 @@ SyncExecutionPlan SyncComparisonEngine::makeExecutionPlan(
         const QString path = normalizeRelativePath(item.relativePath);
         if (path.isEmpty()) {
             plan.warnings.push_back(QCoreApplication::translate(
-                "SyncDialog",
-                "An unsafe relative path was omitted from the plan"));
+                "SyncDialog", "An item with an unsafe path was left out"));
             continue;
         }
         if (item.action == SyncAction::CreateDirectory) {
@@ -663,9 +652,7 @@ SyncExecutionPlan SyncComparisonEngine::makeExecutionPlan(
             if (sourcePathUnscanned(path, unscannedPaths, unscannedAncestors)) {
                 plan.warnings.push_back(
                     QCoreApplication::translate(
-                        "SyncDialog",
-                        "Source scan did not verify this path; mirror deletion "
-                        "was omitted") +
+                        "SyncDialog", "The source could not be checked here") +
                     QStringLiteral(": ") + path);
                 continue;
             }
@@ -709,8 +696,8 @@ SyncExecutionPlan SyncComparisonEngine::makeExecutionPlan(
         if (conflictsWithIncoming) {
             plan.warnings.push_back(
                 QCoreApplication::translate("SyncDialog",
-                                            "A mirror deletion that contains "
-                                            "incoming items was omitted: ") +
+                                            "This folder is not deleted "
+                                            "because new items go into it: ") +
                 deletion.relativePath);
         } else {
             safeDeletes.push_back(deletion);
