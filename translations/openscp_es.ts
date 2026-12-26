@@ -1121,122 +1121,149 @@ Antes se descargan a una carpeta temporal.</numerusform>
         <translation>Nombre inválido para este equipo: Windows no admite los caracteres &lt; &gt; : &quot; | ? *, un punto o un espacio al final, ni nombres de dispositivo como CON, NUL o COM1, y puede leer un nombre como REPORT~1.TXT como el nombre corto de otro archivo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1152"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1141"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1281"/>
+        <source>You do not have permission on the server.</source>
+        <translation>No tienes permiso en el servidor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1153"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1290"/>
         <source>The server took too long to answer.</source>
         <translation>El servidor tardó demasiado en responder.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1176"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1177"/>
         <source>The connection through the jump host failed.</source>
         <translation>Falló la conexión a través del servidor intermedio.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1182"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1183"/>
         <source>The file of known servers (known_hosts) cannot be read, so the identity of this server cannot be checked.
 Make sure that you have permission to open it.</source>
         <translation>El archivo de servidores conocidos (known_hosts) no se puede leer, así que no se puede comprobar la identidad de este servidor.
 Asegúrate de tener permiso para abrirlo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1189"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1190"/>
         <source>This computer does not know this server yet, and this connection only accepts known ones.
 To be asked instead, choose “Ask the first time” in its security options.</source>
         <translation>Esta computadora todavía no conoce este servidor, y esta conexión solo acepta servidores conocidos.
 Para que OpenSCP te pregunte, elige «Preguntar la primera vez» en sus opciones de seguridad.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1196"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1197"/>
         <source>The key of this server is not the one this computer knows.
 Someone may be posing as it, or it may have a new key. Ask its administrator before you remove the old key from the known_hosts file.</source>
         <translation>La clave de este servidor no es la que conoce esta computadora.
 Alguien podría estar haciéndose pasar por él, o podría tener una clave nueva. Pregunta a quien lo administra antes de quitar la clave anterior del archivo known_hosts.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1205"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1206"/>
         <source>The file of trusted certificates cannot be used.
 Check “Trusted certificates” in the security options of this connection.</source>
         <translation>El archivo de certificados de confianza no se puede usar.
 Revisa «Certificados de confianza» en las opciones de seguridad de esta conexión.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1211"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1212"/>
         <source>This computer does not trust the certificate of the server. It may be self-signed, expired or made for another name.</source>
         <translation>Esta computadora no confía en el certificado del servidor. Puede ser autofirmado, estar vencido o ser de otro nombre.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1217"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1218"/>
         <source>This server does not offer FTPS. Try another protocol.</source>
         <translation>Este servidor no ofrece FTPS. Prueba con otro protocolo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1222"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1223"/>
         <source>The server asks for a password or a key, and this connection has neither.</source>
         <translation>El servidor pide una contraseña o una clave, y esta conexión no tiene ninguna de las dos.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1229"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1230"/>
         <source>The proxy did not accept the user or the password.</source>
         <translation>El proxy no aceptó el usuario o la contraseña.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1234"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1235"/>
         <source>Could not log in. Check the user and the password or the key.</source>
         <translation>No se pudo iniciar sesión. Revisa el usuario y la contraseña o la clave.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1239"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1240"/>
         <source>There is no WebDAV folder at that address. Check “WebDAV folder” in the connection.</source>
         <translation>No hay una carpeta WebDAV en esa dirección. Revisa «Carpeta WebDAV» en la conexión.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1244"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1245"/>
         <source>The server was not found. Check its name and your network.</source>
         <translation>No se encontró el servidor. Revisa su nombre y tu red.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1249"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1250"/>
         <source>The server refused the connection. Check the port.</source>
         <translation>El servidor rechazó la conexión. Revisa el puerto.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1254"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1255"/>
         <source>The server cannot be reached. Check its name, the port and your network.</source>
         <translation>No se puede llegar al servidor. Revisa su nombre, el puerto y tu red.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1259"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1260"/>
         <source>The server did not answer in time. Check the protocol, its name and the port.</source>
         <translation>El servidor no respondió a tiempo. Revisa el protocolo, su nombre y el puerto.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1264"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1265"/>
         <source>Check the server, the port, the user and the password.</source>
         <translation>Revisa el servidor, el puerto, el usuario y la contraseña.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1279"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1287"/>
+        <source>There is not enough space.</source>
+        <translation>No hay espacio suficiente.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1293"/>
+        <source>The connection was lost.</source>
+        <translation>Se perdió la conexión.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1298"/>
+        <source>You do not have permission on this computer.</source>
+        <translation>No tienes permiso en esta computadora.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1302"/>
+        <source>The file could not be read on this computer.</source>
+        <translation>No se pudo leer el archivo en esta computadora.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1327"/>
         <source>Skip</source>
         <translation>Omitir</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1283"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1331"/>
         <source>Overwrite all</source>
         <translation>Sobrescribir todo</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1285"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1333"/>
         <source>Skip all</source>
         <translation>Omitir todo</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1330"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1378"/>
         <source>The folder “%1” already exists at destination.
 Overwriting replaces it, and deletes the files that only it holds.</source>
         <translation>La carpeta «%1» ya existe en el destino.
 Sobrescribirla la reemplaza y borra los archivos que solo tiene ella.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1335"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1383"/>
         <source>“%1” already exists at destination.</source>
         <translation>«%1» ya existe en el destino.</translation>
     </message>
@@ -1251,17 +1278,17 @@ Overwrite?</source>
         <translation type="vanished">Nombre inválido para este equipo: Windows no admite los caracteres &lt; &gt; : &quot; | ? *, un punto o un espacio al final, ni nombres de dispositivo como CON, NUL o COM1.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1141"/>
         <source>Permission denied.</source>
-        <translation>Permiso denegado.</translation>
+        <translation type="vanished">Permiso denegado.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1144"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1145"/>
         <source>Location is read-only.</source>
         <translation>Ubicación en modo solo lectura.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1148"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1149"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1284"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="383"/>
         <source>File or folder does not exist.</source>
         <translation>No existe el archivo o carpeta.</translation>
@@ -2304,7 +2331,7 @@ Lo que no hayan terminado queda como estaba.</translation>
         <translation>La carpeta de destino no existe.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1274"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1322"/>
         <source>Conflict</source>
         <translation>Conflicto</translation>
     </message>
@@ -2710,7 +2737,7 @@ Sobrescribirlo borra su contenido.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="718"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1277"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1325"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="183"/>
         <source>Overwrite</source>
         <translation>Sobrescribir</translation>
@@ -4026,6 +4053,7 @@ Huella de la clave pública: %2
         <translation type="vanished">Cambiando el nombre del elemento remoto…</translation>
     </message>
     <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1308"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="79"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="161"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="468"/>
@@ -5340,120 +5368,125 @@ Compararlas puede tardar mucho.</numerusform>
         <translation type="vanished">No hay ninguna sesión remota activa</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="559"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="50"/>
+        <source>There may already be something with that name.</source>
+        <translation>Quizá ya hay algo con ese nombre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="570"/>
         <source>The connection to the server has changed.</source>
         <translation>La conexión con el servidor cambió.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="570"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="604"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="882"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="581"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="615"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="895"/>
         <source>There is no connection to a server.</source>
         <translation>No hay conexión con un servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="594"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="672"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="679"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="726"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="887"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="914"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1044"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1212"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1316"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1463"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="605"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="683"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="690"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="737"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="900"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="927"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1058"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1226"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1331"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1478"/>
         <source>Operation canceled</source>
         <translation>Operación cancelada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="632"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="643"/>
         <source>Something went wrong: %1</source>
         <translation>Algo salió mal: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="639"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="650"/>
         <source>An unexpected error occurred.</source>
         <translation>Ocurrió un error inesperado.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="674"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1306"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1413"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1472"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="685"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1321"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1428"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1487"/>
         <source>Could not read the folder of the server.</source>
         <translation>No se pudo leer la carpeta del servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="754"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="765"/>
         <source>Could not create the folder on the server.</source>
         <translation>No se pudo crear la carpeta en el servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="771"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="783"/>
         <source>It already exists on the server.</source>
         <translation>Ya existe en el servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="784"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="796"/>
         <source>Could not create a temporary file on this computer.</source>
         <translation>No se pudo crear un archivo temporal en esta computadora.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="804"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="816"/>
         <source>Could not create the file on the server.</source>
         <translation>No se pudo crear el archivo en el servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="822"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="834"/>
         <source>Could not rename it on the server.</source>
         <translation>No se pudo renombrar en el servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="844"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1100"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1198"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="857"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1114"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1212"/>
         <source>Could not delete it from the server.</source>
         <translation>No se pudo eliminar del servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="866"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1250"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="879"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1264"/>
         <source>Could not change the permissions on the server.</source>
         <translation>No se pudieron cambiar los permisos en el servidor.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="920"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="933"/>
         <source>The server does not answer.</source>
         <translation>El servidor no responde.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="950"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="963"/>
         <source>This protocol cannot check the contents of a file.</source>
         <translation>Este protocolo no puede comprobar el contenido de un archivo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="996"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1009"/>
         <source>The server could not check the contents of the file.</source>
         <translation>El servidor no pudo comprobar el contenido del archivo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1153"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1167"/>
         <source>Something inside has a name that is not safe, so it was not deleted.</source>
         <translation>Algo dentro de la carpeta tiene un nombre que no es seguro, así que no se eliminó.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1166"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1296"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1180"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1310"/>
         <source>There are too many folders one inside another: %1</source>
         <translation>Hay demasiadas carpetas una dentro de otra: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1180"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1194"/>
         <source>Could not read the folder before deleting it.</source>
         <translation>No se pudo leer la carpeta antes de eliminarla.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1285"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1299"/>
         <source>Something inside has a name that is not safe, so its permissions were not changed.</source>
         <translation>Algo dentro de la carpeta tiene un nombre que no es seguro, así que sus permisos no se cambiaron.</translation>
     </message>
@@ -5514,7 +5547,7 @@ Compararlas puede tardar mucho.</numerusform>
         <translation type="vanished">Este protocolo no admite sumas de comprobación remotas</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="990"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1003"/>
         <source>Checksum calculation canceled</source>
         <translation>Cálculo de la suma de comprobación cancelado</translation>
     </message>
@@ -5531,7 +5564,7 @@ Compararlas puede tardar mucho.</numerusform>
         <translation type="vanished">No se pudo enumerar el directorio remoto antes de eliminarlo</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="55"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="56"/>
         <source>%1 is a symbolic link to another folder. Choose that folder instead.</source>
         <translation>%1 es un enlace simbólico a otra carpeta. Elige esa otra carpeta.</translation>
     </message>
@@ -7846,22 +7879,22 @@ No existen en el origen. La vista previa muestra cuáles son.</numerusform>
         <translation>Una ruta local de transferencia contiene un enlace simbólico. Elige la carpeta física y vuelve a intentarlo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2306"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2311"/>
         <source>Conflict</source>
         <translation>Conflicto</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2318"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2323"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2314"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2319"/>
         <source>Overwrite</source>
         <translation>Sobrescribir</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2334"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2339"/>
         <source>Skip</source>
         <translation>Omitir</translation>
     </message>
@@ -7881,32 +7914,37 @@ No existen en el origen. La vista previa muestra cuáles son.</numerusform>
         <translation>La verificación de integridad es obligatoria, pero no pudo completarse. La transferencia falló.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1332"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="145"/>
+        <source>It may have no space left.</source>
+        <translation>Quizá ya no tiene espacio libre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1337"/>
         <source>Transfer queue paused or disconnected</source>
         <translation>La cola de transferencias está pausada o desconectada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1349"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1354"/>
         <source>Waiting for a connection to the server</source>
         <translation>Esperando una conexión con el servidor</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1360"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="1365"/>
         <source>No transfer connection is available</source>
         <translation>No hay ninguna conexión de transferencia disponible</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2268"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2273"/>
         <source>unknown size</source>
         <translation>tamaño desconocido</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2273"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2278"/>
         <source>unknown date</source>
         <translation>fecha desconocida</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2309"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2314"/>
         <source>«%1» already exists.
 Source: %2
 Destination: %3</source>
@@ -7915,83 +7953,83 @@ Origen: %2
 Destino: %3</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2323"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2328"/>
         <source>Rename</source>
         <translation>Renombrar</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2329"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2334"/>
         <source>Copy if newer</source>
         <translation>Copiar si es más reciente</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2337"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2342"/>
         <source>Apply this decision to remaining conflicts</source>
         <translation>Aplicar esta decisión a los conflictos restantes</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2439"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2444"/>
         <source>Could not reserve renamed destination</source>
         <translation>No se pudo reservar el destino renombrado</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2454"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2459"/>
         <source>Could not find an available destination name</source>
         <translation>No se pudo encontrar un nombre de destino disponible</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2532"/>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2566"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2537"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2571"/>
         <source>Remote path component is not a directory: %1</source>
         <translation>Un componente de la ruta remota no es un directorio: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2583"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2588"/>
         <source>Could not create local destination directory</source>
         <translation>No se pudo crear el directorio de destino local</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2595"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2600"/>
         <source>The folder «%1» would merge with a folder whose name differs only in letter case, which this disk treats as the same name.</source>
         <translation>La carpeta «%1» se mezclaría con otra cuyo nombre solo difiere en mayúsculas y minúsculas, y este disco trata ambos nombres como el mismo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3003"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3008"/>
         <source>The source cleanup result is uncertain. Refresh both locations and reconcile the item manually before retrying.</source>
         <translation>El resultado de la limpieza del origen es incierto. Actualiza ambas ubicaciones y concilia el elemento manualmente antes de reintentarlo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3070"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3075"/>
         <source>The server may have committed this operation, but its final result could not be confirmed. Refresh the destination and reconcile it manually; OpenSCP will not retry automatically.</source>
         <translation>Es posible que el servidor haya confirmado esta operación, pero no se pudo comprobar el resultado final. Actualiza el destino y concílialo manualmente; OpenSCP no reintentará automáticamente.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3097"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3102"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3151"/>
         <source>Transfer failed</source>
         <translation>La transferencia falló</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3126"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3127"/>
         <source>Temporary failure. Retrying automatically…</source>
         <translation>Fallo temporal. Reintentando automáticamente…</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3150"/>
         <source>Transfer failed after all retry attempts</source>
-        <translation>La transferencia falló después de agotar todos los reintentos</translation>
+        <translation type="vanished">La transferencia falló después de agotar todos los reintentos</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3394"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3392"/>
         <source>The transfer queue storage directory is unavailable.</source>
         <translation>El directorio de almacenamiento de la cola de transferencias no está disponible.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3439"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="3437"/>
         <source>The saved transfer queue was not restored because the current queue is not empty.</source>
         <translation>La cola de transferencias guardada no se restauró porque la cola actual no está vacía.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="987"/>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="992"/>
         <source>Skipped because a prerequisite task did not complete successfully.</source>
         <translation>Se omitió porque una tarea previa no terminó correctamente.</translation>
     </message>

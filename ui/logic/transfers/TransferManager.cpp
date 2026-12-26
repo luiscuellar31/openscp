@@ -1,6 +1,7 @@
 // Persistent transfer queue with a fixed worker pool and per-slot connections.
 #include "logic/transfers/TransferManager.hpp"
 
+#include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
@@ -107,11 +108,10 @@ const char *statusName(Status status) {
     return "Unknown";
 }
 
-QString errorForUi(const std::string &rawError) {
-    QString message = QString::fromStdString(rawError).trimmed();
-    if (message.isEmpty())
-        return message;
-
+QString errorForUi(const std::string &rawError,
+                   const openscp::RemoteError &error,
+                   const TransferTask &task) {
+    const QString message = QString::fromStdString(rawError).trimmed();
     const QString lower = message.toLower();
     if (lower.contains("untrusted symbolic link")) {
         return QCoreApplication::translate(
@@ -139,7 +139,12 @@ QString errorForUi(const std::string &rawError) {
                    "completed. Transfer failed.") +
                "\n" + message;
     }
-    return message;
+    return remoteProblem(
+        error, rawError,
+        task.type == TransferTask::Type::Upload
+            ? QCoreApplication::translate("TransferManager",
+                                          "It may have no space left.")
+            : QString());
 }
 
 QString numberedPath(const QString &path, int suffix) {
@@ -1445,14 +1450,15 @@ void TransferManager::handleWorkerConnectionFailure(WorkerSlot &slot,
                 if (pending.taskId != taskId)
                     changed.push_back(pending.taskId);
             }
-            storedTask->error = errorForUi(error);
+            storedTask->error =
+                connectionProblem(QString::fromStdString(error));
             storedTask->currentSpeedKBps = 0;
             storedTask->etaSeconds = -1;
         }
     }
     publishUpdated(changed);
     if (suspended)
-        emit transfersWaitingForConnection(errorForUi(error));
+        emit transfersWaitingForConnection(QString::fromStdString(error));
     workCv_.notify_all();
 }
 
@@ -1543,11 +1549,10 @@ void TransferManager::transitionToCanceled(TransferTask &task, qint64 nowMs) {
 }
 
 void TransferManager::transitionToError(TransferTask &task,
-                                        const std::string &rawError,
-                                        qint64 nowMs) {
+                                        const QString &reason, qint64 nowMs) {
     const bool wasTerminal = isTerminalTransferStatus(task.status);
     setTaskStatusLocked(task, Status::Error);
-    task.error = errorForUi(rawError);
+    task.error = reason;
     task.currentSpeedKBps = 0;
     task.etaSeconds = -1;
     task.nextRetryAtMs = 0;
@@ -2798,12 +2803,12 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
     // keeps the partial data of an earlier one; after any other failure the
     // next run starts over, since resuming may be what failed, as with a .part
     // larger than the file it continues.
-    auto markError = [&](const std::string &error, bool resumable,
+    auto markError = [&](const QString &reason, bool resumable,
                          bool connectionLost) {
         std::lock_guard<std::mutex> lock(mtx_);
         TransferTask *storedTask = taskForIdLocked(task.taskId);
         if (storedTask) {
-            transitionToError(*storedTask, error,
+            transitionToError(*storedTask, reason,
                               QDateTime::currentMSecsSinceEpoch());
             storedTask->resumeHint =
                 resumable && (keepsPartialData(*storedTask) ||
@@ -3005,7 +3010,7 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                                       "The source cleanup result is uncertain. "
                                       "Refresh both locations and reconcile "
                                       "the item manually before retrying.")
-                                : errorForUi(error);
+                                : errorForUi(error, operationError, task);
                         storedTask->finishedAtMs =
                             QDateTime::currentMSecsSinceEpoch();
                     }
@@ -3093,16 +3098,12 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                 isTransportFailure(operationError, error);
             if (connectionLost)
                 invalidateWorkerClient(slot);
-            const std::string finalError =
+            markError(
                 error.empty() ? QCoreApplication::translate("TransferManager",
                                                             "Transfer failed")
-                                    .toUtf8()
-                                    .toStdString()
-                              : error;
-            markError(finalError,
-                      operationError.kind !=
-                          openscp::RemoteErrorKind::Integrity,
-                      connectionLost);
+                              : errorForUi(error, operationError, task),
+                operationError.kind != openscp::RemoteErrorKind::Integrity,
+                connectionLost);
             publishUpdated({task.taskId});
             finish();
             return;
@@ -3126,7 +3127,7 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                     QCoreApplication::translate(
                         "TransferManager",
                         "Temporary failure. Retrying automatically…") +
-                    "\n" + errorForUi(error);
+                    "\n" + errorForUi(error, operationError, task);
                 storedTask->nextRetryAtMs =
                     QDateTime::currentMSecsSinceEpoch() + delayMs;
             }
@@ -3147,10 +3148,7 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
             resume = true;
     }
 
-    markError(QCoreApplication::translate(
-                  "TransferManager", "Transfer failed after all retry attempts")
-                  .toUtf8()
-                  .toStdString(),
+    markError(QCoreApplication::translate("TransferManager", "Transfer failed"),
               true, true);
     publishUpdated({task.taskId});
     finish();

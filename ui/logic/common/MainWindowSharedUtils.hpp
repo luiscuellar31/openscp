@@ -3,6 +3,7 @@
 
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/transfers/TransferTypes.hpp"
+#include "openscp/RemoteError.hpp"
 
 #include <QDir>
 #include <QFileInfo>
@@ -12,6 +13,7 @@
 #include <QWidget>
 
 #include <functional>
+#include <string>
 
 class QSettings;
 
@@ -98,6 +100,10 @@ bool promptValidEntryName(QWidget *parent, const QString &dialogTitle,
 QString shortRemoteError(const QString &raw, const QString &fallback);
 // Why a connection could not be opened, and what to check, in plain words.
 QString connectionProblem(const QString &raw);
+// Why an operation failed, in plain words when the kind of error says it. Many
+// servers give no reason: `hint` then says what it could be.
+QString remoteProblem(const openscp::RemoteError &error, const std::string &raw,
+                      const QString &hint = {});
 
 // What a scan of remote folders left out.
 struct LeftOutEntries {

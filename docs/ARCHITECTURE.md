@@ -187,6 +187,11 @@ Models store results; they do not fetch them. Dialogs collect input; they do not
 call a remote client. Host-key prompts, health checks, and connection timing are
 kept separate from blocking network operations.
 
+A backend describes a failure in English, for a log, and gives its kind in
+`RemoteError`. What the user reads comes from `connectionProblem` when a
+connection fails and from `remoteProblem` when an operation does; only a failure
+of no known kind shows the text of the backend.
+
 Each initial connection has a runtime-only stop token owned by
 `SessionController`. `ClientFactory` interrupts the pending client when it is
 stopped and unregisters that callback before releasing the client. SSH also

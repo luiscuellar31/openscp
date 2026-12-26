@@ -1,6 +1,7 @@
 // Serialized, cancelable execution lane for remote filesystem operations.
 #include "logic/remote/RemoteOperationController.hpp"
 
+#include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/remote/RemoteTreeWalker.hpp"
 
@@ -45,10 +46,10 @@ walkerOptionsFrom(const openscp::remote_operation::TraversalOptions &traversal,
     return options;
 }
 
-QString operationError(const std::string &raw, const QString &fallback) {
-    if (!raw.empty())
-        return QString::fromStdString(raw);
-    return fallback;
+QString nameMayBeTaken() {
+    return QCoreApplication::translate(
+        "RemoteOperationController",
+        "There may already be something with that name.");
 }
 
 QString chosenLinkError(const QString &path) {
@@ -308,6 +309,16 @@ class RemoteOperationController::Impl {
                                        ? openscp::RemoteErrorKind::Canceled
                                        : fallbackKind;
         summary.remoteError.message = summary.error.toStdString();
+    }
+
+    // Why the call to the server that has just failed did.
+    QString failureText(const std::string &raw, const QString &fallback,
+                        const QString &hint = {}) const {
+        if (raw.empty())
+            return fallback;
+        return remoteProblem(client_ ? client_->lastOperationError()
+                                     : openscp::RemoteError{},
+                             raw, hint);
     }
 
     bool canceled(const Job &job, std::stop_token stopToken) const {
@@ -666,7 +677,7 @@ class RemoteOperationController::Impl {
         if (!ok) {
             summary.outcome =
                 canceled(job, stopToken) ? Outcome::Canceled : Outcome::Failed;
-            summary.error = operationError(
+            summary.error = failureText(
                 rawError,
                 summary.outcome == Outcome::Canceled
                     ? QCoreApplication::translate("RemoteOperationController",
@@ -721,7 +732,7 @@ class RemoteOperationController::Impl {
             summary.visitedEntries = 1;
         } else if (canceled(job, stopToken)) {
             summary.outcome = Outcome::Canceled;
-            summary.error = operationError(
+            summary.error = failureText(
                 rawError,
                 QCoreApplication::translate("RemoteOperationController",
                                             "Operation canceled"));
@@ -731,7 +742,7 @@ class RemoteOperationController::Impl {
             resultFound = false;
         } else {
             summary.outcome = Outcome::Failed;
-            summary.error = QString::fromStdString(rawError);
+            summary.error = failureText(rawError, {});
         }
         populateRemoteError(summary, openscp::RemoteErrorKind::RemoteIo);
 
@@ -753,7 +764,8 @@ class RemoteOperationController::Impl {
             mutationSummary(job, stopToken, ok, rawError,
                             QCoreApplication::translate(
                                 "RemoteOperationController",
-                                "Could not create the folder on the server."));
+                                "Could not create the folder on the server."),
+                            nameMayBeTaken());
         if (ok)
             summary.affectedEntries = 1;
         postMutation(job, summary, path);
@@ -820,7 +832,8 @@ class RemoteOperationController::Impl {
         RunSummary summary = mutationSummary(
             job, stopToken, ok, rawError,
             QCoreApplication::translate("RemoteOperationController",
-                                        "Could not rename it on the server."));
+                                        "Could not rename it on the server."),
+            nameMayBeTaken());
         if (ok)
             summary.affectedEntries = 1;
         postMutation(job, summary, from);
@@ -909,13 +922,13 @@ class RemoteOperationController::Impl {
                 summary.outcome = Outcome::Succeeded;
             } else if (canceled(job, stopToken)) {
                 summary.outcome = Outcome::Canceled;
-                summary.error = operationError(
+                summary.error = failureText(
                     rawError,
                     QCoreApplication::translate("RemoteOperationController",
                                                 "Operation canceled"));
             } else {
                 summary.outcome = Outcome::Failed;
-                summary.error = operationError(
+                summary.error = failureText(
                     rawError,
                     QCoreApplication::translate("RemoteOperationController",
                                                 "The server does not answer."));
@@ -985,13 +998,13 @@ class RemoteOperationController::Impl {
                    (supported && client_->lastOperationError().kind ==
                                      openscp::RemoteErrorKind::Canceled)) {
             summary.outcome = Outcome::Canceled;
-            summary.error = operationError(
+            summary.error = failureText(
                 rawError,
                 QCoreApplication::translate("RemoteOperationController",
                                             "Checksum calculation canceled"));
         } else {
             summary.outcome = Outcome::Failed;
-            summary.error = operationError(
+            summary.error = failureText(
                 rawError,
                 QCoreApplication::translate(
                     "RemoteOperationController",
@@ -1029,7 +1042,8 @@ class RemoteOperationController::Impl {
 
     RunSummary mutationSummary(const Job &job, std::stop_token stopToken,
                                bool ok, const std::string &rawError,
-                               const QString &fallback) const {
+                               const QString &fallback,
+                               const QString &hint = {}) const {
         RunSummary summary;
         if (ok) {
             // A successful mutating call wins a race with a late cancel
@@ -1039,7 +1053,7 @@ class RemoteOperationController::Impl {
         }
         if (canceled(job, stopToken)) {
             summary.outcome = Outcome::Canceled;
-            summary.error = operationError(
+            summary.error = failureText(
                 rawError,
                 QCoreApplication::translate("RemoteOperationController",
                                             "Operation canceled"));
@@ -1047,7 +1061,7 @@ class RemoteOperationController::Impl {
             return summary;
         }
         summary.outcome = Outcome::Failed;
-        summary.error = operationError(rawError, fallback);
+        summary.error = failureText(rawError, fallback, hint);
         summary.failedEntries = 1;
         populateRemoteError(summary, openscp::RemoteErrorKind::RemoteIo);
         return summary;
@@ -1094,9 +1108,9 @@ class RemoteOperationController::Impl {
         callbacks.waitUntilReady = [this, &job, stopToken] {
             return !canceled(job, stopToken);
         };
-        const auto fail = [&summary](const std::string &removeError) {
+        const auto fail = [this, &summary](const std::string &removeError) {
             summary.outcome = Outcome::Failed;
-            summary.error = operationError(
+            summary.error = failureText(
                 removeError, QCoreApplication::translate(
                                  "RemoteOperationController",
                                  "Could not delete it from the server."));
@@ -1175,7 +1189,7 @@ class RemoteOperationController::Impl {
                                            const std::string &listError) {
             summary.outcome =
                 canceled(job, stopToken) ? Outcome::Canceled : Outcome::Failed;
-            summary.error = operationError(
+            summary.error = failureText(
                 listError,
                 QCoreApplication::translate(
                     "RemoteOperationController",
@@ -1194,7 +1208,7 @@ class RemoteOperationController::Impl {
                 if (request.emptyDirectoriesOnly)
                     return RemoteTreeWalker::Control::Continue;
                 summary.outcome = Outcome::Failed;
-                summary.error = operationError(
+                summary.error = failureText(
                     removeError, QCoreApplication::translate(
                                      "RemoteOperationController",
                                      "Could not delete it from the server."));
@@ -1245,7 +1259,7 @@ class RemoteOperationController::Impl {
             std::string chmodError;
             if (!client_->chmod(entry.path.toStdString(), mode, chmodError)) {
                 ++summary.failedEntries;
-                summary.error = operationError(
+                summary.error = failureText(
                     chmodError,
                     QCoreApplication::translate(
                         "RemoteOperationController",
@@ -1299,10 +1313,11 @@ class RemoteOperationController::Impl {
                         .arg(entry.path);
                 return RemoteTreeWalker::Control::Continue;
             };
-        callbacks.onListError = [&summary](const RemoteTreeWalker::Entry &,
+        callbacks.onListError = [this,
+                                 &summary](const RemoteTreeWalker::Entry &,
                                            const std::string &listError) {
             ++summary.failedEntries;
-            summary.error = operationError(
+            summary.error = failureText(
                 listError, QCoreApplication::translate(
                                "RemoteOperationController",
                                "Could not read the folder of the server."));
@@ -1409,7 +1424,7 @@ class RemoteOperationController::Impl {
                                     const std::string &listError) {
             ++summary.failedEntries;
             summary.unscannedPaths.push_back(entry.relativePath);
-            summary.error = operationError(
+            summary.error = failureText(
                 listError, QCoreApplication::translate(
                                "RemoteOperationController",
                                "Could not read the folder of the server."));

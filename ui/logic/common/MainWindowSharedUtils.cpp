@@ -1138,7 +1138,8 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
     const QString lowercase = message.toLower();
     if (lowercase.contains("permission denied") ||
         lowercase.contains("http status 403")) {
-        return QCoreApplication::translate("MainWindow", "Permission denied.");
+        return QCoreApplication::translate(
+            "MainWindow", "You do not have permission on the server.");
     }
     if (lowercase.contains("read-only")) {
         return QCoreApplication::translate("MainWindow",
@@ -1264,6 +1265,53 @@ QString connectionProblem(const QString &raw) {
         raw, QCoreApplication::translate(
                  "MainWindow",
                  "Check the server, the port, the user and the password."));
+}
+
+QString remoteProblem(const openscp::RemoteError &error, const std::string &raw,
+                      const QString &hint) {
+    // What SFTP servers answer when they do not say why: SSH_FX_FAILURE.
+    constexpr std::int64_t kSftpFailure = 4;
+    QString text = QString::fromStdString(raw);
+    // Another text did not come from the backend, and explains itself.
+    if (raw != error.message)
+        return text;
+    using Kind = openscp::RemoteErrorKind;
+    switch (error.kind) {
+    case Kind::PermissionDenied:
+        return QCoreApplication::translate(
+            "MainWindow", "You do not have permission on the server.");
+    case Kind::NotFound:
+        return QCoreApplication::translate("MainWindow",
+                                           "File or folder does not exist.");
+    case Kind::InsufficientSpace:
+        return QCoreApplication::translate("MainWindow",
+                                           "There is not enough space.");
+    case Kind::Timeout:
+        return QCoreApplication::translate(
+            "MainWindow", "The server took too long to answer.");
+    case Kind::Connection:
+        return QCoreApplication::translate("MainWindow",
+                                           "The connection was lost.");
+    case Kind::LocalIo:
+        if (text.contains(QLatin1String("permission denied"),
+                          Qt::CaseInsensitive))
+            return QCoreApplication::translate(
+                "MainWindow", "You do not have permission on this computer.");
+        if (text.contains(QLatin1String("for reading")) ||
+            text.contains(QLatin1String("read failed")))
+            return QCoreApplication::translate(
+                "MainWindow", "The file could not be read on this computer.");
+        return text;
+    case Kind::RemoteIo: {
+        if (error.native_code != kSftpFailure)
+            return text;
+        const QString noReason = QCoreApplication::translate(
+            "MainWindow", "The server gave no reason.");
+        return hint.isEmpty() ? noReason : noReason + QLatin1Char(' ') + hint;
+    }
+    default:
+        return text;
+    }
 }
 
 namespace {

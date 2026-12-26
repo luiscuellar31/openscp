@@ -220,7 +220,7 @@ OPENSCP_TEST(testAFailedConnectionSaysWhatToCheck, test) {
         {"WebDAV connect probe failed with HTTP status 401.",
          "Could not log in"},
         {"WebDAV connect probe failed with HTTP status 403.",
-         "Permission denied"},
+         "You do not have permission"},
         {"WebDAV connect probe failed with HTTP status 404.", "WebDAV folder"},
         {"SOCKS5 proxy authentication failed.", "The proxy did not accept"},
         {"No credentials: no key, agent or password is available",
@@ -260,6 +260,46 @@ OPENSCP_TEST(testAFailedConnectionSaysWhatToCheck, test) {
                    std::string(raw) +
                        " should be explained: " + problem.toStdString());
     }
+}
+
+OPENSCP_TEST(testAFailedOperationSaysWhy, test) {
+    using Kind = openscp::RemoteErrorKind;
+    const auto told = [](Kind kind, const char *raw, std::int64_t code = 0) {
+        openscp::RemoteError error;
+        error.kind = kind;
+        error.message = raw;
+        error.native_code = code;
+        return remoteProblem(error, raw, QStringLiteral("It may be full."));
+    };
+    // The text of the backend only names the call that failed.
+    test.check(
+        told(Kind::PermissionDenied, "sftp_mkdir failed") ==
+                QStringLiteral("You do not have permission on the server.") &&
+            told(Kind::NotFound, "Could not open remote file for reading") ==
+                QStringLiteral("File or folder does not exist."),
+        "the kind of error should say why an operation failed");
+    test.check(told(Kind::RemoteIo, "sftp_mkdir failed", 4) ==
+                   QStringLiteral("The server gave no reason. It may be full."),
+               "a server that gives no reason should not be quoted");
+    test.check(told(Kind::RemoteIo, "FTP answered 451: try later", 451) ==
+                   QStringLiteral("FTP answered 451: try later"),
+               "what a server says should reach the user");
+    test.check(
+        told(Kind::LocalIo, "Could not safely open local file for "
+                            "writing: Permission denied") ==
+                QStringLiteral(
+                    "You do not have permission on this computer.") &&
+            told(Kind::LocalIo, "Could not open local file for "
+                                "reading") ==
+                QStringLiteral("The file could not be read on this computer."),
+        "a problem of this computer should not blame the server");
+    // The kind belongs to another call, or OpenSCP already explained it.
+    openscp::RemoteError earlier;
+    earlier.kind = Kind::NotFound;
+    earlier.message = "remote stat failed";
+    test.check(remoteProblem(earlier, "It already exists on the server.") ==
+                   QStringLiteral("It already exists on the server."),
+               "a text that explains itself should stay");
 }
 
 OPENSCP_TEST(testLocalRenameUsesTheFilesystemMove, test) {

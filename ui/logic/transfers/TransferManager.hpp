@@ -386,7 +386,7 @@ class TransferManager : public QObject {
     void transitionToQueued(TransferTask &task, qint64 nowMs, bool resume);
     void transitionToPaused(TransferTask &task);
     void transitionToCanceled(TransferTask &task, qint64 nowMs);
-    void transitionToError(TransferTask &task, const std::string &rawError,
+    void transitionToError(TransferTask &task, const QString &reason,
                            qint64 nowMs);
     void transitionToDone(TransferTask &task, qint64 nowMs);
     void resetForRetry(TransferTask &task, qint64 nowMs);
