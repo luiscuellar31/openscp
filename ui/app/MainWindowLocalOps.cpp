@@ -145,8 +145,8 @@ void MainWindow::runLocalFsSelection(const QVector<QFileInfo> &sources,
                nullptr, pluralCount(sources.size()))
                 .arg(QDir::toNativeSeparators(from),
                      QDir::toNativeSeparators(destination.path()));
-        if (UiAlerts::question(this, tr("Confirm move"), question) !=
-            QMessageBox::Yes)
+        if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Move"), question,
+                               tr("Move")))
             return;
     }
     int skipped = 0;
@@ -467,8 +467,8 @@ void MainWindow::moveLeftToRight() {
                    "Source: %1\nDestination: %2",
                    nullptr, pluralCount(roots.size()))
                     .arg(QDir::toNativeSeparators(from), remoteBase);
-            if (UiAlerts::question(this, tr("Confirm move"), question) !=
-                QMessageBox::Yes)
+            if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Move"),
+                                   question, tr("Move")))
                 return;
         }
         startLocalUploadDiscovery(roots, true);
@@ -516,10 +516,9 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
 
     if (!prefDeleteToTrash_) {
         const QString question =
-            one ? tr("This will permanently delete this item from this "
-                     "computer:\n%1\nContinue?")
-                : tr("This will permanently delete %n items from this folder "
-                     "on this computer:\n%1\nContinue?",
+            one ? tr("Permanently delete this item from this computer?\n%1")
+                : tr("Permanently delete %n items from this folder on this "
+                     "computer?\n%1",
                      nullptr, count);
         deleteLocalEntries(paths, question.arg(what));
         return;
@@ -529,8 +528,8 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
         one ? tr("Move this item to the Trash?\n%1")
             : tr("Move %n items from this folder to the Trash?\n%1", nullptr,
                  count);
-    if (UiAlerts::question(this, tr("Confirm delete"), question.arg(what)) !=
-        QMessageBox::Yes)
+    if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Delete"),
+                           question.arg(what), tr("Move to the Trash")))
         return;
 
     LocalFsJob job;
@@ -559,10 +558,11 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
                 path = QDir::toNativeSeparators(path);
             if (paths.size() > kNamedPaths)
                 named.push_back(QStringLiteral("…"));
-            deleteLocalEntries(paths, tr("%n items could not be moved to the "
-                                         "Trash:\n%1\nDelete them permanently?",
-                                         nullptr, pluralCount(paths.size()))
-                                          .arg(named.join(QLatin1Char('\n'))));
+            deleteLocalEntries(
+                paths, tr("Permanently delete %n items?\nThey could not be "
+                          "moved to the Trash:\n%1",
+                          nullptr, pluralCount(paths.size()))
+                           .arg(named.join(QLatin1Char('\n'))));
         });
     };
     runLocalFsJob(job);
@@ -570,9 +570,8 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
 
 void MainWindow::deleteLocalEntries(const QStringList &paths,
                                     const QString &question) {
-    if (UiAlerts::warning(this, tr("Confirm delete"), question,
-                          QMessageBox::Yes | QMessageBox::No) !=
-        QMessageBox::Yes)
+    if (!UiAlerts::confirm(this, QMessageBox::Warning, tr("Delete"), question,
+                           tr("Delete")))
         return;
 
     // A large tree, or a network volume, can take long to delete.
@@ -629,7 +628,6 @@ void MainWindow::openLocalPathWithPreference(const QString &localPath) {
 
     QMessageBox box(this);
     UiAlerts::configure(box);
-    box.setIcon(QMessageBox::Question);
     box.setWindowTitle(tr("Opening preference"));
     box.setText(tr("How do you want to open this file?"));
     QPushButton *btnOpen = box.addButton(tr("Open file"), QMessageBox::NoRole);
@@ -715,11 +713,11 @@ bool MainWindow::createLocalFile(const QDir &base, const QString &name) {
     const QString path = base.filePath(name);
     const QFileInfo existing(path);
     if (existing.exists() || isLocalLink(existing)) {
-        if (UiAlerts::question(this, tr("File exists"),
-                               tr("«%1» already exists.\nOverwrite?")
+        if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("File exists"),
+                               tr("«%1» already exists.\nOverwriting it "
+                                  "deletes its contents.")
                                    .arg(QDir::toNativeSeparators(path)),
-                               QMessageBox::Yes | QMessageBox::No) !=
-            QMessageBox::Yes)
+                               tr("Overwrite")))
             return false;
         // Opening a link would empty the file it leads to.
         QFile::remove(path);

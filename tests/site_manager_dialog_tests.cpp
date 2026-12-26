@@ -421,16 +421,16 @@ OPENSCP_TEST(testRemovingASiteAsksFirst, test) {
                 QApplication::activeModalWidget())) {
             question = box->text();
             defaultAnswer = box->standardButton(box->defaultButton());
-            box->done(QMessageBox::No);
+            box->done(defaultAnswer);
         }
     });
     deleteButton->click();
     test.check(question.contains(savedSiteFixture().name),
                "deleting a site should first ask, naming the site");
-    test.check(defaultAnswer == QMessageBox::No,
+    test.check(defaultAnswer == QMessageBox::Cancel,
                "keeping the site should be the default answer");
     test.check(SavedSitesPersistence::loadSites().sites.size() == 1,
-               "answering No should keep the site");
+               "canceling should keep the site");
 }
 
 OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {

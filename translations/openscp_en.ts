@@ -4,15 +4,25 @@
 <context>
     <name>DragAwareTreeView</name>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="532"/>
         <source>You are about to prepare %Ln items%1. Continue?</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>You are about to prepare %Ln item%1. Continue?</numerusform>
             <numerusform>You are about to prepare %Ln items%1. Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="993"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="529"/>
+        <source>Prepare %Ln items%1 to drag them?
+They are first downloaded to a temporary folder.</source>
+        <translation>
+            <numerusform>Prepare %Ln item%1 to drag it?
+It is first downloaded to a temporary folder.</numerusform>
+            <numerusform>Prepare %Ln items%1 to drag them?
+They are first downloaded to a temporary folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="988"/>
         <source>%1 of %n staging operations failed. Files kept at:</source>
         <translation>
             <numerusform>%1 of %n staging operation failed. Files kept at:</numerusform>
@@ -23,7 +33,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="505"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="504"/>
         <source>%n transfers are still active for this session.</source>
         <translation>
             <numerusform>%n transfer is still active for this session.</numerusform>
@@ -75,7 +85,24 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowSync.cpp" line="166"/>
+        <location filename="../ui/app/MainWindowSync.cpp" line="87"/>
+        <source>These folders are very large.
+
+Found so far: %Ln items, %1.
+Comparing them can take a long time.</source>
+        <translation>
+            <numerusform>These folders are very large.
+
+Found so far: %Ln item, %1.
+Comparing them can take a long time.</numerusform>
+            <numerusform>These folders are very large.
+
+Found so far: %Ln items, %1.
+Comparing them can take a long time.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowSync.cpp" line="164"/>
         <source>Queued %n synchronization operations</source>
         <translation>
             <numerusform>Queued %n synchronization operation</numerusform>
@@ -91,8 +118,25 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="598"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1024"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="530"/>
+        <source>This download is very large.
+
+Found so far: %Ln items, %1.
+Preparing it can take a long time.</source>
+        <translation>
+            <numerusform>This download is very large.
+
+Found so far: %Ln item, %1.
+Preparing it can take a long time.</numerusform>
+            <numerusform>This download is very large.
+
+Found so far: %Ln items, %1.
+Preparing it can take a long time.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="595"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1020"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -100,7 +144,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="600"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="597"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -108,7 +152,24 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1022"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="981"/>
+        <source>This upload is very large.
+
+Found so far: %Ln items, %1.
+Preparing it can take a long time.</source>
+        <translation>
+            <numerusform>This upload is very large.
+
+Found so far: %Ln item, %1.
+Preparing it can take a long time.</numerusform>
+            <numerusform>This upload is very large.
+
+Found so far: %Ln items, %1.
+Preparing it can take a long time.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1018"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>
@@ -129,6 +190,17 @@ Destination: %2</numerusform>
         <translation>
             <numerusform>Found %n match in %1.</numerusform>
             <numerusform>Found %n matches in %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="538"/>
+        <source>The search has looked at %Ln items.
+It can still take a long time.</source>
+        <translation>
+            <numerusform>The search has looked at %Ln item.
+It can still take a long time.</numerusform>
+            <numerusform>The search has looked at %Ln items.
+It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -179,11 +251,35 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="521"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="520"/>
+        <source>Permanently delete %n items from this folder on this computer?
+%1</source>
+        <translation>
+            <numerusform>Permanently delete %n item from this folder on this computer?
+%1</numerusform>
+            <numerusform>Permanently delete %n items from this folder on this computer?
+%1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="562"/>
+        <source>Permanently delete %n items?
+They could not be moved to the Trash:
+%1</source>
+        <translation>
+            <numerusform>Permanently delete %n item?
+It could not be moved to the Trash:
+%1</numerusform>
+            <numerusform>Permanently delete %n items?
+They could not be moved to the Trash:
+%1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>This will permanently delete %n items from this folder on this computer:
 %1
 Continue?</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>This will permanently delete %n item from this folder on this computer:
 %1
 Continue?</numerusform>
@@ -193,7 +289,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="530"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="529"/>
         <source>Move %n items from this folder to the Trash?
 %1</source>
         <translation>
@@ -204,11 +300,10 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="562"/>
         <source>%n items could not be moved to the Trash:
 %1
 Delete them permanently?</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n item could not be moved to the Trash:
 %1
 Delete it permanently?</numerusform>
@@ -218,11 +313,10 @@ Delete them permanently?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="225"/>
         <source>This will permanently delete %n items from this folder on the server:
 %1
 Continue?</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>This will permanently delete %n item from this folder on the server:
 %1
 Continue?</numerusform>
@@ -394,6 +488,17 @@ Continue?</numerusform>
             <numerusform>%1, %n canceled</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="227"/>
+        <source>Permanently delete %n items from this folder on the server?
+%1</source>
+        <translation>
+            <numerusform>Permanently delete %n item from this folder on the server?
+%1</numerusform>
+            <numerusform>Permanently delete %n items from this folder on the server?
+%1</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>SyncCoordinator</name>
@@ -473,9 +578,22 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="923"/>
-        <source>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</source>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="922"/>
+        <source>Permanently delete %n items at the destination?
+
+They do not exist in the source. The preview shows which ones they are.</source>
         <translation>
+            <numerusform>Permanently delete %n item at the destination?
+
+It does not exist in the source. The preview shows which one it is.</numerusform>
+            <numerusform>Permanently delete %n items at the destination?
+
+They do not exist in the source. The preview shows which ones they are.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</source>
+        <translation type="vanished">
             <numerusform>Mirror will permanently delete %n destination item shown in the preview. Copies do not protect deleted extras.</numerusform>
             <numerusform>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</numerusform>
         </translation>

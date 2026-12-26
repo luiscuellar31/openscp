@@ -171,13 +171,15 @@ void RemoteActionController::createFile(const QString &basePath,
             }
             reportRemoteActivity();
             if (result.found &&
-                UiAlerts::question(
-                    context_.dialogParent,
+                !UiAlerts::confirm(
+                    context_.dialogParent, QMessageBox::NoIcon,
                     QCoreApplication::translate("MainWindow", "File exists"),
-                    QCoreApplication::translate(
-                        "MainWindow", "«%1» already exists.\nOverwrite?")
+                    QCoreApplication::translate("MainWindow",
+                                                "«%1» already exists.\n"
+                                                "Overwriting it deletes its "
+                                                "contents.")
                         .arg(remotePath),
-                    QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+                    QCoreApplication::translate("MainWindow", "Overwrite"))) {
                 return;
             }
             submitCreate(result.found);
@@ -219,19 +221,19 @@ void RemoteActionController::remove(const QString &basePath,
     const QString question =
         entries.size() == 1
             ? QCoreApplication::translate(
-                  "MainWindow", "This will permanently delete this item from "
-                                "the server:\n%1\nContinue?")
+                  "MainWindow",
+                  "Permanently delete this item from the server?\n%1")
                   .arg(joinRemotePath(basePath, entries.front().name))
             : QCoreApplication::translate(
                   "MainWindow",
-                  "This will permanently delete %n items from this folder on "
-                  "the server:\n%1\nContinue?",
+                  "Permanently delete %n items from this folder on the "
+                  "server?\n%1",
                   nullptr, pluralCount(entries.size()))
                   .arg(basePath);
-    if (UiAlerts::warning(
-            context_.dialogParent,
-            QCoreApplication::translate("MainWindow", "Confirm delete"),
-            question, QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+    if (!UiAlerts::confirm(
+            context_.dialogParent, QMessageBox::Warning,
+            QCoreApplication::translate("MainWindow", "Delete"), question,
+            QCoreApplication::translate("MainWindow", "Delete"))) {
         return;
     }
 

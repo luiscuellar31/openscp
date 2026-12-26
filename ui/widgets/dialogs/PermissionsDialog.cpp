@@ -6,6 +6,7 @@
 #include <QDialogButtonBox>
 #include <QGridLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
@@ -58,6 +59,8 @@ PermissionsDialog::PermissionsDialog(const QString &path, QWidget *parent)
 
     auto *dialogButtons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    // Says what accepting does; it still closes the dialog, as OK did.
+    dialogButtons->button(QDialogButtonBox::Ok)->setText(tr("Apply"));
     lay->addWidget(dialogButtons, 7, 0, 1, 4);
     connect(dialogButtons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(dialogButtons, &QDialogButtonBox::rejected, this, &QDialog::reject);

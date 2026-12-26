@@ -522,12 +522,11 @@ void SiteManagerDialog::onDuplicate() {
     }
     selectSite(duplicate.siteId);
 
-    const auto copyChoice =
-        UiAlerts::question(this, tr("Copy credentials?"),
-                           tr("The site was duplicated with a new identity.\n\n"
-                              "Copy its saved credentials to the duplicate?"),
-                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (copyChoice != QMessageBox::Yes)
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Copy credentials?"),
+            tr("Copy the saved credentials of “%1” to the duplicate too?")
+                .arg(sourceName),
+            tr("Copy"), tr("Do not copy")))
         return;
 
     SiteCredentialRepository credentials;
@@ -550,8 +549,8 @@ void SiteManagerDialog::onRemove() {
                  "cannot be undone.")
                   .arg(name)
             : tr("Delete the site \"%1\"?\n\nThis cannot be undone.").arg(name);
-    if (UiAlerts::question(this, tr("Delete site"), question) !=
-        QMessageBox::Yes)
+    if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Delete site"),
+                           question, tr("Delete")))
         return;
     QVector<SiteEntry> sites = storedSites();
     const int storedIndex = siteIndexById(sites, sites_[modelIndex].siteId);
@@ -611,12 +610,13 @@ void SiteManagerDialog::offerHostKeyRemoval(
     const QString server =
         port == 22 ? host
                    : QStringLiteral("%1:%2").arg(host, QString::number(port));
-    if (UiAlerts::question(
-            this, tr("Remove host key"),
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Remove host key"),
             tr("Also remove the saved host key of %1 from %2?\n\nOther "
                "programs that use this file, such as ssh, will not recognize "
                "the server until its key is accepted again.")
-                .arg(server, khPath)) != QMessageBox::Yes) {
+                .arg(server, khPath),
+            tr("Remove"), tr("Keep"))) {
         return;
     }
     std::string error;

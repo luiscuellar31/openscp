@@ -8,7 +8,6 @@ namespace openscpui::detail {
 
 UploadSourceType chooseUploadSourceType(QWidget *parent, const QString &title) {
     QMessageBox choice(parent);
-    choice.setIcon(QMessageBox::Question);
     choice.setWindowTitle(title);
     choice.setText(QCoreApplication::translate(
         "PlatformFilePicker", "What would you like to upload?"));

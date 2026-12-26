@@ -82,22 +82,20 @@ void MainWindow::initializeSyncCoordinator() {
         syncCoordinator_, &SyncCoordinator::largeTreeConfirmationRequired, this,
         [this](quint64 items, quint64 bytes) {
             closeSyncProgress(syncProgress_);
-            const auto answer = UiAlerts::question(
-                this, tr("Very large comparison"),
-                tr("The two trees contain more than the safe review "
-                   "threshold:\n\n%1 items\n%2 of known data\n\n"
-                   "Continue scanning without this limit?")
-                    .arg(
-                        QLocale().toString(items),
-                        QLocale().formattedDataSize(
-                            static_cast<qint64>(std::min<quint64>(
-                                bytes,
-                                quint64(std::numeric_limits<qint64>::max()))))),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+            const bool goOn = UiAlerts::confirm(
+                this, QMessageBox::NoIcon, tr("Very large comparison"),
+                tr("These folders are very large.\n\nFound so far: %Ln items, "
+                   "%1.\nComparing them can take a long time.",
+                   nullptr, pluralCount(items))
+                    .arg(QLocale().formattedDataSize(
+                        static_cast<qint64>(std::min<quint64>(
+                            bytes,
+                            quint64(std::numeric_limits<qint64>::max()))))),
+                tr("Continue"));
             // Losing the connection meanwhile stopped the comparison.
             if (!syncCoordinator_->isPreparing())
                 return;
-            if (answer != QMessageBox::Yes) {
+            if (!goOn) {
                 syncCoordinator_->cancel();
                 return;
             }

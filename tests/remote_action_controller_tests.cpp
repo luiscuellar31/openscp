@@ -148,20 +148,20 @@ OPENSCP_TEST(testADeletionSaysWhatWouldGo, test) {
             QTimer::singleShot(0, &actions, [&text] {
                 if (auto *box = qobject_cast<QMessageBox *>(
                         QApplication::activeModalWidget())) {
-                    text = box->text();
-                    box->done(QMessageBox::No);
+                    text = box->text() + u'\n' + box->informativeText();
+                    box->done(QMessageBox::Cancel);
                 }
             });
             actions.remove(QStringLiteral("/srv"), entries);
             return text;
         };
     const QString one = question({{QStringLiteral("app"), true}});
-    test.check(one.contains(QStringLiteral("/srv/app\n")),
+    test.check(one.endsWith(QStringLiteral("\n/srv/app")),
                "the question should name the only item: " + one.toStdString());
     const QString several = question(
         {{QStringLiteral("app"), true}, {QStringLiteral("log"), false}});
     test.check(several.contains(QStringLiteral("2 items")) &&
-                   several.contains(QStringLiteral("/srv\n")),
+                   several.endsWith(QStringLiteral("\n/srv")),
                "the question should count the items and name their folder: " +
                    several.toStdString());
 }

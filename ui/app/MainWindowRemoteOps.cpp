@@ -424,8 +424,8 @@ void MainWindow::downloadRemoteRows(const QModelIndexList &rows,
                nullptr, pluralCount(seeds.size()))
                 .arg(seeds.size() == 1 ? seeds.front().remotePath : remoteBase,
                      QDir::toNativeSeparators(destination->path()));
-        if (UiAlerts::question(this, tr("Confirm move"), question) !=
-            QMessageBox::Yes)
+        if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Move"), question,
+                               tr("Move")))
             return;
     }
     runRemoteDownloadPrescan(seeds, skippedInvalidCount, moveSources);

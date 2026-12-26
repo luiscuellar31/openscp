@@ -811,10 +811,9 @@ void SyncDialog::deleteCurrentPreset() {
     if (presetCombo_->currentIndex() <= 0)
         return;
     const QString name = presetCombo_->currentText();
-    if (UiAlerts::question(this, tr("Delete filter preset"),
-                           tr("Delete the preset “%1”?").arg(name),
-                           QMessageBox::Yes | QMessageBox::Cancel,
-                           QMessageBox::Cancel) != QMessageBox::Yes) {
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Delete filter preset"),
+            tr("Delete the preset “%1”?").arg(name), tr("Delete"))) {
         return;
     }
 
@@ -917,20 +916,14 @@ void SyncDialog::acceptRequested() {
         return;
     }
 
-    if (plan.requiresMirrorConfirmation) {
-        QMessageBox confirmation(
-            QMessageBox::Warning, tr("Confirm mirror deletions"),
-            tr("Mirror will permanently delete %n destination items shown "
-               "in the preview. Copies do not protect deleted extras.",
+    if (plan.requiresMirrorConfirmation &&
+        !UiAlerts::confirm(
+            this, QMessageBox::Warning, tr("Confirm mirror deletions"),
+            tr("Permanently delete %n items at the destination?\n\nThey do not "
+               "exist in the source. The preview shows which ones they are.",
                nullptr, pluralCount(plan.deletes.size())),
-            QMessageBox::NoButton, this);
-        QPushButton *executeButton = confirmation.addButton(
-            tr("Execute mirror"), QMessageBox::AcceptRole);
-        QPushButton *cancelButton = confirmation.addButton(QMessageBox::Cancel);
-        confirmation.setDefaultButton(cancelButton);
-        confirmation.exec();
-        if (confirmation.clickedButton() != executeButton)
-            return;
+            tr("Delete and synchronize"))) {
+        return;
     }
 
     QDialog::accept();

@@ -525,16 +525,13 @@ void MainWindow::runRemoteDownloadPrescan(
                         state->knownBytes,
                         static_cast<quint64>(
                             std::numeric_limits<qint64>::max()))));
-                const bool keepGoing =
-                    UiAlerts::question(
-                        this, tr("Very large transfer"),
-                        tr("The scan has found more than the safe review "
-                           "threshold:\n\n%1 items\n%2 of known data\n\n"
-                           "Continue preparing this batch?")
-                            .arg(QLocale().toString(state->discoveredItems),
-                                 sizeText),
-                        QMessageBox::Yes | QMessageBox::No,
-                        QMessageBox::No) == QMessageBox::Yes;
+                const bool keepGoing = UiAlerts::confirm(
+                    this, QMessageBox::NoIcon, tr("Very large transfer"),
+                    tr("This download is very large.\n\nFound so far: %Ln "
+                       "items, %1.\nPreparing it can take a long time.",
+                       nullptr, pluralCount(state->discoveredItems))
+                        .arg(sizeText),
+                    tr("Continue"));
                 state->thresholdPromptActive = false;
                 // Losing the connection meanwhile stopped the scan.
                 if (state->cancelRequested->load()) {
@@ -972,32 +969,31 @@ void MainWindow::startLocalUploadDiscovery(
                         .arg(QDir::toNativeSeparators(currentPath)));
             });
 
-    connect(
-        discovery, &LocalTreeDiscovery::largeTreeConfirmationRequired, this,
-        [this, state](const LocalTreeDiscoveryCounters &counters) {
-            if (state->canceled || !state->discovery)
-                return;
-            const QString knownSize = QLocale().formattedDataSize(
-                qint64(std::min(counters.knownBytes,
-                                quint64(std::numeric_limits<qint64>::max()))));
-            const auto answer = UiAlerts::question(
-                this, tr("Large upload"),
-                tr("This upload contains more than 100,000 items or 100 GiB "
-                   "of known data.\n\nDiscovered so far: %1 items, %2.\n"
-                   "Continue preparing it?")
-                    .arg(counters.itemCount)
-                    .arg(knownSize));
-            // Losing the connection meanwhile stopped the scan.
-            if (!state->discovery)
-                return;
-            if (answer == QMessageBox::Yes) {
-                state->discovery->continueAfterLargeTreeConfirmation();
-            } else {
-                state->canceled = true;
-                transferMgr_->cancelBatch(state->batchOptions.batchId);
-                state->discovery->cancel();
-            }
-        });
+    connect(discovery, &LocalTreeDiscovery::largeTreeConfirmationRequired, this,
+            [this, state](const LocalTreeDiscoveryCounters &counters) {
+                if (state->canceled || !state->discovery)
+                    return;
+                const QString knownSize = QLocale().formattedDataSize(qint64(
+                    std::min(counters.knownBytes,
+                             quint64(std::numeric_limits<qint64>::max()))));
+                const bool keepGoing = UiAlerts::confirm(
+                    this, QMessageBox::NoIcon, tr("Large upload"),
+                    tr("This upload is very large.\n\nFound so far: %Ln items, "
+                       "%1.\nPreparing it can take a long time.",
+                       nullptr, pluralCount(counters.itemCount))
+                        .arg(knownSize),
+                    tr("Continue"));
+                // Losing the connection meanwhile stopped the scan.
+                if (!state->discovery)
+                    return;
+                if (keepGoing) {
+                    state->discovery->continueAfterLargeTreeConfirmation();
+                } else {
+                    state->canceled = true;
+                    transferMgr_->cancelBatch(state->batchOptions.batchId);
+                    state->discovery->cancel();
+                }
+            });
 
     connect(progress, &QProgressDialog::canceled, this, [this, state] {
         if (state->canceled)

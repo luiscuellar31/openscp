@@ -2270,7 +2270,8 @@ ConflictResolution TransferManager::resolveConflict(
                 UiAlerts::configure(message, Qt::ApplicationModal);
                 message.setWindowTitle(
                     QCoreApplication::translate("TransferManager", "Conflict"));
-                message.setText(
+                UiAlerts::setText(
+                    message,
                     QCoreApplication::translate(
                         "TransferManager",
                         "«%1» already exists.\nSource: %2\nDestination: %3")

@@ -1174,12 +1174,11 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
     addLabeledRow(filesForm, generalPage, tr("Window layout:"),
                   resetMainLayoutRow, resetMainLayoutBtn_);
     connect(resetMainLayoutBtn_, &QPushButton::clicked, this, [this] {
-        const auto ret = UiAlerts::question(
-            this, tr("Restore layout"),
-            tr("Restore the main window layout and column sizes to their "
-               "defaults?"),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (ret != QMessageBox::Yes)
+        if (!UiAlerts::confirm(
+                this, QMessageBox::NoIcon, tr("Restore layout"),
+                tr("Restore the main window layout and column sizes to their "
+                   "defaults?"),
+                tr("Restore")))
             return;
 
         openscpui::AppSettings settings;
@@ -1632,19 +1631,17 @@ void SettingsDialog::connectInsecureFallbackGuard() {
                 applyBtn_->setAutoDefault(false);
                 applyBtn_->setDefault(false);
             }
-            const auto ret = UiAlerts::warning(
-                this, tr("Enable insecure fallback"),
-                tr("This stores credentials unencrypted on disk using "
-                   "QSettings.\n"
-                   "On Linux, it is recommended to install and use "
-                   "libsecret/Secret Service for better security.\n\n"
-                   "Do you still want to enable insecure fallback?"),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+            const bool enable = UiAlerts::confirm(
+                this, QMessageBox::Warning, tr("Enable insecure fallback"),
+                tr("Credentials will be stored on disk without "
+                   "encryption.\n\nOn Linux, it is safer to install and use "
+                   "libsecret/Secret Service."),
+                tr("Enable anyway"));
             if (applyBtn_) {
                 applyBtn_->setAutoDefault(prevAutoDefault);
                 applyBtn_->setDefault(prevDefault);
             }
-            if (ret != QMessageBox::Yes) {
+            if (!enable) {
                 insecureFallback_->blockSignals(true);
                 insecureFallback_->setChecked(false);
                 insecureFallback_->blockSignals(false);

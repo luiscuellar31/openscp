@@ -15,6 +15,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSet>
 #include <QStorageInfo>
 #include <QUuid>
@@ -1182,6 +1183,30 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
     return message;
 }
 
+namespace {
+// Yes or No for one entry, and with `several` also for all of them.
+int askToOverwrite(QWidget *parent, const QString &text, bool several) {
+    QMessageBox box(parent);
+    UiAlerts::configure(box);
+    box.setWindowTitle(QCoreApplication::translate("MainWindow", "Conflict"));
+    UiAlerts::setText(box, text);
+    box.addButton(QMessageBox::Yes)
+        ->setText(QCoreApplication::translate("MainWindow", "Overwrite"));
+    box.addButton(QMessageBox::No)
+        ->setText(QCoreApplication::translate("MainWindow", "Skip"));
+    if (several) {
+        box.addButton(QMessageBox::YesToAll)
+            ->setText(
+                QCoreApplication::translate("MainWindow", "Overwrite all"));
+        box.addButton(QMessageBox::NoToAll)
+            ->setText(QCoreApplication::translate("MainWindow", "Skip all"));
+    }
+    box.setDefaultButton(QMessageBox::No);
+    box.setEscapeButton(QMessageBox::No);
+    return box.exec();
+}
+} // namespace
+
 QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
     QWidget *parent, const QVector<QFileInfo> &sources,
     const QDir &destinationDir, int *skippedCount) {
@@ -1212,8 +1237,8 @@ QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
         const bool replace =
             localEntryExists(targetPath) && !replaced.contains(existing);
         if (replace) {
-            // The copy replaces a folder whole, so its own files go. A "Yes to
-            // All" given for a file does not cover that.
+            // The copy replaces a folder whole, so its own files go. An
+            // "Overwrite all" given for a file does not cover that.
             const bool folder =
                 !isLocalLink(targetInfo) && isLocalFolder(targetInfo);
             if (policy == OverwritePolicy::Ask ||
@@ -1222,19 +1247,14 @@ QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
                     folder ? QCoreApplication::translate(
                                  "MainWindow",
                                  "The folder “%1” already exists at "
-                                 "destination. Overwriting replaces it, and "
-                                 "deletes the files that only it holds.\n"
-                                 "Overwrite?")
+                                 "destination.\nOverwriting replaces it, and "
+                                 "deletes the files that only it holds.")
                            : QCoreApplication::translate(
                                  "MainWindow",
-                                 "“%1” already exists at destination.\n"
-                                 "Overwrite?");
-                const auto decision = UiAlerts::question(
-                    parent,
-                    QCoreApplication::translate("MainWindow", "Conflict"),
-                    text.arg(sourceInfo.fileName()),
-                    QMessageBox::Yes | QMessageBox::No | QMessageBox::YesToAll |
-                        QMessageBox::NoToAll);
+                                 "“%1” already exists at destination.");
+                const int decision =
+                    askToOverwrite(parent, text.arg(sourceInfo.fileName()),
+                                   sources.size() > 1);
                 if (decision == QMessageBox::YesToAll)
                     policy = folder ? OverwritePolicy::OverwriteAll
                                     : OverwritePolicy::OverwriteFiles;

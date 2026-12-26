@@ -500,7 +500,6 @@ bool MainWindow::disconnectRemote() {
         if (!activeTaskIds.isEmpty()) {
             QMessageBox choice(this);
             UiAlerts::configure(choice);
-            choice.setIcon(QMessageBox::Question);
             choice.setWindowTitle(tr("Transfers are still active"));
             choice.setText(tr("%n transfers are still active for this session.",
                               nullptr, pluralCount(activeTaskIds.size())));
@@ -655,24 +654,21 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
 
     const QString warningText =
         unencrypted
-            ? tr("This connection does not encrypt credentials, file names, "
-                 "or file contents. Anyone able to observe the network may "
-                 "read or modify them.\n\n"
-                 "Continue only for a trusted network or legacy server?")
+            ? tr("This connection is not encrypted.\n\nAnyone able to observe "
+                 "the network may read or modify your credentials, file names "
+                 "and file contents. Connect only on a network you trust.")
             : (unverifiedTls
-                   ? tr("TLS encryption is enabled, but the server "
-                        "certificate will not be verified. This allows "
-                        "server impersonation and man-in-the-middle "
-                        "attacks.\n\nContinue at your own risk?")
-                   : tr("The SSH host key will not be verified. This allows "
-                        "server impersonation and man-in-the-middle "
-                        "attacks.\n\nContinue at your own risk?"));
-    const auto first = UiAlerts::warning(
-        this,
-        unencrypted ? tr("Insecure connection") : tr("Critical security risk"),
-        warningText, QMessageBox::Yes | QMessageBox::Cancel,
-        QMessageBox::Cancel);
-    if (first != QMessageBox::Yes)
+                   ? tr("The server certificate will not be verified.\n\nThe "
+                        "connection is encrypted, but someone could pose as "
+                        "the server and read or modify everything you send "
+                        "and receive.")
+                   : tr("The SSH host key will not be verified.\n\nSomeone "
+                        "could pose as the server and read or modify "
+                        "everything you send and receive."));
+    if (!UiAlerts::confirm(this, QMessageBox::Warning,
+                           unencrypted ? tr("Insecure connection")
+                                       : tr("Critical security risk"),
+                           warningText, tr("Connect anyway")))
         return false;
 
     if (!unencrypted) {

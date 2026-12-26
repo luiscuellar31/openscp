@@ -128,9 +128,9 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
         text += QLatin1Char('\n') +
                 tr("OpenSCP closes while the update installs and opens again "
                    "when it is done.");
-    QMessageBox prompt(QMessageBox::Information, tr("Updates"), text,
+    QMessageBox prompt(QMessageBox::Information, tr("Updates"), {},
                        QMessageBox::NoButton, this);
-    prompt.setTextFormat(Qt::PlainText);
+    UiAlerts::setText(prompt, text);
     auto *accept = prompt.addButton(installable ? tr("Download and install…")
                                                 : tr("Open release page"),
                                     QMessageBox::AcceptRole);

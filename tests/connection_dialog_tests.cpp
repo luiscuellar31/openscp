@@ -384,9 +384,13 @@ OPENSCP_TEST(testEditingKeepsAWebDavBasePathWithPercentSigns, test) {
 OPENSCP_TEST(testAcceptButtonCanDescribeTheAction, test) {
     clearSettings();
     ConnectionDialog dialog;
-    dialog.setAcceptButtonText(QStringLiteral("Add site"));
     auto *acceptButton = dialog.findChild<QPushButton *>(
         QStringLiteral("connectionAcceptButton"));
+    // It said OK.
+    test.check(acceptButton &&
+                   acceptButton->text() == QStringLiteral("Connect"),
+               "a quick connection should say what its button does");
+    dialog.setAcceptButtonText(QStringLiteral("Add site"));
     test.check(acceptButton &&
                    acceptButton->text() == QStringLiteral("Add site"),
                "callers should be able to name the resulting action");

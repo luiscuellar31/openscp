@@ -512,11 +512,6 @@ bool DragAwareTreeView::confirmRemoteDragThreshold(
     auto *mainWindow = qobject_cast<QMainWindow *>(window());
     QWidget *parent = mainWindow ? static_cast<QWidget *>(mainWindow)
                                  : static_cast<QWidget *>(this);
-    QMessageBox box(parent);
-    UiAlerts::configure(box);
-    box.setIcon(QMessageBox::Question);
-    box.setWindowTitle(tr("Confirm staging"));
-
     QString sizePart;
     if (tooBig) {
         sizePart = stats.anySizeUnknown
@@ -529,13 +524,13 @@ bool DragAwareTreeView::confirmRemoteDragThreshold(
                              static_cast<qint64>(stats.totalBytes), 1,
                              QLocale::DataSizeIecFormat));
     }
-    box.setText(tr("You are about to prepare %Ln items%1. Continue?", nullptr,
-                   pluralCount(stats.totalItems + stats.totalDirs))
-                    .arg(sizePart));
-    auto *yesButton = box.addButton(tr("Continue"), QMessageBox::AcceptRole);
-    box.addButton(tr("Cancel"), QMessageBox::RejectRole);
-    box.exec();
-    return box.clickedButton() == yesButton;
+    return UiAlerts::confirm(
+        parent, QMessageBox::NoIcon, tr("Preparing files…"),
+        tr("Prepare %Ln items%1 to drag them?\nThey are first downloaded to a "
+           "temporary folder.",
+           nullptr, pluralCount(stats.totalItems + stats.totalDirs))
+            .arg(sizePart),
+        tr("Continue"));
 }
 
 bool DragAwareTreeView::enforceRemoteDragThreshold() {
@@ -669,7 +664,7 @@ void DragAwareTreeView::startRemoteDragStaging(
         UiAlerts::configure(*box);
         box->setIcon(QMessageBox::Information);
         box->setWindowTitle(tr("Preparing files…"));
-        box->setText(tr("Still preparing files for drag-out. Wait or cancel?"));
+        box->setText(tr("The files to drag are still being prepared."));
         box->addButton(tr("Wait"), QMessageBox::AcceptRole);
         auto *cancelButton =
             box->addButton(tr("Cancel"), QMessageBox::RejectRole);

@@ -261,8 +261,11 @@ ConnectionDialog::ConnectionDialog(QWidget *parent) : QDialog(parent) {
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     dialogButtons_->setObjectName(QStringLiteral("connectionDialogButtons"));
     acceptButton_ = dialogButtons_->button(QDialogButtonBox::Ok);
-    if (acceptButton_)
+    if (acceptButton_) {
         acceptButton_->setObjectName(QStringLiteral("connectionAcceptButton"));
+        // The Site Manager renames it Add site or Save.
+        acceptButton_->setText(tr("Connect"));
+    }
     outerLayout->addWidget(dialogButtons_);
     connect(dialogButtons_, &QDialogButtonBox::accepted, this,
             &QDialog::accept);

@@ -161,6 +161,11 @@ struct MainWindowFocusParts {
     QTreeWidget *siteList = nullptr;
 };
 
+// All that a question says before its buttons.
+QString wordsOf(const QMessageBox &box) {
+    return box.text() + u'\n' + box.informativeText();
+}
+
 openscpui::StatusCell *lastActionCell(const MainWindow &window) {
     return static_cast<openscpui::StatusCell *>(
         window.findChild<QWidget *>(QStringLiteral("lastActionCell")));
@@ -1343,15 +1348,20 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
         return;
     flushUiEvents();
 
-    // Answers every prompt with `answer` and keeps its text.
+    // Answers every prompt with `answer` and keeps its text and its buttons.
     QStringList prompts;
+    QStringList offered;
     QMessageBox::StandardButton answer = QMessageBox::No;
     QTimer answerer;
     answerer.setInterval(10);
     QObject::connect(&answerer, &QTimer::timeout, &window, [&] {
         if (auto *box = qobject_cast<QMessageBox *>(
                 QApplication::activeModalWidget())) {
-            prompts.push_back(box->text());
+            prompts.push_back(wordsOf(*box));
+            offered.clear();
+            for (const QAbstractButton *button : box->buttons())
+                offered.push_back(button->text());
+            offered.sort();
             box->done(answer);
         }
     });
@@ -1383,6 +1393,12 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
                    prompts[1].contains(QStringLiteral("deletes")),
                "the prompt for a folder should say that replacing it "
                "deletes what only it holds");
+    test.check(offered == QStringList({QStringLiteral("Overwrite"),
+                                       QStringLiteral("Overwrite all"),
+                                       QStringLiteral("Skip"),
+                                       QStringLiteral("Skip all")}),
+               "the buttons should say what they do: " +
+                   offered.join(QStringLiteral(", ")).toStdString());
     // With every entry declined, the result shows at once; a copy that went
     // ahead anyway would run later, after the files were read here.
     const auto declinedResult = [&](int skipped) {
@@ -1404,6 +1420,10 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
                                         std::chrono::milliseconds(3000)) &&
             declinedResult(1) && read(rightReport) == "right edit",
         "a drop on the local right panel should ask too");
+    test.check(offered == QStringList({QStringLiteral("Overwrite"),
+                                       QStringLiteral("Skip")}),
+               "one file should not offer to answer for all of them: " +
+                   offered.join(QStringLiteral(", ")).toStdString());
 
     prompts.clear();
     answer = QMessageBox::YesToAll;
@@ -2121,10 +2141,10 @@ QString askToDeleteFromLeft(MainWindow &window, const QString &what,
             qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
         if (!box)
             return;
-        question = box->text();
+        question = wordsOf(*box);
         const bool expected =
             question.contains(what) &&
-            question.contains(u'\n' + QDir::toNativeSeparators(path) + u'\n');
+            question.endsWith(u'\n' + QDir::toNativeSeparators(path));
         box->done(expected ? QMessageBox::Yes : QMessageBox::No);
     });
     QMetaObject::invokeMethod(&window, "deleteFromLeft");
@@ -2190,9 +2210,9 @@ OPENSCP_TEST(testLocalDeleteGoesToTheTrash, test) {
             qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
         if (!box)
             return;
-        questions.push_back(box->text());
+        questions.push_back(wordsOf(*box));
         const bool ours =
-            box->text().contains(QDir::toNativeSeparators(panel.path()));
+            questions.back().contains(QDir::toNativeSeparators(panel.path()));
         box->done(ours && yesLeft-- > 0 ? QMessageBox::Yes : QMessageBox::No);
     });
     answerer.start();
@@ -2250,7 +2270,7 @@ OPENSCP_TEST(testLocalDeleteGoesToTheTrash, test) {
         openscp::testsupport::waitUntil([&] { return questions.size() == 2; }),
         "what the Trash does not take should be asked about again");
     test.check(questions.size() == 2 &&
-                   questions[1].contains(QStringLiteral("permanently")) &&
+                   questions[1].contains(QStringLiteral("Permanently")) &&
                    questions[1].contains(
                        QDir::toNativeSeparators(panel.filePath("two"))) &&
                    questions[1].contains(
@@ -2480,10 +2500,13 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
             test.check(replaced, name + " should list the new files");
             if (auto *box = qobject_cast<QMessageBox *>(
                     QApplication::activeModalWidget())) {
-                const bool here = box->text().contains(
-                    QDir::toNativeSeparators(folder.path()) + u'\n');
+                const QString question = wordsOf(*box);
+                const bool here =
+                    (question + u'\n')
+                        .contains(QDir::toNativeSeparators(folder.path()) +
+                                  u'\n');
                 test.check(here, name + " should name the folder: " +
-                                     box->text().toStdString());
+                                     question.toStdString());
                 box->done(replaced && here ? QMessageBox::Yes
                                            : QMessageBox::No);
             }

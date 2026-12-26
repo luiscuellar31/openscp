@@ -1,6 +1,7 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/UiAlerts.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "widgets/common/AppStyle.hpp"
 #include "widgets/common/ElidedLabel.hpp"
@@ -44,6 +45,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QProxyStyle>
@@ -68,6 +70,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -156,6 +159,65 @@ class SettingsDialogFixture final {
     QListWidget *sections = nullptr;
     QStackedWidget *pages = nullptr;
 };
+
+// "Yes" says nothing to who did not read the question.
+OPENSCP_TEST(testAQuestionNamesWhatItsButtonsDo, test) {
+    QWidget window;
+    window.show();
+    const auto ask = [&window](const QString &otherwise,
+                               const std::function<void(QMessageBox &)> &look) {
+        QTimer::singleShot(0, &window, [&look] {
+            if (auto *box = qobject_cast<QMessageBox *>(
+                    QApplication::activeModalWidget()))
+                look(*box);
+        });
+        return UiAlerts::confirm(
+            &window, QMessageBox::Warning, QStringLiteral("Delete"),
+            QStringLiteral("Delete <b>a</b>?\n\n/srv/<b>a</b>\nFor good."),
+            QStringLiteral("Delete"), otherwise);
+    };
+
+    bool named = false;
+    bool plain = true;
+    test.check(!ask({},
+                    [&](QMessageBox &box) {
+                        named =
+                            box.text() == QStringLiteral("Delete <b>a</b>?") &&
+                            box.informativeText() ==
+                                QStringLiteral("/srv/<b>a</b>\nFor good.") &&
+                            box.buttons().size() == 2 &&
+                            box.button(QMessageBox::Yes)->text() ==
+                                QStringLiteral("Delete") &&
+                            box.standardButton(box.defaultButton()) ==
+                                QMessageBox::Cancel;
+                        for (const QLabel *label : box.findChildren<QLabel *>())
+                            plain =
+                                plain && (label->text().isEmpty() ||
+                                          label->textFormat() == Qt::PlainText);
+                        sendKey(&box, Qt::Key_Return);
+                    }),
+               "Enter should not go ahead");
+    test.check(named, "the question should be told apart from its details, "
+                      "with a button that names the action");
+    test.check(plain, "a name in the question should not be read as markup");
+    test.check(
+        !ask({}, [](QMessageBox &box) { sendKey(&box, Qt::Key_Escape); }),
+        "Esc should not go ahead");
+    test.check(
+        ask({},
+            [](QMessageBox &box) { box.button(QMessageBox::Yes)->click(); }),
+        "the button that names the action should go ahead");
+
+    QString other;
+    test.check(!ask(QStringLiteral("Keep"),
+                    [&other](QMessageBox &box) {
+                        other = box.defaultButton()->text();
+                        sendKey(&box, Qt::Key_Escape);
+                    }) &&
+                   other == QStringLiteral("Keep"),
+               "the other button should have its own words: " +
+                   other.toStdString());
+}
 
 OPENSCP_TEST(testPermissionsDialogShowsEveryMode, test) {
     const QString path = QStringLiteral("/srv/<b>app</b>");

@@ -532,17 +532,19 @@ void PaneController::searchLocalSubfolders(
         discovery, &LocalTreeDiscovery::largeTreeConfirmationRequired, this,
         [search, running = QPointer<LocalTreeDiscovery>(discovery)](
             const LocalTreeDiscoveryCounters &counters) {
-            const auto decision = UiAlerts::question(
-                search->context.dialogParent,
+            const bool goOn = UiAlerts::confirm(
+                search->context.dialogParent, QMessageBox::NoIcon,
                 QCoreApplication::translate("MainWindow", "Large search"),
                 QCoreApplication::translate(
-                    "MainWindow", "The search has reached %1 items.\nContinue?")
-                    .arg(counters.itemCount),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+                    "MainWindow",
+                    "The search has looked at %Ln items.\nIt can still take a "
+                    "long time.",
+                    nullptr, pluralCount(counters.itemCount)),
+                QCoreApplication::translate("MainWindow", "Continue"));
             // The window may have closed while the question was open.
             if (!running)
                 return;
-            if (decision == QMessageBox::Yes)
+            if (goOn)
                 running->continueAfterLargeTreeConfirmation();
             else
                 running->cancel();

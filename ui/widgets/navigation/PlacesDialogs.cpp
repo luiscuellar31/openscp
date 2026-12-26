@@ -191,9 +191,9 @@ void FavoritesDialog::removeSelected() {
 }
 
 void FavoritesDialog::clearCurrentTab() {
-    if (UiAlerts::question(this, tr("Clear favorites"),
-                           tr("Remove all favorites in this section?")) !=
-        QMessageBox::Yes) {
+    if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Clear favorites"),
+                           tr("Remove all favorites in this section?"),
+                           tr("Clear favorites"))) {
         return;
     }
     store_.clearFavorites(currentLocation(), remoteScope_);
@@ -264,10 +264,10 @@ void HistoryDialog::toggleSelectedFavorite() {
 }
 
 void HistoryDialog::clearHistory() {
-    if (UiAlerts::question(
-            this, tr("Clear history"),
-            tr("Remove all recent paths and servers from history?")) !=
-        QMessageBox::Yes) {
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Clear history"),
+            tr("Remove all recent paths and servers from history?"),
+            tr("Clear history"))) {
         return;
     }
     store_.clearAllHistory();

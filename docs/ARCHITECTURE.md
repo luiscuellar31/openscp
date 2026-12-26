@@ -543,8 +543,8 @@ about the local copies once the disconnect ends. A
 drop on a local panel asks before replacing an entry, as F5 and F6 do, once
 the drop is over, since a dialog during it would hold the application the
 files come from. Replacing a folder replaces it whole, so it has its own
-question, also after a "Yes to All" for files. Each `LocalFsPair` carries the
-answer, so an entry that shows up at the destination later is kept, and that
+question, also after an "Overwrite all" for files. Each `LocalFsPair` carries
+the answer, so an entry that shows up at the destination later is kept, and that
 copy fails. It also fails when it cannot read something, such as a folder without
 permission or a name that Qt cannot write. A move to another disk deletes the
 source only if nothing was added or changed there since the copy read it;
@@ -790,6 +790,11 @@ how it ended, and when. Whoever carries out an action describes its end with an
 batch goes on after a pause or in the next connection. What is only true for a
 while goes through `QStatusBar::showMessage()`, which covers the last action
 meanwhile.
+
+Questions go through `UiAlerts::confirm()`: one button names the action, and the
+other, which Enter and Esc choose, leaves things as they are. In every alert the
+first line of the text is the message and the rest its details, shown as plain
+text because servers word part of them.
 
 When deciding where new code belongs, start with the component that already
 owns the data. Extract a new class when it has a clear lifetime, invariant, or
