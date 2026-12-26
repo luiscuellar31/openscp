@@ -487,6 +487,24 @@ int main() {
         strictClient.disconnect();
     }
 
+    // Nor is a host unknown because the file cannot be read, as this folder.
+    for (const auto policy : {openscp::KnownHostsPolicy::Strict,
+                              openscp::KnownHostsPolicy::AcceptNew}) {
+        if (t.failures != 0)
+            break;
+        openscp::SessionOptions unreadableOpt = opt;
+        unreadableOpt.known_hosts_policy = policy;
+        unreadableOpt.known_hosts_path = localTmpRoot.string();
+        openscp::Libssh2SftpClient unreadableClient;
+        std::string unreadableErr;
+        t.checkWithError(
+            !unreadableClient.connect(unreadableOpt, unreadableErr) &&
+                unreadableErr.find("could not be read") != std::string::npos,
+            "a known_hosts that cannot be read should be told: ",
+            unreadableErr);
+        unreadableClient.disconnect();
+    }
+
     // A host known_hosts records only by its RSA key is asked for that key
     // first, so it matches instead of looking new because it also offers
     // ED25519. ssh-keyscan reads the RSA key, when the server has one.

@@ -303,12 +303,9 @@ void MainWindow::openConnectDialogWithPreset(
                 .toBool();
     }
     if (hasTransportSelectionConflict(sessionOptions)) {
-        UiAlerts::warning(
-            this, tr("Invalid transport configuration"),
-            tr("Proxy and SSH jump host cannot be used together in the same "
-               "connection.\nChoose only one transport method."));
-        statusBar()->showMessage(
-            tr("Connection canceled: invalid transport configuration"), 5000);
+        UiAlerts::warning(this, tr("Proxy and jump host"),
+                          tr("A proxy and an SSH jump host cannot be used at "
+                             "the same time.\nChoose only one of them."));
         return;
     }
     if (saveRequest.has_value()) {
@@ -415,12 +412,6 @@ void MainWindow::applyDisconnectLocalUiState() {
 void MainWindow::scheduleDisconnectWatchdog(quint64 disconnectSeq) {
     constexpr int kDisconnectWatchdogMs = 25000;
     QTimer::singleShot(kDisconnectWatchdogMs, this, [this, disconnectSeq]() {
-        if (!sessionController_->isCurrentDisconnect(disconnectSeq))
-            return;
-        statusBar()->showMessage(
-            tr("Disconnect timeout reached; forcing local mode while cleanup "
-               "continues"),
-            5000);
         completeDisconnectRemote(disconnectSeq, true);
     });
 }
@@ -470,7 +461,7 @@ bool MainWindow::runDisconnectTransferCleanupAsync(quint64 disconnectSeq) {
                             self->actConnect_->setToolTip(
                                 self->actConnect_->iconText());
                         self->statusBar()->showMessage(
-                            tr("Background transfer cleanup finished"), 3000);
+                            tr("The last transfers have stopped"), 3000);
                     }
                 }
                 self->completeDisconnectRemote(disconnectSeq, false);
@@ -501,8 +492,8 @@ bool MainWindow::disconnectRemote() {
             QMessageBox choice(this);
             UiAlerts::configure(choice);
             choice.setWindowTitle(tr("Transfers are still active"));
-            choice.setText(tr("%n transfers are still active for this session.",
-                              nullptr, pluralCount(activeTaskIds.size())));
+            choice.setText(tr("%n transfers have not finished.", nullptr,
+                              pluralCount(activeTaskIds.size())));
             choice.setInformativeText(
                 tr("Choose whether to keep their progress for the next "
                    "connection, cancel them, or stay connected."));
@@ -606,9 +597,9 @@ void MainWindow::completeDisconnectRemote(quint64 disconnectSeq, bool forced) {
     else
         reportAction({tr("Disconnected from %1").arg(disconnectingFrom_)});
     if (forced) {
-        statusBar()->showMessage(
-            tr("Disconnected (transfer cleanup still finishing in background)"),
-            5000);
+        statusBar()->showMessage(tr("Disconnected. Some transfers are still "
+                                    "stopping in the background."),
+                                 5000);
     }
     if (pendingCloseAfterDisconnect_) {
         pendingCloseAfterDisconnect_ = false;
@@ -654,20 +645,20 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
 
     const QString warningText =
         unencrypted
-            ? tr("This connection is not encrypted.\n\nAnyone able to observe "
-                 "the network may read or modify your credentials, file names "
-                 "and file contents. Connect only on a network you trust.")
+            ? tr("This connection is not encrypted.\n\nAnyone who can watch "
+                 "the network could read or change your password, your files "
+                 "and their names. Connect only on a network you trust.")
             : (unverifiedTls
-                   ? tr("The server certificate will not be verified.\n\nThe "
-                        "connection is encrypted, but someone could pose as "
-                        "the server and read or modify everything you send "
-                        "and receive.")
-                   : tr("The SSH host key will not be verified.\n\nSomeone "
-                        "could pose as the server and read or modify "
-                        "everything you send and receive."));
+                   ? tr("The certificate of the server will not be "
+                        "checked.\n\nThe connection is encrypted, but someone "
+                        "could pose as the server and read or change "
+                        "everything you send and receive.")
+                   : tr("The identity of the server will not be "
+                        "checked.\n\nSomeone could pose as the server and read "
+                        "or change everything you send and receive."));
     if (!UiAlerts::confirm(this, QMessageBox::Warning,
                            unencrypted ? tr("Insecure connection")
-                                       : tr("Critical security risk"),
+                                       : tr("Security risk"),
                            warningText, tr("Connect anyway")))
         return false;
 
@@ -675,14 +666,17 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
         const QString token = QStringLiteral("UNSAFE");
         bool inputAccepted = false;
         const QString entered =
-            QInputDialog::getText(this, tr("Additional confirmation required"),
+            QInputDialog::getText(this, tr("Confirm the risk"),
                                   tr("To confirm, type exactly %1").arg(token),
                                   QLineEdit::Normal, QString(), &inputAccepted)
                 .trimmed();
-        if (!inputAccepted || entered != token) {
-            UiAlerts::information(
-                this, tr("Connection canceled"),
-                tr("Risk confirmation was not completed correctly."));
+        if (!inputAccepted)
+            return false;
+        if (entered != token) {
+            UiAlerts::information(this, tr("Connection canceled"),
+                                  tr("OpenSCP did not connect, because %1 was "
+                                     "not typed.")
+                                      .arg(token));
             return false;
         }
     }
@@ -695,7 +689,7 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
     const QDateTime expLocal =
         QDateTime::fromSecsSinceEpoch(newUntil).toLocalTime();
     statusBar()->showMessage(
-        tr("Temporary security exception active until %1")
+        tr("This warning will not be shown again for this server until %1")
             .arg(QLocale().toString(expLocal, QLocale::ShortFormat)),
         8000);
     return true;
@@ -801,16 +795,10 @@ bool MainWindow::consumeTofuDialogDecision(int result) {
 }
 
 void MainWindow::onTofuFinished(int dialogResult) {
-    const auto prompt = hostKeyPromptCoordinator_.pendingPrompt();
     const bool accept = consumeTofuDialogDecision(dialogResult);
-    if (!accept) {
-        // Whoever declines the server cancels the connection: no error.
+    // Whoever declines the server cancels the connection: no error.
+    if (!accept)
         sessionController_->requestConnectionCancellation();
-    } else if (prompt && !prompt->canSave) {
-        statusBar()->showMessage(
-            tr("Could not save fingerprint; allowing one-time connection"),
-            5000);
-    }
     const bool resumedProgress = (connectProgressDimmed_ && connectProgress_);
     if (resumedProgress) {
         connectProgress_->setEnabled(true);
@@ -829,64 +817,50 @@ bool MainWindow::validateConnectionStart(const openscp::SessionOptions &opt) {
             (transferCleanupStartedAtMs_ > 0)
                 ? static_cast<int>((nowMs - transferCleanupStartedAtMs_) / 1000)
                 : 0;
-        statusBar()->showMessage(
-            tr("Please wait: previous transfer cleanup is still running (%1s)")
-                .arg(elapsedSec),
-            4000);
+        statusBar()->showMessage(tr("Please wait: the transfers of the last "
+                                    "connection are still stopping (%1 s)")
+                                     .arg(elapsedSec),
+                                 4000);
         return false;
     }
     if (sessionController_->isConnecting()) {
-        statusBar()->showMessage(tr("A connection is already in progress"),
-                                 3000);
+        statusBar()->showMessage(tr("OpenSCP is already connecting"), 3000);
         return false;
     }
     if (rightIsRemote_ || sessionController_->hasSession()) {
-        statusBar()->showMessage(tr("An active remote session already exists"),
-                                 3000);
+        statusBar()->showMessage(
+            tr("There is already a connection to a server"), 3000);
         return false;
     }
     const QString protocol = protocolDisplayLabel(opt.protocol);
     const openscp::ProtocolCapabilities caps =
         openscp::capabilitiesForProtocol(opt.protocol);
-    auto cancelWithWarning = [this](const QString &message,
-                                    const QString &statusMessage) {
-        UiAlerts::warning(this, tr("Unsupported transport"), message);
-        statusBar()->showMessage(statusMessage, 5000);
+    const auto refuse = [this](const QString &message) {
+        UiAlerts::warning(this, tr("Not available with this protocol"),
+                          message);
         return false;
     };
     if (!caps.implemented || (!caps.can_upload && !caps.can_download)) {
-        UiAlerts::information(
-            this, tr("Protocol not available"),
-            tr("%1 support is not implemented yet.").arg(protocol));
-        statusBar()->showMessage(
-            tr("Connection canceled: unsupported protocol %1").arg(protocol),
-            5000);
+        UiAlerts::information(this, tr("Protocol not available"),
+                              tr("OpenSCP cannot use %1 yet.").arg(protocol));
         return false;
     }
     if (hasConfiguredJumpHost(opt) && !caps.supports_jump_host) {
-        return cancelWithWarning(
-            tr("SSH jump host is not available for %1.").arg(protocol),
-            tr("Connection canceled: SSH jump host is not supported for %1")
-                .arg(protocol));
+        return refuse(tr("%1 cannot use an SSH jump host.").arg(protocol));
     }
     if (opt.proxy_type != openscp::ProxyType::None && !caps.supports_proxy) {
-        return cancelWithWarning(
-            tr("Proxy settings are not available for %1.").arg(protocol),
-            tr("Connection canceled: proxy is not supported for %1")
-                .arg(protocol));
+        return refuse(tr("%1 cannot use a proxy.").arg(protocol));
     }
     if (hasTransportSelectionConflict(opt)) {
         UiAlerts::warning(
-            this, tr("Invalid transport configuration"),
-            tr("Proxy and SSH jump host cannot be used together in the same "
-               "connection.\nEdit the site and keep only one transport."));
-        statusBar()->showMessage(
-            tr("Connection canceled: invalid transport configuration"), 5000);
+            this, tr("Proxy and jump host"),
+            tr("A proxy and an SSH jump host cannot be used at the same "
+               "time.\nEdit the site and keep only one of them."));
         return false;
     }
     if (!confirmInsecureHostPolicyForSession(opt)) {
-        statusBar()->showMessage(
-            tr("Connection canceled: security exception not confirmed"), 5000);
+        reportAction(
+            {tr("Connection canceled"), openscpui::ActionResult::Canceled});
         return false;
     }
     return true;
@@ -964,18 +938,18 @@ void MainWindow::configureConnectionCallbacks(openscp::SessionOptions &opt) {
             return openscp::KbdIntPromptResult::Cancelled;
         responses.clear();
         responses.reserve(prompts.size());
-        const QString instructionSuffix =
-            instruction.empty()
-                ? QString()
-                : QStringLiteral(" — ") + QString::fromStdString(instruction);
+        // What the server says before it asks, such as where the code is.
+        QString instructions = QString::fromStdString(instruction).trimmed();
+        if (!instructions.isEmpty())
+            instructions += QLatin1String("\n\n");
 
         for (const openscp::KbdIntPrompt &prompt : prompts) {
             if (stopToken.stop_requested())
                 return openscp::KbdIntPromptResult::Cancelled;
-            QString title = tr("Information required") + instructionSuffix;
+            QString title = tr("Information required");
             switch (openscp::classifyKbdIntPrompt(prompt)) {
             case openscp::KbdIntPromptKind::OneTimeCode:
-                title = tr("Verification code required") + instructionSuffix;
+                title = tr("Verification code required");
                 break;
             case openscp::KbdIntPromptKind::Password:
                 title = tr("Password required");
@@ -987,7 +961,8 @@ void MainWindow::configureConnectionCallbacks(openscp::SessionOptions &opt) {
             // A prompt the server hides is a secret, whatever it says.
             QString answer;
             if (!openscpui::requestAuthenticationInput(
-                    self, stopToken, title, QString::fromStdString(prompt.text),
+                    self, stopToken, title,
+                    instructions + QString::fromStdString(prompt.text),
                     prompt.echo ? QLineEdit::Normal : QLineEdit::Password,
                     answer)) {
                 // Whoever does not answer cancels the connection: no error.
@@ -1209,8 +1184,7 @@ void MainWindow::finalizeConnection(
         if (canceledByUser) {
             reportAction({tr("Connection canceled"), ActionResult::Canceled});
         } else {
-            const QString reason = shortRemoteError(
-                errorText, tr("Check host, port, and credentials."));
+            const QString reason = connectionProblem(errorText);
             reportAction({tr("Could not connect to %1").arg(server),
                           ActionResult::Failed, reason});
             UiAlerts::critical(
@@ -1229,19 +1203,18 @@ void MainWindow::finalizeConnection(
         openscp::capabilitiesForProtocol(uiOpt.protocol).supports_known_hosts &&
         (uiOpt.known_hosts_policy == openscp::KnownHostsPolicy::Off);
     if (uiOpt.protocol == openscp::Protocol::Ftp) {
-        activeSecurityWarning_ = tr("Insecure: FTP traffic is not encrypted");
+        activeSecurityWarning_ = tr("Not secure: FTP is not encrypted");
     } else if (uiOpt.protocol == openscp::Protocol::WebDav &&
                uiOpt.webdav_scheme == openscp::WebDavScheme::Http) {
-        activeSecurityWarning_ =
-            tr("Insecure: WebDAV HTTP traffic is not encrypted");
+        activeSecurityWarning_ = tr("Not secure: HTTP is not encrypted");
     } else if ((uiOpt.protocol == openscp::Protocol::Ftps &&
                 !uiOpt.ftps_verify_peer) ||
                (uiOpt.protocol == openscp::Protocol::WebDav &&
                 uiOpt.webdav_scheme == openscp::WebDavScheme::Https &&
                 !uiOpt.webdav_verify_peer)) {
-        activeSecurityWarning_ = tr("Risk: TLS certificate is not verified");
+        activeSecurityWarning_ = tr("Risk: the certificate is not checked");
     } else if (sessionNoHostVerification_) {
-        activeSecurityWarning_ = tr("Risk: SSH host key is not verified");
+        activeSecurityWarning_ = tr("Risk: the server is not checked");
     } else {
         activeSecurityWarning_.clear();
     }

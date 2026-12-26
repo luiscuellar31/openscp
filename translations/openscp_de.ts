@@ -1019,34 +1019,76 @@ Verwenden Sie den Remote-Pfad oben als Zielordner für Uploads.
 Geben Sie für Downloads ausdrücklich einen Remote-Dateipfad an.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="284"/>
         <source>Upload local files…</source>
-        <translation>Lokale Dateien hochladen…</translation>
+        <translation type="vanished">Lokale Dateien hochladen…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="286"/>
         <source>Download remote file…</source>
-        <translation>Remote-Datei herunterladen…</translation>
+        <translation type="vanished">Remote-Datei herunterladen…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1219"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1199"/>
         <source>Local panel</source>
         <translation>Lokaler Bereich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1222"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1202"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="181"/>
         <source>Local panel - left</source>
         <translation>Lokaler Bereich – links</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1219"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1395"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1199"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1368"/>
         <source>Remote panel</source>
         <translation>Remote-Bereich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1073"/>
+        <location filename="../ui/app/MainWindow.cpp" line="573"/>
+        <source>The server no longer answers, so OpenSCP disconnects.</source>
+        <translation>Der Server antwortet nicht mehr, daher trennt OpenSCP die Verbindung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="680"/>
+        <source>The folder could not be opened, but you are still connected. Use “Refresh” to try again.</source>
+        <translation>Der Ordner konnte nicht geöffnet werden, aber die Verbindung besteht noch. Versuchen Sie es mit „Aktualisieren“ erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="684"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="362"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="368"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="440"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="317"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="351"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="367"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="460"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="489"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="505"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="522"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="151"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="669"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="362"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="411"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="84"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="166"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="350"/>
+        <source>Server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="685"/>
+        <source>Could not open the folder on the server.
+%1</source>
+        <translation>Der Ordner auf dem Server konnte nicht geöffnet werden.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="802"/>
+        <source>The transfers wait until you resume them</source>
+        <translation>Die Übertragungen warten, bis Sie sie fortsetzen</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="1053"/>
         <source>Local copies, moves or deletions are still running.
 
 If you stop them, what they already did is not undone, and the rest stays as it was.</source>
@@ -1055,21 +1097,31 @@ If you stop them, what they already did is not undone, and the rest stays as it 
 Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und der Rest bleibt unverändert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1076"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1056"/>
         <source>Stop and quit</source>
         <translation>Anhalten und beenden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1114"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1094"/>
         <source>Restored the window layout</source>
         <translation>Fensterlayout zurückgesetzt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1222"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="381"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1202"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="378"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="182"/>
         <source>Local panel - right</source>
         <translation>Lokaler Bereich – rechts</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="1641"/>
+        <source>Disconnect from this server before you open another one.</source>
+        <translation>Trennen Sie die Verbindung zu diesem Server, bevor Sie einen anderen öffnen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="1684"/>
+        <source>Connect to a server to open its recent folders.</source>
+        <translation>Stellen Sie eine Verbindung zu einem Server her, um seine zuletzt verwendeten Ordner zu öffnen.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="432"/>
@@ -1088,9 +1140,9 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
         <translation>Home-Verzeichnis</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1608"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1609"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1617"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1588"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1589"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1597"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="424"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="481"/>
         <source>Add current path to favorites</source>
@@ -1105,8 +1157,8 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="246"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="376"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="430"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="447"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="428"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="449"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
@@ -1114,29 +1166,29 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="148"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="149"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="246"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="448"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="470"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="471"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="488"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="427"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="428"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="470"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="446"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="468"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="469"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="486"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="429"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="430"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="473"/>
         <source>Move</source>
         <translation>Verschieben</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="456"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="524"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="498"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="531"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="537"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="573"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="574"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="580"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="655"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="496"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="529"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="535"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="571"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="572"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="578"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="659"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="234"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="235"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="236"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="260"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="259"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
@@ -1153,26 +1205,26 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="460"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="528"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="743"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="581"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="741"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="585"/>
         <source>New folder</source>
         <translation>Neuer Ordner</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="465"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="533"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="665"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="691"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="622"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="633"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="663"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="689"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="626"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="637"/>
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="463"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="531"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="756"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="754"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="608"/>
         <source>New file</source>
         <translation>Neue Datei</translation>
     </message>
@@ -1183,10 +1235,10 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="285"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="508"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="313"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="312"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="329"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="344"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="376"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="345"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="378"/>
         <source>Download</source>
         <translation>Herunterladen</translation>
     </message>
@@ -1212,6 +1264,25 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
         <location filename="../ui/app/MainWindowLayout.cpp" line="687"/>
         <source>This computer</source>
         <translation>Dieser Computer</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="278"/>
+        <source>With this protocol the server does not show its files.
+Uploads go to the folder written above.
+To download a file you have to write its path.</source>
+        <translation>Bei diesem Protokoll zeigt der Server seine Dateien nicht an.
+Hochgeladene Dateien landen im oben angegebenen Ordner.
+Zum Herunterladen einer Datei müssen Sie ihren Pfad eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="284"/>
+        <source>Upload files…</source>
+        <translation>Dateien hochladen…</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="286"/>
+        <source>Download a file…</source>
+        <translation>Datei herunterladen…</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="319"/>
@@ -1274,9 +1345,9 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="515"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="96"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="122"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="132"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="95"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="121"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="131"/>
         <source>Open in terminal</source>
         <translation>Im Terminal öffnen</translation>
     </message>
@@ -1349,7 +1420,7 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
         <translation>&amp;Favoriten</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1342"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1315"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="633"/>
         <source>Saved sites</source>
         <translation>Gespeicherte Verbindungen</translation>
@@ -1474,83 +1545,70 @@ Wenn Sie sie anhalten, wird bereits Erledigtes nicht rückgängig gemacht, und d
         <translation type="vanished">OpenSCP – lokal/lokal (für Remote-Verbindung auf Verbinden klicken)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="563"/>
         <source>periodic</source>
-        <translation>regelmäßig</translation>
+        <translation type="vanished">regelmäßig</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="565"/>
         <source>resume (%1s)</source>
-        <translation>Fortsetzen (%1 s)</translation>
+        <translation type="vanished">Fortsetzen (%1 s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="571"/>
         <source>Remote session validated (%1)</source>
-        <translation>Remote-Sitzung überprüft (%1)</translation>
+        <translation type="vanished">Remote-Sitzung überprüft (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="587"/>
-        <location filename="../ui/app/MainWindow.cpp" line="774"/>
+        <location filename="../ui/app/MainWindow.cpp" line="572"/>
+        <location filename="../ui/app/MainWindow.cpp" line="756"/>
         <source>Connection lost</source>
         <translation>Verbindung verloren</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="588"/>
         <source>The remote session no longer responds (%1).
 OpenSCP will disconnect to avoid inconsistent operations.
 %2</source>
-        <translation>Die Remote-Sitzung reagiert nicht mehr (%1).
+        <translation type="vanished">Die Remote-Sitzung reagiert nicht mehr (%1).
 OpenSCP trennt die Verbindung, um inkonsistente Vorgänge zu vermeiden.
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="593"/>
-        <location filename="../ui/app/MainWindow.cpp" line="777"/>
-        <location filename="../ui/app/MainWindow.cpp" line="824"/>
         <source>Transport error.</source>
-        <translation>Transportfehler.</translation>
+        <translation type="vanished">Transportfehler.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="699"/>
         <source>Remote folder unavailable. The session remains connected; use Refresh to retry.</source>
-        <translation>Der Remote-Ordner ist nicht verfügbar. Die Sitzung bleibt verbunden; versuchen Sie es mit Aktualisieren erneut.</translation>
+        <translation type="vanished">Der Remote-Ordner ist nicht verfügbar. Die Sitzung bleibt verbunden; versuchen Sie es mit Aktualisieren erneut.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="702"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="79"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="160"/>
         <source>Remote error</source>
-        <translation>Remote-Fehler</translation>
+        <translation type="vanished">Remote-Fehler</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="703"/>
         <source>Could not open the remote folder.
 %1</source>
-        <translation>Der Remote-Ordner konnte nicht geöffnet werden.
+        <translation type="vanished">Der Remote-Ordner konnte nicht geöffnet werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="816"/>
+        <location filename="../ui/app/MainWindow.cpp" line="798"/>
         <source>Transfer queue</source>
         <translation>Übertragungswarteschlange</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="821"/>
         <source>Transfers are waiting: no connection to the server could be opened (%1). Resume them once it is reachable.</source>
-        <translation>Die Übertragungen warten: Es konnte keine Verbindung zum Server geöffnet werden (%1). Setzen Sie sie fort, sobald er erreichbar ist.</translation>
+        <translation type="vanished">Die Übertragungen warten: Es konnte keine Verbindung zum Server geöffnet werden (%1). Setzen Sie sie fort, sobald er erreichbar ist.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="921"/>
+        <location filename="../ui/app/MainWindow.cpp" line="901"/>
         <source>Warning: unencrypted secrets storage active (fallback)</source>
         <translation>Warnung: Unverschlüsselte Anmeldedatenspeicherung aktiv (Rückgriffmodus)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="927"/>
+        <location filename="../ui/app/MainWindow.cpp" line="907"/>
         <source>You are using unencrypted credentials storage enabled via environment variable. Disable OPENSCP_ENABLE_INSECURE_FALLBACK to hide this warning.</source>
         <translation>Sie verwenden eine unverschlüsselte Anmeldedatenspeicherung, die über eine Umgebungsvariable aktiviert wurde. Deaktivieren Sie OPENSCP_ENABLE_INSECURE_FALLBACK, um diese Warnung auszublenden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1072"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1052"/>
         <source>Local operations running</source>
         <translation>Lokale Vorgänge laufen</translation>
     </message>
@@ -1609,7 +1667,7 @@ Was bereits erledigt ist, wird nicht rückgängig gemacht, und der Rest bleibt u
         <translation>Übertragungen (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="775"/>
+        <location filename="../ui/app/MainWindow.cpp" line="757"/>
         <source>The connection to the server was lost and could not be opened again.
 %1</source>
         <translation>Die Verbindung zum Server ist abgebrochen und konnte nicht wiederhergestellt werden.
@@ -1640,7 +1698,7 @@ Was bereits erledigt ist, wird nicht rückgängig gemacht, und der Rest bleibt u
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="967"/>
+        <location filename="../ui/app/MainWindow.cpp" line="947"/>
         <source>Unknown</source>
         <translation>Unbekannt</translation>
     </message>
@@ -1665,11 +1723,10 @@ Was noch nicht fertig ist, bleibt unverändert.</translation>
         <translation type="vanished">Heruntergeladen: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="278"/>
         <source>This protocol works in transfer-only mode.
 Uploads use the remote folder path above.
 Downloads require entering a remote file path.</source>
-        <translation>Dieses Protokoll arbeitet ausschließlich im Übertragungsmodus.
+        <translation type="vanished">Dieses Protokoll arbeitet ausschließlich im Übertragungsmodus.
 Uploads verwenden den Remote-Ordnerpfad oben.
 Für Downloads muss ein Remote-Dateipfad eingegeben werden.</translation>
     </message>
@@ -1682,55 +1739,38 @@ Für Downloads muss ein Remote-Dateipfad eingegeben werden.</translation>
         <translation type="vanished">Favorit entfernt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1552"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1595"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1597"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1699"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1532"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1575"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1577"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1678"/>
         <source>Connect to a remote server to use remote favorites</source>
         <translation>Stellen Sie eine Remote-Verbindung her, um Remote-Favoriten zu verwenden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1576"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1556"/>
         <source>Added %1 to Favorites</source>
         <translation>%1 zu den Favoriten hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1577"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1557"/>
         <source>Removed %1 from Favorites</source>
         <translation>%1 aus den Favoriten entfernt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1616"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1596"/>
         <source>Remove current path from favorites</source>
         <translation>Aktuellen Pfad aus Favoriten entfernen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="680"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="708"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="730"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="678"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="706"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="728"/>
         <source>Local</source>
         <translation>Lokal</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="362"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="368"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="442"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="318"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="350"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="366"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="458"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="486"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="502"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="518"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="151"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="668"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="361"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="409"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="83"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="164"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="350"/>
         <source>Remote</source>
-        <translation>Remote</translation>
+        <translation type="vanished">Remote</translation>
     </message>
     <message>
         <source>Open selected</source>
@@ -1777,14 +1817,12 @@ Für Downloads muss ein Remote-Dateipfad eingegeben werden.</translation>
         <translation type="vanished">Kein Verlauf vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1706"/>
         <source>Connect to a remote server to open remote path history.</source>
-        <translation>Stellen Sie eine Remote-Verbindung her, um den Remote-Pfadverlauf zu öffnen.</translation>
+        <translation type="vanished">Stellen Sie eine Remote-Verbindung her, um den Remote-Pfadverlauf zu öffnen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1662"/>
         <source>Disconnect the current remote session before opening another server.</source>
-        <translation>Trennen Sie die aktuelle Remote-Sitzung, bevor Sie einen anderen Server öffnen.</translation>
+        <translation type="vanished">Trennen Sie die aktuelle Remote-Sitzung, bevor Sie einen anderen Server öffnen.</translation>
     </message>
     <message>
         <source>Remove all recent paths and servers from history?</source>
@@ -1795,28 +1833,22 @@ Für Downloads muss ein Remote-Dateipfad eingegeben werden.</translation>
         <translation type="vanished">Verlauf gelöscht</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="307"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="880"/>
         <source>Invalid transport configuration</source>
-        <translation>Ungültige Transportkonfiguration</translation>
+        <translation type="vanished">Ungültige Transportkonfiguration</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="308"/>
         <source>Proxy and SSH jump host cannot be used together in the same connection.
 Choose only one transport method.</source>
-        <translation>Proxy und SSH-Sprungserver können nicht gleichzeitig in derselben Verbindung verwendet werden.
+        <translation type="vanished">Proxy und SSH-Sprungserver können nicht gleichzeitig in derselben Verbindung verwendet werden.
 Wählen Sie nur eine Transportmethode.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="311"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="884"/>
         <source>Connection canceled: invalid transport configuration</source>
-        <translation>Verbindung abgebrochen: ungültige Transportkonfiguration</translation>
+        <translation type="vanished">Verbindung abgebrochen: ungültige Transportkonfiguration</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="853"/>
         <source>Unsupported transport</source>
-        <translation>Nicht unterstützter Transport</translation>
+        <translation type="vanished">Nicht unterstützter Transport</translation>
     </message>
     <message>
         <source>SSH jump host is currently unavailable on Windows.</source>
@@ -1827,12 +1859,12 @@ Wählen Sie nur eine Transportmethode.</translation>
         <translation type="vanished">Verbindung abgebrochen: SSH-Sprungserver werden unter Windows nicht unterstützt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="342"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="339"/>
         <source>Please wait while active transfers are canceled</source>
         <translation>Bitte warten Sie, während aktive Übertragungen abgebrochen werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="355"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="352"/>
         <source>Disconnecting… waiting for active transfers to stop</source>
         <translation>Verbindung wird getrennt… Warten auf das Ende aktiver Übertragungen</translation>
     </message>
@@ -1841,17 +1873,15 @@ Wählen Sie nur eine Transportmethode.</translation>
         <translation type="vanished">OpenSCP – lokal/lokal</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="421"/>
         <source>Disconnect timeout reached; forcing local mode while cleanup continues</source>
-        <translation>Zeitüberschreitung beim Trennen; lokaler Modus wird erzwungen, während die Bereinigung fortgesetzt wird</translation>
+        <translation type="vanished">Zeitüberschreitung beim Trennen; lokaler Modus wird erzwungen, während die Bereinigung fortgesetzt wird</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="473"/>
         <source>Background transfer cleanup finished</source>
-        <translation>Bereinigung der Hintergrundübertragungen abgeschlossen</translation>
+        <translation type="vanished">Bereinigung der Hintergrundübertragungen abgeschlossen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="503"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="494"/>
         <source>Transfers are still active</source>
         <translation>Übertragungen sind noch aktiv</translation>
     </message>
@@ -1860,34 +1890,33 @@ Wählen Sie nur eine Transportmethode.</translation>
         <translation type="vanished">Für diese Sitzung sind noch %1 Übertragung(en) aktiv.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="507"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="498"/>
         <source>Choose whether to keep their progress for the next connection, cancel them, or stay connected.</source>
         <translation>Wählen Sie, ob der Fortschritt für die nächste Verbindung erhalten, die Übertragungen abgebrochen oder die Verbindung beibehalten werden soll.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="509"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="500"/>
         <source>Pause and disconnect</source>
         <translation>Pausieren und trennen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="511"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="502"/>
         <source>Cancel and disconnect</source>
         <translation>Abbrechen und trennen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="514"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="505"/>
         <source>Stay connected</source>
         <translation>Verbunden bleiben</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="581"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="572"/>
         <source>Paths not saved</source>
         <translation>Pfade nicht gespeichert</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="610"/>
         <source>Disconnected (transfer cleanup still finishing in background)</source>
-        <translation>Verbindung getrennt (Übertragungen werden noch im Hintergrund bereinigt)</translation>
+        <translation type="vanished">Verbindung getrennt (Übertragungen werden noch im Hintergrund bereinigt)</translation>
     </message>
     <message>
         <source>Disconnected</source>
@@ -1918,69 +1947,108 @@ Continue at your own risk?</source>
 Auf eigenes Risiko fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="669"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="660"/>
         <source>Insecure connection</source>
         <translation>Unsichere Verbindung</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="670"/>
         <source>Critical security risk</source>
-        <translation>Kritisches Sicherheitsrisiko</translation>
+        <translation type="vanished">Kritisches Sicherheitsrisiko</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="678"/>
         <source>Additional confirmation required</source>
-        <translation>Zusätzliche Bestätigung erforderlich</translation>
+        <translation type="vanished">Zusätzliche Bestätigung erforderlich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="679"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="670"/>
         <source>To confirm, type exactly %1</source>
         <translation>Geben Sie zur Bestätigung genau %1 ein</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="684"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1210"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="676"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="863"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1185"/>
         <source>Connection canceled</source>
         <translation>Verbindung abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="685"/>
         <source>Risk confirmation was not completed correctly.</source>
-        <translation>Die Risikobestätigung wurde nicht korrekt abgeschlossen.</translation>
+        <translation type="vanished">Die Risikobestätigung wurde nicht korrekt abgeschlossen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="698"/>
         <source>Temporary security exception active until %1</source>
-        <translation>Temporäre Sicherheitsausnahme aktiv bis %1</translation>
+        <translation type="vanished">Temporäre Sicherheitsausnahme aktiv bis %1</translation>
     </message>
     <message>
         <source>This security exception applies only to the current session.</source>
         <translation type="vanished">Diese Sicherheitsausnahme gilt nur für die aktuelle Sitzung.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="120"/>
         <source>Trust the new public key of %1?</source>
-        <translation>Dem neuen öffentlichen Schlüssel von %1 vertrauen?</translation>
+        <translation type="vanished">Dem neuen öffentlichen Schlüssel von %1 vertrauen?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="123"/>
         <source>The TLS public key of this server has changed. Someone may be intercepting the connection, or the server may have a new key. Trust the new key only if you expected this change.</source>
-        <translation>Der öffentliche TLS-Schlüssel dieses Servers hat sich geändert. Möglicherweise fängt jemand die Verbindung ab, oder der Server hat einen neuen Schlüssel. Vertrauen Sie dem neuen Schlüssel nur, wenn Sie diese Änderung erwartet haben.</translation>
+        <translation type="vanished">Der öffentliche TLS-Schlüssel dieses Servers hat sich geändert. Möglicherweise fängt jemand die Verbindung ab, oder der Server hat einen neuen Schlüssel. Vertrauen Sie dem neuen Schlüssel nur, wenn Sie diese Änderung erwartet haben.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="129"/>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="115"/>
+        <source>Check the server</source>
+        <translation>Server prüfen</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="119"/>
+        <source>Trust the new key of %1?</source>
+        <translation>Dem neuen Schlüssel von %1 vertrauen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="122"/>
+        <source>The key of this server is not the one that was saved. Someone may be intercepting the connection, or the server may have a new key. Trust it only if you expected this change.</source>
+        <translation>Der Schlüssel dieses Servers ist nicht der gespeicherte. Möglicherweise fängt jemand die Verbindung ab, oder der Server hat einen neuen Schlüssel. Vertrauen Sie ihm nur, wenn Sie diese Änderung erwartet haben.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="128"/>
         <source>New fingerprint:</source>
         <translation>Neuer Fingerabdruck:</translation>
     </message>
     <message>
         <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="131"/>
-        <source>Trust the public key of %1?</source>
-        <translation>Dem öffentlichen Schlüssel von %1 vertrauen?</translation>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="149"/>
+        <source>Trust %1?</source>
+        <translation>%1 vertrauen?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="134"/>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="133"/>
+        <source>This connection does not check the certificate of the server. If its administrator gave you the fingerprint of its key, check that it is this one. If you trust it, its key is saved, and later connections refuse any other key.</source>
+        <translation>Diese Verbindung prüft das Zertifikat des Servers nicht. Falls Ihnen der Administrator den Fingerabdruck des Schlüssels gegeben hat, prüfen Sie, ob es dieser ist. Wenn Sie dem Server vertrauen, wird sein Schlüssel gespeichert, und spätere Verbindungen lehnen jeden anderen Schlüssel ab.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="143"/>
+        <source>Key type: %1</source>
+        <translation>Schlüsseltyp: %1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="151"/>
+        <source>This computer does not know this server yet. If its administrator gave you its fingerprint, check that it is this one. If you trust it, its key is saved in known_hosts, and later connections refuse any other key.</source>
+        <translation>Dieser Computer kennt diesen Server noch nicht. Falls Ihnen der Administrator den Fingerabdruck gegeben hat, prüfen Sie, ob es dieser ist. Wenn Sie dem Server vertrauen, wird sein Schlüssel in known_hosts gespeichert, und spätere Verbindungen lehnen jeden anderen Schlüssel ab.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="159"/>
+        <source>Trust %1 this time?</source>
+        <translation>%1 dieses Mal vertrauen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="161"/>
+        <source>This computer does not know this server yet. Its key cannot be saved, so you trust it only this time.</source>
+        <translation>Dieser Computer kennt diesen Server noch nicht. Sein Schlüssel kann nicht gespeichert werden, daher vertrauen Sie ihm nur dieses Mal.</translation>
+    </message>
+    <message>
+        <source>Trust the public key of %1?</source>
+        <translation type="vanished">Dem öffentlichen Schlüssel von %1 vertrauen?</translation>
+    </message>
+    <message>
         <source>The server certificate is not verified for this connection. If you trust this key, later connections will refuse any other key.</source>
-        <translation>Das Serverzertifikat wird für diese Verbindung nicht überprüft. Wenn Sie diesem Schlüssel vertrauen, lehnen spätere Verbindungen jeden anderen Schlüssel ab.</translation>
+        <translation type="vanished">Das Serverzertifikat wird für diese Verbindung nicht überprüft. Wenn Sie diesem Schlüssel vertrauen, lehnen spätere Verbindungen jeden anderen Schlüssel ab.</translation>
     </message>
     <message>
         <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="139"/>
@@ -1988,44 +2056,37 @@ Auf eigenes Risiko fortfahren?</translation>
         <translation>Fingerabdruck des öffentlichen Schlüssels:</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="143"/>
         <source>Confirm SSH fingerprint</source>
-        <translation>SSH-Fingerabdruck bestätigen</translation>
+        <translation type="vanished">SSH-Fingerabdruck bestätigen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="145"/>
         <source>Algorithm: %1</source>
-        <translation>Algorithmus: %1</translation>
+        <translation type="vanished">Algorithmus: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="148"/>
+        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="146"/>
         <source>Fingerprint:</source>
         <translation>Fingerabdruck:</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="150"/>
         <source>Trust the host key of %1?</source>
-        <translation>Dem Hostschlüssel von %1 vertrauen?</translation>
+        <translation type="vanished">Dem Hostschlüssel von %1 vertrauen?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="153"/>
         <source>Trusting it saves it to known_hosts, and later connections will refuse any other key.</source>
-        <translation>Wenn Sie ihm vertrauen, wird er in known_hosts gespeichert, und spätere Verbindungen lehnen jeden anderen Schlüssel ab.</translation>
+        <translation type="vanished">Wenn Sie ihm vertrauen, wird er in known_hosts gespeichert, und spätere Verbindungen lehnen jeden anderen Schlüssel ab.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="158"/>
         <source>Trust the host key of %1 this time?</source>
-        <translation>Dem Hostschlüssel von %1 dieses Mal vertrauen?</translation>
+        <translation type="vanished">Dem Hostschlüssel von %1 dieses Mal vertrauen?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="161"/>
         <source>The fingerprint cannot be saved, so the connection is allowed only this time.</source>
-        <translation>Der Fingerabdruck kann nicht gespeichert werden, daher ist die Verbindung nur dieses Mal zulässig.</translation>
+        <translation type="vanished">Der Fingerabdruck kann nicht gespeichert werden, daher ist die Verbindung nur dieses Mal zulässig.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="117"/>
         <source>Confirm TLS public key</source>
-        <translation>Öffentlichen TLS-Schlüssel bestätigen</translation>
+        <translation type="vanished">Öffentlichen TLS-Schlüssel bestätigen</translation>
     </message>
     <message>
         <source>The TLS public key of %1 has changed.
@@ -2078,286 +2139,406 @@ Vertrauen und in known_hosts speichern?</translation>
         <translation type="vanished">Vertrauen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="772"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="766"/>
         <source>Connect without saving</source>
         <translation>Ohne Speichern verbinden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="775"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="906"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="769"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="880"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="43"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="33"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="168"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="245"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="727"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="246"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="729"/>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="170"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="281"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="256"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="406"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="255"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="405"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="811"/>
         <source>Could not save fingerprint; allowing one-time connection</source>
-        <translation>Fingerabdruck konnte nicht gespeichert werden; einmalige Verbindung wird zugelassen</translation>
+        <translation type="vanished">Fingerabdruck konnte nicht gespeichert werden; einmalige Verbindung wird zugelassen</translation>
     </message>
     <message>
         <source>Connection cancelled: fingerprint not accepted</source>
         <translation type="vanished">Verbindung abgebrochen: Fingerabdruck nicht akzeptiert</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="833"/>
         <source>Please wait: previous transfer cleanup is still running (%1s)</source>
-        <translation>Bitte warten: Die vorherige Übertragungsbereinigung läuft noch (%1 s)</translation>
+        <translation type="vanished">Bitte warten: Die vorherige Übertragungsbereinigung läuft noch (%1 s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="839"/>
         <source>A connection is already in progress</source>
-        <translation>Eine Verbindung wird bereits hergestellt</translation>
+        <translation type="vanished">Eine Verbindung wird bereits hergestellt</translation>
+    </message>
+    <message>
+        <source>An active remote session already exists</source>
+        <translation type="vanished">Es besteht bereits eine aktive Remote-Sitzung</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="844"/>
-        <source>An active remote session already exists</source>
-        <translation>Es besteht bereits eine aktive Remote-Sitzung</translation>
-    </message>
-    <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="859"/>
         <source>Protocol not available</source>
         <translation>Protokoll nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="860"/>
         <source>%1 support is not implemented yet.</source>
-        <translation>%1-Unterstützung ist noch nicht implementiert.</translation>
+        <translation type="vanished">%1-Unterstützung ist noch nicht implementiert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="862"/>
         <source>Connection canceled: unsupported protocol %1</source>
-        <translation>Verbindung abgebrochen: nicht unterstütztes Protokoll %1</translation>
+        <translation type="vanished">Verbindung abgebrochen: nicht unterstütztes Protokoll %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="868"/>
         <source>SSH jump host is not available for %1.</source>
-        <translation>SSH-Sprungserver sind für %1 nicht verfügbar.</translation>
+        <translation type="vanished">SSH-Sprungserver sind für %1 nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="869"/>
         <source>Connection canceled: SSH jump host is not supported for %1</source>
-        <translation>Verbindung abgebrochen: SSH-Sprungserver werden für %1 nicht unterstützt</translation>
+        <translation type="vanished">Verbindung abgebrochen: SSH-Sprungserver werden für %1 nicht unterstützt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="874"/>
         <source>Proxy settings are not available for %1.</source>
-        <translation>Proxy-Einstellungen sind für %1 nicht verfügbar.</translation>
+        <translation type="vanished">Proxy-Einstellungen sind für %1 nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="875"/>
         <source>Connection canceled: proxy is not supported for %1</source>
-        <translation>Verbindung abgebrochen: Proxy wird für %1 nicht unterstützt</translation>
+        <translation type="vanished">Verbindung abgebrochen: Proxy wird für %1 nicht unterstützt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="881"/>
         <source>Proxy and SSH jump host cannot be used together in the same connection.
 Edit the site and keep only one transport.</source>
-        <translation>Proxy und SSH-Sprungserver können nicht gleichzeitig in derselben Verbindung verwendet werden.
+        <translation type="vanished">Proxy und SSH-Sprungserver können nicht gleichzeitig in derselben Verbindung verwendet werden.
 Bearbeiten Sie die Verbindung und behalten Sie nur eine Transportmethode bei.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="889"/>
         <source>Connection canceled: security exception not confirmed</source>
-        <translation>Verbindung abgebrochen: Sicherheitsausnahme nicht bestätigt</translation>
+        <translation type="vanished">Verbindung abgebrochen: Sicherheitsausnahme nicht bestätigt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="906"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="880"/>
         <source>Connecting…</source>
         <translation>Verbindung wird hergestellt…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="913"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="887"/>
         <source>Canceling connection…</source>
         <translation>Verbindungsaufbau wird abgebrochen…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="981"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="955"/>
         <source>Password required</source>
         <translation>Passwort erforderlich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="978"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="952"/>
         <source>Verification code required</source>
         <translation>Bestätigungscode erforderlich</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="504"/>
         <source>%n transfers are still active for this session.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>Für diese Sitzung ist noch %n Übertragung aktiv.</numerusform>
             <numerusform>Für diese Sitzung sind noch %n Übertragungen aktiv.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="771"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="765"/>
         <source>Trust and connect</source>
         <translation>Vertrauen und verbinden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="975"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="949"/>
         <source>Information required</source>
         <translation>Informationen erforderlich</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1217"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1191"/>
         <source>Connection error</source>
         <translation>Verbindungsfehler</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1218"/>
+        <location filename="../ui/app/MainWindow.cpp" line="804"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1192"/>
         <source>Could not connect to the server.
 %1</source>
         <translation>Verbindung zum Server konnte nicht hergestellt werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1213"/>
         <source>Check host, port, and credentials.</source>
-        <translation>Überprüfen Sie Host, Port und Anmeldedaten.</translation>
+        <translation type="vanished">Überprüfen Sie Host, Port und Anmeldedaten.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="604"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="595"/>
         <source>The connection to %1 was lost</source>
         <translation>Die Verbindung zu %1 ist abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="607"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="598"/>
         <source>Disconnected from %1</source>
         <translation>Verbindung zu %1 getrennt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="657"/>
         <source>This connection is not encrypted.
 
 Anyone able to observe the network may read or modify your credentials, file names and file contents. Connect only on a network you trust.</source>
-        <translation>Diese Verbindung ist nicht verschlüsselt.
+        <translation type="vanished">Diese Verbindung ist nicht verschlüsselt.
 
 Jeder, der den Netzwerkverkehr beobachten kann, kann Ihre Anmeldedaten sowie Namen und Inhalt der Dateien lesen oder verändern. Verbinden Sie sich nur in einem vertrauenswürdigen Netzwerk.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="661"/>
         <source>The server certificate will not be verified.
 
 The connection is encrypted, but someone could pose as the server and read or modify everything you send and receive.</source>
-        <translation>Das Serverzertifikat wird nicht überprüft.
+        <translation type="vanished">Das Serverzertifikat wird nicht überprüft.
 
 Die Verbindung ist verschlüsselt, aber jemand könnte sich als der Server ausgeben und alles lesen oder verändern, was Sie senden und empfangen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="665"/>
         <source>The SSH host key will not be verified.
 
 Someone could pose as the server and read or modify everything you send and receive.</source>
-        <translation>Der SSH-Hostschlüssel wird nicht überprüft.
+        <translation type="vanished">Der SSH-Hostschlüssel wird nicht überprüft.
 
 Jemand könnte sich als der Server ausgeben und alles lesen oder verändern, was Sie senden und empfangen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="671"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="662"/>
         <source>Connect anyway</source>
         <translation>Trotzdem verbinden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1214"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1188"/>
         <source>Could not connect to %1</source>
         <translation>Verbindung zu %1 konnte nicht hergestellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1232"/>
         <source>Insecure: FTP traffic is not encrypted</source>
-        <translation>Unsicher: FTP-Datenverkehr ist nicht verschlüsselt</translation>
+        <translation type="vanished">Unsicher: FTP-Datenverkehr ist nicht verschlüsselt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1236"/>
         <source>Insecure: WebDAV HTTP traffic is not encrypted</source>
-        <translation>Unsicher: WebDAV-HTTP-Datenverkehr ist nicht verschlüsselt</translation>
+        <translation type="vanished">Unsicher: WebDAV-HTTP-Datenverkehr ist nicht verschlüsselt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1242"/>
         <source>Risk: TLS certificate is not verified</source>
-        <translation>Risiko: TLS-Zertifikat wird nicht überprüft</translation>
+        <translation type="vanished">Risiko: TLS-Zertifikat wird nicht überprüft</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1244"/>
         <source>Risk: SSH host key is not verified</source>
-        <translation>Risiko: SSH-Hostschlüssel wird nicht überprüft</translation>
+        <translation type="vanished">Risiko: SSH-Hostschlüssel wird nicht überprüft</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1312"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="306"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="856"/>
+        <source>Proxy and jump host</source>
+        <translation>Proxy und Sprungserver</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="307"/>
+        <source>A proxy and an SSH jump host cannot be used at the same time.
+Choose only one of them.</source>
+        <translation>Ein Proxy und ein SSH-Sprungserver können nicht gleichzeitig verwendet werden.
+Wählen Sie nur einen davon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="464"/>
+        <source>The last transfers have stopped</source>
+        <translation>Die letzten Übertragungen sind beendet</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowConnection.cpp" line="495"/>
+        <source>%n transfers have not finished.</source>
+        <translation>
+            <numerusform>%n Übertragung ist noch nicht fertig.</numerusform>
+            <numerusform>%n Übertragungen sind noch nicht fertig.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="600"/>
+        <source>Disconnected. Some transfers are still stopping in the background.</source>
+        <translation>Getrennt. Einige Übertragungen werden noch im Hintergrund beendet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="648"/>
+        <source>This connection is not encrypted.
+
+Anyone who can watch the network could read or change your password, your files and their names. Connect only on a network you trust.</source>
+        <translation>Diese Verbindung ist nicht verschlüsselt.
+
+Wer das Netzwerk beobachten kann, könnte Ihr Passwort, Ihre Dateien und deren Namen lesen oder verändern. Verbinden Sie sich nur in einem Netzwerk, dem Sie vertrauen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="652"/>
+        <source>The certificate of the server will not be checked.
+
+The connection is encrypted, but someone could pose as the server and read or change everything you send and receive.</source>
+        <translation>Das Zertifikat des Servers wird nicht geprüft.
+
+Die Verbindung ist verschlüsselt, aber jemand könnte sich als der Server ausgeben und alles lesen oder verändern, was Sie senden und empfangen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="656"/>
+        <source>The identity of the server will not be checked.
+
+Someone could pose as the server and read or change everything you send and receive.</source>
+        <translation>Die Identität des Servers wird nicht geprüft.
+
+Jemand könnte sich als der Server ausgeben und alles lesen oder verändern, was Sie senden und empfangen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="661"/>
+        <source>Security risk</source>
+        <translation>Sicherheitsrisiko</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="669"/>
+        <source>Confirm the risk</source>
+        <translation>Risiko bestätigen</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="677"/>
+        <source>OpenSCP did not connect, because %1 was not typed.</source>
+        <translation>OpenSCP hat keine Verbindung hergestellt, weil %1 nicht eingegeben wurde.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="692"/>
+        <source>This warning will not be shown again for this server until %1</source>
+        <translation>Diese Warnung erscheint für diesen Server bis %1 nicht mehr</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="820"/>
+        <source>Please wait: the transfers of the last connection are still stopping (%1 s)</source>
+        <translation>Bitte warten: Die Übertragungen der letzten Verbindung werden noch beendet (%1 s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="827"/>
+        <source>OpenSCP is already connecting</source>
+        <translation>OpenSCP stellt bereits eine Verbindung her</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="832"/>
+        <source>There is already a connection to a server</source>
+        <translation>Es besteht bereits eine Verbindung zu einem Server</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="839"/>
+        <source>Not available with this protocol</source>
+        <translation>Mit diesem Protokoll nicht verfügbar</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="845"/>
+        <source>OpenSCP cannot use %1 yet.</source>
+        <translation>OpenSCP kann %1 noch nicht verwenden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="849"/>
+        <source>%1 cannot use an SSH jump host.</source>
+        <translation>%1 kann keinen SSH-Sprungserver verwenden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="852"/>
+        <source>%1 cannot use a proxy.</source>
+        <translation>%1 kann keinen Proxy verwenden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="857"/>
+        <source>A proxy and an SSH jump host cannot be used at the same time.
+Edit the site and keep only one of them.</source>
+        <translation>Ein Proxy und ein SSH-Sprungserver können nicht gleichzeitig verwendet werden.
+Bearbeiten Sie die Verbindung und behalten Sie nur einen davon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1206"/>
+        <source>Not secure: FTP is not encrypted</source>
+        <translation>Nicht sicher: FTP ist nicht verschlüsselt</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1209"/>
+        <source>Not secure: HTTP is not encrypted</source>
+        <translation>Nicht sicher: HTTP ist nicht verschlüsselt</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1215"/>
+        <source>Risk: the certificate is not checked</source>
+        <translation>Risiko: Das Zertifikat wird nicht geprüft</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1217"/>
+        <source>Risk: the server is not checked</source>
+        <translation>Risiko: Der Server wird nicht geprüft</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1285"/>
         <source>Site not saved</source>
         <translation>Verbindung nicht gespeichert</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1314"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1287"/>
         <source>Connected. Site was not saved.</source>
         <translation>Verbunden. Verbindung wurde nicht gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1315"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1288"/>
         <source>Site was not saved.</source>
         <translation>Verbindung wurde nicht gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1326"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1352"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1299"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1325"/>
         <source>Connected. Site saved.</source>
         <translation>Verbunden. Verbindung gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1327"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1355"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1300"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
         <source>Connected. Site already exists.</source>
         <translation>Verbunden. Verbindung ist bereits vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1358"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1331"/>
         <source>Site saved.</source>
         <translation>Verbindung gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1360"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1333"/>
         <source>Site already exists.</source>
         <translation>Verbindung ist bereits vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1343"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1316"/>
         <source>The site was saved, but some credentials could not be saved:
 %1</source>
         <translation>Die Verbindung wurde gespeichert, aber einige Anmeldedaten konnten nicht gespeichert werden:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1351"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1324"/>
         <source>Connected. Site and credentials saved.</source>
         <translation>Verbunden. Verbindung und Anmeldedaten gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1354"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1327"/>
         <source>Connected. Credentials updated.</source>
         <translation>Verbunden. Anmeldedaten aktualisiert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1357"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1330"/>
         <source>Site and credentials saved.</source>
         <translation>Verbindung und Anmeldedaten gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1359"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1332"/>
         <source>Credentials updated.</source>
         <translation>Anmeldedaten aktualisiert.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1446"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1419"/>
         <source>Connected to %1</source>
         <translation>Mit %1 verbunden</translation>
     </message>
@@ -2465,29 +2646,122 @@ Jemand könnte sich als der Server ausgeben und alles lesen oder verändern, was
         <translation>Ungültiger Name für diesen Computer: Windows lässt die Zeichen &lt; &gt; : &quot; | ? *, einen Punkt oder ein Leerzeichen am Ende sowie Gerätenamen wie CON, NUL oder COM1 nicht zu und kann einen Namen wie REPORT~1.TXT als Kurznamen einer anderen Datei lesen.</translation>
     </message>
     <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1152"/>
+        <source>The server took too long to answer.</source>
+        <translation>Der Server hat zu lange nicht geantwortet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1176"/>
+        <source>The connection through the jump host failed.</source>
+        <translation>Die Verbindung über den Sprungserver ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1182"/>
+        <source>The file of known servers (known_hosts) cannot be read, so the identity of this server cannot be checked.
+Make sure that you have permission to open it.</source>
+        <translation>Die Datei der bekannten Server (known_hosts) lässt sich nicht lesen, daher kann die Identität dieses Servers nicht geprüft werden.
+Stellen Sie sicher, dass Sie sie öffnen dürfen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1189"/>
+        <source>This computer does not know this server yet, and this connection only accepts known ones.
+To be asked instead, choose “Ask the first time” in its security options.</source>
+        <translation>Dieser Computer kennt diesen Server noch nicht, und diese Verbindung akzeptiert nur bekannte Server.
+Damit OpenSCP Sie fragt, wählen Sie in den Sicherheitsoptionen „Beim ersten Mal fragen“.</translation>
+    </message>
+    <message>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1196"/>
+        <source>The key of this server is not the one this computer knows.
+Someone may be posing as it, or it may have a new key. Ask its administrator before you remove the old key from the known_hosts file.</source>
+        <translation>Der Schlüssel dieses Servers ist nicht der, den dieser Computer kennt.
+Möglicherweise gibt sich jemand als der Server aus, oder er hat einen neuen Schlüssel. Fragen Sie den Administrator, bevor Sie den alten Schlüssel aus der Datei known_hosts entfernen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1205"/>
+        <source>The file of trusted certificates cannot be used.
+Check “Trusted certificates” in the security options of this connection.</source>
+        <translation>Die Datei der vertrauenswürdigen Zertifikate kann nicht verwendet werden.
+Prüfen Sie „Vertrauenswürdige Zertifikate“ in den Sicherheitsoptionen dieser Verbindung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1211"/>
+        <source>This computer does not trust the certificate of the server. It may be self-signed, expired or made for another name.</source>
+        <translation>Dieser Computer vertraut dem Zertifikat des Servers nicht. Möglicherweise ist es selbstsigniert, abgelaufen oder für einen anderen Namen ausgestellt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1217"/>
+        <source>This server does not offer FTPS. Try another protocol.</source>
+        <translation>Dieser Server bietet kein FTPS an. Versuchen Sie ein anderes Protokoll.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1222"/>
+        <source>The server asks for a password or a key, and this connection has neither.</source>
+        <translation>Der Server verlangt ein Passwort oder einen Schlüssel, und in dieser Verbindung fehlt beides.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1229"/>
+        <source>The proxy did not accept the user or the password.</source>
+        <translation>Der Proxy hat den Benutzer oder das Passwort nicht akzeptiert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1234"/>
+        <source>Could not log in. Check the user and the password or the key.</source>
+        <translation>Die Anmeldung ist fehlgeschlagen. Überprüfen Sie den Benutzer und das Passwort oder den Schlüssel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1239"/>
+        <source>There is no WebDAV folder at that address. Check “WebDAV folder” in the connection.</source>
+        <translation>Unter dieser Adresse gibt es keinen WebDAV-Ordner. Überprüfen Sie „WebDAV-Ordner“ in der Verbindung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1244"/>
+        <source>The server was not found. Check its name and your network.</source>
+        <translation>Der Server wurde nicht gefunden. Überprüfen Sie seinen Namen und Ihr Netzwerk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1249"/>
+        <source>The server refused the connection. Check the port.</source>
+        <translation>Der Server hat die Verbindung abgelehnt. Überprüfen Sie den Port.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1254"/>
+        <source>The server cannot be reached. Check its name, the port and your network.</source>
+        <translation>Der Server ist nicht erreichbar. Überprüfen Sie seinen Namen, den Port und Ihr Netzwerk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1259"/>
+        <source>The server did not answer in time. Check the protocol, its name and the port.</source>
+        <translation>Der Server hat nicht rechtzeitig geantwortet. Überprüfen Sie das Protokoll, seinen Namen und den Port.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1264"/>
+        <source>Check the server, the port, the user and the password.</source>
+        <translation>Überprüfen Sie Server, Port, Benutzer und Passwort.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1279"/>
         <source>Skip</source>
         <translation>Überspringen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1200"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1283"/>
         <source>Overwrite all</source>
         <translation>Alle überschreiben</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1202"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1285"/>
         <source>Skip all</source>
         <translation>Alle überspringen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1247"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1330"/>
         <source>The folder “%1” already exists at destination.
 Overwriting replaces it, and deletes the files that only it holds.</source>
         <translation>Der Ordner „%1“ ist am Ziel bereits vorhanden.
 Überschreiben ersetzt ihn und löscht die Dateien, die nur er enthält.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1252"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1335"/>
         <source>“%1” already exists at destination.</source>
         <translation>„%1“ ist am Ziel bereits vorhanden.</translation>
     </message>
@@ -2554,27 +2828,13 @@ Elemente auf einem anderen Datenträger werden kopiert und anschließend entfern
         <translation type="vanished">Quelle konnte nicht gelöscht werden: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="303"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="304"/>
         <source>Last error: </source>
         <translation>Letzter Fehler: </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="363"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="369"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="443"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="318"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="351"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="366"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="458"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="486"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="502"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="519"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="151"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="668"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="362"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="410"/>
         <source>No active remote session.</source>
-        <translation>Keine aktive Remote-Sitzung.</translation>
+        <translation type="vanished">Keine aktive Remote-Sitzung.</translation>
     </message>
     <message>
         <source>No selection available.</source>
@@ -2582,44 +2842,42 @@ Elemente auf einem anderen Datenträger werden kopiert und anschließend entfern
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="377"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="431"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="449"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="489"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="499"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="429"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="447"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="487"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="497"/>
         <source>No entries selected in the left panel.</source>
         <translation>Im linken Bereich sind keine Einträge ausgewählt.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="281"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="406"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="496"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="545"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="405"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="499"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="549"/>
         <source>Upload</source>
         <translation>Hochladen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="407"/>
         <source>Transfer-only mode currently supports uploading files only.</source>
-        <translation>Der reine Übertragungsmodus unterstützt derzeit nur das Hochladen von Dateien.</translation>
+        <translation type="vanished">Der reine Übertragungsmodus unterstützt derzeit nur das Hochladen von Dateien.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="411"/>
         <source>Preparing uploads; folders skipped in transfer-only mode: %1</source>
-        <translation>Uploads werden vorbereitet; im reinen Übertragungsmodus übersprungene Ordner: %1</translation>
+        <translation type="vanished">Uploads werden vorbereitet; im reinen Übertragungsmodus übersprungene Ordner: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="423"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="482"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="393"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="441"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="476"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="421"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="480"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="395"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="443"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="479"/>
         <source>Invalid destination</source>
         <translation>Ungültiges Ziel</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="424"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="483"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="394"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="422"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="481"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="396"/>
         <source>Destination folder does not exist.</source>
         <translation>Zielordner ist nicht vorhanden.</translation>
     </message>
@@ -2654,63 +2912,95 @@ Fortfahren?</translation>
         <translation type="vanished">Gelöscht: %1  |  Fehlgeschlagen: %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="610"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="608"/>
         <source>Open location</source>
         <translation>Speicherort öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="631"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="629"/>
         <source>Opening preference</source>
         <translation>Öffnungsoption</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="632"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="630"/>
         <source>How do you want to open this file?</source>
         <translation>Wie möchten Sie diese Datei öffnen?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="633"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="631"/>
         <source>Open file</source>
         <translation>Datei öffnen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="635"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="633"/>
         <source>Show folder</source>
         <translation>Ordner anzeigen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="678"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="676"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="201"/>
         <source>Could not rename %1</source>
         <translation>%1 konnte nicht umbenannt werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="684"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="682"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="203"/>
         <source>Renamed %1 to %2</source>
         <translation>%1 in %2 umbenannt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="692"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="623"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="690"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="627"/>
         <source>Select exactly one item.</source>
         <translation>Wählen Sie genau ein Element aus.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="665"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="633"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="663"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="637"/>
         <source>New name:</source>
         <translation>Neuer Name:</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="519"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="363"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="369"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="441"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="96"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="187"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="313"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="318"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="352"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="368"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="461"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="490"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="500"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="506"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="523"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="152"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="670"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="363"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="412"/>
+        <source>There is no connection to a server.</source>
+        <translation>Es besteht keine Verbindung zu einem Server.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="406"/>
+        <source>With this protocol only files can be uploaded, not folders.</source>
+        <translation>Mit diesem Protokoll können nur Dateien hochgeladen werden, keine Ordner.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="410"/>
+        <source>Only the files are uploaded: with this protocol folders cannot be uploaded.</source>
+        <translation>Nur die Dateien werden hochgeladen: Mit diesem Protokoll können keine Ordner hochgeladen werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="517"/>
         <source>Permanently delete this item from this computer?
 %1</source>
         <translation>Dieses Element endgültig von diesem Computer löschen?
 %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="520"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="518"/>
         <source>Permanently delete %n items from this folder on this computer?
 %1</source>
         <translation>
@@ -2721,12 +3011,12 @@ Fortfahren?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="532"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="530"/>
         <source>Move to the Trash</source>
         <translation>In den Papierkorb verschieben</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="562"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="560"/>
         <source>Permanently delete %n items?
 They could not be moved to the Trash:
 %1</source>
@@ -2740,41 +3030,41 @@ Sie konnten nicht in den Papierkorb verschoben werden:
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="680"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="678"/>
         <source>Could not rename.</source>
         <translation>Umbenennen fehlgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="717"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="177"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="715"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="178"/>
         <source>«%1» already exists.
 Overwriting it deletes its contents.</source>
         <translation>»%1« ist bereits vorhanden.
 Beim Überschreiben wird der Inhalt gelöscht.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="720"/>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1194"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="182"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="718"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1277"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="183"/>
         <source>Overwrite</source>
         <translation>Überschreiben</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="734"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="132"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="732"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="133"/>
         <source>Created the file %1</source>
         <translation>Datei %1 erstellt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="743"/>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="756"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="581"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="741"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="754"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="585"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="608"/>
         <source>Name:</source>
         <translation>Name:</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="708"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="706"/>
         <source>Could not create folder.</source>
         <translation>Ordner konnte nicht erstellt werden.</translation>
     </message>
@@ -2796,7 +3086,7 @@ Elemente auf einem anderen Datenträger werden kopiert und anschließend entfern
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="466"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="464"/>
         <source>Upload %n items and delete them from this computer?
 Source: %1
 Destination: %2</source>
@@ -2831,14 +3121,14 @@ Fortfahren?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="528"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="526"/>
         <source>Move this item to the Trash?
 %1</source>
         <translation>Dieses Element in den Papierkorb verschieben?
 %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="529"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="527"/>
         <source>Move %n items from this folder to the Trash?
 %1</source>
         <translation>
@@ -2849,7 +3139,7 @@ Fortfahren?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="538"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="536"/>
         <source>Moving selected items to the Trash...</source>
         <translation>Ausgewählte Elemente werden in den Papierkorb verschoben...</translation>
     </message>
@@ -2871,27 +3161,27 @@ Endgültig löschen?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="581"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="579"/>
         <source>Deleting selected items...</source>
         <translation>Ausgewählte Elemente werden gelöscht...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="703"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="103"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="701"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="104"/>
         <location filename="../ui/logic/transfers/TransferUiController.cpp" line="33"/>
         <source>Created the folder %1</source>
         <translation>Ordner %1 erstellt</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="706"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="100"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="704"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="101"/>
         <location filename="../ui/logic/transfers/TransferUiController.cpp" line="54"/>
         <source>Could not create the folder %1</source>
         <translation>Ordner %1 konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="716"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="176"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="714"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="177"/>
         <source>File exists</source>
         <translation>Datei ist bereits vorhanden</translation>
     </message>
@@ -2902,13 +3192,13 @@ Overwrite?</source>
 Überschreiben?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="728"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="122"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="726"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="123"/>
         <source>Could not create the file %1</source>
         <translation>Datei %1 konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="730"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="728"/>
         <source>Could not create file.</source>
         <translation>Datei konnte nicht erstellt werden.</translation>
     </message>
@@ -2927,95 +3217,136 @@ Overwrite?</source>
         <translation>In den rechten Bereich verschieben</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="97"/>
         <source>The right panel must be connected as remote.</source>
-        <translation>Der rechte Bereich muss als Remote-Bereich verbunden sein.</translation>
+        <translation type="vanished">Der rechte Bereich muss als Remote-Bereich verbunden sein.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="123"/>
         <source>Could not prepare the terminal command.
 %1</source>
-        <translation>Der Terminalbefehl konnte nicht vorbereitet werden.
+        <translation type="vanished">Der Terminalbefehl konnte nicht vorbereitet werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="125"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="134"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="124"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="133"/>
         <source>Unknown error.</source>
         <translation>Unbekannter Fehler.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="133"/>
         <source>Could not open a remote terminal.
 %1</source>
-        <translation>Ein Remote-Terminal konnte nicht geöffnet werden.
+        <translation type="vanished">Ein Remote-Terminal konnte nicht geöffnet werden.
+%1</translation>
+    </message>
+    <message>
+        <source>Opening remote terminal at %1</source>
+        <translation type="vanished">Remote-Terminal wird unter %1 geöffnet</translation>
+    </message>
+    <message>
+        <source> (interactive login required)</source>
+        <translation type="vanished"> (interaktive Anmeldung erforderlich)</translation>
+    </message>
+    <message>
+        <source> (password may be requested by OpenSSH for security)</source>
+        <translation type="vanished"> (OpenSSH kann aus Sicherheitsgründen nach dem Passwort fragen)</translation>
+    </message>
+    <message>
+        <source> (auto-fallback to SFTP CLI enabled)</source>
+        <translation type="vanished"> (automatischer Rückgriff auf die SFTP-CLI aktiviert)</translation>
+    </message>
+    <message>
+        <source>Remote path: %1</source>
+        <translation type="vanished">Remote-Pfad: %1</translation>
+    </message>
+    <message>
+        <source>Refresh is not available in transfer-only mode.</source>
+        <translation type="vanished">Aktualisieren ist im reinen Übertragungsmodus nicht verfügbar.</translation>
+    </message>
+    <message>
+        <source>Remote control connection is not available</source>
+        <translation type="vanished">Remote-Steuerverbindung ist nicht verfügbar</translation>
+    </message>
+    <message>
+        <source>Refreshing remote folder…</source>
+        <translation type="vanished">Remote-Ordner wird aktualisiert…</translation>
+    </message>
+    <message>
+        <source>Opening remote folder…</source>
+        <translation type="vanished">Remote-Ordner wird geöffnet…</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="122"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="132"/>
+        <source>Could not open a terminal on the server.
+%1</source>
+        <translation>Auf dem Server konnte kein Terminal geöffnet werden.
 %1</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="144"/>
-        <source>Opening remote terminal at %1</source>
-        <translation>Remote-Terminal wird unter %1 geöffnet</translation>
+        <source>Opening a terminal on the server in %1</source>
+        <translation>Terminal auf dem Server wird in %1 geöffnet</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="146"/>
-        <source> (interactive login required)</source>
-        <translation> (interaktive Anmeldung erforderlich)</translation>
+        <source> (you have to log in again)</source>
+        <translation> (Sie müssen sich erneut anmelden)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="149"/>
-        <source> (password may be requested by OpenSSH for security)</source>
-        <translation> (OpenSSH kann aus Sicherheitsgründen nach dem Passwort fragen)</translation>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="148"/>
+        <source> (it may ask for your password again)</source>
+        <translation> (Ihr Passwort wird eventuell noch einmal abgefragt)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="152"/>
-        <source> (auto-fallback to SFTP CLI enabled)</source>
-        <translation> (automatischer Rückgriff auf die SFTP-CLI aktiviert)</translation>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="162"/>
+        <source>Folder on the server: %1</source>
+        <translation>Ordner auf dem Server: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="166"/>
-        <source>Remote path: %1</source>
-        <translation>Remote-Pfad: %1</translation>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="174"/>
+        <source>There is nothing to refresh: with this protocol the server does not show its files.</source>
+        <translation>Es gibt nichts zu aktualisieren: Bei diesem Protokoll zeigt der Server seine Dateien nicht an.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="177"/>
-        <source>Refresh is not available in transfer-only mode.</source>
-        <translation>Aktualisieren ist im reinen Übertragungsmodus nicht verfügbar.</translation>
-    </message>
-    <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="189"/>
-        <source>Remote control connection is not available</source>
-        <translation>Remote-Steuerverbindung ist nicht verfügbar</translation>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="242"/>
+        <source>Refreshing the folder…</source>
+        <translation>Ordner wird aktualisiert…</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="243"/>
-        <source>Refreshing remote folder…</source>
-        <translation>Remote-Ordner wird aktualisiert…</translation>
+        <source>Opening the folder…</source>
+        <translation>Ordner wird geöffnet…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="244"/>
-        <source>Opening remote folder…</source>
-        <translation>Remote-Ordner wird geöffnet…</translation>
-    </message>
-    <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="279"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="639"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="278"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="643"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1086"/>
         <source>Invalid name</source>
         <translation>Ungültiger Name</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="296"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="357"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="187"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="279"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="295"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="358"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="188"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="280"/>
         <source>Queued: %n downloads</source>
         <translation>
             <numerusform>Eingereiht: %n Download</numerusform>
             <numerusform>Eingereiht: %n Downloads</numerusform>
         </translation>
     </message>
+    <message>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="330"/>
+        <source>Path of the file (if it does not start with /, it is looked for in %1):</source>
+        <translation>Pfad der Datei (beginnt er nicht mit /, wird in %1 gesucht):</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="346"/>
+        <source>Write the path of a file.</source>
+        <translation>Geben Sie den Pfad einer Datei ein.</translation>
+    </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="422"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="424"/>
         <source>Download %n items and delete them from the server?
 Source: %1
 Destination: %2</source>
@@ -3029,7 +3360,7 @@ Ziel: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="536"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="540"/>
         <source>Queued: %n uploads</source>
         <translation>
             <numerusform>Eingereiht: %n Upload</numerusform>
@@ -3037,42 +3368,44 @@ Ziel: %2</numerusform>
         </translation>
     </message>
     <message>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="780"/>
+        <source>This protocol cannot change permissions.</source>
+        <translation>Dieses Protokoll kann keine Berechtigungen ändern.</translation>
+    </message>
+    <message>
         <source>Queued: %1 downloads</source>
         <translation type="vanished">Eingereiht: %1 Downloads</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="301"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="300"/>
         <source>Download already queued</source>
         <translation>Download bereits eingereiht</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="314"/>
         <source>The right panel is not remote.</source>
-        <translation>Der rechte Bereich ist kein Remote-Bereich.</translation>
+        <translation type="vanished">Der rechte Bereich ist kein Remote-Bereich.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="386"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="388"/>
         <source>Select destination folder (local)</source>
         <translation>Zielordner auswählen (lokal)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="330"/>
         <source>Remote file path (absolute or relative to %1):</source>
-        <translation>Remote-Dateipfad (absolut oder relativ zu %1):</translation>
+        <translation type="vanished">Remote-Dateipfad (absolut oder relativ zu %1):</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="345"/>
         <source>Enter a valid remote file path.</source>
-        <translation>Geben Sie einen gültigen Remote-Dateipfad ein.</translation>
+        <translation type="vanished">Geben Sie einen gültigen Remote-Dateipfad ein.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="377"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="379"/>
         <source>Nothing to download.</source>
         <translation>Keine Dateien zum Herunterladen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="442"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="477"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="444"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="480"/>
         <source>The destination folder (left panel) does not exist.</source>
         <translation>Der Zielordner (linker Bereich) ist nicht vorhanden.</translation>
     </message>
@@ -3081,19 +3414,18 @@ Ziel: %2</numerusform>
         <translation type="vanished">Keine Auswahl.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="447"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="470"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="655"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="449"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="473"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="659"/>
         <source>Nothing selected.</source>
         <translation>Nichts ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="497"/>
         <source>The right panel is not remote or there is no active session.</source>
-        <translation>Der rechte Bereich ist kein Remote-Bereich oder es besteht keine aktive Sitzung.</translation>
+        <translation type="vanished">Der rechte Bereich ist kein Remote-Bereich oder es besteht keine aktive Sitzung.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="513"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="517"/>
         <source>Select files to upload</source>
         <translation>Dateien zum Hochladen auswählen</translation>
     </message>
@@ -3102,13 +3434,13 @@ Ziel: %2</numerusform>
         <translation type="vanished">Eingereiht: %1 Uploads</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="543"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="547"/>
         <source>Select files or folders to upload</source>
         <translation>Dateien oder Ordner zum Hochladen auswählen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="567"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="672"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="571"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="674"/>
         <source>Nothing to upload.</source>
         <translation>Keine Dateien zum Hochladen.</translation>
     </message>
@@ -3119,26 +3451,25 @@ Continue?</source>
 Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="730"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="734"/>
         <source>Change permissions…</source>
         <translation>Berechtigungen ändern…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="776"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="782"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="379"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="410"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="479"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="779"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="785"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="378"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="409"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="477"/>
         <source>Permissions</source>
         <translation>Berechtigungen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="777"/>
         <source>Permissions are not supported for the active protocol.</source>
-        <translation>Berechtigungen werden vom aktiven Protokoll nicht unterstützt.</translation>
+        <translation type="vanished">Berechtigungen werden vom aktiven Protokoll nicht unterstützt.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="783"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="786"/>
         <source>Select only one item.</source>
         <translation>Wählen Sie nur ein Element aus.</translation>
     </message>
@@ -3224,9 +3555,9 @@ Der Vergleich kann lange dauern.</numerusform>
     </message>
     <message>
         <location filename="../ui/app/MainWindowSync.cpp" line="80"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="528"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="976"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="543"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="529"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="978"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="545"/>
         <source>Continue</source>
         <translation>Fortfahren</translation>
     </message>
@@ -3371,12 +3702,12 @@ Der Vergleich kann lange dauern.</numerusform>
         <translation>Ordnervergleich wird vorbereitet…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="155"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="156"/>
         <source>A remote scan is already in progress</source>
         <translation>Ein Remote-Scan läuft bereits</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="163"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="164"/>
         <source>Nothing queued. Skipped invalid: %1</source>
         <translation>Nichts eingereiht. Ungültige Elemente übersprungen: %1</translation>
     </message>
@@ -3385,23 +3716,23 @@ Der Vergleich kann lange dauern.</numerusform>
         <translation type="vanished">Eingereiht: %1 Downloads (DND)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="190"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="191"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1097"/>
         <source>Skipped invalid: %1</source>
         <translation>Ungültige Elemente übersprungen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="245"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="246"/>
         <source>Preparing remote download queue...</source>
         <translation>Remote-Downloadwarteschlange wird vorbereitet...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="246"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="247"/>
         <source>Preparing queue</source>
         <translation>Warteschlange wird vorbereitet</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="273"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="274"/>
         <source>Remote scan canceled</source>
         <translation>Remote-Scan abgebrochen</translation>
     </message>
@@ -3410,7 +3741,7 @@ Der Vergleich kann lange dauern.</numerusform>
         <translation type="vanished">Eingereiht: %1 Downloads (Verschieben)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="283"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="284"/>
         <source>Folders queued: %1</source>
         <translation>Ordner eingereiht: %1</translation>
     </message>
@@ -3420,7 +3751,7 @@ Der Vergleich kann lange dauern.</numerusform>
         <translation>Nicht aufgelistete Ordner: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="296"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="297"/>
         <source>Unknown sizes: %1</source>
         <translation>Unbekannte Größen: %1</translation>
     </message>
@@ -3435,18 +3766,18 @@ Der Vergleich kann lange dauern.</numerusform>
         <translation>Erreichte Tiefenlimits: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="299"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="300"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="207"/>
         <source>Canceled</source>
         <translation>Abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="399"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="400"/>
         <source>Scanning remote folders...</source>
         <translation>Remote-Ordner werden gescannt...</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="523"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="524"/>
         <source>Very large transfer</source>
         <translation>Sehr große Übertragung</translation>
     </message>
@@ -3465,7 +3796,7 @@ Bekannte Datenmenge: %2
 Mit der Vorbereitung dieses Stapels fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="575"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="576"/>
         <source>Queue backpressure: waiting for pending tasks to drop below 1,000…</source>
         <translation>Warteschlange ausgelastet: Warten, bis weniger als 1.000 Aufgaben ausstehen…</translation>
     </message>
@@ -3474,7 +3805,7 @@ Mit der Vorbereitung dieses Stapels fortfahren?</translation>
         <translation type="vanished">Remote-Ordner werden gescannt... %1 Ordner, %2 Dateien gefunden</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="277"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
         <source>Queued: %n downloads (move)</source>
         <translation>
             <numerusform>Eingereiht: %n Download (Verschieben)</numerusform>
@@ -3482,7 +3813,7 @@ Mit der Vorbereitung dieses Stapels fortfahren?</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="524"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="525"/>
         <source>This download is very large.
 
 Found so far: %Ln items, %1.
@@ -3499,13 +3830,13 @@ Die Vorbereitung kann lange dauern.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="588"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="589"/>
         <source>Scanning remote folders... %1, %2 found</source>
         <translation>Remote-Ordner werden gescannt... %1, %2 gefunden</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="589"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1011"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="590"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1013"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n Ordner</numerusform>
@@ -3513,7 +3844,7 @@ Die Vorbereitung kann lange dauern.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="591"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="592"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n Datei</numerusform>
@@ -3521,64 +3852,64 @@ Die Vorbereitung kann lange dauern.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="726"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="728"/>
         <source>Preparing local upload queue…</source>
         <translation>Lokale Uploadwarteschlange wird vorbereitet…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="729"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="731"/>
         <source>Preparing move</source>
         <translation>Verschieben wird vorbereitet</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="730"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="732"/>
         <source>Preparing upload</source>
         <translation>Upload wird vorbereitet</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="753"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="755"/>
         <source>symlinks skipped: %1</source>
         <translation>übersprungene symbolische Links: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="756"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="758"/>
         <source>system files skipped: %1</source>
         <translation>Systemdateien übersprungen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="760"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="762"/>
         <source>depth limits: %1</source>
         <translation>Tiefenlimits: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="764"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="766"/>
         <source>inaccessible: %1</source>
         <translation>nicht zugänglich: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="767"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="769"/>
         <source>invalid names: %1</source>
         <translation>ungültige Namen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="770"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="772"/>
         <source>unknown sizes: %1</source>
         <translation>unbekannte Größen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="960"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="962"/>
         <source>Scanning local items: %1
 %2</source>
         <translation>Lokale Elemente werden gescannt: %1
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="971"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="973"/>
         <source>Large upload</source>
         <translation>Großer Upload</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="972"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="974"/>
         <source>This upload is very large.
 
 Found so far: %Ln items, %1.
@@ -3595,6 +3926,16 @@ Die Vorbereitung kann lange dauern.</numerusform>
         </translation>
     </message>
     <message>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1132"/>
+        <source>Files of the server cannot be dropped on its own panel</source>
+        <translation>Dateien vom Server können nicht in seinem eigenen Bereich abgelegt werden</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1141"/>
+        <source>This folder of the server is read-only: nothing can be uploaded here</source>
+        <translation>Dieser Ordner des Servers ist schreibgeschützt: Hier kann nichts hochgeladen werden</translation>
+    </message>
+    <message>
         <source>This upload contains more than 100,000 items or 100 GiB of known data.
 
 Discovered so far: %1 items, %2.
@@ -3605,7 +3946,7 @@ Bisher gefunden: %1 Elemente, %2.
 Mit der Vorbereitung fortfahren?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1009"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1011"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n Upload</numerusform>
@@ -3613,17 +3954,17 @@ Mit der Vorbereitung fortfahren?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1014"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1016"/>
         <source>Queued: %1, %2 (DND)</source>
         <translation>Eingereiht: %1, %2 (DND)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1015"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1017"/>
         <source>Queued: %1, %2 (move)</source>
         <translation>Eingereiht: %1, %2 (Verschieben)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1016"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1018"/>
         <source>Queued: %1, %2</source>
         <translation>Eingereiht: %1, %2</translation>
     </message>
@@ -3640,24 +3981,22 @@ Mit der Vorbereitung fortfahren?</translation>
         <translation type="vanished">Eingereiht: %1 Uploads, %2 Ordner</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1043"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1045"/>
         <source>Upload preparation canceled.</source>
         <translation>Uploadvorbereitung abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1104"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1106"/>
         <source>Files that exist only inside another application, such as e-mail attachments, cannot be dropped here. Save them to a folder first.</source>
         <translation>Dateien, die nur in einer anderen Anwendung existieren, etwa E-Mail-Anhänge, können hier nicht abgelegt werden. Speichern Sie sie zuerst in einem Ordner.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1131"/>
         <source>Drop ignored: remote-origin drag cannot be dropped back into the same remote panel</source>
-        <translation>Ablegen ignoriert: Ein vom Remote-Bereich gezogenes Element kann nicht wieder im selben Remote-Bereich abgelegt werden</translation>
+        <translation type="vanished">Ablegen ignoriert: Ein vom Remote-Bereich gezogenes Element kann nicht wieder im selben Remote-Bereich abgelegt werden</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1140"/>
         <source>Remote directory is read-only; cannot upload here</source>
-        <translation>Das Remote-Verzeichnis ist schreibgeschützt; hier kann nichts hochgeladen werden</translation>
+        <translation type="vanished">Das Remote-Verzeichnis ist schreibgeschützt; hier kann nichts hochgeladen werden</translation>
     </message>
     <message>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="103"/>
@@ -3694,44 +4033,40 @@ Mit der Vorbereitung fortfahren?</translation>
         <translation type="vanished">Ungültiger Name für diesen Computer: Windows lässt die Zeichen &lt; &gt; : &quot; | ? *, einen Punkt oder ein Leerzeichen am Ende sowie Gerätenamen wie CON, NUL oder COM1 nicht zu.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1140"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1141"/>
         <source>Permission denied.</source>
         <translation>Zugriff verweigert.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1143"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1144"/>
         <source>Location is read-only.</source>
         <translation>Speicherort ist schreibgeschützt.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1147"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1148"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="383"/>
         <source>File or folder does not exist.</source>
         <translation>Datei oder Ordner ist nicht vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1151"/>
         <source>Connection timed out.</source>
-        <translation>Zeitüberschreitung der Verbindung.</translation>
+        <translation type="vanished">Zeitüberschreitung der Verbindung.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1157"/>
         <source>Could not resolve the server hostname.</source>
-        <translation>Der Hostname des Servers konnte nicht aufgelöst werden.</translation>
+        <translation type="vanished">Der Hostname des Servers konnte nicht aufgelöst werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1161"/>
         <source>Connection refused by the server.</source>
-        <translation>Der Server hat die Verbindung abgelehnt.</translation>
+        <translation type="vanished">Der Server hat die Verbindung abgelehnt.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1166"/>
         <source>Network unavailable or host unreachable.</source>
-        <translation>Netzwerk nicht verfügbar oder Host nicht erreichbar.</translation>
+        <translation type="vanished">Netzwerk nicht verfügbar oder Host nicht erreichbar.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1171"/>
         <source>Authentication failed.</source>
-        <translation>Authentifizierung fehlgeschlagen.</translation>
+        <translation type="vanished">Authentifizierung fehlgeschlagen.</translation>
     </message>
     <message>
         <source>The folder “%1” already exists at destination. Overwriting replaces it, and deletes the files that only it holds.
@@ -3740,7 +4075,7 @@ Overwrite?</source>
 Überschreiben?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1191"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1274"/>
         <source>Conflict</source>
         <translation>Konflikt</translation>
     </message>
@@ -3761,107 +4096,143 @@ Overwrite?</source>
         <translation>Proxy-Host oder -Port fehlt für den Terminalbefehl.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="166"/>
         <source>Open in terminal is unavailable for authenticated proxies because terminal command arguments could expose the proxy password.</source>
-        <translation>„Im Terminal öffnen“ ist für Proxys mit Authentifizierung nicht verfügbar, da Argumente des Terminalbefehls das Proxy-Passwort offenlegen könnten.</translation>
+        <translation type="vanished">„Im Terminal öffnen“ ist für Proxys mit Authentifizierung nicht verfügbar, da Argumente des Terminalbefehls das Proxy-Passwort offenlegen könnten.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="182"/>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="204"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="181"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="203"/>
         <source>Unsupported proxy type for terminal command.</source>
         <translation>Nicht unterstützter Proxy-Typ für den Terminalbefehl.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="218"/>
         <source>Could not find a proxy helper for terminal mode (tried: nc, ncat).</source>
-        <translation>Für den Terminalmodus wurde kein Proxy-Hilfsprogramm gefunden (versucht: nc, ncat).</translation>
+        <translation type="vanished">Für den Terminalmodus wurde kein Proxy-Hilfsprogramm gefunden (versucht: nc, ncat).</translation>
     </message>
     <message>
         <source>On Windows, Open in terminal cannot use an SSH jump host or a proxy yet.</source>
         <translation type="vanished">Unter Windows kann „Im Terminal öffnen“ noch keinen SSH-Sprungserver und keinen Proxy verwenden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="237"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="236"/>
         <source>On Windows, Open in terminal cannot use a proxy yet.</source>
         <translation>Unter Windows kann „Im Terminal öffnen“ noch keinen Proxy verwenden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="244"/>
         <source>Proxy and SSH jump host cannot be used together in the same terminal command.</source>
-        <translation>Proxy und SSH-Sprungserver können nicht gleichzeitig im selben Terminalbefehl verwendet werden.</translation>
+        <translation type="vanished">Proxy und SSH-Sprungserver können nicht gleichzeitig im selben Terminalbefehl verwendet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="263"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="261"/>
         <source>The SSH jump host or its user name contains characters that OpenSSH cannot take safely.</source>
         <translation>Der SSH-Sprungserver oder sein Benutzername enthält Zeichen, die OpenSSH nicht sicher übernehmen kann.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="339"/>
         <source>Session is missing host or username information.</source>
-        <translation>In der Sitzung fehlen Host- oder Benutzernameninformationen.</translation>
+        <translation type="vanished">In der Sitzung fehlen Host- oder Benutzernameninformationen.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="345"/>
         <source>The host name contains characters that OpenSSH cannot take safely.</source>
-        <translation>Der Hostname enthält Zeichen, die OpenSSH nicht sicher übernehmen kann.</translation>
+        <translation type="vanished">Der Hostname enthält Zeichen, die OpenSSH nicht sicher übernehmen kann.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="362"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="359"/>
         <source>The OpenSSH client was not found. Add the &quot;OpenSSH Client&quot; optional feature in Windows Settings.</source>
         <translation>Der OpenSSH-Client wurde nicht gefunden. Fügen Sie in den Windows-Einstellungen das optionale Feature „OpenSSH-Client“ hinzu.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="367"/>
         <source>OpenSSH client was not found in PATH.</source>
-        <translation>Der OpenSSH-Client wurde nicht in PATH gefunden.</translation>
+        <translation type="vanished">Der OpenSSH-Client wurde nicht in PATH gefunden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="406"/>
         <source>OpenSSH sftp client was not found in PATH.</source>
-        <translation>Der OpenSSH-sftp-Client wurde nicht in PATH gefunden.</translation>
+        <translation type="vanished">Der OpenSSH-sftp-Client wurde nicht in PATH gefunden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="434"/>
         <source>OpenSCP: SSH shell was not available. Falling back to SFTP CLI.</source>
-        <translation>OpenSCP: Die SSH-Shell war nicht verfügbar. Rückgriff auf die SFTP-CLI.</translation>
+        <translation type="vanished">OpenSCP: Die SSH-Shell war nicht verfügbar. Rückgriff auf die SFTP-CLI.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="530"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="166"/>
+        <source>“Open in terminal” cannot be used with a proxy that has a password: other programs on this computer could read it.</source>
+        <translation>„Im Terminal öffnen“ ist mit einem Proxy mit Passwort nicht möglich: Andere Programme auf diesem Computer könnten es lesen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="217"/>
+        <source>To open a terminal through a proxy, install nc or ncat.</source>
+        <translation>Um ein Terminal über einen Proxy zu öffnen, installieren Sie nc oder ncat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="243"/>
+        <source>A proxy and an SSH jump host cannot be used at the same time.</source>
+        <translation>Ein Proxy und ein SSH-Sprungserver können nicht gleichzeitig verwendet werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="337"/>
+        <source>The connection has no server or no user.</source>
+        <translation>In der Verbindung fehlt der Server oder der Benutzer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="343"/>
+        <source>The name of the server contains characters that OpenSSH cannot take safely.</source>
+        <translation>Der Name des Servers enthält Zeichen, die OpenSSH nicht sicher übernehmen kann.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="364"/>
+        <source>The program ssh was not found. Install the OpenSSH client.</source>
+        <translation>Das Programm ssh wurde nicht gefunden. Installieren Sie den OpenSSH-Client.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="404"/>
+        <source>The program sftp was not found. Install the OpenSSH client.</source>
+        <translation>Das Programm sftp wurde nicht gefunden. Installieren Sie den OpenSSH-Client.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="433"/>
+        <source>OpenSCP: this server does not allow a terminal. Opening sftp instead.</source>
+        <translation>OpenSCP: Dieser Server erlaubt kein Terminal. Stattdessen wird sftp geöffnet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="529"/>
         <source>OpenSCP: the session ended with exit code %1.</source>
         <translation>OpenSCP: Die Sitzung wurde mit dem Exitcode %1 beendet.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="533"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="532"/>
         <source>Press Enter to close this window</source>
         <translation>Drücken Sie die Eingabetaste, um dieses Fenster zu schließen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="640"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="639"/>
         <source>Could not locate osascript.</source>
         <translation>osascript konnte nicht gefunden werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="652"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="651"/>
         <source>Could not launch Terminal.app.</source>
         <translation>Terminal.app konnte nicht gestartet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="689"/>
-        <source>No compatible terminal emulator was found.</source>
-        <translation>Es wurde kein kompatibler Terminalemulator gefunden.</translation>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="688"/>
+        <source>No terminal program was found.</source>
+        <translation>Es wurde kein Terminalprogramm gefunden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="699"/>
+        <source>No compatible terminal emulator was found.</source>
+        <translation type="vanished">Es wurde kein kompatibler Terminalemulator gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="698"/>
         <source>Could not locate Windows PowerShell.</source>
         <translation>Windows PowerShell wurde nicht gefunden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="728"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="727"/>
         <source>Could not open a Windows PowerShell window.</source>
         <translation>Es konnte kein Windows-PowerShell-Fenster geöffnet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="736"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="735"/>
         <source>Open in terminal action is not supported on this platform.</source>
         <translation>Die Aktion „Im Terminal öffnen“ wird auf dieser Plattform nicht unterstützt.</translation>
     </message>
@@ -3939,7 +4310,7 @@ Treffer: %2</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="386"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="387"/>
         <source>Found %n matches in %1.</source>
         <translation>
             <numerusform>%n Treffer in %1 gefunden.</numerusform>
@@ -3947,7 +4318,7 @@ Treffer: %2</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="538"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="540"/>
         <source>The search has looked at %Ln items.
 It can still take a long time.</source>
         <translation>
@@ -3972,19 +4343,19 @@ Sie kann noch lange dauern.</numerusform>
         <translation>(Abgebrochen)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="373"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="374"/>
         <source>Invalid pattern</source>
         <translation>Ungültiges Muster</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="374"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="375"/>
         <source>The pattern is not valid.
 %1</source>
         <translation>Das Muster ist ungültig.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="377"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="378"/>
         <source>Unknown regex error.</source>
         <translation>Unbekannter Fehler im regulären Ausdruck.</translation>
     </message>
@@ -3993,7 +4364,7 @@ Sie kann noch lange dauern.</numerusform>
         <translation type="vanished">%1 Treffer in %2 gefunden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="390"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="391"/>
         <source>No matches found in %1.</source>
         <translation>Keine Treffer in %1 gefunden.</translation>
     </message>
@@ -4010,17 +4381,17 @@ Visited: %2  |  Matches: %3</source>
 Durchsucht: %2  |  Treffer: %3</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="481"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="483"/>
         <source>Invalid folder</source>
         <translation>Ungültiger Ordner</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="482"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="484"/>
         <source>The current folder does not exist.</source>
         <translation>Der aktuelle Ordner ist nicht vorhanden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="537"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="539"/>
         <source>Large search</source>
         <translation>Große Suche</translation>
     </message>
@@ -4031,62 +4402,109 @@ Continue?</source>
 Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="98"/>
         <source>Could not create the remote folder.
 %1</source>
-        <translation>Der Remote-Ordner konnte nicht erstellt werden.
+        <translation type="vanished">Der Remote-Ordner konnte nicht erstellt werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="113"/>
         <source>Creating remote folder…</source>
-        <translation>Remote-Ordner wird erstellt…</translation>
+        <translation type="vanished">Remote-Ordner wird erstellt…</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="129"/>
         <source>Could not create the remote file.
 %1</source>
-        <translation>Die Remote-Datei konnte nicht erstellt werden.
+        <translation type="vanished">Die Remote-Datei konnte nicht erstellt werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="141"/>
         <source>Creating remote file…</source>
-        <translation>Remote-Datei wird erstellt…</translation>
+        <translation type="vanished">Remote-Datei wird erstellt…</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="165"/>
         <source>Could not check whether the remote file already exists.
 %1</source>
-        <translation>Es konnte nicht geprüft werden, ob die Remote-Datei bereits vorhanden ist.
+        <translation type="vanished">Es konnte nicht geprüft werden, ob die Remote-Datei bereits vorhanden ist.
+%1</translation>
+    </message>
+    <message>
+        <source>Checking remote file…</source>
+        <translation type="vanished">Remote-Datei wird geprüft…</translation>
+    </message>
+    <message>
+        <source>Could not rename the remote item.
+%1</source>
+        <translation type="vanished">Das Remote-Element konnte nicht umbenannt werden.
+%1</translation>
+    </message>
+    <message>
+        <source>Renaming remote item…</source>
+        <translation type="vanished">Remote-Element wird umbenannt…</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="79"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="161"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="468"/>
+        <source>The server gave no reason.</source>
+        <translation>Der Server hat keinen Grund genannt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="99"/>
+        <source>Could not create the folder on the server.
+%1</source>
+        <translation>Der Ordner konnte auf dem Server nicht erstellt werden.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="114"/>
+        <source>Creating the folder…</source>
+        <translation>Ordner wird erstellt…</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="130"/>
+        <source>Could not create the file on the server.
+%1</source>
+        <translation>Die Datei konnte auf dem Server nicht erstellt werden.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="142"/>
+        <source>Creating the file…</source>
+        <translation>Datei wird erstellt…</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="167"/>
+        <source>Could not check whether the server already has that file.
+%1</source>
+        <translation>Es konnte nicht geprüft werden, ob der Server diese Datei schon hat.
 %1</translation>
     </message>
     <message>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="191"/>
-        <source>Checking remote file…</source>
-        <translation>Remote-Datei wird geprüft…</translation>
+        <source>Checking the file…</source>
+        <translation>Datei wird geprüft…</translation>
     </message>
     <message>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="199"/>
-        <source>Could not rename the remote item.
+        <source>Could not rename it on the server.
 %1</source>
-        <translation>Das Remote-Element konnte nicht umbenannt werden.
+        <translation>Das Umbenennen auf dem Server ist fehlgeschlagen.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="214"/>
-        <source>Renaming remote item…</source>
-        <translation>Remote-Element wird umbenannt…</translation>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="213"/>
+        <source>Renaming…</source>
+        <translation>Wird umbenannt…</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="223"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="222"/>
         <source>Permanently delete this item from the server?
 %1</source>
         <translation>Dieses Element endgültig vom Server löschen?
 %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="227"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="226"/>
         <source>Permanently delete %n items from this folder on the server?
 %1</source>
         <translation>
@@ -4097,14 +4515,55 @@ Fortfahren?</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="305"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="254"/>
+        <source>Deleting…</source>
+        <translation>Wird gelöscht…</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="304"/>
         <source>Part of the contents was already deleted.</source>
         <translation>Ein Teil des Inhalts wurde bereits gelöscht.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="489"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="321"/>
+        <source>Deleting %1
+Deleted: %2, with errors: %3</source>
+        <translation>%1 wird gelöscht
+Gelöscht: %2, mit Fehlern: %3</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="351"/>
+        <source>Could not start deleting.</source>
+        <translation>Das Löschen konnte nicht gestartet werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="403"/>
+        <source>Changing the permissions…</source>
+        <translation>Berechtigungen werden geändert…</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="429"/>
+        <source>Changing the permissions of %1
+Changed: %2, with errors: %3</source>
+        <translation>Berechtigungen von %1 werden geändert
+Geändert: %2, mit Fehlern: %3</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="479"/>
+        <source>Could not change the permissions of “%1”.
+%2</source>
+        <translation>Die Berechtigungen von „%1“ konnten nicht geändert werden.
+%2</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="487"/>
         <source>Changed the permissions of %1</source>
         <translation>Berechtigungen von %1 geändert</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="515"/>
+        <source>Reading the permissions…</source>
+        <translation>Berechtigungen werden gelesen…</translation>
     </message>
     <message>
         <source>This will permanently delete items on the remote server.
@@ -4134,75 +4593,66 @@ Fortfahren?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="255"/>
         <source>Deleting remote items…</source>
-        <translation>Remote-Elemente werden gelöscht…</translation>
+        <translation type="vanished">Remote-Elemente werden gelöscht…</translation>
     </message>
     <message>
         <source>Deleted OK: %1  |  Failed: %2</source>
         <translation type="vanished">Erfolgreich gelöscht: %1  |  Fehlgeschlagen: %2</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="322"/>
         <source>Deleting %1
 Removed: %2  |  Failed: %3</source>
-        <translation>%1 wird gelöscht
+        <translation type="vanished">%1 wird gelöscht
 Entfernt: %2  |  Fehlgeschlagen: %3</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="351"/>
         <source>Could not start remote deletion.</source>
-        <translation>Remote-Löschvorgang konnte nicht gestartet werden.</translation>
+        <translation type="vanished">Remote-Löschvorgang konnte nicht gestartet werden.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="380"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="379"/>
         <source>Could not read permissions.
 %1</source>
         <translation>Berechtigungen konnten nicht gelesen werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="384"/>
         <source>Error reading remote information.</source>
-        <translation>Fehler beim Lesen der Remote-Informationen.</translation>
+        <translation type="vanished">Fehler beim Lesen der Remote-Informationen.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="404"/>
         <source>Changing remote permissions…</source>
-        <translation>Remote-Berechtigungen werden geändert…</translation>
+        <translation type="vanished">Remote-Berechtigungen werden geändert…</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="430"/>
         <source>Changing permissions for %1
 Updated: %2  |  Failed: %3</source>
-        <translation>Berechtigungen für %1 werden geändert
+        <translation type="vanished">Berechtigungen für %1 werden geändert
 Aktualisiert: %2  |  Fehlgeschlagen: %3</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="472"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="470"/>
         <source>Could not change the permissions of %1</source>
         <translation>Berechtigungen von %1 konnten nicht geändert werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="481"/>
         <source>Could not apply permissions to &quot;%1&quot;.
 %2</source>
-        <translation>Berechtigungen für „%1“ konnten nicht angewendet werden.
+        <translation type="vanished">Berechtigungen für „%1“ konnten nicht angewendet werden.
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="470"/>
         <source>Error applying changes.</source>
-        <translation>Fehler beim Anwenden der Änderungen.</translation>
+        <translation type="vanished">Fehler beim Anwenden der Änderungen.</translation>
     </message>
     <message>
         <source>Permissions updated: %1  |  Failed: %2</source>
         <translation type="vanished">Berechtigungen aktualisiert: %1  |  Fehlgeschlagen: %2</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="516"/>
         <source>Reading remote permissions…</source>
-        <translation>Remote-Berechtigungen werden gelesen…</translation>
+        <translation type="vanished">Remote-Berechtigungen werden gelesen…</translation>
     </message>
     <message>
         <source>Upload completed: %1</source>
@@ -4474,7 +4924,7 @@ Aktualisiert: %2  |  Fehlgeschlagen: %3</translation>
     </message>
     <message>
         <location filename="../ui/logic/common/ActionReport.cpp" line="108"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="457"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="455"/>
         <source>Canceled before finishing</source>
         <translation>Vor dem Ende abgebrochen</translation>
     </message>
@@ -4882,49 +5332,146 @@ Aktualisiert: %2  |  Fehlgeschlagen: %3</translation>
 <context>
     <name>RemoteOperationController</name>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="559"/>
         <source>Remote session was replaced</source>
-        <translation>Remote-Sitzung wurde ersetzt</translation>
+        <translation type="vanished">Remote-Sitzung wurde ersetzt</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="569"/>
         <source>No active remote session</source>
-        <translation>Keine aktive Remote-Sitzung</translation>
+        <translation type="vanished">Keine aktive Remote-Sitzung</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="592"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="670"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="677"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="724"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="880"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="907"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1037"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1205"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1305"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1452"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="559"/>
+        <source>The connection to the server has changed.</source>
+        <translation>Die Verbindung zum Server hat sich geändert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="570"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="604"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="882"/>
+        <source>There is no connection to a server.</source>
+        <translation>Es besteht keine Verbindung zu einem Server.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="594"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="672"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="679"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="726"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="887"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="914"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1044"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1212"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1316"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1463"/>
         <source>Operation canceled</source>
         <translation>Vorgang abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="602"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="876"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="632"/>
+        <source>Something went wrong: %1</source>
+        <translation>Etwas ist schiefgelaufen: %1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="639"/>
+        <source>An unexpected error occurred.</source>
+        <translation>Ein unerwarteter Fehler ist aufgetreten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="674"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1306"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1413"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1472"/>
+        <source>Could not read the folder of the server.</source>
+        <translation>Der Ordner des Servers konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="754"/>
+        <source>Could not create the folder on the server.</source>
+        <translation>Der Ordner konnte auf dem Server nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="771"/>
+        <source>It already exists on the server.</source>
+        <translation>Auf dem Server gibt es das schon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="784"/>
+        <source>Could not create a temporary file on this computer.</source>
+        <translation>Auf diesem Computer konnte keine temporäre Datei erstellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="804"/>
+        <source>Could not create the file on the server.</source>
+        <translation>Die Datei konnte auf dem Server nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="822"/>
+        <source>Could not rename it on the server.</source>
+        <translation>Das Umbenennen auf dem Server ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="844"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1100"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1198"/>
+        <source>Could not delete it from the server.</source>
+        <translation>Das Löschen auf dem Server ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="866"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1250"/>
+        <source>Could not change the permissions on the server.</source>
+        <translation>Die Berechtigungen auf dem Server konnten nicht geändert werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="920"/>
+        <source>The server does not answer.</source>
+        <translation>Der Server antwortet nicht.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="950"/>
+        <source>This protocol cannot check the contents of a file.</source>
+        <translation>Dieses Protokoll kann den Inhalt einer Datei nicht prüfen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="996"/>
+        <source>The server could not check the contents of the file.</source>
+        <translation>Der Server konnte den Inhalt der Datei nicht prüfen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1153"/>
+        <source>Something inside has a name that is not safe, so it was not deleted.</source>
+        <translation>Ein Element im Ordner hat einen unsicheren Namen und wurde deshalb nicht gelöscht.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1166"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1296"/>
+        <source>There are too many folders one inside another: %1</source>
+        <translation>Zu viele ineinander verschachtelte Ordner: %1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1180"/>
+        <source>Could not read the folder before deleting it.</source>
+        <translation>Der Ordner konnte vor dem Löschen nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1285"/>
+        <source>Something inside has a name that is not safe, so its permissions were not changed.</source>
+        <translation>Ein Element im Ordner hat einen unsicheren Namen; seine Berechtigungen wurden deshalb nicht geändert.</translation>
+    </message>
+    <message>
         <source>Remote session is not connected</source>
-        <translation>Remote-Sitzung ist nicht verbunden</translation>
+        <translation type="vanished">Remote-Sitzung ist nicht verbunden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="629"/>
         <source>Remote operation failed: %1</source>
-        <translation>Remote-Vorgang fehlgeschlagen: %1</translation>
+        <translation type="vanished">Remote-Vorgang fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="636"/>
         <source>Remote operation failed unexpectedly</source>
-        <translation>Remote-Vorgang ist unerwartet fehlgeschlagen</translation>
+        <translation type="vanished">Remote-Vorgang ist unerwartet fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="672"/>
         <source>Could not list remote path</source>
-        <translation>Remote-Pfad konnte nicht aufgelistet werden</translation>
+        <translation type="vanished">Remote-Pfad konnte nicht aufgelistet werden</translation>
     </message>
     <message>
         <source>A non-directory item blocks %1</source>
@@ -4936,102 +5483,81 @@ Aktualisiert: %2  |  Fehlgeschlagen: %3</translation>
         <translation>%1 ist ein symbolischer Link auf einen anderen Ordner. Wählen Sie stattdessen diesen anderen Ordner.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="752"/>
         <source>Could not create remote directory</source>
-        <translation>Remote-Verzeichnis konnte nicht erstellt werden</translation>
+        <translation type="vanished">Remote-Verzeichnis konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="769"/>
         <source>Remote item already exists</source>
-        <translation>Remote-Element ist bereits vorhanden</translation>
+        <translation type="vanished">Remote-Element ist bereits vorhanden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="781"/>
         <source>Could not create temporary file</source>
-        <translation>Temporäre Datei konnte nicht erstellt werden</translation>
+        <translation type="vanished">Temporäre Datei konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="800"/>
         <source>Could not create remote file</source>
-        <translation>Remote-Datei konnte nicht erstellt werden</translation>
+        <translation type="vanished">Remote-Datei konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="817"/>
         <source>Could not rename remote item</source>
-        <translation>Remote-Element konnte nicht umbenannt werden</translation>
+        <translation type="vanished">Remote-Element konnte nicht umbenannt werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="839"/>
         <source>Could not delete remote item</source>
-        <translation>Remote-Element konnte nicht gelöscht werden</translation>
+        <translation type="vanished">Remote-Element konnte nicht gelöscht werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="860"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1242"/>
         <source>Could not change remote permissions</source>
-        <translation>Remote-Berechtigungen konnten nicht geändert werden</translation>
+        <translation type="vanished">Remote-Berechtigungen konnten nicht geändert werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="913"/>
         <source>Remote health check failed</source>
-        <translation>Zustandsprüfung der Remote-Verbindung fehlgeschlagen</translation>
+        <translation type="vanished">Zustandsprüfung der Remote-Verbindung fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="944"/>
         <source>Remote checksums are not supported by this protocol</source>
-        <translation>Remote-Prüfsummen werden von diesem Protokoll nicht unterstützt</translation>
+        <translation type="vanished">Remote-Prüfsummen werden von diesem Protokoll nicht unterstützt</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="984"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="990"/>
         <source>Checksum calculation canceled</source>
         <translation>Prüfsummenberechnung abgebrochen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="989"/>
         <source>Could not calculate remote checksum</source>
-        <translation>Remote-Prüfsumme konnte nicht berechnet werden</translation>
+        <translation type="vanished">Remote-Prüfsumme konnte nicht berechnet werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1094"/>
         <source>Could not delete remote file</source>
-        <translation>Remote-Datei konnte nicht gelöscht werden</translation>
+        <translation type="vanished">Remote-Datei konnte nicht gelöscht werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1146"/>
         <source>An unsafe remote name was skipped during recursive deletion</source>
-        <translation>Ein unsicherer Remote-Name wurde beim rekursiven Löschen übersprungen</translation>
+        <translation type="vanished">Ein unsicherer Remote-Name wurde beim rekursiven Löschen übersprungen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1158"/>
         <source>Maximum traversal depth reached while deleting %1</source>
-        <translation>Maximale Durchsuchtiefe beim Löschen von %1 erreicht</translation>
+        <translation type="vanished">Maximale Durchsuchtiefe beim Löschen von %1 erreicht</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1172"/>
         <source>Could not enumerate remote directory before deletion</source>
-        <translation>Remote-Verzeichnis konnte vor dem Löschen nicht aufgelistet werden</translation>
+        <translation type="vanished">Remote-Verzeichnis konnte vor dem Löschen nicht aufgelistet werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1191"/>
         <source>Could not delete remote directory</source>
-        <translation>Remote-Verzeichnis konnte nicht gelöscht werden</translation>
+        <translation type="vanished">Remote-Verzeichnis konnte nicht gelöscht werden</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1277"/>
         <source>An unsafe remote name was skipped while changing permissions</source>
-        <translation>Ein unsicherer Remote-Name wurde beim Ändern der Berechtigungen übersprungen</translation>
+        <translation type="vanished">Ein unsicherer Remote-Name wurde beim Ändern der Berechtigungen übersprungen</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1286"/>
         <source>Maximum traversal depth reached while changing permissions</source>
-        <translation>Maximale Durchsuchtiefe beim Ändern der Berechtigungen erreicht</translation>
+        <translation type="vanished">Maximale Durchsuchtiefe beim Ändern der Berechtigungen erreicht</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1295"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1402"/>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1461"/>
         <source>Could not enumerate remote directory</source>
-        <translation>Remote-Verzeichnis konnte nicht aufgelistet werden</translation>
+        <translation type="vanished">Remote-Verzeichnis konnte nicht aufgelistet werden</translation>
     </message>
 </context>
 <context>

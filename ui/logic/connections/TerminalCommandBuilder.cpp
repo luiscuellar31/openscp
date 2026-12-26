@@ -165,9 +165,8 @@ bool buildProxyCommand(const openscp::SessionOptions &session,
     if (hasProxyCredentials) {
         *error = QCoreApplication::translate(
             "MainWindow",
-            "Open in terminal is unavailable for authenticated proxies "
-            "because terminal command arguments could expose the proxy "
-            "password.");
+            "“Open in terminal” cannot be used with a proxy that has a "
+            "password: other programs on this computer could read it.");
         return false;
     }
 
@@ -217,7 +216,7 @@ bool buildProxyCommand(const openscp::SessionOptions &session,
 
     *error = QCoreApplication::translate(
         "MainWindow",
-        "Could not find a proxy helper for terminal mode (tried: nc, ncat).");
+        "To open a terminal through a proxy, install nc or ncat.");
     return false;
 }
 
@@ -243,8 +242,7 @@ bool appendJumpOrProxyArguments(
     if (usesJumpHost && usesProxy) {
         *error = QCoreApplication::translate(
             "MainWindow",
-            "Proxy and SSH jump host cannot be used together in the same "
-            "terminal command.");
+            "A proxy and an SSH jump host cannot be used at the same time.");
         return false;
     }
 
@@ -337,15 +335,14 @@ bool validateSession(const openscp::SessionOptions &session, QString *host,
     *user = QString::fromStdString(session.username).trimmed();
     if (host->isEmpty() || user->isEmpty()) {
         *error = QCoreApplication::translate(
-            "MainWindow", "Session is missing host or username information.");
+            "MainWindow", "The connection has no server or no user.");
         return false;
     }
     // A proxy command gets the host inside single quotes, as '%h'.
     if (!isSafeSshName(*host, u"'")) {
         *error = QCoreApplication::translate(
-            "MainWindow",
-            "The host name contains characters that OpenSSH cannot take "
-            "safely.");
+            "MainWindow", "The name of the server contains characters that "
+                          "OpenSSH cannot take safely.");
         return false;
     }
     return true;
@@ -365,7 +362,8 @@ bool buildSshArguments(const openscp::SessionOptions &session,
             "optional feature in Windows Settings.");
 #else
         *error = QCoreApplication::translate(
-            "MainWindow", "OpenSSH client was not found in PATH.");
+            "MainWindow",
+            "The program ssh was not found. Install the OpenSSH client.");
 #endif
         return false;
     }
@@ -404,7 +402,8 @@ bool buildSftpArguments(const openscp::SessionOptions &session,
     const QString executable = lookup(QStringLiteral("sftp"));
     if (executable.isEmpty()) {
         *error = QCoreApplication::translate(
-            "MainWindow", "OpenSSH sftp client was not found in PATH.");
+            "MainWindow",
+            "The program sftp was not found. Install the OpenSSH client.");
         return false;
     }
 
@@ -431,9 +430,9 @@ bool buildSftpArguments(const openscp::SessionOptions &session,
 }
 
 QString sftpFallbackMessage() {
-    return QCoreApplication::translate(
-        "MainWindow",
-        "OpenSCP: SSH shell was not available. Falling back to SFTP CLI.");
+    return QCoreApplication::translate("MainWindow",
+                                       "OpenSCP: this server does not allow a "
+                                       "terminal. Opening sftp instead.");
 }
 
 #ifdef Q_OS_WIN
@@ -686,8 +685,8 @@ bool TerminalCommandBuilder::launch(const TerminalCommandResult &command,
         return true;
     }
     if (error)
-        *error = QCoreApplication::translate(
-            "MainWindow", "No compatible terminal emulator was found.");
+        *error = QCoreApplication::translate("MainWindow",
+                                             "No terminal program was found.");
     return false;
 #elif defined(Q_OS_WIN)
     const QString systemDirectory = windowsSystemDirectory();

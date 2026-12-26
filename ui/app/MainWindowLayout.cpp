@@ -275,15 +275,15 @@ QWidget *MainWindow::createScpTransferPanel() {
     scpLay->setContentsMargins(12, 12, 12, 12);
     scpLay->setSpacing(8);
     auto *hint =
-        new QLabel(tr("This protocol works in transfer-only mode.\n"
-                      "Uploads use the remote folder path above.\n"
-                      "Downloads require entering a remote file path."),
+        new QLabel(tr("With this protocol the server does not show its "
+                      "files.\nUploads go to the folder written above.\nTo "
+                      "download a file you have to write its path."),
                    scpTransferPanel_);
     hint->setWordWrap(true);
     scpQuickUploadBtn_ =
-        new QPushButton(tr("Upload local files…"), scpTransferPanel_);
+        new QPushButton(tr("Upload files…"), scpTransferPanel_);
     scpQuickDownloadBtn_ =
-        new QPushButton(tr("Download remote file…"), scpTransferPanel_);
+        new QPushButton(tr("Download a file…"), scpTransferPanel_);
     scpQuickUploadBtn_->setObjectName(QStringLiteral("scpQuickUploadButton"));
     scpQuickDownloadBtn_->setObjectName(
         QStringLiteral("scpQuickDownloadButton"));

@@ -14,22 +14,12 @@ class SessionHealthMonitor final : public QObject {
     public:
     enum class ProbeOutcome { Succeeded, Failed, Canceled, Superseded };
 
-    struct ProbeContext {
-        quint64 jobId = 0;
-        QString reason;
-        bool forced = false;
-    };
-
     struct Callbacks {
         std::function<bool()> canProbe;
         std::function<QString()> probePath;
         std::function<quint64(const QString &)> submitProbe;
         std::function<void(quint64)> cancelProbe;
-        std::function<QString()> periodicReason;
-        std::function<QString(qint64)> resumeReason;
-        std::function<void(const ProbeContext &)> probeSucceeded;
-        std::function<void(const ProbeContext &, const openscp::RemoteError &)>
-            probeFailed;
+        std::function<void(const openscp::RemoteError &)> probeFailed;
     };
 
     explicit SessionHealthMonitor(QObject *parent = nullptr);
@@ -43,8 +33,7 @@ class SessionHealthMonitor final : public QObject {
     [[nodiscard]] bool isRunning() const noexcept;
 
     void recordActivity(qint64 nowMs = -1);
-    [[nodiscard]] bool requestProbe(const QString &reason, bool force,
-                                    qint64 nowMs = -1);
+    [[nodiscard]] bool requestProbe(bool force, qint64 nowMs = -1);
     [[nodiscard]] bool completeProbe(quint64 jobId, ProbeOutcome outcome,
                                      const openscp::RemoteError &error = {},
                                      qint64 nowMs = -1);
@@ -54,11 +43,9 @@ class SessionHealthMonitor final : public QObject {
     [[nodiscard]] quint64 activeJobId() const noexcept;
 
     private:
-    void clearActiveProbe();
-
     QTimer timer_;
     Callbacks callbacks_;
-    ProbeContext activeProbe_;
+    quint64 activeJobId_ = 0;
     qint64 lastSuccessfulActivityAtMs_ = 0;
     qint64 inactiveSinceMs_ = 0;
     bool running_ = false;

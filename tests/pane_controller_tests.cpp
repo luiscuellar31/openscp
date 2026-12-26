@@ -245,7 +245,7 @@ OPENSCP_TEST(testASearchEndsWithTheConnection, test) {
     });
     answers.start(5);
     controller.search(context);
-    test.check(warning == QStringLiteral("No active remote session."),
+    test.check(warning == QStringLiteral("There is no connection to a server."),
                "a search without its connection should say so: " +
                    warning.toStdString());
 }

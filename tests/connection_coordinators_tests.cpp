@@ -174,7 +174,6 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
     quint64 nextJobId = 0;
     QVector<QString> submittedPaths;
     QVector<quint64> canceledJobs;
-    QVector<openscpui::SessionHealthMonitor::ProbeContext> successes;
     QVector<openscp::RemoteErrorKind> failures;
 
     openscpui::SessionHealthMonitor::Callbacks callbacks;
@@ -187,15 +186,7 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
     callbacks.cancelProbe = [&](quint64 jobId) {
         canceledJobs.push_back(jobId);
     };
-    callbacks.periodicReason = [] { return QStringLiteral("periodic-test"); };
-    callbacks.resumeReason = [](qint64 seconds) {
-        return QStringLiteral("resume-%1").arg(seconds);
-    };
-    callbacks.probeSucceeded = [&](const auto &context) {
-        successes.push_back(context);
-    };
-    callbacks.probeFailed = [&](const auto &,
-                                const openscp::RemoteError &error) {
+    callbacks.probeFailed = [&](const openscp::RemoteError &error) {
         failures.push_back(error.kind);
     };
     monitor.setCallbacks(std::move(callbacks));
@@ -207,12 +198,12 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
 
     monitor.start();
     monitor.recordActivity(1'000);
-    test.check(!monitor.requestProbe(QStringLiteral("recent"), false, 30'000),
+    test.check(!monitor.requestProbe(false, 30'000),
                "recent successful activity should suppress periodic probes");
-    test.check(monitor.requestProbe(QStringLiteral("forced"), true, 30'000) &&
+    test.check(monitor.requestProbe(true, 30'000) &&
                    monitor.hasProbeInFlight() && monitor.activeJobId() == 1,
                "forced probes should start with a stable job ID");
-    test.check(!monitor.requestProbe(QStringLiteral("overlap"), true, 30'001),
+    test.check(!monitor.requestProbe(true, 30'001),
                "overlapping health probes should be rejected");
     test.check(!monitor.completeProbe(
                    999, openscpui::SessionHealthMonitor::ProbeOutcome::Failed,
@@ -221,10 +212,11 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
     test.check(monitor.completeProbe(
                    1, openscpui::SessionHealthMonitor::ProbeOutcome::Succeeded,
                    {}, 30'002) &&
-                   successes.size() == 1 && !monitor.hasProbeInFlight(),
+                   !monitor.hasProbeInFlight() &&
+                   !monitor.requestProbe(false, 90'001),
                "successful probes should record activity and clear state");
 
-    test.check(monitor.requestProbe(QStringLiteral("failure"), false, 100'003),
+    test.check(monitor.requestProbe(false, 100'003),
                "idle sessions should permit a later periodic probe");
     test.check(monitor.completeProbe(
                    2, openscpui::SessionHealthMonitor::ProbeOutcome::Failed,
@@ -234,9 +226,8 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
                            openscp::RemoteErrorKind::Timeout},
                "failed probes should report their transport error once");
 
-    test.check(
-        monitor.requestProbe(QStringLiteral("disconnect"), true, 100'005),
-        "disconnect fixture should start an active probe");
+    test.check(monitor.requestProbe(true, 100'005),
+               "disconnect fixture should start an active probe");
     monitor.stop();
     test.check(!monitor.isRunning() && !monitor.hasProbeInFlight() &&
                    canceledJobs == QVector<quint64>{3},
@@ -248,15 +239,10 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
 
 OPENSCP_TEST(testSessionHealthResumeProbe, test) {
     openscpui::SessionHealthMonitor monitor;
-    QString submittedReason;
     quint64 nextJobId = 40;
     openscpui::SessionHealthMonitor::Callbacks callbacks;
     callbacks.canProbe = [] { return true; };
     callbacks.submitProbe = [&](const QString &) { return ++nextJobId; };
-    callbacks.resumeReason = [&](qint64 seconds) {
-        submittedReason = QStringLiteral("resume-%1").arg(seconds);
-        return submittedReason;
-    };
     monitor.setCallbacks(std::move(callbacks));
     monitor.start();
 
@@ -266,8 +252,7 @@ OPENSCP_TEST(testSessionHealthResumeProbe, test) {
                "short application inactivity should not probe the session");
     monitor.handleApplicationState(Qt::ApplicationSuspended, 100'000);
     monitor.handleApplicationState(Qt::ApplicationActive, 161'000);
-    test.check(monitor.hasProbeInFlight() && monitor.activeJobId() == 41 &&
-                   submittedReason == QStringLiteral("resume-61"),
+    test.check(monitor.hasProbeInFlight() && monitor.activeJobId() == 41,
                "long resume intervals should trigger one forced probe");
     test.check(monitor.completeProbe(
                    41, openscpui::SessionHealthMonitor::ProbeOutcome::Canceled),

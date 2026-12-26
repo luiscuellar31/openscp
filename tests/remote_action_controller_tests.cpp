@@ -211,7 +211,7 @@ OPENSCP_TEST(testPermissionsDoNotGoThroughALink, test) {
 }
 
 // A message that lasted a few seconds told that a file was created and nothing
-// told the rest, and the one that said "Checking remote file…" stayed after
+// told the rest, and the one that said "Checking the file…" stayed after
 // the question was declined.
 OPENSCP_TEST(testTheStatusBarLearnsHowEachActionEnded, test) {
     using openscpui::ActionResult;

@@ -33,18 +33,17 @@ They are first downloaded to a temporary folder.</numerusform>
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="504"/>
         <source>%n transfers are still active for this session.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n transfer is still active for this session.</numerusform>
             <numerusform>%n transfers are still active for this session.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="296"/>
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="357"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="187"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="279"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="295"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="358"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="188"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="280"/>
         <source>Queued: %n downloads</source>
         <translation>
             <numerusform>Queued: %n download</numerusform>
@@ -52,7 +51,7 @@ They are first downloaded to a temporary folder.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="422"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="424"/>
         <source>Download %n items and delete them from the server?
 Source: %1
 Destination: %2</source>
@@ -66,7 +65,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="536"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="540"/>
         <source>Queued: %n uploads</source>
         <translation>
             <numerusform>Queued: %n upload</numerusform>
@@ -117,7 +116,7 @@ Comparing them can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="277"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="278"/>
         <source>Queued: %n downloads (move)</source>
         <translation>
             <numerusform>Queued: %n download (move)</numerusform>
@@ -125,7 +124,7 @@ Comparing them can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="524"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="525"/>
         <source>This download is very large.
 
 Found so far: %Ln items, %1.
@@ -142,8 +141,8 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="589"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1011"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="590"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1013"/>
         <source>%n folders</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -151,7 +150,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="591"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="592"/>
         <source>%n files</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -159,7 +158,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="972"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="974"/>
         <source>This upload is very large.
 
 Found so far: %Ln items, %1.
@@ -176,7 +175,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="1009"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1011"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>
@@ -192,7 +191,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="386"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="387"/>
         <source>Found %n matches in %1.</source>
         <translation>
             <numerusform>Found %n match in %1.</numerusform>
@@ -200,7 +199,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="538"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="540"/>
         <source>The search has looked at %Ln items.
 It can still take a long time.</source>
         <translation>
@@ -244,7 +243,7 @@ Items on another volume will be copied and then removed.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="466"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="464"/>
         <source>Upload %n items and delete them from this computer?
 Source: %1
 Destination: %2</source>
@@ -258,7 +257,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="520"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="518"/>
         <source>Permanently delete %n items from this folder on this computer?
 %1</source>
         <translation>
@@ -269,7 +268,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="562"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="560"/>
         <source>Permanently delete %n items?
 They could not be moved to the Trash:
 %1</source>
@@ -296,7 +295,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="529"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="527"/>
         <source>Move %n items from this folder to the Trash?
 %1</source>
         <translation>
@@ -496,7 +495,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="227"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="226"/>
         <source>Permanently delete %n items from this folder on the server?
 %1</source>
         <translation>
@@ -504,6 +503,14 @@ Continue?</numerusform>
 %1</numerusform>
             <numerusform>Permanently delete %n items from this folder on the server?
 %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowConnection.cpp" line="495"/>
+        <source>%n transfers have not finished.</source>
+        <translation>
+            <numerusform>%n transfer has not finished.</numerusform>
+            <numerusform>%n transfers have not finished.</numerusform>
         </translation>
     </message>
 </context>

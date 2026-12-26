@@ -1136,7 +1136,8 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
     }
 
     const QString lowercase = message.toLower();
-    if (lowercase.contains("permission denied")) {
+    if (lowercase.contains("permission denied") ||
+        lowercase.contains("http status 403")) {
         return QCoreApplication::translate("MainWindow", "Permission denied.");
     }
     if (lowercase.contains("read-only")) {
@@ -1148,28 +1149,8 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
                                            "File or folder does not exist.");
     }
     if (lowercase.contains("timed out") || lowercase.contains("timeout")) {
-        return QCoreApplication::translate("MainWindow",
-                                           "Connection timed out.");
-    }
-    if (lowercase.contains("could not resolve") ||
-        lowercase.contains("name or service not known") ||
-        lowercase.contains("nodename nor servname")) {
         return QCoreApplication::translate(
-            "MainWindow", "Could not resolve the server hostname.");
-    }
-    if (lowercase.contains("connection refused")) {
-        return QCoreApplication::translate("MainWindow",
-                                           "Connection refused by the server.");
-    }
-    if (lowercase.contains("network is unreachable") ||
-        lowercase.contains("host is unreachable")) {
-        return QCoreApplication::translate(
-            "MainWindow", "Network unavailable or host unreachable.");
-    }
-    if (lowercase.contains("authentication failed") ||
-        lowercase.contains("auth fail")) {
-        return QCoreApplication::translate("MainWindow",
-                                           "Authentication failed.");
+            "MainWindow", "The server took too long to answer.");
     }
 
     const qsizetype newlineIndex = message.indexOf('\n');
@@ -1181,6 +1162,108 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
         message = message.left(93) + "...";
     }
     return message;
+}
+
+QString connectionProblem(const QString &raw) {
+    const QString lowercase = raw.toLower();
+    const auto says = [&lowercase](const char *phrase) {
+        return lowercase.contains(QLatin1String(phrase));
+    };
+    if (says("ssh jump tunnel")) {
+        // What ssh says of the jump host comes after the first sentence.
+        const QString reason =
+            raw.section(QStringLiteral(". "), 1).simplified();
+        return QCoreApplication::translate(
+                   "MainWindow",
+                   "The connection through the jump host failed.") +
+               (reason.isEmpty() ? QString() : QLatin1Char('\n') + reason);
+    }
+    if (says("known_hosts exists but could not be read")) {
+        return QCoreApplication::translate(
+            "MainWindow",
+            "The file of known servers (known_hosts) cannot be read, so the "
+            "identity of this server cannot be checked.\nMake sure that you "
+            "have permission to open it.");
+    }
+    if (says("unknown host in known_hosts") || says("strict policy")) {
+        return QCoreApplication::translate(
+            "MainWindow",
+            "This computer does not know this server yet, and this connection "
+            "only accepts known ones.\nTo be asked instead, choose “Ask the "
+            "first time” in its security options.");
+    }
+    if (says("does not match known_hosts")) {
+        return QCoreApplication::translate(
+            "MainWindow",
+            "The key of this server is not the one this computer knows.\n"
+            "Someone may be posing as it, or it may have a new key. Ask its "
+            "administrator before you remove the old key from the known_hosts "
+            "file.");
+    }
+    // What libcurl says when it cannot use the file.
+    if (says("ssl ca cert")) {
+        return QCoreApplication::translate(
+            "MainWindow",
+            "The file of trusted certificates cannot be used.\nCheck “Trusted "
+            "certificates” in the security options of this connection.");
+    }
+    if (says("certificate")) {
+        return QCoreApplication::translate(
+            "MainWindow",
+            "This computer does not trust the certificate of the server. It "
+            "may be self-signed, expired or made for another name.");
+    }
+    if (says("ssl level failed")) {
+        return QCoreApplication::translate(
+            "MainWindow",
+            "This server does not offer FTPS. Try another protocol.");
+    }
+    if (says("no credentials")) {
+        return QCoreApplication::translate(
+            "MainWindow", "The server asks for a password or a key, and this "
+                          "connection has neither.");
+    }
+    // libcurl gives the code of the proxy in one of these two ways.
+    if (says("proxy authentication") || says("response 407") ||
+        says("http code 407")) {
+        return QCoreApplication::translate(
+            "MainWindow", "The proxy did not accept the user or the password.");
+    }
+    if (says("authentication failed") || says("login denied") ||
+        says("http status 401")) {
+        return QCoreApplication::translate(
+            "MainWindow", "Could not log in. Check the user and the password "
+                          "or the key.");
+    }
+    if (says("http status 404") || says("http status 405")) {
+        return QCoreApplication::translate(
+            "MainWindow", "There is no WebDAV folder at that address. Check "
+                          "“WebDAV folder” in the connection.");
+    }
+    if (says("getaddrinfo") || says("could not resolve")) {
+        return QCoreApplication::translate(
+            "MainWindow",
+            "The server was not found. Check its name and your network.");
+    }
+    if (says("refused")) {
+        return QCoreApplication::translate(
+            "MainWindow", "The server refused the connection. Check the port.");
+    }
+    if (says("connect to server") || says("unreachable") ||
+        says("no route to host")) {
+        return QCoreApplication::translate(
+            "MainWindow", "The server cannot be reached. Check its name, the "
+                          "port and your network.");
+    }
+    if (says("timed out") || says("timeout")) {
+        return QCoreApplication::translate(
+            "MainWindow", "The server did not answer in time. Check the "
+                          "protocol, its name and the port.");
+    }
+    return shortRemoteError(
+        raw, QCoreApplication::translate(
+                 "MainWindow",
+                 "Check the server, the port, the user and the password."));
 }
 
 namespace {

@@ -148,7 +148,8 @@ void MainWindow::runRemoteDownloadPrescan(
     bool moveSources) {
     if (!rightIsRemote_ || !rightRemoteModel_ || !transferMgr_ || !remoteOps_ ||
         !remoteOps_->hasRequestedSession()) {
-        UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
+        UiAlerts::warning(this, tr("Server"),
+                          tr("There is no connection to a server."));
         return;
     }
     if (remoteScanInProgress_.exchange(true)) {
@@ -665,7 +666,8 @@ void MainWindow::startLocalUploadDiscovery(
     const QVector<QPair<QString, QString>> &localRemoteRoots, bool moveSources,
     bool dragAndDrop) {
     if (!transferMgr_ || !sessionController_->hasSession() || !rightIsRemote_) {
-        UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
+        UiAlerts::warning(this, tr("Server"),
+                          tr("There is no connection to a server."));
         return;
     }
     if (localRemoteRoots.isEmpty()) {
@@ -1127,17 +1129,17 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                 extractStagingBatchDir(dropEvent->mimeData());
             if (rightIsRemote_) {
                 if (!stagingBatchDir.isEmpty()) {
-                    statusBar()->showMessage(
-                        tr("Drop ignored: remote-origin drag cannot be dropped "
-                           "back into the same remote panel"),
-                        5000);
+                    statusBar()->showMessage(tr("Files of the server cannot be "
+                                                "dropped on its own panel"),
+                                             5000);
                     dropEvent->ignore();
                     return true;
                 }
                 // Block upload if remote is read-only
                 if (!remoteTakesChanges()) {
                     statusBar()->showMessage(
-                        tr("Remote directory is read-only; cannot upload here"),
+                        tr("This folder of the server is read-only: nothing "
+                           "can be uploaded here"),
                         5000);
                     dropEvent->ignore();
                     return true;

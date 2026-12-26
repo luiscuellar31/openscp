@@ -76,6 +76,11 @@ next one starts, alternating IPv6 and IPv4, and all attempts share a 20-second
 limit. Name resolution uses the system resolver and may take longer
 independently of that TCP limit.
 
+An SSH server that is not in `known_hosts` yet is refused by default. With **Ask
+the first time**, under **Security → Server identity** of its connection, OpenSCP
+shows the fingerprint of its key and you decide whether to trust it. **Settings →
+Security** has the same option for the connections that you create from then on.
+
 A server whose host key changed is refused, also when it now offers only a key
 of another type than the saved one. If you know why it changed, remove the saved
 key with `ssh-keygen -R server`, or `ssh-keygen -R '[server]:port'` for a port

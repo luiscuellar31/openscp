@@ -359,14 +359,14 @@ void MainWindow::copyLeftToRight() {
         // ---- REMOTE branch: upload files (PUT) to the current remote
         // directory ----
         if (!sessionController_->hasSession()) {
-            UiAlerts::warning(this, tr("Remote"),
-                              tr("No active remote session."));
+            UiAlerts::warning(this, tr("Server"),
+                              tr("There is no connection to a server."));
             return;
         }
         const bool scpMode = isScpTransferMode();
         if (!scpMode && !rightRemoteModel_) {
-            UiAlerts::warning(this, tr("Remote"),
-                              tr("No active remote session."));
+            UiAlerts::warning(this, tr("Server"),
+                              tr("There is no connection to a server."));
             return;
         }
 
@@ -384,12 +384,12 @@ void MainWindow::copyLeftToRight() {
                     : rightRemoteModel_->rootPath();
         QVector<QPair<QString, QString>> roots;
         roots.reserve(rows.size());
-        int skippedDirs = 0;
+        bool skippedFolders = false;
         for (const QModelIndex &idx : rows) {
             const QFileInfo sourceFileInfo = leftModel_->fileInfo(idx);
             if (sourceFileInfo.isDir()) {
                 if (scpMode) {
-                    ++skippedDirs;
+                    skippedFolders = true;
                     continue;
                 }
             } else if (!sourceFileInfo.isFile()) {
@@ -401,16 +401,14 @@ void MainWindow::copyLeftToRight() {
         }
         if (!roots.isEmpty())
             startLocalUploadDiscovery(roots, false);
-        if (roots.isEmpty() && skippedDirs > 0) {
-            UiAlerts::information(
-                this, tr("Upload"),
-                tr("Transfer-only mode currently supports uploading files "
-                   "only."));
-        } else if (skippedDirs > 0) {
+        if (roots.isEmpty() && skippedFolders) {
+            UiAlerts::information(this, tr("Upload"),
+                                  tr("With this protocol only files can be "
+                                     "uploaded, not folders."));
+        } else if (skippedFolders) {
             statusBar()->showMessage(
-                tr("Preparing uploads; folders skipped in transfer-only "
-                   "mode: %1")
-                    .arg(skippedDirs),
+                tr("Only the files are uploaded: with this protocol folders "
+                   "cannot be uploaded."),
                 5000);
         }
         return;
@@ -439,8 +437,8 @@ void MainWindow::moveLeftToRight() {
     if (rightIsRemote_) {
         if (!rightRemoteModel_ || !transferMgr_ ||
             !sessionController_->hasSession()) {
-            UiAlerts::warning(this, tr("Remote"),
-                              tr("No active remote session."));
+            UiAlerts::warning(this, tr("Server"),
+                              tr("There is no connection to a server."));
             return;
         }
         const auto rows = openscpui::selectedRows(*leftView_);

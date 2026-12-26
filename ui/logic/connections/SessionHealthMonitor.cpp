@@ -20,12 +20,8 @@ constexpr qint64 kResumeProbeThresholdMs = 60 * 1000;
 SessionHealthMonitor::SessionHealthMonitor(QObject *parent) : QObject(parent) {
     timer_.setSingleShot(false);
     timer_.setInterval(10 * 60 * 1000);
-    connect(&timer_, &QTimer::timeout, this, [this] {
-        const QString reason = callbacks_.periodicReason
-                                   ? callbacks_.periodicReason()
-                                   : QStringLiteral("periodic");
-        (void)requestProbe(reason, false);
-    });
+    connect(&timer_, &QTimer::timeout, this,
+            [this] { (void)requestProbe(false); });
 
     auto *application =
         qobject_cast<QGuiApplication *>(QCoreApplication::instance());
@@ -62,9 +58,9 @@ void SessionHealthMonitor::stop() {
     running_ = false;
     timer_.stop();
     inactiveSinceMs_ = 0;
-    if (activeProbe_.jobId != 0 && callbacks_.cancelProbe)
-        callbacks_.cancelProbe(activeProbe_.jobId);
-    clearActiveProbe();
+    if (activeJobId_ != 0 && callbacks_.cancelProbe)
+        callbacks_.cancelProbe(activeJobId_);
+    activeJobId_ = 0;
     lastSuccessfulActivityAtMs_ = 0;
 }
 
@@ -76,9 +72,8 @@ void SessionHealthMonitor::recordActivity(qint64 nowMs) {
     lastSuccessfulActivityAtMs_ = resolvedNow(nowMs);
 }
 
-bool SessionHealthMonitor::requestProbe(const QString &reason, bool force,
-                                        qint64 nowMs) {
-    if (!running_ || activeProbe_.jobId != 0 || !callbacks_.submitProbe)
+bool SessionHealthMonitor::requestProbe(bool force, qint64 nowMs) {
+    if (!running_ || activeJobId_ != 0 || !callbacks_.submitProbe)
         return false;
     if (callbacks_.canProbe && !callbacks_.canProbe())
         return false;
@@ -92,29 +87,21 @@ bool SessionHealthMonitor::requestProbe(const QString &reason, bool force,
     QString path = callbacks_.probePath ? callbacks_.probePath() : QString();
     if (path.isEmpty())
         path = QStringLiteral("/");
-    const quint64 jobId = callbacks_.submitProbe(path);
-    if (jobId == 0)
-        return false;
-
-    activeProbe_ = {jobId, reason, force};
-    return true;
+    activeJobId_ = callbacks_.submitProbe(path);
+    return activeJobId_ != 0;
 }
 
 bool SessionHealthMonitor::completeProbe(quint64 jobId, ProbeOutcome outcome,
                                          const openscp::RemoteError &error,
                                          qint64 nowMs) {
-    if (jobId == 0 || jobId != activeProbe_.jobId)
+    if (jobId == 0 || jobId != activeJobId_)
         return false;
 
-    const ProbeContext completed = activeProbe_;
-    clearActiveProbe();
-    if (outcome == ProbeOutcome::Succeeded) {
+    activeJobId_ = 0;
+    if (outcome == ProbeOutcome::Succeeded)
         recordActivity(nowMs);
-        if (callbacks_.probeSucceeded)
-            callbacks_.probeSucceeded(completed);
-    } else if (outcome == ProbeOutcome::Failed && callbacks_.probeFailed) {
-        callbacks_.probeFailed(completed, error);
-    }
+    else if (outcome == ProbeOutcome::Failed && callbacks_.probeFailed)
+        callbacks_.probeFailed(error);
     return true;
 }
 
@@ -133,24 +120,16 @@ void SessionHealthMonitor::handleApplicationState(Qt::ApplicationState state,
 
     const qint64 inactiveMs = now - inactiveSinceMs_;
     inactiveSinceMs_ = 0;
-    if (inactiveMs < kResumeProbeThresholdMs)
-        return;
-    const QString reason = callbacks_.resumeReason
-                               ? callbacks_.resumeReason(inactiveMs / 1000)
-                               : QStringLiteral("resume");
-    (void)requestProbe(reason, true, now);
+    if (inactiveMs >= kResumeProbeThresholdMs)
+        (void)requestProbe(true, now);
 }
 
 bool SessionHealthMonitor::hasProbeInFlight() const noexcept {
-    return activeProbe_.jobId != 0;
+    return activeJobId_ != 0;
 }
 
 quint64 SessionHealthMonitor::activeJobId() const noexcept {
-    return activeProbe_.jobId;
-}
-
-void SessionHealthMonitor::clearActiveProbe() {
-    activeProbe_ = {};
+    return activeJobId_;
 }
 
 } // namespace openscpui

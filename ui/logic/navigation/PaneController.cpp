@@ -357,10 +357,11 @@ void PaneController::search(const SearchContext &context) {
         return;
     // The connection can be lost while this is asked, and its model with it.
     if (context.isRemote && !remoteModel) {
-        UiAlerts::warning(context.dialogParent,
-                          QCoreApplication::translate("MainWindow", "Remote"),
-                          QCoreApplication::translate(
-                              "MainWindow", "No active remote session."));
+        UiAlerts::warning(
+            context.dialogParent,
+            QCoreApplication::translate("MainWindow", "Server"),
+            QCoreApplication::translate("MainWindow",
+                                        "There is no connection to a server."));
         return;
     }
 
@@ -405,10 +406,11 @@ void PaneController::searchRemoteSubfolders(
     RemoteOperationController *operations = context.remoteOperations;
     if (!context.remoteModel || !operations ||
         !operations->hasRequestedSession()) {
-        UiAlerts::warning(context.dialogParent,
-                          QCoreApplication::translate("MainWindow", "Remote"),
-                          QCoreApplication::translate(
-                              "MainWindow", "No active remote session."));
+        UiAlerts::warning(
+            context.dialogParent,
+            QCoreApplication::translate("MainWindow", "Server"),
+            QCoreApplication::translate("MainWindow",
+                                        "There is no connection to a server."));
         return;
     }
 

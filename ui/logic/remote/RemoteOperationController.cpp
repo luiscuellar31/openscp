@@ -557,7 +557,8 @@ class RemoteOperationController::Impl {
             RunSummary summary;
             summary.outcome = Outcome::Superseded;
             summary.error = QCoreApplication::translate(
-                "RemoteOperationController", "Remote session was replaced");
+                "RemoteOperationController",
+                "The connection to the server has changed.");
             populateRemoteError(summary, openscp::RemoteErrorKind::Canceled);
             publishEmptyTypedResult(job, summary);
             postCompletion(job.key, summary);
@@ -567,7 +568,8 @@ class RemoteOperationController::Impl {
             RunSummary summary;
             summary.outcome = Outcome::Failed;
             summary.error = QCoreApplication::translate(
-                "RemoteOperationController", "No active remote session");
+                "RemoteOperationController",
+                "There is no connection to a server.");
             populateRemoteError(summary, openscp::RemoteErrorKind::Connection);
             publishEmptyTypedResult(job, summary);
             postCompletion(job.key, summary);
@@ -600,7 +602,8 @@ class RemoteOperationController::Impl {
             RunSummary summary;
             summary.outcome = Outcome::Failed;
             summary.error = QCoreApplication::translate(
-                "RemoteOperationController", "Remote session is not connected");
+                "RemoteOperationController",
+                "There is no connection to a server.");
             populateRemoteError(summary, openscp::RemoteErrorKind::Connection);
             publishEmptyTypedResult(job, summary);
             postCompletion(job.key, summary);
@@ -627,15 +630,14 @@ class RemoteOperationController::Impl {
             summary.outcome = Outcome::Failed;
             summary.error =
                 QCoreApplication::translate("RemoteOperationController",
-                                            "Remote operation failed: %1")
+                                            "Something went wrong: %1")
                     .arg(QString::fromUtf8(ex.what()));
             populateRemoteError(summary);
             publishEmptyTypedResult(job, summary);
         } catch (...) {
             summary.outcome = Outcome::Failed;
             summary.error = QCoreApplication::translate(
-                "RemoteOperationController",
-                "Remote operation failed unexpectedly");
+                "RemoteOperationController", "An unexpected error occurred.");
             populateRemoteError(summary);
             publishEmptyTypedResult(job, summary);
         }
@@ -671,7 +673,7 @@ class RemoteOperationController::Impl {
                                                   "Operation canceled")
                     : QCoreApplication::translate(
                           "RemoteOperationController",
-                          "Could not list remote path"));
+                          "Could not read the folder of the server."));
         } else if (canceled(job, stopToken)) {
             summary.outcome = Outcome::Canceled;
             summary.error = QCoreApplication::translate(
@@ -747,10 +749,11 @@ class RemoteOperationController::Impl {
         std::string rawError;
         const bool ok =
             client_->mkdir(path.toStdString(), rawError, request.mode);
-        RunSummary summary = mutationSummary(
-            job, stopToken, ok, rawError,
-            QCoreApplication::translate("RemoteOperationController",
-                                        "Could not create remote directory"));
+        RunSummary summary =
+            mutationSummary(job, stopToken, ok, rawError,
+                            QCoreApplication::translate(
+                                "RemoteOperationController",
+                                "Could not create the folder on the server."));
         if (ok)
             summary.affectedEntries = 1;
         postMutation(job, summary, path);
@@ -765,10 +768,10 @@ class RemoteOperationController::Impl {
         if (!request.overwrite) {
             openscp::FileInfo ignored;
             if (client_->stat(path.toStdString(), ignored, rawError)) {
-                rawError =
-                    QCoreApplication::translate("RemoteOperationController",
-                                                "Remote item already exists")
-                        .toStdString();
+                rawError = QCoreApplication::translate(
+                               "RemoteOperationController",
+                               "It already exists on the server.")
+                               .toStdString();
                 ok = false;
             } else if (!rawError.empty()) {
                 ok = false;
@@ -778,8 +781,9 @@ class RemoteOperationController::Impl {
         QTemporaryFile emptyFile;
         if (ok && !emptyFile.open()) {
             rawError =
-                QCoreApplication::translate("RemoteOperationController",
-                                            "Could not create temporary file")
+                QCoreApplication::translate(
+                    "RemoteOperationController",
+                    "Could not create a temporary file on this computer.")
                     .toStdString();
             ok = false;
         }
@@ -795,10 +799,11 @@ class RemoteOperationController::Impl {
                               path.toStdString(), rawError);
         }
 
-        RunSummary summary = mutationSummary(
-            job, stopToken, ok, rawError,
-            QCoreApplication::translate("RemoteOperationController",
-                                        "Could not create remote file"));
+        RunSummary summary =
+            mutationSummary(job, stopToken, ok, rawError,
+                            QCoreApplication::translate(
+                                "RemoteOperationController",
+                                "Could not create the file on the server."));
         if (ok)
             summary.affectedEntries = 1;
         postMutation(job, summary, path);
@@ -815,7 +820,7 @@ class RemoteOperationController::Impl {
         RunSummary summary = mutationSummary(
             job, stopToken, ok, rawError,
             QCoreApplication::translate("RemoteOperationController",
-                                        "Could not rename remote item"));
+                                        "Could not rename it on the server."));
         if (ok)
             summary.affectedEntries = 1;
         postMutation(job, summary, from);
@@ -834,10 +839,11 @@ class RemoteOperationController::Impl {
                 (request.kind == DeleteKind::File
                      ? client_->removeFile(path.toStdString(), rawError)
                      : client_->removeDir(path.toStdString(), rawError));
-            RunSummary summary = mutationSummary(
-                job, stopToken, ok, rawError,
-                QCoreApplication::translate("RemoteOperationController",
-                                            "Could not delete remote item"));
+            RunSummary summary =
+                mutationSummary(job, stopToken, ok, rawError,
+                                QCoreApplication::translate(
+                                    "RemoteOperationController",
+                                    "Could not delete it from the server."));
             if (ok)
                 summary.affectedEntries = 1;
             postMutation(job, summary, path);
@@ -855,11 +861,11 @@ class RemoteOperationController::Impl {
             std::string rawError;
             const bool ok = !refused && client_->chmod(path.toStdString(),
                                                        request.mode, rawError);
-            RunSummary summary =
-                mutationSummary(job, stopToken, ok, rawError,
-                                QCoreApplication::translate(
-                                    "RemoteOperationController",
-                                    "Could not change remote permissions"));
+            RunSummary summary = mutationSummary(
+                job, stopToken, ok, rawError,
+                QCoreApplication::translate(
+                    "RemoteOperationController",
+                    "Could not change the permissions on the server."));
             if (ok)
                 summary.affectedEntries = 1;
             postMutation(job, summary, path);
@@ -874,7 +880,8 @@ class RemoteOperationController::Impl {
         if (!client_->isConnected()) {
             summary.outcome = Outcome::Failed;
             summary.error = QCoreApplication::translate(
-                "RemoteOperationController", "Remote session is not connected");
+                "RemoteOperationController",
+                "There is no connection to a server.");
         } else if (canceled(job, stopToken)) {
             summary.outcome = Outcome::Canceled;
             summary.error = QCoreApplication::translate(
@@ -911,7 +918,7 @@ class RemoteOperationController::Impl {
                 summary.error = operationError(
                     rawError,
                     QCoreApplication::translate("RemoteOperationController",
-                                                "Remote health check failed"));
+                                                "The server does not answer."));
             }
         }
         populateRemoteError(summary, openscp::RemoteErrorKind::Connection);
@@ -940,11 +947,10 @@ class RemoteOperationController::Impl {
         bool ok = false;
         const bool supported = client_->capabilities().can_checksum;
         if (!supported) {
-            rawError =
-                QCoreApplication::translate(
-                    "RemoteOperationController",
-                    "Remote checksums are not supported by this protocol")
-                    .toStdString();
+            rawError = QCoreApplication::translate(
+                           "RemoteOperationController",
+                           "This protocol cannot check the contents of a file.")
+                           .toStdString();
             summary.remoteError.kind = openscp::RemoteErrorKind::Unsupported;
             summary.remoteError.message = rawError;
         } else {
@@ -986,9 +992,10 @@ class RemoteOperationController::Impl {
         } else {
             summary.outcome = Outcome::Failed;
             summary.error = operationError(
-                rawError, QCoreApplication::translate(
-                              "RemoteOperationController",
-                              "Could not calculate remote checksum"));
+                rawError,
+                QCoreApplication::translate(
+                    "RemoteOperationController",
+                    "The server could not check the contents of the file."));
             summary.failedEntries = 1;
         }
         populateRemoteError(summary, openscp::RemoteErrorKind::RemoteIo);
@@ -1090,9 +1097,9 @@ class RemoteOperationController::Impl {
         const auto fail = [&summary](const std::string &removeError) {
             summary.outcome = Outcome::Failed;
             summary.error = operationError(
-                removeError,
-                QCoreApplication::translate("RemoteOperationController",
-                                            "Could not delete remote file"));
+                removeError, QCoreApplication::translate(
+                                 "RemoteOperationController",
+                                 "Could not delete it from the server."));
             ++summary.failedEntries;
             summary.partial = summary.affectedEntries > 0;
             return RemoteTreeWalker::Control::Abort;
@@ -1145,8 +1152,8 @@ class RemoteOperationController::Impl {
             ++summary.failedEntries;
             summary.error = QCoreApplication::translate(
                 "RemoteOperationController",
-                "An unsafe remote name was skipped during recursive "
-                "deletion");
+                "Something inside has a name that is not safe, so it was not "
+                "deleted.");
             summary.partial = summary.affectedEntries > 0;
             return RemoteTreeWalker::Control::Continue;
         };
@@ -1155,11 +1162,11 @@ class RemoteOperationController::Impl {
                 ++summary.depthLimits;
                 ++summary.failedEntries;
                 summary.outcome = Outcome::Failed;
-                summary.error = QCoreApplication::translate(
-                                    "RemoteOperationController",
-                                    "Maximum traversal depth reached while "
-                                    "deleting %1")
-                                    .arg(entry.path);
+                summary.error =
+                    QCoreApplication::translate(
+                        "RemoteOperationController",
+                        "There are too many folders one inside another: %1")
+                        .arg(entry.path);
                 summary.partial = summary.affectedEntries > 0;
                 return RemoteTreeWalker::Control::Abort;
             };
@@ -1169,10 +1176,10 @@ class RemoteOperationController::Impl {
             summary.outcome =
                 canceled(job, stopToken) ? Outcome::Canceled : Outcome::Failed;
             summary.error = operationError(
-                listError, QCoreApplication::translate(
-                               "RemoteOperationController",
-                               "Could not enumerate remote directory before "
-                               "deletion"));
+                listError,
+                QCoreApplication::translate(
+                    "RemoteOperationController",
+                    "Could not read the folder before deleting it."));
             ++summary.failedEntries;
             summary.partial = summary.affectedEntries > 0;
             return RemoteTreeWalker::Control::Abort;
@@ -1190,7 +1197,7 @@ class RemoteOperationController::Impl {
                 summary.error = operationError(
                     removeError, QCoreApplication::translate(
                                      "RemoteOperationController",
-                                     "Could not delete remote directory"));
+                                     "Could not delete it from the server."));
                 return RemoteTreeWalker::Control::Abort;
             }
             ++summary.affectedEntries;
@@ -1239,9 +1246,10 @@ class RemoteOperationController::Impl {
             if (!client_->chmod(entry.path.toStdString(), mode, chmodError)) {
                 ++summary.failedEntries;
                 summary.error = operationError(
-                    chmodError, QCoreApplication::translate(
-                                    "RemoteOperationController",
-                                    "Could not change remote permissions"));
+                    chmodError,
+                    QCoreApplication::translate(
+                        "RemoteOperationController",
+                        "Could not change the permissions on the server."));
             } else {
                 ++summary.affectedEntries;
             }
@@ -1276,25 +1284,28 @@ class RemoteOperationController::Impl {
             ++summary.failedEntries;
             summary.error = QCoreApplication::translate(
                 "RemoteOperationController",
-                "An unsafe remote name was skipped while changing "
-                "permissions");
+                "Something inside has a name that is not safe, so its "
+                "permissions were not changed.");
             return RemoteTreeWalker::Control::Continue;
         };
-        callbacks.onDepthLimit = [&summary](const RemoteTreeWalker::Entry &) {
-            ++summary.depthLimits;
-            ++summary.failedEntries;
-            summary.error = QCoreApplication::translate(
-                "RemoteOperationController",
-                "Maximum traversal depth reached while changing permissions");
-            return RemoteTreeWalker::Control::Continue;
-        };
+        callbacks.onDepthLimit =
+            [&summary](const RemoteTreeWalker::Entry &entry) {
+                ++summary.depthLimits;
+                ++summary.failedEntries;
+                summary.error =
+                    QCoreApplication::translate(
+                        "RemoteOperationController",
+                        "There are too many folders one inside another: %1")
+                        .arg(entry.path);
+                return RemoteTreeWalker::Control::Continue;
+            };
         callbacks.onListError = [&summary](const RemoteTreeWalker::Entry &,
                                            const std::string &listError) {
             ++summary.failedEntries;
             summary.error = operationError(
                 listError, QCoreApplication::translate(
                                "RemoteOperationController",
-                               "Could not enumerate remote directory"));
+                               "Could not read the folder of the server."));
             return RemoteTreeWalker::Control::Continue;
         };
 
@@ -1401,7 +1412,7 @@ class RemoteOperationController::Impl {
             summary.error = operationError(
                 listError, QCoreApplication::translate(
                                "RemoteOperationController",
-                               "Could not enumerate remote directory"));
+                               "Could not read the folder of the server."));
             // Without the connection, every other folder would fail too.
             if (!rootListed || !client_->isConnected()) {
                 summary.outcome = canceled(job, stopToken) ? Outcome::Canceled
@@ -1460,7 +1471,7 @@ class RemoteOperationController::Impl {
             if (!rootListed && summary.error.isEmpty())
                 summary.error = QCoreApplication::translate(
                     "RemoteOperationController",
-                    "Could not enumerate remote directory");
+                    "Could not read the folder of the server.");
         }
         if (summary.failedEntries > 0 && summary.outcome == Outcome::Succeeded)
             summary.partial = true;

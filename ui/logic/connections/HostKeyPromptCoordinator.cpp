@@ -112,55 +112,56 @@ hostKeyPromptText(const HostKeyPromptCoordinator::Prompt &prompt,
     QString explanation;
     QString algorithm;
     QString fingerprintLabel;
+    text.title = QCoreApplication::translate("MainWindow", "Check the server");
     if (tls) {
-        text.title =
-            QCoreApplication::translate("MainWindow", "Confirm TLS public key");
         if (prompt.keyChanged) {
             text.warning = true;
             text.question = QCoreApplication::translate(
-                                "MainWindow", "Trust the new public key of %1?")
+                                "MainWindow", "Trust the new key of %1?")
                                 .arg(server);
             explanation = QCoreApplication::translate(
                 "MainWindow",
-                "The TLS public key of this server has changed. Someone may "
-                "be intercepting the connection, or the server may have a new "
-                "key. Trust the new key only if you expected this change.");
+                "The key of this server is not the one that was saved. Someone "
+                "may be intercepting the connection, or the server may have a "
+                "new key. Trust it only if you expected this change.");
             fingerprintLabel =
                 QCoreApplication::translate("MainWindow", "New fingerprint:");
         } else {
-            text.question = QCoreApplication::translate(
-                                "MainWindow", "Trust the public key of %1?")
-                                .arg(server);
+            text.question =
+                QCoreApplication::translate("MainWindow", "Trust %1?")
+                    .arg(server);
             explanation = QCoreApplication::translate(
                 "MainWindow",
-                "The server certificate is not verified for this connection. "
-                "If you trust this key, later connections will refuse any "
-                "other key.");
+                "This connection does not check the certificate of the server. "
+                "If its administrator gave you the fingerprint of its key, "
+                "check that it is this one. If you trust it, its key is saved, "
+                "and later connections refuse any other key.");
             fingerprintLabel = QCoreApplication::translate(
                 "MainWindow", "Public key fingerprint:");
         }
     } else {
-        text.title = QCoreApplication::translate("MainWindow",
-                                                 "Confirm SSH fingerprint");
-        algorithm = QCoreApplication::translate("MainWindow", "Algorithm: %1")
+        algorithm = QCoreApplication::translate("MainWindow", "Key type: %1")
                         .arg(prompt.algorithm);
         fingerprintLabel =
             QCoreApplication::translate("MainWindow", "Fingerprint:");
         if (prompt.canSave) {
-            text.question = QCoreApplication::translate(
-                                "MainWindow", "Trust the host key of %1?")
-                                .arg(server);
-            explanation = QCoreApplication::translate(
-                "MainWindow", "Trusting it saves it to known_hosts, and later "
-                              "connections will refuse any other key.");
-        } else {
             text.question =
-                QCoreApplication::translate(
-                    "MainWindow", "Trust the host key of %1 this time?")
+                QCoreApplication::translate("MainWindow", "Trust %1?")
                     .arg(server);
             explanation = QCoreApplication::translate(
-                "MainWindow", "The fingerprint cannot be saved, so the "
-                              "connection is allowed only this time.");
+                "MainWindow",
+                "This computer does not know this server yet. If its "
+                "administrator gave you its fingerprint, check that it is this "
+                "one. If you trust it, its key is saved in known_hosts, and "
+                "later connections refuse any other key.");
+        } else {
+            text.question =
+                QCoreApplication::translate("MainWindow", "Trust %1 this time?")
+                    .arg(server);
+            explanation = QCoreApplication::translate(
+                "MainWindow",
+                "This computer does not know this server yet. Its key cannot "
+                "be saved, so you trust it only this time.");
         }
     }
     text.details =

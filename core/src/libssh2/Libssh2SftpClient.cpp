@@ -2428,15 +2428,14 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                       "known_hosts: skipped %d line(s) libssh2 cannot parse",
                       skippedLines);
         }
-        if (khRead != libssh2detail::KnownHostsReadStatus::Read &&
+        if (khRead == libssh2detail::KnownHostsReadStatus::Missing &&
             opt.known_hosts_policy == openscp::KnownHostsPolicy::Strict) {
             libssh2_knownhost_free(nh);
-            err = "known_hosts unavailable or unreadable (strict policy)";
+            err = "known_hosts does not exist (strict policy)";
             return false;
         }
         // Without the whole file a changed key would look like a new host.
-        if (khRead == libssh2detail::KnownHostsReadStatus::Unreadable &&
-            opt.known_hosts_policy == openscp::KnownHostsPolicy::AcceptNew) {
+        if (khRead == libssh2detail::KnownHostsReadStatus::Unreadable) {
             libssh2_knownhost_free(nh);
             err = "known_hosts exists but could not be read, so the host key "
                   "cannot be verified";

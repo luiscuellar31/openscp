@@ -560,44 +560,25 @@ void MainWindow::initializeRuntimeState() {
         if (remoteOps_)
             remoteOps_->cancel(jobId);
     };
-    healthCallbacks.periodicReason = [] { return tr("periodic"); };
-    healthCallbacks.resumeReason = [](qint64 inactiveSeconds) {
-        return tr("resume (%1s)").arg(inactiveSeconds);
+    healthCallbacks.probeFailed = [this](const openscp::RemoteError &error) {
+        // A dropped connection is opened again, or sessionLost says that it
+        // could not be; a server that never answers ends the session.
+        if (!rightIsRemote_ || !sessionController_->hasSession() ||
+            sessionController_->isDisconnecting() ||
+            !remoteOps_->hasRequestedSession() ||
+            error.kind != openscp::RemoteErrorKind::Timeout) {
+            return;
+        }
+        UiAlerts::warning(this, tr("Connection lost"),
+                          tr("The server no longer answers, so OpenSCP "
+                             "disconnects."));
+        // It can end by another way while the alert is open.
+        if (!sessionController_->hasSession())
+            return;
+        connectionWasLost_ = true;
+        if (!disconnectRemote())
+            connectionWasLost_ = false;
     };
-    healthCallbacks.probeSucceeded =
-        [this](const openscpui::SessionHealthMonitor::ProbeContext &context) {
-            if (context.forced && !context.reason.isEmpty()) {
-                statusBar()->showMessage(
-                    tr("Remote session validated (%1)").arg(context.reason),
-                    2500);
-            }
-        };
-    healthCallbacks.probeFailed =
-        [this](const openscpui::SessionHealthMonitor::ProbeContext &context,
-               const openscp::RemoteError &error) {
-            // A dropped connection is opened again, or sessionLost says that
-            // it could not be; a server that never answers ends the session.
-            if (!rightIsRemote_ || !sessionController_->hasSession() ||
-                sessionController_->isDisconnecting() ||
-                !remoteOps_->hasRequestedSession() ||
-                error.kind != openscp::RemoteErrorKind::Timeout) {
-                return;
-            }
-            UiAlerts::warning(
-                this, tr("Connection lost"),
-                tr("The remote session no longer responds (%1).\n"
-                   "OpenSCP will disconnect to avoid inconsistent "
-                   "operations.\n%2")
-                    .arg(context.reason,
-                         shortRemoteError(QString::fromStdString(error.message),
-                                          tr("Transport error."))));
-            // It can end by another way while the alert is open.
-            if (!sessionController_->hasSession())
-                return;
-            connectionWasLost_ = true;
-            if (!disconnectRemote())
-                connectionWasLost_ = false;
-        };
     sessionHealthMonitor_.setCallbacks(std::move(healthCallbacks));
 
     remoteActionController_ = new openscpui::RemoteActionController(this);
@@ -696,12 +677,13 @@ void MainWindow::initializeRuntimeState() {
                 if (sessionLost)
                     return;
                 statusBar()->showMessage(
-                    tr("Remote folder unavailable. The session remains "
-                       "connected; use Refresh to retry."),
+                    tr("The folder could not be opened, but you are still "
+                       "connected. Use “Refresh” to try again."),
                     7000);
-                UiAlerts::warning(this, tr("Remote error"),
-                                  tr("Could not open the remote folder.\n%1")
-                                      .arg(result.result.error));
+                UiAlerts::warning(
+                    this, tr("Server"),
+                    tr("Could not open the folder on the server.\n%1")
+                        .arg(result.result.error));
                 return;
             }
 
@@ -774,7 +756,7 @@ void MainWindow::initializeRuntimeState() {
                     this, tr("Connection lost"),
                     tr("The connection to the server was lost and could not be "
                        "opened again.\n%1")
-                        .arg(shortRemoteError(reason, tr("Transport error."))));
+                        .arg(connectionProblem(reason)));
                 if (!sessionController_->hasSession())
                     return;
                 connectionWasLost_ = true;
@@ -817,12 +799,10 @@ void MainWindow::initializeRuntimeState() {
             });
     connect(transferMgr_, &TransferManager::transfersWaitingForConnection, this,
             [this](const QString &error) {
-                statusBar()->showMessage(
-                    tr("Transfers are waiting: no connection to the server "
-                       "could be opened (%1). Resume them once it is "
-                       "reachable.")
-                        .arg(shortRemoteError(error, tr("Transport error."))),
-                    0);
+                reportAction({tr("The transfers wait until you resume them"),
+                              openscpui::ActionResult::Failed,
+                              tr("Could not connect to the server.\n%1")
+                                  .arg(connectionProblem(error))});
             });
     createTransferStrip();
     (void)transferMgr_->enablePersistence();
@@ -1658,10 +1638,9 @@ void MainWindow::showPlaces(openscpui::PlacesDialog &dialog,
                     return;
                 }
                 if (place == Place::Server && rightIsRemote_) {
-                    statusBar()->showMessage(
-                        tr("Disconnect the current remote session before "
-                           "opening another server."),
-                        4000);
+                    statusBar()->showMessage(tr("Disconnect from this server "
+                                                "before you open another one."),
+                                             4000);
                     return;
                 }
                 chosen = place;
@@ -1702,8 +1681,7 @@ void MainWindow::showFavoritesDialog() {
 void MainWindow::showHistoryMenu() {
     openscpui::HistoryDialog dialog(navigationStore_, remoteNavigationScope(),
                                     this);
-    showPlaces(dialog,
-               tr("Connect to a remote server to open remote path history."));
+    showPlaces(dialog, tr("Connect to a server to open its recent folders."));
 }
 
 bool MainWindow::canGoUpRight() const {

@@ -96,6 +96,8 @@ bool promptValidEntryName(QWidget *parent, const QString &dialogTitle,
                           QString &nameOut,
                           EntryNameTarget target = EntryNameTarget::Remote);
 QString shortRemoteError(const QString &raw, const QString &fallback);
+// Why a connection could not be opened, and what to check, in plain words.
+QString connectionProblem(const QString &raw);
 
 // What a scan of remote folders left out.
 struct LeftOutEntries {

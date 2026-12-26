@@ -77,6 +77,12 @@ direcciones resueltas como hace Happy Eyeballs: si una no ha respondido en
 todos los intentos comparten un límite de 20 segundos. La resolución de nombres
 usa el sistema y puede tardar más, independientemente de ese límite TCP.
 
+Un servidor SSH que todavía no está en `known_hosts` se rechaza de manera
+predeterminada. Con **Preguntar la primera vez**, en **Seguridad → Identidad del
+servidor** de su conexión, OpenSCP muestra la huella de su clave y tú decides si
+confías en él. **Ajustes → Seguridad** tiene la misma opción para las conexiones
+que crees desde ese momento.
+
 Se rechaza un servidor cuya clave cambió, también cuando ahora solo ofrece una
 clave de otro tipo que la guardada. Si sabes por qué cambió, borra la clave
 guardada con `ssh-keygen -R servidor`, o `ssh-keygen -R '[servidor]:puerto'` si

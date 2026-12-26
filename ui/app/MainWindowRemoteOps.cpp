@@ -92,9 +92,8 @@ void MainWindow::goHomeRight() {
 void MainWindow::openRightRemoteTerminal() {
     const auto &options = sessionController_->options();
     if (!rightIsRemote_ || !options.has_value()) {
-        UiAlerts::information(
-            this, tr("Open in terminal"),
-            tr("The right panel must be connected as remote."));
+        UiAlerts::information(this, tr("Open in terminal"),
+                              tr("There is no connection to a server."));
         return;
     }
 
@@ -120,7 +119,7 @@ void MainWindow::openRightRemoteTerminal() {
                                  forceInteractiveLogin, enableSftpCliFallback);
     if (!command.isValid()) {
         UiAlerts::warning(this, tr("Open in terminal"),
-                          tr("Could not prepare the terminal command.\n%1")
+                          tr("Could not open a terminal on the server.\n%1")
                               .arg(command.error.isEmpty()
                                        ? tr("Unknown error.")
                                        : command.error));
@@ -130,7 +129,7 @@ void MainWindow::openRightRemoteTerminal() {
     QString launchError;
     if (!terminalCommands.launch(command, &launchError)) {
         UiAlerts::warning(this, tr("Open in terminal"),
-                          tr("Could not open a remote terminal.\n%1")
+                          tr("Could not open a terminal on the server.\n%1")
                               .arg(launchError.isEmpty() ? tr("Unknown error.")
                                                          : launchError));
         return;
@@ -141,15 +140,12 @@ void MainWindow::openRightRemoteTerminal() {
     const bool hasSavedPassword = sessionOptions.password.has_value() &&
                                   !sessionOptions.password->empty() &&
                                   !hasPrivateKey;
-    QString statusMessage = tr("Opening remote terminal at %1").arg(remotePath);
+    QString statusMessage =
+        tr("Opening a terminal on the server in %1").arg(remotePath);
     if (forceInteractiveLogin) {
-        statusMessage += tr(" (interactive login required)");
+        statusMessage += tr(" (you have to log in again)");
     } else if (hasSavedPassword) {
-        statusMessage +=
-            tr(" (password may be requested by OpenSSH for security)");
-    }
-    if (command.hasSftpFallback) {
-        statusMessage += tr(" (auto-fallback to SFTP CLI enabled)");
+        statusMessage += tr(" (it may ask for your password again)");
     }
     statusBar()->showMessage(statusMessage, 6000);
 }
@@ -163,7 +159,8 @@ void MainWindow::setRightRemoteRoot(const QString &path) {
         addRecentRemotePath(normalized);
         refreshRightPathNavigation();
         refreshActionStates();
-        statusBar()->showMessage(tr("Remote path: %1").arg(normalized), 3000);
+        statusBar()->showMessage(tr("Folder on the server: %1").arg(normalized),
+                                 3000);
         return;
     }
     requestRemoteListing(path, false);
@@ -174,7 +171,9 @@ void MainWindow::refreshRightRemotePanel() {
         return;
     if (!rightRemoteModel_) {
         statusBar()->showMessage(
-            tr("Refresh is not available in transfer-only mode."), 3000);
+            tr("There is nothing to refresh: with this protocol the server "
+               "does not show its files."),
+            3000);
         return;
     }
 
@@ -185,8 +184,8 @@ void MainWindow::requestRemoteListing(const QString &path, bool refresh,
                                       bool initialLoad) {
     if (!rightIsRemote_ || !rightRemoteModel_ || !remoteOps_ ||
         !remoteOps_->hasRequestedSession()) {
-        statusBar()->showMessage(
-            tr("Remote control connection is not available"), 4000);
+        statusBar()->showMessage(tr("There is no connection to a server."),
+                                 4000);
         return;
     }
 
@@ -240,8 +239,8 @@ void MainWindow::requestRemoteListing(const QString &path, bool refresh,
             const QString shown = statusBar()->currentMessage();
             if (refresh && !shown.isEmpty() && shown != remoteListingMessage_)
                 return;
-            remoteListingMessage_ = refresh ? tr("Refreshing remote folder…")
-                                            : tr("Opening remote folder…");
+            remoteListingMessage_ = refresh ? tr("Refreshing the folder…")
+                                            : tr("Opening the folder…");
             statusBar()->showMessage(remoteListingMessage_, 0);
         });
 }
@@ -311,11 +310,12 @@ void MainWindow::rightItemActivated(const QModelIndex &idx) {
 void MainWindow::downloadRightToLeft() {
     if (!rightIsRemote_) {
         UiAlerts::information(this, tr("Download"),
-                              tr("The right panel is not remote."));
+                              tr("There is no connection to a server."));
         return;
     }
     if (!sessionController_->hasSession()) {
-        UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
+        UiAlerts::warning(this, tr("Server"),
+                          tr("There is no connection to a server."));
         return;
     }
     if (isScpTransferMode()) {
@@ -327,7 +327,8 @@ void MainWindow::downloadRightToLeft() {
         bool inputAccepted = false;
         QString remoteInput = QInputDialog::getText(
             this, tr("Download"),
-            tr("Remote file path (absolute or relative to %1):")
+            tr("Path of the file (if it does not start with /, it is looked "
+               "for in %1):")
                 .arg(baseRemote),
             QLineEdit::Normal, baseRemote, &inputAccepted);
         if (!inputAccepted)
@@ -342,13 +343,13 @@ void MainWindow::downloadRightToLeft() {
         const QString name = QFileInfo(remotePath).fileName();
         if (name.isEmpty()) {
             UiAlerts::warning(this, tr("Download"),
-                              tr("Enter a valid remote file path."));
+                              tr("Write the path of a file."));
             return;
         }
         // The connection can be lost while this is asked.
         if (!sessionController_->hasSession()) {
-            UiAlerts::warning(this, tr("Remote"),
-                              tr("No active remote session."));
+            UiAlerts::warning(this, tr("Server"),
+                              tr("There is no connection to a server."));
             return;
         }
         TransferBatchOptions options;
@@ -363,7 +364,8 @@ void MainWindow::downloadRightToLeft() {
         return;
     }
     if (!rightRemoteModel_) {
-        UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
+        UiAlerts::warning(this, tr("Server"),
+                          tr("There is no connection to a server."));
         return;
     }
     QModelIndexList rows = openscpui::selectedRows(*rightView_);
@@ -455,7 +457,8 @@ void MainWindow::copyRightToLeft() {
 
     // Remote -> Local: enqueue downloads
     if (!sessionController_->hasSession() || !rightRemoteModel_) {
-        UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
+        UiAlerts::warning(this, tr("Server"),
+                          tr("There is no connection to a server."));
         return;
     }
     downloadRemoteRows(rows, dst);
@@ -483,7 +486,8 @@ void MainWindow::moveRightToLeft() {
         return;
     }
     if (!rightRemoteModel_) {
-        UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
+        UiAlerts::warning(this, tr("Server"),
+                          tr("There is no connection to a server."));
         return;
     }
 
@@ -492,14 +496,14 @@ void MainWindow::moveRightToLeft() {
 
 void MainWindow::uploadViaDialog() {
     if (!rightIsRemote_ || !sessionController_->hasSession()) {
-        UiAlerts::information(
-            this, tr("Upload"),
-            tr("The right panel is not remote or there is no active session."));
+        UiAlerts::information(this, tr("Upload"),
+                              tr("There is no connection to a server."));
         return;
     }
     const bool scpMode = isScpTransferMode();
     if (!scpMode && !rightRemoteModel_) {
-        UiAlerts::warning(this, tr("Remote"), tr("No active remote session."));
+        UiAlerts::warning(this, tr("Server"),
+                          tr("There is no connection to a server."));
         return;
     }
     // The connection can be lost while the files are chosen, and the panel
@@ -515,8 +519,8 @@ void MainWindow::uploadViaDialog() {
             return;
         uploadDir_ = QFileInfo(picks.first()).dir().absolutePath();
         if (!sessionController_->hasSession()) {
-            UiAlerts::warning(this, tr("Remote"),
-                              tr("No active remote session."));
+            UiAlerts::warning(this, tr("Server"),
+                              tr("There is no connection to a server."));
             return;
         }
         TransferBatchOptions options;
@@ -772,9 +776,8 @@ void MainWindow::changeRemotePermissions() {
             ? openscp::capabilitiesForProtocol(options->protocol)
             : openscp::ProtocolCapabilities{};
     if (!capabilities.can_set_permissions) {
-        UiAlerts::information(
-            this, tr("Permissions"),
-            tr("Permissions are not supported for the active protocol."));
+        UiAlerts::information(this, tr("Permissions"),
+                              tr("This protocol cannot change permissions."));
         return;
     }
     const auto rows = openscpui::selectedRows(*rightView_);

@@ -418,7 +418,7 @@ OPENSCP_TEST(testWindowsScriptPassesExactArguments, test) {
     test.check(run.programs == expected,
                "ssh and then sftp should receive exactly these arguments: " +
                    describe(run.programs).toStdString());
-    test.check(run.output.contains(QStringLiteral("Falling back to SFTP CLI")),
+    test.check(run.output.contains(QStringLiteral("Opening sftp instead")),
                "the script should say that it falls back to SFTP: " +
                    run.output.toStdString());
     test.check(!run.output.contains(QStringLiteral("exit code")),

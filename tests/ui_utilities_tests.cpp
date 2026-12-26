@@ -195,6 +195,73 @@ OPENSCP_TEST(testLeftOutSummaryHasOneOrder, test) {
                "the counts should keep one order");
 }
 
+OPENSCP_TEST(testAFailedConnectionSaysWhatToCheck, test) {
+    // What the clients answer when something of the connection is wrong.
+    const std::initializer_list<std::pair<const char *, const char *>> cases = {
+        {"Could not connect to host/port: TCP connection failed: Connection "
+         "refused.",
+         "Check the port"},
+        {"FTP connect probe failed: Could not connect to server: Failed to "
+         "connect to 127.0.0.1:2121 after 0 ms: Could not connect to server",
+         "cannot be reached"},
+        {"SSH handshake failed: Timed out waiting on socket",
+         "did not answer in time"},
+        {"getaddrinfo: nodename nor servname provided, or not known",
+         "was not found"},
+        {"FTP connect probe failed: Could not resolve hostname: Could not "
+         "resolve host: server.invalid",
+         "was not found"},
+        {"Password/kbdint authentication failed (methods: password) [rc_pw=-18,"
+         " rc_kbd=-1, errno=-18]",
+         "Could not log in"},
+        {"FTP connect probe failed: Login denied: Access denied: 530 (server "
+         "response 530)",
+         "Could not log in"},
+        {"WebDAV connect probe failed with HTTP status 401.",
+         "Could not log in"},
+        {"WebDAV connect probe failed with HTTP status 403.",
+         "Permission denied"},
+        {"WebDAV connect probe failed with HTTP status 404.", "WebDAV folder"},
+        {"SOCKS5 proxy authentication failed.", "The proxy did not accept"},
+        {"No credentials: no key, agent or password is available",
+         "has neither"},
+        {"Unknown host in known_hosts", "Ask the first time"},
+        {"known_hosts does not exist (strict policy)", "Ask the first time"},
+        {"known_hosts exists but could not be read, so the host key cannot be "
+         "verified",
+         "have permission to open it"},
+        {"Host key does not match known_hosts (TOFU rejects changed keys)",
+         "not the one this computer knows"},
+        {"WebDAV PROPFIND failed: SSL peer certificate or SSH remote key was "
+         "not OK: certificate is not trusted",
+         "does not trust the certificate"},
+        {"FTPS connect probe failed: Problem with the SSL CA cert (path? "
+         "access rights?): error setting certificate file: /missing.pem",
+         "file of trusted certificates"},
+        {"FTP connect probe failed: Login denied: CONNECT tunnel failed, "
+         "response 407",
+         "The proxy did not accept"},
+        {"FTP connect probe failed: Login denied: Received HTTP code 407 from "
+         "proxy after CONNECT",
+         "The proxy did not accept"},
+        {"FTPS connect probe failed: Requested SSL level failed (server "
+         "response 502)",
+         "does not offer FTPS"},
+        {"SSH jump tunnel failed before the SSH handshake. ana@gateway: "
+         "Permission denied (publickey).",
+         "ana@gateway: Permission denied (publickey)."},
+        {"SSH handshake failed: Unable to exchange encryption keys",
+         "Unable to exchange encryption keys"},
+        {"", "Check the server"},
+    };
+    for (const auto &[raw, expected] : cases) {
+        const QString problem = connectionProblem(QString::fromUtf8(raw));
+        test.check(problem.contains(QString::fromUtf8(expected)),
+                   std::string(raw) +
+                       " should be explained: " + problem.toStdString());
+    }
+}
+
 OPENSCP_TEST(testLocalRenameUsesTheFilesystemMove, test) {
     TemporaryDir temporary;
 
