@@ -145,17 +145,12 @@ bool buildProxyCommand(const openscp::SessionOptions &session,
                        const TerminalCommandBuilder::ExecutableLookup &lookup,
                        QString *command, QString *error) {
     command->clear();
-    if (session.proxy_type == openscp::ProxyType::None) {
-        *error = QCoreApplication::translate(
-            "MainWindow", "Proxy command requested without proxy settings.");
-        return false;
-    }
-
     const QString proxyHost =
         QString::fromStdString(session.proxy_host).trimmed();
     if (proxyHost.isEmpty() || session.proxy_port == 0) {
         *error = QCoreApplication::translate(
-            "MainWindow", "Proxy host/port is missing for terminal command.");
+            "MainWindow",
+            "The proxy of this connection has no address or no port.");
         return false;
     }
 
@@ -179,7 +174,8 @@ bool buildProxyCommand(const openscp::SessionOptions &session,
             proxyProtocol = QStringLiteral("connect");
         if (proxyProtocol.isEmpty()) {
             *error = QCoreApplication::translate(
-                "MainWindow", "Unsupported proxy type for terminal command.");
+                "MainWindow",
+                "“Open in terminal” cannot use this kind of proxy.");
             return false;
         }
 
@@ -201,7 +197,8 @@ bool buildProxyCommand(const openscp::SessionOptions &session,
             proxyProtocol = QStringLiteral("http");
         if (proxyProtocol.isEmpty()) {
             *error = QCoreApplication::translate(
-                "MainWindow", "Unsupported proxy type for terminal command.");
+                "MainWindow",
+                "“Open in terminal” cannot use this kind of proxy.");
             return false;
         }
 
@@ -235,7 +232,7 @@ bool appendJumpOrProxyArguments(
     if (usesProxy) {
         *error = QCoreApplication::translate(
             "MainWindow",
-            "On Windows, Open in terminal cannot use a proxy yet.");
+            "On Windows, “Open in terminal” cannot use a proxy yet.");
         return false;
     }
 #endif
@@ -357,9 +354,8 @@ bool buildSshArguments(const openscp::SessionOptions &session,
     if (executable.isEmpty()) {
 #ifdef Q_OS_WIN
         *error = QCoreApplication::translate(
-            "MainWindow",
-            "The OpenSSH client was not found. Add the \"OpenSSH Client\" "
-            "optional feature in Windows Settings.");
+            "MainWindow", "The OpenSSH client was not found. Add the optional "
+                          "feature “OpenSSH Client” in Windows Settings.");
 #else
         *error = QCoreApplication::translate(
             "MainWindow",
@@ -636,8 +632,8 @@ bool TerminalCommandBuilder::launch(const TerminalCommandResult &command,
     const QString osascript = executableLookup_(QStringLiteral("osascript"));
     if (osascript.isEmpty()) {
         if (error)
-            *error = QCoreApplication::translate("MainWindow",
-                                                 "Could not locate osascript.");
+            *error = QCoreApplication::translate(
+                "MainWindow", "The program osascript was not found.");
         return false;
     }
     const QString activate =
@@ -648,8 +644,8 @@ bool TerminalCommandBuilder::launch(const TerminalCommandResult &command,
     if (!QProcess::startDetached(osascript, {QStringLiteral("-e"), activate,
                                              QStringLiteral("-e"), run})) {
         if (error)
-            *error = QCoreApplication::translate(
-                "MainWindow", "Could not launch Terminal.app.");
+            *error = QCoreApplication::translate("MainWindow",
+                                                 "Could not open Terminal.");
         return false;
     }
     return true;
@@ -696,7 +692,7 @@ bool TerminalCommandBuilder::launch(const TerminalCommandResult &command,
     if (systemDirectory.isEmpty() || !QFileInfo(powerShell).isFile()) {
         if (error)
             *error = QCoreApplication::translate(
-                "MainWindow", "Could not locate Windows PowerShell.");
+                "MainWindow", "Windows PowerShell was not found.");
         return false;
     }
 
@@ -733,8 +729,7 @@ bool TerminalCommandBuilder::launch(const TerminalCommandResult &command,
     Q_UNUSED(shellCommand)
     if (error) {
         *error = QCoreApplication::translate(
-            "MainWindow",
-            "Open in terminal action is not supported on this platform.");
+            "MainWindow", "“Open in terminal” does not work on this system.");
     }
     return false;
 #endif

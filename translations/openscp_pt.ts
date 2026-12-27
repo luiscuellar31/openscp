@@ -1515,67 +1515,105 @@ Sobrescrever?</translation>
         <translation type="vanished">Faltam informações de host ou usuário na sessão.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="217"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="214"/>
         <source>To open a terminal through a proxy, install nc or ncat.</source>
         <translation>Para abrir um terminal através de um proxy, instale o nc ou o ncat.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="236"/>
         <source>On Windows, Open in terminal cannot use a proxy yet.</source>
-        <translation>No Windows, Abrir no terminal ainda não pode usar um proxy.</translation>
+        <translation type="vanished">No Windows, Abrir no terminal ainda não pode usar um proxy.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="243"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="151"/>
+        <source>The proxy of this connection has no address or no port.</source>
+        <translation>Falta o endereço ou a porta do proxy desta conexão.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="176"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="199"/>
+        <source>“Open in terminal” cannot use this kind of proxy.</source>
+        <translation>“Abrir no terminal” não pode usar este tipo de proxy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="233"/>
+        <source>On Windows, “Open in terminal” cannot use a proxy yet.</source>
+        <translation>No Windows, “Abrir no terminal” ainda não pode usar um proxy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="240"/>
         <source>A proxy and an SSH jump host cannot be used at the same time.</source>
         <translation>Não é possível usar um proxy e um servidor intermediário SSH ao mesmo tempo.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="337"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="334"/>
         <source>The connection has no server or no user.</source>
         <translation>Falta o servidor ou o usuário na conexão.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="343"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="340"/>
         <source>The name of the server contains characters that OpenSSH cannot take safely.</source>
         <translation>O nome do servidor contém caracteres que o OpenSSH não pode receber com segurança.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="364"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="356"/>
+        <source>The OpenSSH client was not found. Add the optional feature “OpenSSH Client” in Windows Settings.</source>
+        <translation>O cliente OpenSSH não foi encontrado. Adicione o recurso opcional “Cliente OpenSSH” nas Configurações do Windows.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="360"/>
         <source>The program ssh was not found. Install the OpenSSH client.</source>
         <translation>O programa ssh não foi encontrado. Instale o cliente OpenSSH.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="404"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="400"/>
         <source>The program sftp was not found. Install the OpenSSH client.</source>
         <translation>O programa sftp não foi encontrado. Instale o cliente OpenSSH.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="433"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="429"/>
         <source>OpenSCP: this server does not allow a terminal. Opening sftp instead.</source>
         <translation>OpenSCP: este servidor não permite um terminal. Abrindo o sftp no lugar.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="529"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="525"/>
         <source>OpenSCP: the session ended with exit code %1.</source>
         <translation>OpenSCP: a sessão terminou com o código de saída %1.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="532"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="528"/>
         <source>Press Enter to close this window</source>
         <translation>Pressione Enter para fechar esta janela</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="639"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="635"/>
+        <source>The program osascript was not found.</source>
+        <translation>O programa osascript não foi encontrado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="647"/>
+        <source>Could not open Terminal.</source>
+        <translation>Não foi possível abrir o Terminal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="694"/>
+        <source>Windows PowerShell was not found.</source>
+        <translation>O Windows PowerShell não foi encontrado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="731"/>
+        <source>“Open in terminal” does not work on this system.</source>
+        <translation>“Abrir no terminal” não funciona neste sistema.</translation>
+    </message>
+    <message>
         <source>Could not locate osascript.</source>
-        <translation>Não foi possível localizar o osascript.</translation>
+        <translation type="vanished">Não foi possível localizar o osascript.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="651"/>
         <source>Could not launch Terminal.app.</source>
-        <translation>Não foi possível abrir o Terminal.app.</translation>
+        <translation type="vanished">Não foi possível abrir o Terminal.app.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="688"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="684"/>
         <source>No terminal program was found.</source>
         <translation>Nenhum programa de terminal foi encontrado.</translation>
     </message>
@@ -1584,19 +1622,17 @@ Sobrescrever?</translation>
         <translation type="vanished">Nenhum emulador de terminal compatível foi encontrado.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="698"/>
         <source>Could not locate Windows PowerShell.</source>
-        <translation>O Windows PowerShell não foi encontrado.</translation>
+        <translation type="vanished">O Windows PowerShell não foi encontrado.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="727"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="723"/>
         <source>Could not open a Windows PowerShell window.</source>
         <translation>Não foi possível abrir uma janela do Windows PowerShell.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="735"/>
         <source>Open in terminal action is not supported on this platform.</source>
-        <translation>A ação de abrir no terminal não é suportada nesta plataforma.</translation>
+        <translation type="vanished">A ação de abrir no terminal não é suportada nesta plataforma.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="432"/>
@@ -4076,25 +4112,21 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <translation type="vanished">Erro de transporte.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="149"/>
         <source>Proxy command requested without proxy settings.</source>
-        <translation>Comando de proxy solicitado sem configurações de proxy.</translation>
+        <translation type="vanished">Comando de proxy solicitado sem configurações de proxy.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="157"/>
         <source>Proxy host/port is missing for terminal command.</source>
-        <translation>Host/porta do proxy ausente para o comando de terminal.</translation>
+        <translation type="vanished">Host/porta do proxy ausente para o comando de terminal.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="166"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="161"/>
         <source>“Open in terminal” cannot be used with a proxy that has a password: other programs on this computer could read it.</source>
         <translation>“Abrir no terminal” não pode ser usado com um proxy que tem senha: outros programas deste computador poderiam lê-la.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="181"/>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="203"/>
         <source>Unsupported proxy type for terminal command.</source>
-        <translation>Tipo de proxy não suportado para o comando de terminal.</translation>
+        <translation type="vanished">Tipo de proxy não suportado para o comando de terminal.</translation>
     </message>
     <message>
         <source>Could not find a proxy helper for terminal mode (tried: nc, ncat).</source>
@@ -4109,7 +4141,7 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <translation type="vanished">Proxy e host de salto SSH não podem ser usados juntos no mesmo comando de terminal.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="261"/>
+        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="258"/>
         <source>The SSH jump host or its user name contains characters that OpenSSH cannot take safely.</source>
         <translation>O servidor intermediário SSH ou o nome de usuário dele contém caracteres que o OpenSSH não pode receber com segurança.</translation>
     </message>
@@ -4118,9 +4150,8 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <translation type="vanished">O nome do host contém caracteres que o OpenSSH não pode receber com segurança.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="359"/>
         <source>The OpenSSH client was not found. Add the &quot;OpenSSH Client&quot; optional feature in Windows Settings.</source>
-        <translation>O cliente OpenSSH não foi encontrado. Adicione o recurso opcional “Cliente OpenSSH” nas Configurações do Windows.</translation>
+        <translation type="vanished">O cliente OpenSSH não foi encontrado. Adicione o recurso opcional “Cliente OpenSSH” nas Configurações do Windows.</translation>
     </message>
     <message>
         <source>OpenSSH sftp client was not found in PATH.</source>
