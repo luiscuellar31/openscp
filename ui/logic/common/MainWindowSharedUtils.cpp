@@ -13,7 +13,6 @@
 #include <QDir>
 #include <QFile>
 #include <QInputDialog>
-#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
@@ -81,6 +80,46 @@ QString nativePathText(const std::filesystem::path &path) {
 #endif
 }
 
+// Why the system refused something, in plain words when it is a common reason.
+QString localProblem(const std::error_code &error) {
+#ifdef Q_OS_WIN
+    // Windows answers in the language of the user.
+    return QString::fromLocal8Bit(error.message().c_str());
+#else
+    if (error == std::errc::permission_denied ||
+        error == std::errc::operation_not_permitted) {
+        return QCoreApplication::translate(
+            "MainWindow", "You do not have permission on this computer.");
+    }
+    if (error == std::errc::no_space_on_device) {
+        return QCoreApplication::translate("MainWindow",
+                                           "There is not enough space.");
+    }
+    if (error == std::errc::read_only_file_system) {
+        return QCoreApplication::translate("MainWindow",
+                                           "This disk is read-only.");
+    }
+    if (error == std::errc::no_such_file_or_directory) {
+        return QCoreApplication::translate(
+            "MainWindow", "Something in this path is missing.");
+    }
+    return QString::fromStdString(error.message()) + QLatin1Char('.');
+#endif
+}
+
+// A failure is told as its reason and, below, the path it is about.
+QString withPath(const QString &reason, const QString &path) {
+    return reason + QLatin1Char('\n') + QDir::toNativeSeparators(path);
+}
+
+QString folderNotCreated(const QString &path) {
+    return withPath(
+        newEntryProblem(path, QCoreApplication::translate(
+                                  "MainWindow", "This folder could not be "
+                                                "created.")),
+        path);
+}
+
 bool localEntryExists(const QString &path) {
     const QFileInfo info(path);
     return info.exists() || isLocalLink(info);
@@ -101,9 +140,7 @@ bool copyLink(const QString &srcPath, const QString &dstPath, QString &error) {
                                   localFilesystemPath(dstPath), nativeError);
     if (!nativeError)
         return true;
-    error = QString(QCoreApplication::translate("MainWindow",
-                                                "Could not copy link: %1 (%2)"))
-                .arg(srcPath, QString::fromStdString(nativeError.message()));
+    error = withPath(localProblem(nativeError), srcPath);
     return false;
 }
 
@@ -120,17 +157,22 @@ void copyDate(const QString &srcPath, const QString &dstPath) {
 #ifdef Q_OS_MACOS
 // QFile::copy() leaves out the attributes that macOS keeps with a file: the
 // tags of Finder, or the mark of a downloaded one, which Gatekeeper checks.
-bool copyFile(const QString &srcPath, const QString &dstPath) {
+bool copyFile(const QString &srcPath, const QString &dstPath,
+              QString &problem) {
+    const QByteArray source = QFile::encodeName(srcPath);
     const QByteArray copy = QFile::encodeName(dstPath);
     struct stat info {};
-    if (::copyfile(QFile::encodeName(srcPath).constData(), copy.constData(),
-                   nullptr, COPYFILE_CLONE) != 0 ||
-        ::lstat(copy.constData(), &info) != 0)
-        return false;
-    // A locked copy could not take its final name.
-    return (info.st_flags & UF_IMMUTABLE) == 0 ||
-           ::chflags(copy.constData(),
-                     info.st_flags & ~quint32{UF_IMMUTABLE}) == 0;
+    const bool copied =
+        ::copyfile(source.constData(), copy.constData(), nullptr,
+                   COPYFILE_CLONE) == 0 &&
+        ::lstat(copy.constData(), &info) == 0 &&
+        // A locked copy could not take its final name.
+        ((info.st_flags & UF_IMMUTABLE) == 0 ||
+         ::chflags(copy.constData(), info.st_flags & ~quint32{UF_IMMUTABLE}) ==
+             0);
+    if (!copied)
+        problem = localProblem({errno, std::generic_category()});
+    return copied;
 }
 
 // Disks such as exFAT have no place for those attributes, so macOS keeps the
@@ -154,10 +196,33 @@ bool holdsAttributes(const QString &path) {
            file.read(4) == QByteArray::fromHex("00051607");
 }
 #else
+// QFile::copy() tells which of its steps failed, not why.
+QString copyProblem(const QFile &source, const QString &dstPath) {
+    QString problem = source.errorString();
+#ifndef Q_OS_WIN
+    if (::access(QFile::encodeName(source.fileName()).constData(), R_OK) != 0)
+        return localProblem({errno, std::generic_category()});
+    std::error_code error;
+    const std::filesystem::space_info disk = std::filesystem::space(
+        localFilesystemPath(QFileInfo(dstPath).absolutePath()), error);
+    // Some network disks do not say how large they are.
+    if (!error && disk.capacity > 0 &&
+        disk.available < static_cast<std::uintmax_t>(source.size())) {
+        problem =
+            localProblem(std::make_error_code(std::errc::no_space_on_device));
+    }
+#endif
+    return newEntryProblem(dstPath, problem);
+}
+
 // On Linux, QFile::copy() leaves the date out.
-bool copyFile(const QString &srcPath, const QString &dstPath) {
-    if (!QFile::copy(srcPath, dstPath))
+bool copyFile(const QString &srcPath, const QString &dstPath,
+              QString &problem) {
+    QFile source(srcPath);
+    if (!source.copy(dstPath)) {
+        problem = copyProblem(source, dstPath);
         return false;
+    }
     copyDate(srcPath, dstPath);
     return true;
 }
@@ -261,10 +326,9 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
     // QFile::copy() copies a shortcut itself.
     if (isLocalFile(srcInfo)) {
         QDir().mkpath(QFileInfo(dstPath).dir().absolutePath());
-        if (!copyFile(srcPath, dstPath)) {
-            error = QString(QCoreApplication::translate(
-                                "MainWindow", "Could not copy file: %1"))
-                        .arg(srcPath);
+        QString problem;
+        if (!copyFile(srcPath, dstPath, problem)) {
+            error = withPath(problem, srcPath);
             return false;
         }
         return true;
@@ -273,18 +337,14 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
     if (isLocalFolder(srcInfo)) {
         // Create destination directory
         if (!createFolderLike(srcPath, dstPath)) {
-            error = QString(QCoreApplication::translate(
-                                "MainWindow",
-                                "Could not create destination folder: %1"))
-                        .arg(dstPath);
+            error = folderNotCreated(dstPath);
             return false;
         }
         // Writing in a folder changes its date, so those come at the end.
         QStringList copiedFolders{QStringLiteral(".")};
-        const auto copyFailed = [&error](const QString &path) {
-            error = QString(QCoreApplication::translate("MainWindow",
-                                                        "Failed to copy: %1"))
-                        .arg(path);
+        const auto copyFailed = [&error](const QString &path,
+                                         const QString &problem) {
+            error = withPath(problem, path);
             return false;
         };
 #ifdef Q_OS_MACOS
@@ -312,7 +372,10 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
             if (attributesApart && hasAttributeFileName(entryFileInfo)) {
                 if (holdsAttributes(entryFileInfo.filePath()))
                     continue;
-                return copyFailed(entryFileInfo.absoluteFilePath());
+                return copyFailed(
+                    entryFileInfo.absoluteFilePath(),
+                    QCoreApplication::translate(
+                        "MainWindow", "This file could not be copied."));
             }
 #endif
             if (isLocalLink(entryFileInfo)) {
@@ -323,12 +386,7 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
             } else if (isLocalFolder(entryFileInfo)) {
                 if (!createFolderLike(entryFileInfo.absoluteFilePath(),
                                       target)) {
-                    error =
-                        QString(
-                            QCoreApplication::translate(
-                                "MainWindow",
-                                "Could not create destination subfolder: %1"))
-                            .arg(target);
+                    error = folderNotCreated(target);
                     return false;
                 }
                 copiedFolders.append(relativePath);
@@ -337,22 +395,22 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
                 // Qt finds nothing under a name that is not valid text, and
                 // that copy fails here.
                 QDir().mkpath(QFileInfo(target).dir().absolutePath());
-                if (!copyFile(entryFileInfo.absoluteFilePath(), target))
-                    return copyFailed(entryFileInfo.absoluteFilePath());
+                QString problem;
+                if (!copyFile(entryFileInfo.absoluteFilePath(), target,
+                              problem))
+                    return copyFailed(entryFileInfo.absoluteFilePath(),
+                                      problem);
             } else {
                 // Reading a FIFO or device would block or never end.
-                error =
-                    QString(QCoreApplication::translate(
-                                "MainWindow", "Cannot copy special file: %1"))
-                        .arg(entryFileInfo.absoluteFilePath());
-                return false;
+                return copyFailed(entryFileInfo.absoluteFilePath(),
+                                  QCoreApplication::translate(
+                                      "MainWindow",
+                                      "This is not a regular file, so it was "
+                                      "not copied."));
             }
         }
         if (listError) {
-            error = QString(QCoreApplication::translate(
-                                "MainWindow", "Could not read folder: %1 (%2)"))
-                        .arg(lastFolder,
-                             QString::fromStdString(listError.message()));
+            error = withPath(localProblem(listError), lastFolder);
             return false;
         }
         for (const QString &folder : std::as_const(copiedFolders)) {
@@ -368,12 +426,37 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
         return true;
     }
 
-    error = QCoreApplication::translate(
-        "MainWindow", "Source entry is neither file nor folder.");
+    error =
+        withPath(QCoreApplication::translate(
+                     "MainWindow", "It is no longer there, or it is neither a "
+                                   "file nor a folder."),
+                 srcPath);
     return false;
 }
 
 } // namespace
+
+bool createLocalFolder(const QString &path, QString *error) {
+    std::error_code failure;
+    if (std::filesystem::create_directory(localFilesystemPath(path), failure))
+        return true;
+    if (error)
+        *error = localProblem(failure);
+    return false;
+}
+
+QString newEntryProblem(const QString &path, const QString &problem) {
+    if (localEntryExists(path)) {
+        return QCoreApplication::translate(
+            "MainWindow", "There is already something with that name.");
+    }
+#ifndef Q_OS_WIN
+    const QByteArray folder = QFile::encodeName(QFileInfo(path).absolutePath());
+    if (::access(folder.constData(), W_OK) != 0)
+        return localProblem({errno, std::generic_category()});
+#endif
+    return problem;
+}
 
 LocalRenameResult renameLocalEntry(const QString &sourcePath,
                                    const QString &targetPath, QString *error) {
@@ -385,7 +468,7 @@ LocalRenameResult renameLocalEntry(const QString &sourcePath,
     if (nativeError == std::errc::cross_device_link)
         return LocalRenameResult::CrossDevice;
     if (error)
-        *error = QString::fromStdString(nativeError.message());
+        *error = localProblem(nativeError);
     return LocalRenameResult::Failed;
 }
 
@@ -393,28 +476,27 @@ namespace {
 
 // The first failure is the one that explains the rest.
 bool destinationExists(const QString &path, QString &error) {
-    error = QString(QCoreApplication::translate(
-                        "MainWindow", "The destination already exists: %1"))
-                .arg(path);
+    error = withPath(
+        QCoreApplication::translate(
+            "MainWindow", "There is already something with that name."),
+        path);
     return false;
 }
 
 bool removalFailed(QString &error, const std::filesystem::path &path,
                    const std::error_code &reason) {
     if (error.isEmpty())
-        error = QString(QCoreApplication::translate(
-                            "MainWindow", "Could not delete: %1 (%2)"))
-                    .arg(nativePathText(path),
-                         QString::fromStdString(reason.message()));
+        error = withPath(localProblem(reason), nativePathText(path));
     return false;
 }
 
 bool removalRefused(QString &error, const std::filesystem::path &path) {
     if (error.isEmpty())
-        error = QString(QCoreApplication::translate(
-                            "MainWindow", "Cannot delete a whole disk or the "
-                                          "home folder: %1"))
-                    .arg(nativePathText(path));
+        error =
+            withPath(QCoreApplication::translate(
+                         "MainWindow", "OpenSCP does not delete a whole disk "
+                                       "or the home folder."),
+                     nativePathText(path));
     return false;
 }
 
@@ -707,10 +789,7 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
         return removalRefused(error, localFilesystemPath(dstPath));
     const QString destinationParent = QFileInfo(dstPath).dir().absolutePath();
     if (!QDir().mkpath(destinationParent)) {
-        error = QString(QCoreApplication::translate(
-                            "MainWindow",
-                            "Could not create destination folder: %1"))
-                    .arg(destinationParent);
+        error = folderNotCreated(destinationParent);
         return false;
     }
 
@@ -719,10 +798,10 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
     const QFileInfo srcInfo(srcPath);
     if (isLocalFolder(srcInfo) && !isLocalLink(srcInfo) &&
         isSameOrInside(destinationParent, srcPath)) {
-        error =
-            QString(QCoreApplication::translate(
-                        "MainWindow", "Cannot copy a folder into itself: %1"))
-                .arg(srcPath);
+        error = withPath(
+            QCoreApplication::translate(
+                "MainWindow", "A folder cannot be copied into itself."),
+            srcPath);
         return false;
     }
 
@@ -738,6 +817,9 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
                                      copied) ||
         copyCanceled(shouldCancel, error)) {
         (void)removeLocalEntry(stagedPath);
+        // The name of the copy while it is made means nothing to the user.
+        error.replace(QDir::toNativeSeparators(stagedPath),
+                      QDir::toNativeSeparators(dstPath));
         return false;
     }
 
@@ -748,10 +830,10 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
     }
     if (hadDestination && !renameEntry(dstPath, backupPath)) {
         (void)removeLocalEntry(stagedPath);
-        error = QString(QCoreApplication::translate(
-                            "MainWindow",
-                            "Could not preserve existing destination: %1"))
-                    .arg(dstPath);
+        error = withPath(
+            QCoreApplication::translate(
+                "MainWindow", "What was already there could not be replaced."),
+            dstPath);
         return false;
     }
 
@@ -761,15 +843,16 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
             !hadDestination || renameEntry(backupPath, dstPath);
         error =
             restored
-                ? QString(
-                      QCoreApplication::translate(
-                          "MainWindow", "Could not publish completed copy: %1"))
-                      .arg(dstPath)
-                : QString(QCoreApplication::translate(
-                              "MainWindow",
-                              "Could not publish completed copy or restore the "
-                              "previous destination. Recovery copy: %1"))
-                      .arg(backupPath);
+                ? withPath(QCoreApplication::translate(
+                               "MainWindow",
+                               "The copy could not be left in its place."),
+                           dstPath)
+                : withPath(QCoreApplication::translate(
+                               "MainWindow",
+                               "The copy could not be left in its place, and "
+                               "what was there before could not be put back. "
+                               "You will find it here:"),
+                           backupPath);
         return false;
     }
 
@@ -870,9 +953,10 @@ LocalTrashResult trashLocalEntry(const QString &path, QString *error) {
     // On Windows Qt does not check whether the system gave up on the entry.
     if (goesAlone && moveToSystemTrash(path) && isGone(path))
         return LocalTrashResult::Moved;
-    problem = QString(QCoreApplication::translate(
-                          "MainWindow", "Could not move to the Trash: %1"))
-                  .arg(QDir::toNativeSeparators(path));
+    problem =
+        withPath(QCoreApplication::translate(
+                     "MainWindow", "It may be on a disk without a Trash."),
+                 path);
     return LocalTrashResult::Failed;
 }
 
@@ -906,11 +990,7 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
         QString backupError;
         if (renameLocalEntry(dstPath, backupPath, &backupError) !=
             LocalRenameResult::Moved) {
-            error = QString(QCoreApplication::translate(
-                                "MainWindow",
-                                "Could not preserve existing destination: %1 "
-                                "(%2)"))
-                        .arg(dstPath, backupError);
+            error = withPath(backupError, dstPath);
             return false;
         }
     }
@@ -926,18 +1006,17 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
 
     if (hadDestination &&
         renameLocalEntry(backupPath, dstPath) != LocalRenameResult::Moved) {
-        error = QString(QCoreApplication::translate(
-                            "MainWindow",
-                            "Could not move the source or restore the previous "
-                            "destination. Recovery copy: %1"))
-                    .arg(backupPath);
+        error = withPath(
+            QCoreApplication::translate(
+                "MainWindow",
+                "It could not be moved, and what was there before could not be "
+                "put back. You will find it here:"),
+            backupPath);
         return false;
     }
 
     if (renameResult != LocalRenameResult::CrossDevice) {
-        error = QString(QCoreApplication::translate(
-                            "MainWindow", "Could not move entry: %1 (%2)"))
-                    .arg(srcPath, renameError);
+        error = withPath(renameError, srcPath);
         return false;
     }
 
@@ -952,11 +1031,11 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
         const bool kept =
             then == copied.end() || entryState(path) != then->second;
         if (kept && reason.isEmpty())
-            reason = QString(QCoreApplication::translate(
-                                 "MainWindow",
-                                 "The source was kept, because this changed "
-                                 "during the move: %1"))
-                         .arg(nativePathText(path));
+            reason = withPath(QCoreApplication::translate(
+                                  "MainWindow",
+                                  "The original was kept, because this changed "
+                                  "during the move:"),
+                              nativePathText(path));
         return kept;
     };
     // One difference keeps the whole source. If only the difference stayed,
@@ -1019,16 +1098,15 @@ QString chooseLocalDrive(QWidget *anchor, const QString &currentPath) {
 bool isValidEntryName(const QString &name, QString *why) {
     if (name == "." || name == "..") {
         if (why) {
-            *why = QCoreApplication::translate(
-                "MainWindow", "Invalid name: cannot be '.' or '..'.");
+            *why = QCoreApplication::translate("MainWindow",
+                                               "A name cannot be “.” or “..”.");
         }
         return false;
     }
     if (name.contains('/') || name.contains('\\')) {
         if (why) {
             *why = QCoreApplication::translate(
-                "MainWindow",
-                "Invalid name: cannot contain separators ('/' or '\\\\').");
+                "MainWindow", "A name cannot contain / or \\.");
         }
         return false;
     }
@@ -1037,8 +1115,8 @@ bool isValidEntryName(const QString &name, QString *why) {
         if (codePoint < 0x20u || codePoint == 0x7Fu) {
             if (why) {
                 *why = QCoreApplication::translate(
-                    "MainWindow",
-                    "Invalid name: cannot contain control characters.");
+                    "MainWindow", "A name cannot contain control characters, "
+                                  "such as line breaks.");
             }
             return false;
         }
@@ -1057,10 +1135,11 @@ bool isValidLocalEntryName(const QString &name, QString *why) {
         if (why) {
             *why = QCoreApplication::translate(
                 "MainWindow",
-                "Invalid name for this computer: Windows does not allow the "
-                "characters < > : \" | ? *, a final dot or space, or device "
-                "names such as CON, NUL or COM1, and can read a name such as "
-                "REPORT~1.TXT as another file's short name.");
+                "This name is not valid on this computer.\nWindows does not "
+                "allow < > : \" | ? *, a dot or a space at the end, or the "
+                "name of a device, such as CON, NUL or COM1. It can also take "
+                "a name such as REPORT~1.TXT for the short name of another "
+                "file.");
         }
         return false;
     }
@@ -1070,26 +1149,32 @@ bool isValidLocalEntryName(const QString &name, QString *why) {
 bool promptValidEntryName(QWidget *parent, const QString &dialogTitle,
                           const QString &labelText, const QString &initialValue,
                           QString &nameOut, EntryNameTarget target) {
-    bool inputAccepted = false;
-    const QString candidateName =
-        QInputDialog::getText(parent, dialogTitle, labelText, QLineEdit::Normal,
-                              initialValue, &inputAccepted);
-    if (!inputAccepted || candidateName.isEmpty())
-        return false;
-
-    QString invalidReason;
-    const bool valid =
-        target == EntryNameTarget::Local
-            ? isValidLocalEntryName(candidateName, &invalidReason)
-            : isValidEntryName(candidateName, &invalidReason);
-    if (!valid) {
+    QInputDialog dialog(parent);
+    dialog.setWindowTitle(dialogTitle);
+    dialog.setLabelText(labelText);
+    dialog.setOkButtonText(
+        initialValue.isEmpty()
+            ? QCoreApplication::translate("MainWindow", "Create")
+            : QCoreApplication::translate("MainWindow", "Rename"));
+    dialog.setTextValue(initialValue);
+    // Wide enough to read most names whole.
+    dialog.resize(400, dialog.sizeHint().height());
+    while (dialog.exec() == QDialog::Accepted) {
+        const QString name = dialog.textValue();
+        if (name.isEmpty() || name == initialValue)
+            return false;
+        QString problem;
+        if (target == EntryNameTarget::Local
+                ? isValidLocalEntryName(name, &problem)
+                : isValidEntryName(name, &problem)) {
+            nameOut = name;
+            return true;
+        }
         UiAlerts::warning(
             parent, QCoreApplication::translate("MainWindow", "Invalid name"),
-            invalidReason);
-        return false;
+            problem);
     }
-    nameOut = candidateName;
-    return true;
+    return false;
 }
 
 QString leftOutSummary(const LeftOutEntries &leftOut) {
@@ -1155,8 +1240,8 @@ QString shortRemoteError(const QString &raw, const QString &fallback) {
             "MainWindow", "You do not have permission on the server.");
     }
     if (lowercase.contains("read-only")) {
-        return QCoreApplication::translate("MainWindow",
-                                           "Location is read-only.");
+        return QCoreApplication::translate(
+            "MainWindow", "It is read-only: nothing can be changed there.");
     }
     if (lowercase.contains("no such file") || lowercase.contains("not found")) {
         return QCoreApplication::translate("MainWindow",

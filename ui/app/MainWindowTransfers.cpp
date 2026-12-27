@@ -666,7 +666,7 @@ void MainWindow::startLocalUploadDiscovery(
         return;
     }
     if (localRemoteRoots.isEmpty()) {
-        statusBar()->showMessage(tr("Nothing to upload."), 4000);
+        statusBar()->showMessage(tr("There is nothing to upload."), 4000);
         return;
     }
 

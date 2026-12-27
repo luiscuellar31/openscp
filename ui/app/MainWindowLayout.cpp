@@ -540,7 +540,8 @@ void MainWindow::createRightPanelActions() {
         if (!rightIsRemote_)
             return;
         if (openscpui::selectedRows(*rightView_).isEmpty()) {
-            statusBar()->showMessage(tr("Select items to download"), 2000);
+            statusBar()->showMessage(
+                tr("Select on the right what you want to download"), 2000);
             return;
         }
         downloadRightToLeft();
@@ -748,10 +749,15 @@ void MainWindow::reportAction(const openscpui::ActionReport &report) {
     // What said that it was under way is no longer true.
     statusBar()->clearMessage();
     lastActionCell_->setBlank(false);
+    // A failure says why in sight, and not only to who points at it.
+    const bool explained = report.needsAttention() && !report.detail.isEmpty();
     lastActionCell_->setContent(
-        resultIcon(report.result), report.text,
+        resultIcon(report.result),
+        explained
+            ? report.text + QStringLiteral(". ") + report.detail.simplified()
+            : report.text,
         QLocale().toString(QTime::currentTime(), QLocale::ShortFormat),
-        report.detail);
+        explained ? QString() : report.detail);
 }
 
 void MainWindow::followPanelModel(QAbstractItemModel *model) {

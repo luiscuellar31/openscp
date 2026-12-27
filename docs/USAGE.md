@@ -41,11 +41,11 @@ queue, as **Transfers** does in the main bar: it has all of them. The number on
 that button says how many are not finished. **Settings → General → Open the
 queue when transfers are added** opens it by itself.
 
-The status bar keeps what was done last, how it ended and at what time. When
-something fails, point at it to read why. On its right are the protocol in use,
-with a padlock or with a warning when the connection is not secure, and how long
-you have been connected. A connection that is not secure also has its warning
-over the files of the server.
+The status bar keeps what was done last, how it ended and at what time, and why
+when it failed. Point at it to read what does not fit. On its right are the
+protocol in use, with a padlock or with a warning when the connection is not
+secure, and how long you have been connected. A connection that is not secure
+also has its warning over the files of the server.
 
 A right click on the titles of a list shows or hides its columns. The names take
 the room that the other columns leave.

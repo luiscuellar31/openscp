@@ -140,8 +140,9 @@ void MainWindow::runLocalFsSelection(const QVector<QFileInfo> &sources,
         const QString from = sources.size() == 1 ? first.absoluteFilePath()
                                                  : first.absolutePath();
         const QString question =
-            tr("Move %n items?\nSource: %1\nDestination: %2\n"
-               "Items on another volume will be copied and then removed.",
+            tr("Move %n items?\nSource: %1\nDestination: %2\nIf they go to "
+               "another disk, they are copied first and deleted from here at "
+               "the end.",
                nullptr, pluralCount(sources.size()))
                 .arg(QDir::toNativeSeparators(from),
                      QDir::toNativeSeparators(destination.path()));
@@ -157,7 +158,7 @@ void MainWindow::runLocalFsSelection(const QVector<QFileInfo> &sources,
 
 void MainWindow::chooseLeftDir() {
     const QString dir = QFileDialog::getExistingDirectory(
-        this, tr("Select left folder"), leftPath_->path());
+        this, tr("Choose the folder of the left panel"), leftPath_->path());
     if (!dir.isEmpty())
         setLeftRoot(dir);
 }
@@ -165,9 +166,15 @@ void MainWindow::chooseLeftDir() {
 // Browse and set the right pane root directory (local mode).
 void MainWindow::chooseRightDir() {
     const QString dir = QFileDialog::getExistingDirectory(
-        this, tr("Select right folder"), rightPath_->path());
+        this, tr("Choose the folder of the right panel"), rightPath_->path());
     if (!dir.isEmpty())
         openRightFolder(dir);
+}
+
+void MainWindow::warnMissingFolder(const QString &title, const QString &path) {
+    UiAlerts::warning(this, title,
+                      tr("This folder does not exist.\n%1")
+                          .arg(QDir::toNativeSeparators(path)));
 }
 
 // Set the left pane root, validating the path and updating view/status.
@@ -182,8 +189,7 @@ void MainWindow::setLeftRoot(const QString &path) {
         refreshActionStates();
         updateFreeSpace();
     } else {
-        UiAlerts::warning(this, tr("Invalid path"),
-                          tr("Folder does not exist."));
+        warnMissingFolder(tr("This computer"), path);
     }
 }
 
@@ -200,8 +206,7 @@ void MainWindow::setRightRoot(const QString &path) {
         refreshRightPathNavigation();
         refreshActionStates();
     } else {
-        UiAlerts::warning(this, tr("Invalid path"),
-                          tr("Folder does not exist."));
+        warnMissingFolder(tr("This computer"), path);
     }
 }
 
@@ -244,8 +249,7 @@ void MainWindow::runLocalFsOperation(
     job.operation = operation;
     job.skipped = skippedCount;
     job.title = deleteSource ? tr("Move") : tr("Copy");
-    job.label = deleteSource ? tr("Moving selected items...")
-                             : tr("Copying selected items...");
+    job.label = deleteSource ? tr("Moving…") : tr("Copying…");
     for (const LocalFsPair &pair : pairs)
         job.paths.push_back(pair.sourcePath);
     job.step = [pairs,
@@ -373,8 +377,9 @@ void MainWindow::copyLeftToRight() {
         // Selection on the left panel (local source)
         const auto rows = openscpui::selectedRows(*leftView_);
         if (rows.isEmpty()) {
-            UiAlerts::information(this, tr("Copy"),
-                                  tr("No entries selected in the left panel."));
+            UiAlerts::information(
+                this, tr("Copy"),
+                tr("Select something in the left panel first."));
             return;
         }
 
@@ -418,15 +423,14 @@ void MainWindow::copyLeftToRight() {
     const QString dstDirPath = rightPath_->path();
     QDir dstDir(dstDirPath);
     if (!dstDir.exists()) {
-        UiAlerts::warning(this, tr("Invalid destination"),
-                          tr("Destination folder does not exist."));
+        warnMissingFolder(tr("Copy"), dstDirPath);
         return;
     }
 
     const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Copy"),
-                              tr("No entries selected in the left panel."));
+                              tr("Select something in the left panel first."));
         return;
     }
 
@@ -443,8 +447,9 @@ void MainWindow::moveLeftToRight() {
         }
         const auto rows = openscpui::selectedRows(*leftView_);
         if (rows.isEmpty()) {
-            UiAlerts::information(this, tr("Move"),
-                                  tr("No entries selected in the left panel."));
+            UiAlerts::information(
+                this, tr("Move"),
+                tr("Select something in the left panel first."));
             return;
         }
         QVector<QPair<QString, QString>> roots;
@@ -491,14 +496,13 @@ void MainWindow::moveLeftToRight() {
     const QString dstDirPath = rightPath_->path();
     QDir dstDir(dstDirPath);
     if (!dstDir.exists()) {
-        UiAlerts::warning(this, tr("Invalid destination"),
-                          tr("Destination folder does not exist."));
+        warnMissingFolder(tr("Move"), dstDirPath);
         return;
     }
     const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Move"),
-                              tr("No entries selected in the left panel."));
+                              tr("Select something in the left panel first."));
         return;
     }
     runLocalFsSelection(localEntries(leftModel_, rows), dstDir, true);
@@ -508,7 +512,7 @@ void MainWindow::deleteFromLeft() {
     const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.isEmpty()) {
         UiAlerts::information(this, tr("Delete"),
-                              tr("No entries selected in the left panel."));
+                              tr("Select something in the left panel first."));
         return;
     }
     runLocalDelete(localEntries(leftModel_, rows));
@@ -547,7 +551,7 @@ void MainWindow::runLocalDelete(const QVector<QFileInfo> &entries) {
     LocalFsJob job;
     job.operation = openscpui::EntryOperation::MoveToTrash;
     job.title = tr("Delete");
-    job.label = tr("Moving selected items to the Trash...");
+    job.label = tr("Moving to the Trash…");
     job.paths = paths;
     const auto notMoved = std::make_shared<QStringList>();
     job.step = [paths, notMoved](qsizetype index, QString &error,
@@ -590,7 +594,7 @@ void MainWindow::deleteLocalEntries(const QStringList &paths,
     LocalFsJob job;
     job.operation = openscpui::EntryOperation::Delete;
     job.title = tr("Delete");
-    job.label = tr("Deleting selected items...");
+    job.label = tr("Deleting…");
     job.paths = paths;
     job.step = [paths](qsizetype index, QString &error,
                        const std::function<bool()> &shouldCancel) {
@@ -640,8 +644,9 @@ void MainWindow::openLocalPathWithPreference(const QString &localPath) {
 
     QMessageBox box(this);
     UiAlerts::configure(box);
-    box.setWindowTitle(tr("Opening preference"));
-    box.setText(tr("How do you want to open this file?"));
+    box.setWindowTitle(tr("Open file"));
+    UiAlerts::setText(box, tr("What do you want to do with “%1”?")
+                               .arg(QFileInfo(localPath).fileName()));
     QPushButton *btnOpen = box.addButton(tr("Open file"), QMessageBox::NoRole);
     QPushButton *btnReveal =
         box.addButton(tr("Show folder"), QMessageBox::AcceptRole);
@@ -676,20 +681,19 @@ bool MainWindow::renameLocalSelectedEntry(const QFileInfo &selectedFileInfo) {
     QString newName;
     if (!promptValidEntryName(this, tr("Rename"), tr("New name:"),
                               selectedFileInfo.fileName(), newName,
-                              EntryNameTarget::Local) ||
-        newName == selectedFileInfo.fileName())
+                              EntryNameTarget::Local))
         return false;
     const QString newPath =
         QDir(selectedFileInfo.absolutePath()).filePath(newName);
-    bool renamed = QFile::rename(selectedFileInfo.absoluteFilePath(), newPath);
+    QFile entry(selectedFileInfo.absoluteFilePath());
+    bool renamed = entry.rename(newPath);
     if (!renamed)
         renamed = QDir(selectedFileInfo.absolutePath())
                       .rename(selectedFileInfo.absoluteFilePath(), newPath);
     if (!renamed) {
-        reportAction(
-            {tr("Could not rename %1").arg(selectedFileInfo.fileName()),
-             openscpui::ActionResult::Failed});
-        UiAlerts::critical(this, tr("Local"), tr("Could not rename."));
+        reportLocalNameFailure(
+            tr("Could not rename %1").arg(selectedFileInfo.fileName()), newPath,
+            entry.errorString());
         return false;
     }
     reportAction(
@@ -700,8 +704,7 @@ bool MainWindow::renameLocalSelectedEntry(const QFileInfo &selectedFileInfo) {
 void MainWindow::renameLeftSelected() {
     const auto rows = openscpui::selectedRows(*leftView_);
     if (rows.size() != 1) {
-        UiAlerts::information(this, tr("Rename"),
-                              tr("Select exactly one item."));
+        UiAlerts::information(this, tr("Rename"), tr("Select only one item."));
         return;
     }
     const QFileInfo selectedFileInfo = leftModel_->fileInfo(rows.first());
@@ -710,26 +713,36 @@ void MainWindow::renameLeftSelected() {
     setLeftRoot(leftPath_->path());
 }
 
+void MainWindow::reportLocalNameFailure(const QString &text,
+                                        const QString &path,
+                                        const QString &problem) {
+    const QString reason = newEntryProblem(path, problem);
+    reportAction({text, openscpui::ActionResult::Failed, reason});
+    UiAlerts::critical(this, tr("This computer"),
+                       text + QLatin1Char('\n') + reason);
+}
+
 bool MainWindow::createLocalDirectory(const QDir &base, const QString &name) {
-    if (base.mkpath(base.filePath(name))) {
-        reportAction({tr("Created the folder %1").arg(name)});
-        return true;
+    const QString path = base.filePath(name);
+    QString problem;
+    if (!createLocalFolder(path, &problem)) {
+        reportLocalNameFailure(tr("Could not create the folder %1").arg(name),
+                               path, problem);
+        return false;
     }
-    reportAction({tr("Could not create the folder %1").arg(name),
-                  openscpui::ActionResult::Failed});
-    UiAlerts::critical(this, tr("Local"), tr("Could not create folder."));
-    return false;
+    reportAction({tr("Created the folder %1").arg(name)});
+    return true;
 }
 
 bool MainWindow::createLocalFile(const QDir &base, const QString &name) {
     const QString path = base.filePath(name);
     const QFileInfo existing(path);
     if (existing.exists() || isLocalLink(existing)) {
-        if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("File exists"),
-                               tr("«%1» already exists.\nOverwriting it "
-                                  "deletes its contents.")
-                                   .arg(QDir::toNativeSeparators(path)),
-                               tr("Overwrite")))
+        if (!UiAlerts::confirm(
+                this, QMessageBox::NoIcon, tr("Already exists"),
+                tr("“%1” already exists.\nOverwriting it deletes its contents.")
+                    .arg(QDir::toNativeSeparators(path)),
+                tr("Overwrite")))
             return false;
         // Opening a link would empty the file it leads to.
         QFile::remove(path);
@@ -737,9 +750,8 @@ bool MainWindow::createLocalFile(const QDir &base, const QString &name) {
     // One that shows up meanwhile stays: nobody agreed to replace it.
     QFile newFile(path);
     if (!newFile.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
-        reportAction({tr("Could not create the file %1").arg(name),
-                      openscpui::ActionResult::Failed, newFile.errorString()});
-        UiAlerts::critical(this, tr("Local"), tr("Could not create file."));
+        reportLocalNameFailure(tr("Could not create the file %1").arg(name),
+                               path, newFile.errorString());
         return false;
     }
     newFile.close();

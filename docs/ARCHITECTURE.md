@@ -789,12 +789,12 @@ transfer-only connection, or the saved sites (`SavedSiteList`), which have no
 files for the commands and so never make that panel the active one.
 
 It builds the status bar too, where `reportAction()` keeps what was done last,
-how it ended, and when. Whoever carries out an action describes its end with an
-`ActionReport`: `describe()` words the operations on local and remote files, and
-`TransferUiController` adds up what the transfers of a batch did, also when the
-batch goes on after a pause or in the next connection. What is only true for a
-while goes through `QStatusBar::showMessage()`, which covers the last action
-meanwhile.
+how it ended, and when, with the reason of a failure. Whoever carries out an
+action describes its end with an `ActionReport`: `describe()` words the
+operations on local and remote files, and `TransferUiController` adds up what
+the transfers of a batch did, also when the batch goes on after a pause or in
+the next connection. What is only true for a while goes through
+`QStatusBar::showMessage()`, which covers the last action meanwhile.
 
 Questions go through `UiAlerts::confirm()`: one button names the action, and the
 other, which Enter and Esc choose, leaves things as they are. When a file

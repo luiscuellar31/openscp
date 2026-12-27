@@ -377,7 +377,7 @@ void MainWindow::downloadRightToLeft() {
             rows << rightRemoteModel_->index(rowIndex, kNameColumn);
         if (rows.isEmpty()) {
             UiAlerts::information(this, tr("Download"),
-                                  tr("Nothing to download."));
+                                  tr("There is nothing to download."));
             return;
         }
     }
@@ -386,15 +386,14 @@ void MainWindow::downloadRightToLeft() {
 
 std::optional<QDir> MainWindow::chooseDownloadFolder() {
     const QString picked = QFileDialog::getExistingDirectory(
-        this, tr("Select destination folder (local)"),
+        this, tr("Choose the folder to save in"),
         downloadDir_.isEmpty() ? QDir::homePath() : downloadDir_);
     if (picked.isEmpty())
         return std::nullopt;
     downloadDir_ = picked;
     QDir folder(downloadDir_);
     if (!folder.exists()) {
-        UiAlerts::warning(this, tr("Invalid destination"),
-                          tr("Destination folder does not exist."));
+        warnMissingFolder(tr("Download"), downloadDir_);
         return std::nullopt;
     }
     return folder;
@@ -440,14 +439,12 @@ void MainWindow::downloadRemoteRows(const QModelIndexList &rows,
 void MainWindow::copyRightToLeft() {
     QDir dst(leftPath_->path());
     if (!dst.exists()) {
-        UiAlerts::warning(
-            this, tr("Invalid destination"),
-            tr("The destination folder (left panel) does not exist."));
+        warnMissingFolder(tr("Copy"), dst.path());
         return;
     }
     const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.isEmpty()) {
-        UiAlerts::information(this, tr("Copy"), tr("Nothing selected."));
+        UiAlerts::information(this, tr("Copy"), tr("Select something first."));
         return;
     }
 
@@ -471,14 +468,12 @@ void MainWindow::copyRightToLeft() {
 void MainWindow::moveRightToLeft() {
     const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.isEmpty()) {
-        UiAlerts::information(this, tr("Move"), tr("Nothing selected."));
+        UiAlerts::information(this, tr("Move"), tr("Select something first."));
         return;
     }
     QDir dst(leftPath_->path());
     if (!dst.exists()) {
-        UiAlerts::warning(
-            this, tr("Invalid destination"),
-            tr("The destination folder (left panel) does not exist."));
+        warnMissingFolder(tr("Move"), dst.path());
         return;
     }
 
@@ -515,7 +510,7 @@ void MainWindow::uploadViaDialog() {
         uploadDir_.isEmpty() ? QDir::homePath() : uploadDir_;
     if (scpMode) {
         const QStringList picks = QFileDialog::getOpenFileNames(
-            this, tr("Select files to upload"), startDir);
+            this, tr("Choose files to upload"), startDir);
         if (picks.isEmpty())
             return;
         uploadDir_ = QFileInfo(picks.first()).dir().absolutePath();
@@ -545,7 +540,7 @@ void MainWindow::uploadViaDialog() {
     }
     const openscpui::PlatformFilePickerResult selection =
         uploadSourcePicker_->selectUploadSources(
-            this, tr("Select files or folders to upload"), startDir);
+            this, tr("Choose files or folders to upload"), startDir);
     if (selection.failed()) {
         UiAlerts::warning(this, tr("Upload"), selection.errorMessage);
         return;
@@ -569,7 +564,7 @@ void MainWindow::uploadViaDialog() {
              joinRemotePath(remoteBase, selectedPathInfo.fileName())});
     }
     if (roots.isEmpty()) {
-        statusBar()->showMessage(tr("Nothing to upload."), 4000);
+        statusBar()->showMessage(tr("There is nothing to upload."), 4000);
         return;
     }
     startLocalUploadDiscovery(roots, false);
@@ -624,8 +619,7 @@ void MainWindow::newFileRight() {
 void MainWindow::renameRightSelected() {
     const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.size() != 1) {
-        UiAlerts::information(this, tr("Rename"),
-                              tr("Select exactly one item."));
+        UiAlerts::information(this, tr("Rename"), tr("Select only one item."));
         return;
     }
     if (rightIsRemote_) {
@@ -633,17 +627,10 @@ void MainWindow::renameRightSelected() {
             return;
         const QString folder = rightRemoteModel_->rootPath();
         const QString oldName = rightRemoteModel_->nameAt(rows.first());
-        bool inputAccepted = false;
-        const QString newName =
-            QInputDialog::getText(this, tr("Rename"), tr("New name:"),
-                                  QLineEdit::Normal, oldName, &inputAccepted);
-        if (!inputAccepted || newName.isEmpty() || newName == oldName)
+        QString newName;
+        if (!promptValidEntryName(this, tr("Rename"), tr("New name:"), oldName,
+                                  newName))
             return;
-        QString invalidReason;
-        if (!isValidEntryName(newName, &invalidReason)) {
-            UiAlerts::warning(this, tr("Invalid name"), invalidReason);
-            return;
-        }
         remoteActionController_->rename(folder, oldName, newName);
     } else {
         const QFileInfo selectedFileInfo =
@@ -657,7 +644,8 @@ void MainWindow::renameRightSelected() {
 void MainWindow::deleteRightSelected() {
     const auto rows = openscpui::selectedRows(*rightView_);
     if (rows.isEmpty()) {
-        UiAlerts::information(this, tr("Delete"), tr("Nothing selected."));
+        UiAlerts::information(this, tr("Delete"),
+                              tr("Select something first."));
         return;
     }
     if (rightIsRemote_) {

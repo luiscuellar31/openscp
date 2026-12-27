@@ -1445,8 +1445,9 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
                "two folders should have a file with the same name");
     const auto onlyFirstCopied = [&] {
         return openscp::testsupport::waitUntil([&] {
-                   return lastAction(window) ==
-                          QStringLiteral("Copied 1 items, 1 failed");
+                   return lastAction(window).startsWith(QStringLiteral(
+                       "Copied 1 items, 1 failed. There is already something "
+                       "with that name."));
                }) &&
                read(twin) == "first";
     };
@@ -1693,7 +1694,8 @@ OPENSCP_TEST(testTheStatusBarKeepsWhatWasDoneLast, test) {
                    !when->text().isEmpty(),
                "it should say what was done and when: " +
                    lastAction(window).toStdString());
-    const QString message = QStringLiteral("Select items to download");
+    const QString message =
+        QStringLiteral("Select on the right what you want to download");
     window.statusBar()->showMessage(message, 60000);
     test.check(lastAction(window) == message && !when->isVisible(),
                "a message of the moment should be read in its place");
@@ -2516,7 +2518,8 @@ OPENSCP_TEST(testLocalCommandsKeepToTheEntriesTheyAskedAbout, test) {
         test.check(openscp::testsupport::waitUntil([&] {
                        const QString ended = lastAction(window);
                        return ended == QStringLiteral("Deleted 5 items") ||
-                              ended == QStringLiteral("Could not move 5 items");
+                              ended.startsWith(
+                                  QStringLiteral("Could not move 5 items. "));
                    }),
                    name + " should end: " + lastAction(window).toStdString());
         test.check(folder.entryList(QDir::Files).size() == 40 &&
@@ -2925,6 +2928,7 @@ OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
         if (!openFolder(test, pathBar, folder))
             return;
         auto *model = qobject_cast<QFileSystemModel *>(view->model());
+        QString keptName;
         const auto renameSelected = [&](const QString &selectedPath,
                                         const QString &newName,
                                         QMessageBox::Icon &alertIcon,
@@ -2955,10 +2959,19 @@ OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
                 QTimer::singleShot(0, &window, [&] {
                     auto *alert = qobject_cast<QMessageBox *>(
                         QApplication::activeModalWidget());
-                    if (alert) {
-                        alertIcon = alert->icon();
-                        alert->accept();
-                    }
+                    if (!alert)
+                        return;
+                    alertIcon = alert->icon();
+                    // A name that is not valid is asked for again.
+                    QTimer::singleShot(0, &window, [&] {
+                        auto *again = qobject_cast<QInputDialog *>(
+                            QApplication::activeModalWidget());
+                        if (again) {
+                            keptName = again->textValue();
+                            again->reject();
+                        }
+                    });
+                    alert->accept();
                 });
                 prompt->accept();
             });
@@ -2969,14 +2982,18 @@ OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
         };
 
         QMessageBox::Icon alertIcon = QMessageBox::NoIcon;
-        const bool invoked = renameSelected(
-            sourcePath, "../escaped-" + folderName + ".txt", alertIcon, true);
+        const QString escapedName = "../escaped-" + folderName + ".txt";
+        const bool invoked =
+            renameSelected(sourcePath, escapedName, alertIcon, true);
         const QString escapedPath =
             QDir(temporary.path()).filePath("escaped-" + folderName + ".txt");
         test.check(invoked && alertIcon == QMessageBox::Warning &&
                        QFile::exists(sourcePath) && !QFile::exists(escapedPath),
                    "local rename should reject parent traversal before moving "
                    "a selected file");
+        test.check(keptName == escapedName,
+                   "the name to correct should not have to be written again: " +
+                       keptName.toStdString());
 
         alertIcon = QMessageBox::NoIcon;
         const bool canceled =
@@ -3014,6 +3031,89 @@ OPENSCP_TEST(testLocalRenameValidatesNamesInBothPanes, test) {
 
     checkPane(parts.leftPath, parts.leftView, "renameLeftSelected", "left");
     checkPane(parts.rightPath, parts.rightView, "renameRightSelected", "right");
+}
+
+// "New folder" said that it had created one that was already there, and the
+// other failures gave no reason.
+OPENSCP_TEST(testALocalNameThatFailsSaysWhy, test) {
+    TemporaryDir temporary;
+    configureMainWindowSettings(settingsRootPath);
+    const QDir base(temporary.path());
+    const QString notes = base.filePath(QStringLiteral("notes.txt"));
+    QFile file(notes);
+    const bool created = base.mkpath(QStringLiteral("photos")) &&
+                         file.open(QIODevice::WriteOnly) &&
+                         file.write("kept") == 4;
+    test.check(created, "the panel needs a folder and a file");
+    if (!created)
+        return;
+    file.close();
+
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    if (!openFolder(test, parts.leftPath, base.path()))
+        return;
+    const auto *model =
+        qobject_cast<QFileSystemModel *>(parts.leftView->model());
+    test.check(openscp::testsupport::waitUntil(
+                   [&] { return model->index(notes).isValid(); },
+                   std::chrono::milliseconds(3000)),
+               "the panel should list the file");
+
+    const auto fails = [&](const char *command, const QString &name,
+                           const QString &action, const QString &reason) {
+        QString alert;
+        QTimer answers;
+        QObject::connect(&answers, &QTimer::timeout, &window, [&] {
+            QWidget *dialog = QApplication::activeModalWidget();
+            if (auto *prompt = qobject_cast<QInputDialog *>(dialog)) {
+                prompt->setTextValue(name);
+                prompt->accept();
+            } else if (auto *box = qobject_cast<QMessageBox *>(dialog)) {
+                alert = wordsOf(*box);
+                box->accept();
+            }
+        });
+        answers.start(5);
+        QMetaObject::invokeMethod(&window, command);
+        answers.stop();
+        test.check(
+            alert == action + u'\n' + reason &&
+                lastAction(window) == action + QStringLiteral(". ") + reason,
+            std::string(command) + " said: " + alert.toStdString() +
+                ", and the status bar: " + lastAction(window).toStdString());
+    };
+
+    const QString taken =
+        QStringLiteral("There is already something with that name.");
+    fails("newDirLeft", QStringLiteral("photos"),
+          QStringLiteral("Could not create the folder photos"), taken);
+    parts.leftView->selectionModel()->select(
+        model->index(notes),
+        QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    fails("renameLeftSelected", QStringLiteral("photos"),
+          QStringLiteral("Could not rename notes.txt"), taken);
+    test.check(file.open(QIODevice::ReadOnly) && file.readAll() == "kept",
+               "the file should stay as it was");
+#ifndef Q_OS_WIN
+    const QFileDevice::Permissions before = QFile::permissions(base.path());
+    QFile::setPermissions(base.path(),
+                          QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+    // Nothing keeps root from writing in a folder.
+    if (!QFileInfo(base.path()).isWritable()) {
+        const QString denied =
+            QStringLiteral("You do not have permission on this computer.");
+        fails("newDirLeft", QStringLiteral("music"),
+              QStringLiteral("Could not create the folder music"), denied);
+        fails("newFileLeft", QStringLiteral("list.txt"),
+              QStringLiteral("Could not create the file list.txt"), denied);
+        fails("renameLeftSelected", QStringLiteral("list.txt"),
+              QStringLiteral("Could not rename notes.txt"), denied);
+    }
+    QFile::setPermissions(base.path(), before);
+#endif
 }
 
 #ifdef Q_OS_WIN

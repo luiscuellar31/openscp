@@ -56,7 +56,7 @@ They are first downloaded to a temporary folder.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="425"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="424"/>
         <source>Download %n items and delete them from the server?
 Source: %1
 Destination: %2</source>
@@ -70,7 +70,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="541"/>
+        <location filename="../ui/app/MainWindowRemoteOps.cpp" line="536"/>
         <source>Queued: %n uploads</source>
         <translation>
             <numerusform>Queued: %n upload</numerusform>
@@ -240,7 +240,7 @@ It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="798"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="804"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -248,7 +248,7 @@ It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="802"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="808"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -256,12 +256,11 @@ It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="143"/>
         <source>Move %n items?
 Source: %1
 Destination: %2
 Items on another volume will be copied and then removed.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>Move %n item?
 Source: %1
 Destination: %2
@@ -273,7 +272,24 @@ Items on another volume will be copied and then removed.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="466"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="143"/>
+        <source>Move %n items?
+Source: %1
+Destination: %2
+If they go to another disk, they are copied first and deleted from here at the end.</source>
+        <translation>
+            <numerusform>Move %n item?
+Source: %1
+Destination: %2
+If it goes to another disk, it is copied first and deleted from here at the end.</numerusform>
+            <numerusform>Move %n items?
+Source: %1
+Destination: %2
+If they go to another disk, they are copied first and deleted from here at the end.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="471"/>
         <source>Upload %n items and delete them from this computer?
 Source: %1
 Destination: %2</source>
@@ -287,7 +303,7 @@ Destination: %2</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="473"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="478"/>
         <source>Upload %n items to the server?
 Source: %1
 Destination: %2
@@ -304,7 +320,7 @@ The originals stay on this computer: on this system OpenSCP cannot delete them w
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="532"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="536"/>
         <source>Permanently delete %n items from this folder on this computer?
 %1</source>
         <translation>
@@ -315,7 +331,7 @@ The originals stay on this computer: on this system OpenSCP cannot delete them w
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="574"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="578"/>
         <source>Permanently delete %n items?
 They could not be moved to the Trash:
 %1</source>
@@ -342,7 +358,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLocalOps.cpp" line="541"/>
+        <location filename="../ui/app/MainWindowLocalOps.cpp" line="545"/>
         <source>Move %n items from this folder to the Trash?
 %1</source>
         <translation>
@@ -542,7 +558,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="226"/>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="225"/>
         <source>Permanently delete %n items from this folder on the server?
 %1</source>
         <translation>
@@ -561,7 +577,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1098"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1183"/>
         <source>%Ln items with invalid names</source>
         <translation>
             <numerusform>%Ln item with an invalid name</numerusform>
@@ -569,7 +585,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1103"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1188"/>
         <source>%Ln folders that could not be read</source>
         <translation>
             <numerusform>%Ln folder that could not be read</numerusform>
@@ -577,7 +593,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1108"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1193"/>
         <source>%Ln items that could not be read</source>
         <translation>
             <numerusform>%Ln item that could not be read</numerusform>
@@ -585,7 +601,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1113"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1198"/>
         <source>%Ln links</source>
         <translation>
             <numerusform>%Ln link</numerusform>
@@ -593,7 +609,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1117"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1202"/>
         <source>%Ln system files</source>
         <translation>
             <numerusform>%Ln system file</numerusform>
@@ -601,7 +617,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1122"/>
+        <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1207"/>
         <source>the contents of %Ln folders that are too deep</source>
         <translation>
             <numerusform>the contents of %Ln folder that is too deep</numerusform>

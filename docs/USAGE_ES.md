@@ -42,11 +42,11 @@ lado, abre la cola, igual que **Transferencias** en la barra principal: ahí est
 todas. El número sobre ese botón dice cuántas faltan por terminar. **Ajustes →
 General → Abrir la cola al añadir transferencias** hace que se abra sola.
 
-La barra de estado conserva lo último que se hizo, cómo terminó y a qué hora. Si
-algo falla, deja el puntero encima para leer el motivo. A su derecha están el
-protocolo en uso, con un candado o con una advertencia si la conexión no es
-segura, y el tiempo que llevas conectado. Una conexión que no es segura también
-tiene su advertencia sobre los archivos del servidor.
+La barra de estado conserva lo último que se hizo, cómo terminó y a qué hora, y
+el motivo cuando falla. Deja el puntero encima para leer lo que no quepa. A su
+derecha están el protocolo en uso, con un candado o con una advertencia si la
+conexión no es segura, y el tiempo que llevas conectado. Una conexión que no es
+segura también tiene su advertencia sobre los archivos del servidor.
 
 Un clic derecho en los títulos de una lista muestra u oculta sus columnas. Los
 nombres ocupan el espacio que dejan las demás.

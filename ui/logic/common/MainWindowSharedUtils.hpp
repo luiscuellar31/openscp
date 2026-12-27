@@ -25,6 +25,13 @@ struct PathDepthComparator {
     bool operator()(const QString &left, const QString &right) const;
 };
 
+// Creates a folder, and fails when something with that name is there already.
+bool createLocalFolder(const QString &path, QString *error = nullptr);
+
+// Why nothing could be created at `path`, or renamed to it: `problem`, unless
+// there is a plainer reason.
+QString newEntryProblem(const QString &path, const QString &problem);
+
 enum class LocalRenameResult { Moved, CrossDevice, Failed };
 
 // Attempts only the filesystem's native rename operation. Callers can choose
@@ -93,6 +100,8 @@ bool isValidLocalEntryName(const QString &name, QString *why = nullptr);
 
 // Where a name typed in promptValidEntryName() will be used.
 enum class EntryNameTarget { Remote, Local };
+// Asks for a name, and again while it is not valid. False when there is no name
+// to use: the user canceled, or left it empty or as it was.
 bool promptValidEntryName(QWidget *parent, const QString &dialogTitle,
                           const QString &labelText, const QString &initialValue,
                           QString &nameOut,

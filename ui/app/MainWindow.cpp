@@ -1048,10 +1048,10 @@ void MainWindow::closeEvent(QCloseEvent *e) {
     }
     if (localFsJobsInFlight_.load() > 0) {
         if (!UiAlerts::confirm(
-                this, QMessageBox::NoIcon, tr("Local operations running"),
-                tr("Local copies, moves or deletions are still running.\n\nIf "
-                   "you stop them, what they already did is not undone, and "
-                   "the rest stays as it was."),
+                this, QMessageBox::NoIcon, tr("Still working"),
+                tr("OpenSCP is still copying, moving or deleting files on this "
+                   "computer.\n\nIf you stop it, what is already done is not "
+                   "undone, and the rest stays as it was."),
                 tr("Stop and quit"))) {
             e->ignore();
             return;

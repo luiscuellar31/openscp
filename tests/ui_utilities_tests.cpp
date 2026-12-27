@@ -896,7 +896,7 @@ OPENSCP_TEST(testLocalCopiesReplaceOnlyWhatWasAgreed, test) {
                    name + " should have its files");
         QString error;
         test.check(!operation(source, target, error, {}, false) &&
-                       error.contains(target) &&
+                       error.contains(QDir::toNativeSeparators(target)) &&
                        readLocalFile(target) == "kept" &&
                        readLocalFile(source) == "new" &&
                        root.entryList(QDir::Files | QDir::Hidden).size() == 2,
@@ -990,8 +990,10 @@ OPENSCP_TEST(testLocalCopiesLeaveNothingOut, test) {
     const QByteArray lockedPath = QFile::encodeName(locked);
     QString error;
     ::chmod(lockedPath.constData(), 0);
-    test.check(!copyLocalEntry(source, copy, error) && error.contains(locked) &&
-                   !QFileInfo::exists(copy),
+    const QString denied =
+        QStringLiteral("You do not have permission on this computer.\n");
+    test.check(!copyLocalEntry(source, copy, error) &&
+                   error == denied + locked && !QFileInfo::exists(copy),
                "a copy should name the folder that it cannot read: " +
                    error.toStdString());
     ::chmod(lockedPath.constData(), 0700);
@@ -999,6 +1001,28 @@ OPENSCP_TEST(testLocalCopiesLeaveNothingOut, test) {
                    readLocalFile(copy + QStringLiteral("/locked/data")) == "x",
                "a folder that can be read should be copied whole: " +
                    error.toStdString());
+
+    // Neither a folder nor a file goes where nothing can be written, and the
+    // name of the unfinished copy says nothing to the user.
+    const QString full = root.filePath(QStringLiteral("full"));
+    test.check(root.mkpath(full), "the copies should have a destination");
+    ::chmod(QFile::encodeName(full).constData(), 0500);
+    const QString file = locked + QStringLiteral("/data");
+    test.check(!copyLocalEntry(source, full + QStringLiteral("/copy"), error) &&
+                   error == denied + full + QStringLiteral("/copy"),
+               "a folder that cannot be created should have its reason: " +
+                   error.toStdString());
+    test.check(!copyLocalEntry(file, full + QStringLiteral("/data"), error) &&
+                   error == denied + file,
+               "a file that cannot be copied should have its reason: " +
+                   error.toStdString());
+    ::chmod(QFile::encodeName(full).constData(), 0700);
+    ::chmod(QFile::encodeName(file).constData(), 0);
+    test.check(!copyLocalEntry(file, full + QStringLiteral("/data"), error) &&
+                   error == denied + file,
+               "a file that cannot be read should have its reason: " +
+                   error.toStdString());
+    ::chmod(QFile::encodeName(file).constData(), 0600);
 
     // Not every disk takes a name like this one, which Qt cannot write.
     if (std::ofstream(nativePath(source) / "caf\xE9")) {

@@ -214,6 +214,10 @@ class MainWindow : public QMainWindow {
     bool createLocalDirectory(const QDir &base, const QString &name);
     bool createLocalFile(const QDir &base, const QString &name);
     bool renameLocalSelectedEntry(const QFileInfo &selectedFileInfo);
+    void warnMissingFolder(const QString &title, const QString &path);
+    // Says that nothing could be created at `path`, or renamed to it, and why.
+    void reportLocalNameFailure(const QString &text, const QString &path,
+                                const QString &problem);
     void requestRemoteListing(const QString &path, bool refresh,
                               bool initialLoad = false);
 

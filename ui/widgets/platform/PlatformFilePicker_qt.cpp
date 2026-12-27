@@ -20,7 +20,7 @@ class QtPlatformFilePicker final : public PlatformFilePicker {
             QStringList paths = QFileDialog::getOpenFileNames(
                 parent,
                 QCoreApplication::translate("PlatformFilePicker",
-                                            "Select files to upload"),
+                                            "Choose files to upload"),
                 initialDirectory);
             if (paths.isEmpty()) {
                 return {PlatformFilePickerResult::Status::Canceled, {}, {}};
@@ -33,7 +33,7 @@ class QtPlatformFilePicker final : public PlatformFilePicker {
             const QString folder = QFileDialog::getExistingDirectory(
                 parent,
                 QCoreApplication::translate("PlatformFilePicker",
-                                            "Select a folder to upload"),
+                                            "Choose a folder to upload"),
                 initialDirectory, QFileDialog::ShowDirsOnly);
             if (folder.isEmpty()) {
                 return {PlatformFilePickerResult::Status::Canceled, {}, {}};

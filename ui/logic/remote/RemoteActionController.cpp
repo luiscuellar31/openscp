@@ -174,11 +174,10 @@ void RemoteActionController::createFile(const QString &basePath,
             if (result.found &&
                 !UiAlerts::confirm(
                     context_.dialogParent, QMessageBox::NoIcon,
-                    QCoreApplication::translate("MainWindow", "File exists"),
-                    QCoreApplication::translate("MainWindow",
-                                                "«%1» already exists.\n"
-                                                "Overwriting it deletes its "
-                                                "contents.")
+                    QCoreApplication::translate("MainWindow", "Already exists"),
+                    QCoreApplication::translate(
+                        "MainWindow", "“%1” already exists.\nOverwriting it "
+                                      "deletes its contents.")
                         .arg(remotePath),
                     QCoreApplication::translate("MainWindow", "Overwrite"))) {
                 return;
