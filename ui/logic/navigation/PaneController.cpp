@@ -8,7 +8,6 @@
 #include "logic/remote/RemoteModel.hpp"
 #include "logic/remote/RemoteOperationController.hpp"
 
-#include <QAbstractButton>
 #include <QAbstractItemModel>
 #include <QAbstractItemView>
 #include <QCheckBox>
@@ -17,7 +16,7 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileInfo>
-#include <QFrame>
+#include <QFormLayout>
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
@@ -37,45 +36,65 @@ namespace openscpui {
 namespace {
 
 constexpr int kMaximumSearchMatches = 5000;
+constexpr int kDialogWidth = 480;
 
 struct SearchRequest {
     QString pattern;
     bool recursive = false;
 };
 
-bool promptSearch(QWidget *parent, const QString &panelLabel,
+// Wide enough for its title, and as high as its texts need then.
+void fitDialog(QDialog &dialog) {
+    QSize size = dialog.sizeHint().expandedTo(QSize(kDialogWidth, 0));
+    if (dialog.hasHeightForWidth())
+        size.setHeight(dialog.heightForWidth(size.width()));
+    dialog.setMinimumSize(size);
+    dialog.resize(size);
+}
+
+// Folders and the names in them come from the server too: show them as text,
+// not markup.
+QLabel *textLabel(const QString &text, QWidget *parent) {
+    auto *label = new QLabel(text, parent);
+    label->setTextFormat(Qt::PlainText);
+    label->setWordWrap(true);
+    return label;
+}
+
+bool promptSearch(QWidget *parent, const QString &folder,
                   SearchRequest *request) {
     if (!request)
         return false;
 
     QDialog dialog(parent);
     dialog.setWindowTitle(
-        QCoreApplication::translate("MainWindow", "Search items (%1)")
-            .arg(panelLabel));
+        QCoreApplication::translate("MainWindow", "Find files"));
     auto *layout = new QVBoxLayout(&dialog);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(8);
-
-    auto *help = new QLabel(
-        QCoreApplication::translate(
-            "MainWindow",
-            "Pattern accepts wildcard (*, ?) or regex.\nExamples: *report*, "
-            "report, ^report_.*\\.pdf$"),
-        &dialog);
-    help->setWordWrap(true);
-    layout->addWidget(help);
+    auto *form = new QFormLayout;
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    layout->addLayout(form);
 
     auto *pattern = new QLineEdit(&dialog);
     pattern->setPlaceholderText(
-        QCoreApplication::translate("MainWindow", "e.g. *report*"));
+        QCoreApplication::translate("MainWindow", "e.g. report or *.pdf"));
     pattern->setClearButtonEnabled(true);
-    layout->addWidget(pattern);
+    form->addRow(QCoreApplication::translate("MainWindow", "Name:"), pattern);
+    const QString hint = QCoreApplication::translate(
+        "MainWindow",
+        "Write part of the name, or use * for any text and ? for one "
+        "character. Regular expressions work too, such as ^report_.*\\.pdf$.");
+    pattern->setAccessibleDescription(hint);
+    QLabel *hintLabel = textLabel(hint, &dialog);
+    hintLabel->setForegroundRole(QPalette::PlaceholderText);
+    form->addRow(QString(), hintLabel);
+    form->addRow(QCoreApplication::translate("MainWindow", "Search in:"),
+                 textLabel(folder, &dialog));
 
     auto *recursive =
         new QCheckBox(QCoreApplication::translate(
-                          "MainWindow", "Search recursively in subfolders"),
+                          "MainWindow", "Also search in the subfolders"),
                       &dialog);
-    layout->addWidget(recursive);
+    form->addRow(QString(), recursive);
 
     auto *buttons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -85,20 +104,16 @@ bool promptSearch(QWidget *parent, const QString &panelLabel,
                      &QDialog::reject);
     layout->addWidget(buttons);
 
-    QAbstractButton *acceptButton = buttons->button(QDialogButtonBox::Ok);
-    if (acceptButton)
-        acceptButton->setEnabled(false);
+    QPushButton *findButton = buttons->button(QDialogButtonBox::Ok);
+    findButton->setText(QCoreApplication::translate("MainWindow", "Find"));
+    findButton->setEnabled(false);
     QObject::connect(pattern, &QLineEdit::textChanged, &dialog,
-                     [acceptButton](const QString &text) {
-                         if (acceptButton)
-                             acceptButton->setEnabled(
-                                 !text.trimmed().isEmpty());
+                     [findButton](const QString &text) {
+                         findButton->setEnabled(!text.trimmed().isEmpty());
                      });
 
     pattern->setFocus();
-    dialog.adjustSize();
-    dialog.setMinimumSize(dialog.sizeHint());
-    dialog.resize(dialog.sizeHint());
+    fitDialog(dialog);
     if (dialog.exec() != QDialog::Accepted)
         return false;
 
@@ -107,45 +122,42 @@ bool promptSearch(QWidget *parent, const QString &panelLabel,
     return !request->pattern.isEmpty();
 }
 
-void showSearchResults(QWidget *parent, const QString &panelLabel,
-                       const QString &basePath,
+// Tells what could not be looked at, after `text`.
+QString withUnreadFolders(const QString &text, int unreadFolders,
+                          const QString &separator) {
+    if (unreadFolders <= 0)
+        return text;
+    return text + separator +
+           QCoreApplication::translate("MainWindow",
+                                       "%Ln folders could not be read", nullptr,
+                                       unreadFolders);
+}
+
+void showSearchResults(QWidget *parent, const QString &folder,
                        const QVector<QPair<QString, bool>> &rows,
-                       int scanErrors, bool canceled, bool truncated) {
+                       int unreadFolders, bool canceled, bool truncated) {
     QDialog dialog(parent);
     dialog.setWindowTitle(
-        QCoreApplication::translate("MainWindow", "Search results (%1)")
-            .arg(panelLabel));
-
+        QCoreApplication::translate("MainWindow", "Search results"));
     auto *layout = new QVBoxLayout(&dialog);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(8);
 
     QString summary =
-        QCoreApplication::translate("MainWindow", "Base: %1\nMatches: %2")
-            .arg(basePath, QString::number(rows.size()));
-    if (scanErrors > 0) {
-        summary += QStringLiteral("\n") +
-                   QCoreApplication::translate("MainWindow", "Scan errors: %1")
-                       .arg(scanErrors);
-    }
-    if (canceled)
-        summary += QStringLiteral("\n") +
-                   QCoreApplication::translate("MainWindow",
-                                               "Search canceled by user.");
+        QCoreApplication::translate("MainWindow", "%Ln items found in %1",
+                                    nullptr, pluralCount(rows.size()))
+            .arg(folder);
     if (truncated) {
-        summary += QStringLiteral("\n") +
-                   QCoreApplication::translate(
-                       "MainWindow", "Results truncated to safety limit.");
+        summary +=
+            QLatin1Char('\n') +
+            QCoreApplication::translate(
+                "MainWindow", "The search stopped there. There may be more.");
     }
-
-    auto *summaryLabel = new QLabel(summary, &dialog);
-    // The folder's name comes from the server: show it as text, not markup.
-    summaryLabel->setTextFormat(Qt::PlainText);
-    summaryLabel->setWordWrap(true);
-    summaryLabel->setFrameStyle(static_cast<int>(QFrame::StyledPanel) |
-                                static_cast<int>(QFrame::Plain));
-    summaryLabel->setMargin(8);
-    layout->addWidget(summaryLabel);
+    summary = withUnreadFolders(summary, unreadFolders, QStringLiteral("\n"));
+    if (canceled) {
+        summary += QLatin1Char('\n') +
+                   QCoreApplication::translate(
+                       "MainWindow", "The search was canceled before it ended");
+    }
+    layout->addWidget(textLabel(summary, &dialog));
 
     auto *list = new QListWidget(&dialog);
     list->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -166,9 +178,7 @@ void showSearchResults(QWidget *parent, const QString &panelLabel,
                      &QDialog::reject);
     layout->addWidget(buttons);
 
-    dialog.adjustSize();
-    dialog.setMinimumSize(dialog.sizeHint());
-    dialog.resize(dialog.sizeHint());
+    fitDialog(dialog);
     dialog.exec();
 }
 
@@ -178,50 +188,27 @@ void showStatus(const PaneController::SearchContext &context,
         context.statusBar->showMessage(message, timeoutMs);
 }
 
+QString nothingFound() {
+    return QCoreApplication::translate("MainWindow",
+                                       "Nothing found with that name");
+}
+
 void reportResults(const PaneController::SearchContext &context,
-                   const QString &basePath,
-                   const QVector<QPair<QString, bool>> &matches, int scanErrors,
-                   bool canceled, bool truncated) {
-    if (matches.isEmpty()) {
-        QString message =
-            canceled ? QCoreApplication::translate("MainWindow",
-                                                   "Search canceled in %1.")
-                           .arg(context.panelLabel)
-                     : QCoreApplication::translate(
-                           "MainWindow", "No recursive matches found in %1.")
-                           .arg(context.panelLabel);
-        if (scanErrors > 0) {
-            message += QStringLiteral("  ") +
-                       QCoreApplication::translate("MainWindow",
-                                                   "Folders with errors: %1")
-                           .arg(scanErrors);
-        }
-        showStatus(context, message, 5000);
+                   const QString &folder,
+                   const QVector<QPair<QString, bool>> &matches,
+                   int unreadFolders, bool canceled, bool truncated) {
+    if (!matches.isEmpty()) {
+        showSearchResults(context.dialogParent, folder, matches, unreadFolders,
+                          canceled, truncated);
         return;
     }
-
-    showSearchResults(context.dialogParent, context.panelLabel, basePath,
-                      matches, scanErrors, canceled, truncated);
-    QString message = QCoreApplication::translate(
-                          "MainWindow", "Found %n recursive matches in %1.",
-                          nullptr, pluralCount(matches.size()))
-                          .arg(context.panelLabel);
-    if (truncated) {
-        message +=
-            QStringLiteral("  ") +
-            QCoreApplication::translate("MainWindow", "Results limited to %1.")
-                .arg(kMaximumSearchMatches);
-    }
-    if (scanErrors > 0) {
-        message +=
-            QStringLiteral("  ") +
-            QCoreApplication::translate("MainWindow", "Folders with errors: %1")
-                .arg(scanErrors);
-    }
-    if (canceled)
-        message += QStringLiteral("  ") +
-                   QCoreApplication::translate("MainWindow", "(Canceled)");
-    showStatus(context, message, 6000);
+    const QString message =
+        canceled ? QCoreApplication::translate("MainWindow",
+                                               "The search was canceled")
+                 : nothingFound();
+    showStatus(context,
+               withUnreadFolders(message, unreadFolders, QStringLiteral(". ")),
+               5000);
 }
 
 int selectCurrentFolderMatches(const PaneController::SearchContext &context,
@@ -271,17 +258,18 @@ int selectCurrentFolderMatches(const PaneController::SearchContext &context,
 struct SubfolderSearch {
     SubfolderSearch(const PaneController::SearchContext &searchContext,
                     const QRegularExpression &searchExpression,
-                    const QString &searchBasePath)
+                    const QString &searchFolder)
         : context(searchContext), expression(searchExpression),
-          basePath(searchBasePath),
+          folder(searchFolder),
           progress(new QProgressDialog(
-              QCoreApplication::translate("MainWindow",
-                                          "Searching recursively in %1...")
-                  .arg(context.panelLabel),
-              QCoreApplication::translate("MainWindow", "Cancel"), 0, 0,
-              context.dialogParent)) {
+              QString(), QCoreApplication::translate("MainWindow", "Cancel"), 0,
+              0, context.dialogParent)) {
         matches.reserve(kMaximumSearchMatches);
         UiAlerts::showLabelAsText(*progress);
+        progress->setWindowTitle(
+            QCoreApplication::translate("MainWindow", "Find files"));
+        progress->setMinimumWidth(kDialogWidth);
+        showVisited(0);
         progress->setWindowModality(Qt::NonModal);
         progress->setMinimumDuration(0);
         progress->setAutoClose(false);
@@ -300,29 +288,32 @@ struct SubfolderSearch {
         return !truncated;
     }
 
-    void showScanned(const QString &path, quint64 visited) const {
+    void showVisited(quint64 visited) const {
         if (!progress)
             return;
         progress->setLabelText(
-            QCoreApplication::translate(
-                "MainWindow", "Scanning %1\nVisited: %2  |  Matches: %3")
-                .arg(path, QString::number(visited),
-                     QString::number(matches.size())));
+            QCoreApplication::translate("MainWindow", "Searching in %1")
+                .arg(folder) +
+            QLatin1Char('\n') +
+            QCoreApplication::translate("MainWindow",
+                                        "Looked at: %L1, found: %L2")
+                .arg(visited)
+                .arg(matches.size()));
     }
 
     // Full results cancel the search too, which is not the user's doing.
-    void finish(int scanErrors, bool canceled) const {
+    void finish(int unreadFolders, bool canceled) const {
         if (progress) {
             progress->hide();
             progress->deleteLater();
         }
-        reportResults(context, basePath, matches, scanErrors,
+        reportResults(context, folder, matches, unreadFolders,
                       canceledByUser || (canceled && !truncated), truncated);
     }
 
     PaneController::SearchContext context;
     QRegularExpression expression;
-    QString basePath;
+    QString folder;
     QVector<QPair<QString, bool>> matches;
     bool canceledByUser = false;
     bool truncated = false;
@@ -352,9 +343,18 @@ void PaneController::search(const SearchContext &context) {
     }
 
     const QPointer<RemoteModel> remoteModel = context.remoteModel;
+    QString folder;
+    if (!context.isRemote)
+        folder = QDir::cleanPath(context.localBasePath);
+    else if (remoteModel)
+        folder = ::normalizeRemotePath(remoteModel->rootPath());
     SearchRequest request;
-    if (!promptSearch(context.dialogParent, context.panelLabel, &request))
+    if (!promptSearch(context.dialogParent,
+                      context.isRemote ? folder
+                                       : QDir::toNativeSeparators(folder),
+                      &request)) {
         return;
+    }
     // The connection can be lost while this is asked, and its model with it.
     if (context.isRemote && !remoteModel) {
         UiAlerts::warning(
@@ -369,25 +369,24 @@ void PaneController::search(const SearchContext &context) {
     if (!request.recursive) {
         const int matches = selectCurrentFolderMatches(context, expression);
         const QString message =
-            matches > 0 ? QCoreApplication::translate("MainWindow",
-                                                      "Found %n matches in %1.",
-                                                      nullptr, matches)
-                              .arg(context.panelLabel)
-                        : QCoreApplication::translate("MainWindow",
-                                                      "No matches found in %1.")
-                              .arg(context.panelLabel);
+            matches > 0
+                ? QCoreApplication::translate("MainWindow",
+                                              "%Ln items found and selected",
+                                              nullptr, matches)
+                : nothingFound();
         showStatus(context, message, 4000);
         return;
     }
 
     if (context.isRemote)
-        searchRemoteSubfolders(context, expression);
+        searchRemoteSubfolders(context, folder, expression);
     else
-        searchLocalSubfolders(context, expression);
+        searchLocalSubfolders(context, folder, expression);
 }
 
 void PaneController::searchRemoteSubfolders(
-    const SearchContext &context, const QRegularExpression &expression) {
+    const SearchContext &context, const QString &folder,
+    const QRegularExpression &expression) {
     RemoteOperationController *operations = context.remoteOperations;
     if (!context.remoteModel || !operations ||
         !operations->hasRequestedSession()) {
@@ -399,9 +398,8 @@ void PaneController::searchRemoteSubfolders(
         return;
     }
 
-    const auto search = std::make_shared<RemoteSubfolderSearch>(
-        context, expression,
-        ::normalizeRemotePath(context.remoteModel->rootPath()));
+    const auto search =
+        std::make_shared<RemoteSubfolderSearch>(context, expression, folder);
     search->connections = {
         connect(
             operations, &RemoteOperationController::entriesBatchReady, this,
@@ -422,8 +420,7 @@ void PaneController::searchRemoteSubfolders(
         connect(operations, &RemoteOperationController::jobProgress, this,
                 [search](const RemoteOperationController::Progress &progress) {
                     if (progress.job.id == search->jobId)
-                        search->showScanned(progress.currentPath,
-                                            progress.visitedEntries);
+                        search->showVisited(progress.visitedEntries);
                 }),
         connect(
             operations, &RemoteOperationController::jobFinished, this,
@@ -437,11 +434,11 @@ void PaneController::searchRemoteSubfolders(
                 if (outcome == Outcome::Succeeded &&
                     search->context.remoteActivitySucceeded)
                     search->context.remoteActivitySucceeded();
-                int scanErrors = static_cast<int>(completion.failedEntries +
-                                                  completion.depthLimits);
-                if (outcome == Outcome::Failed && scanErrors == 0)
-                    scanErrors = 1;
-                search->finish(scanErrors, outcome == Outcome::Canceled);
+                int unreadFolders = static_cast<int>(completion.failedEntries +
+                                                     completion.depthLimits);
+                if (outcome == Outcome::Failed && unreadFolders == 0)
+                    unreadFolders = 1;
+                search->finish(unreadFolders, outcome == Outcome::Canceled);
             }),
     };
     connect(search->progress, &QProgressDialog::canceled, operations,
@@ -451,7 +448,7 @@ void PaneController::searchRemoteSubfolders(
             });
 
     RemoteOperationController::TraverseRequest traversal;
-    traversal.rootPath = search->basePath;
+    traversal.rootPath = folder;
     traversal.traversal.includeHidden = context.includeHidden;
     traversal.traversal.skipSymlinks = true;
     traversal.traversal.maxDepth = 32;
@@ -460,21 +457,23 @@ void PaneController::searchRemoteSubfolders(
 }
 
 void PaneController::searchLocalSubfolders(
-    const SearchContext &context, const QRegularExpression &expression) {
-    const QString basePath = QDir::cleanPath(context.localBasePath);
-    if (basePath.isEmpty() || !QDir(basePath).exists()) {
+    const SearchContext &context, const QString &folder,
+    const QRegularExpression &expression) {
+    const QString shownFolder = QDir::toNativeSeparators(folder);
+    if (folder.isEmpty() || !QDir(folder).exists()) {
         UiAlerts::warning(
             context.dialogParent,
-            QCoreApplication::translate("MainWindow", "Invalid folder"),
+            QCoreApplication::translate("MainWindow", "Find files"),
             QCoreApplication::translate("MainWindow",
-                                        "The current folder does not exist."));
+                                        "This folder does not exist.\n%1")
+                .arg(shownFolder));
         return;
     }
 
     auto *discovery = new LocalTreeDiscovery(this);
     localSearches_.insert(discovery);
     const auto search =
-        std::make_shared<SubfolderSearch>(context, expression, basePath);
+        std::make_shared<SubfolderSearch>(context, expression, shownFolder);
     connect(discovery, &LocalTreeDiscovery::batchReady, this,
             [search, discovery](const LocalTreeDiscoveryBatch &batch) {
                 if (search->truncated)
@@ -492,12 +491,11 @@ void PaneController::searchLocalSubfolders(
                     }
                 }
             });
-    connect(discovery, &LocalTreeDiscovery::progressChanged, this,
-            [search](const LocalTreeDiscoveryCounters &counters,
-                     const QString &currentPath) {
-                search->showScanned(QDir::fromNativeSeparators(currentPath),
-                                    counters.itemCount);
-            });
+    connect(
+        discovery, &LocalTreeDiscovery::progressChanged, this,
+        [search](const LocalTreeDiscoveryCounters &counters, const QString &) {
+            search->showVisited(counters.itemCount);
+        });
     const auto finish = [this, search,
                          discovery](const LocalTreeDiscoveryCounters &counters,
                                     bool canceled) {
@@ -543,7 +541,7 @@ void PaneController::searchLocalSubfolders(
             });
 
     LocalTreeDiscoveryOptions options;
-    options.roots = {{basePath}};
+    options.roots = {{folder}};
     options.batchSize = 250;
     options.maximumDepth = 32;
     options.includeHidden = context.includeHidden;

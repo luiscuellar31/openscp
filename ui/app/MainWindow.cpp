@@ -1194,11 +1194,6 @@ void MainWindow::searchPanel(bool right) {
     context.view = right ? rightView_ : leftView_;
     context.remoteModel = rightRemoteModel_;
     context.remoteOperations = remoteOps_;
-    if (rightIsRemote_)
-        context.panelLabel = right ? tr("Remote panel") : tr("Local panel");
-    else
-        context.panelLabel =
-            right ? tr("Local panel - right") : tr("Local panel - left");
     context.localBasePath = (right ? rightPath_ : leftPath_)->path();
     context.isRemote = right && rightIsRemote_;
     context.includeHidden = prefShowHidden_;

@@ -25,7 +25,6 @@ class PaneController final : public QObject {
         QTreeView *view = nullptr;
         RemoteModel *remoteModel = nullptr;
         RemoteOperationController *remoteOperations = nullptr;
-        QString panelLabel;
         QString localBasePath;
         bool isRemote = false;
         bool includeHidden = false;
@@ -44,8 +43,10 @@ class PaneController final : public QObject {
 
     private:
     void searchLocalSubfolders(const SearchContext &context,
+                               const QString &folder,
                                const QRegularExpression &expression);
     void searchRemoteSubfolders(const SearchContext &context,
+                                const QString &folder,
                                 const QRegularExpression &expression);
 
     QSet<LocalTreeDiscovery *> localSearches_;

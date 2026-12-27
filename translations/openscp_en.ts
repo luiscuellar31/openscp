@@ -213,23 +213,45 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="205"/>
         <source>Found %n recursive matches in %1.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>Found %n recursive match in %1.</numerusform>
             <numerusform>Found %n recursive matches in %1.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="372"/>
         <source>Found %n matches in %1.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>Found %n match in %1.</numerusform>
             <numerusform>Found %n matches in %1.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="525"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="131"/>
+        <source>%Ln folders could not be read</source>
+        <translation>
+            <numerusform>%Ln folder could not be read</numerusform>
+            <numerusform>%Ln folders could not be read</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="145"/>
+        <source>%Ln items found in %1</source>
+        <translation>
+            <numerusform>%Ln item found in %1</numerusform>
+            <numerusform>%Ln items found in %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="373"/>
+        <source>%Ln items found and selected</source>
+        <translation>
+            <numerusform>%Ln item found and selected</numerusform>
+            <numerusform>%Ln items found and selected</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="523"/>
         <source>The search has looked at %Ln items.
 It can still take a long time.</source>
         <translation>
@@ -240,7 +262,7 @@ It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="804"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="802"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -248,7 +270,7 @@ It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="808"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="806"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>

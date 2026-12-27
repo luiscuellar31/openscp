@@ -432,8 +432,7 @@ void MainWindow::createLeftPanelActions() {
         createPanelAction(tr("Up"), "action-go-up", &MainWindow::goUpLeft);
     actHomeLeft_ = createPanelAction(tr("Home"), "action-go-home",
                                      &MainWindow::goHomeLeft);
-    actSearchLeft_ =
-        createPanelAction(tr("Search items"), "action-search-item");
+    actSearchLeft_ = createPanelAction(tr("Find files"), "action-search-item");
     connect(actSearchLeft_, &QAction::triggered, this,
             [this] { searchPanel(false); });
     leftPaneBar_->addActions({actUpLeft_, actHomeLeft_});
@@ -489,8 +488,7 @@ void MainWindow::createRightPanelActions() {
         createPanelAction(tr("Up"), "action-go-up", &MainWindow::goUpRight);
     actHomeRight_ = createPanelAction(tr("Home"), "action-go-home",
                                       &MainWindow::goHomeRight);
-    actSearchRight_ =
-        createPanelAction(tr("Search items"), "action-search-item");
+    actSearchRight_ = createPanelAction(tr("Find files"), "action-search-item");
     connect(actSearchRight_, &QAction::triggered, this,
             [this] { searchPanel(true); });
     actRefreshRight_ = createPanelAction(tr("Refresh"), "action-refresh",

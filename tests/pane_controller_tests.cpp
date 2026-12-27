@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QFileSystemModel>
 #include <QItemSelectionModel>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
@@ -31,7 +32,7 @@ using openscp::testsupport::TemporaryDir;
 using openscp::testsupport::waitUntil;
 
 // Searches the subfolders for `pattern` and returns the paths of the results,
-// a folder's with a slash at the end.
+// a folder's with a slash at the end, and then what it says of them.
 QStringList searchSubfolders(openscpui::PaneController &controller,
                              openscpui::PaneController::SearchContext context,
                              const QString &pattern) {
@@ -43,9 +44,9 @@ QStringList searchSubfolders(openscpui::PaneController &controller,
     context.dialogParent = &window;
     context.view = &view;
     context.statusBar = &statusBar;
-    context.panelLabel = QStringLiteral("Panel");
 
     QStringList found;
+    QString said;
     QTimer answers;
     QObject::connect(&answers, &QTimer::timeout, &answers, [&] {
         auto *dialog =
@@ -55,6 +56,8 @@ QStringList searchSubfolders(openscpui::PaneController &controller,
         if (auto *results = dialog->findChild<QListWidget *>()) {
             for (int row = 0; row < results->count(); ++row)
                 found.append(results->item(row)->text());
+            if (auto *label = dialog->findChild<QLabel *>())
+                said = label->text();
             dialog->reject();
             return;
         }
@@ -68,9 +71,13 @@ QStringList searchSubfolders(openscpui::PaneController &controller,
     });
     answers.start(5);
     controller.search(context);
-    waitUntil([&] { return !statusBar.currentMessage().isEmpty(); });
+    waitUntil([&] {
+        if (said.isEmpty())
+            said = statusBar.currentMessage();
+        return !said.isEmpty();
+    });
     std::sort(found.begin(), found.end());
-    found.append(statusBar.currentMessage());
+    found.append(said);
     return found;
 }
 
@@ -143,16 +150,17 @@ OPENSCP_TEST(testSearchInLocalSubfolders, test) {
     context.localBasePath = folder.path();
     const QStringList found =
         searchSubfolders(controller, context, QStringLiteral("report"));
-    test.check(found == QStringList({QStringLiteral("docs/Report-2.pdf"),
-                                     QStringLiteral("docs/reports/"),
-                                     QStringLiteral("report.txt"),
-                                     QStringLiteral("Found 3 recursive matches "
-                                                    "in Panel.")}),
+    test.check(found ==
+                   QStringList({QStringLiteral("docs/Report-2.pdf"),
+                                QStringLiteral("docs/reports/"),
+                                QStringLiteral("report.txt"),
+                                QStringLiteral("3 items found in ") +
+                                    QDir::toNativeSeparators(folder.path())}),
                "a search should find files and folders below a local folder: " +
                    found.join(QStringLiteral(", ")).toStdString());
     test.check(searchSubfolders(controller, context, QStringLiteral("absent"))
                        .constFirst() ==
-                   QStringLiteral("No recursive matches found in Panel."),
+                   QStringLiteral("Nothing found with that name"),
                "a search without results should say so");
 
 #ifndef Q_OS_WIN
@@ -220,8 +228,7 @@ OPENSCP_TEST(testSearchInRemoteSubfolders, test) {
             QStringList(
                 {QStringLiteral("demo/"), QStringLiteral("demo/photo.jpg"),
                  QStringLiteral("demo/projects/"), QStringLiteral("notes.md"),
-                 QStringLiteral("Found 4 recursive matches "
-                                "in Panel.")}),
+                 QStringLiteral("4 items found in /home")}),
         "a search should find files and folders below a remote folder: " +
             found.join(QStringLiteral(", ")).toStdString());
     test.check(activities == 1,

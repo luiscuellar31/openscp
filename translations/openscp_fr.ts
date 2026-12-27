@@ -1584,13 +1584,13 @@ Overwrite?</source>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="432"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="489"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="488"/>
         <source>Up</source>
         <translation>Monter</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="433"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="490"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="489"/>
         <source>Home</source>
         <translation>Accueil</translation>
     </message>
@@ -1625,8 +1625,8 @@ Overwrite?</source>
         <translation>Déplacer</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="456"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="524"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="455"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="522"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="514"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="547"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="553"/>
@@ -1641,18 +1641,18 @@ Overwrite?</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="519"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="517"/>
         <source>Copy to left panel</source>
         <translation>Copier vers le panneau gauche</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="522"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="520"/>
         <source>Move to left panel</source>
         <translation>Déplacer vers le panneau gauche</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="460"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="528"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="459"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="526"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="767"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="581"/>
         <source>New folder</source>
@@ -1665,9 +1665,9 @@ Overwrite?</source>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="240"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="641"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="665"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="688"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="639"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="663"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="686"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="192"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="209"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="721"/>
@@ -1744,7 +1744,7 @@ Pour télécharger un fichier, vous devez saisir son chemin.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="363"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="544"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="542"/>
         <source>Select on the right what you want to download</source>
         <translation>Sélectionnez à droite ce que vous voulez télécharger</translation>
     </message>
@@ -1754,8 +1754,17 @@ Pour télécharger un fichier, vous devez saisir son chemin.</translation>
         <translation>Ce protocole ne permet pas de synchroniser des dossiers</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="465"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="533"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="435"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="491"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="71"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="270"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="466"/>
+        <source>Find files</source>
+        <translation>Rechercher des fichiers</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="464"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="531"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="682"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="707"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="622"/>
@@ -1765,8 +1774,8 @@ Pour télécharger un fichier, vous devez saisir son chemin.</translation>
         <translation>Renommer</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="463"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="531"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="462"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="529"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="780"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
         <source>New file</source>
@@ -1777,7 +1786,7 @@ Pour télécharger un fichier, vous devez saisir son chemin.</translation>
         <translation type="vanished">Ouvrir le dossier droit</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="515"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="513"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="95"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="121"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="131"/>
@@ -1862,102 +1871,169 @@ Les téléchargements exigent de saisir un chemin de fichier distant.</translati
         <translation type="vanished">L’actualisation n’est pas disponible en mode transfert uniquement.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="436"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="493"/>
         <source>Search items</source>
-        <translation>Rechercher des éléments</translation>
+        <translation type="vanished">Rechercher des éléments</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1198"/>
         <source>Local panel</source>
-        <translation>Panneau local</translation>
+        <translation type="vanished">Panneau local</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1201"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="181"/>
         <source>Local panel - left</source>
         <translation>Panneau local - gauche</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1201"/>
         <location filename="../ui/app/MainWindowConnection.cpp" line="378"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="182"/>
         <source>Local panel - right</source>
         <translation>Panneau local - droit</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1198"/>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1368"/>
         <source>Remote panel</source>
         <translation>Panneau distant</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="53"/>
         <source>Search items (%1)</source>
-        <translation>Rechercher des éléments (%1)</translation>
+        <translation type="vanished">Rechercher des éléments (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="60"/>
         <source>Pattern accepts wildcard (*, ?) or regex.
 Examples: *report*, report, ^report_.*\.pdf$</source>
-        <translation>Le motif accepte les jokers (*, ?) ou les regex.
+        <translation type="vanished">Le motif accepte les jokers (*, ?) ou les regex.
 Exemples : *report*, report, ^report_.*\.pdf$</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="70"/>
         <source>e.g. *report*</source>
-        <translation>ex. *report*</translation>
+        <translation type="vanished">ex. *report*</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="75"/>
         <source>Search recursively in subfolders</source>
-        <translation>Rechercher récursivement dans les sous-dossiers</translation>
+        <translation type="vanished">Rechercher récursivement dans les sous-dossiers</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="116"/>
         <source>Search results (%1)</source>
-        <translation>Résultats de la recherche (%1)</translation>
+        <translation type="vanished">Résultats de la recherche (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="124"/>
         <source>Base: %1
 Matches: %2</source>
-        <translation>Base : %1
+        <translation type="vanished">Base : %1
 Correspondances : %2</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="128"/>
         <source>Scan errors: %1</source>
-        <translation>Erreurs d’analyse : %1</translation>
+        <translation type="vanished">Erreurs d’analyse : %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="133"/>
         <source>Search canceled by user.</source>
-        <translation>Recherche annulée par l’utilisateur.</translation>
+        <translation type="vanished">Recherche annulée par l’utilisateur.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="137"/>
         <source>Results truncated to safety limit.</source>
-        <translation>Résultats tronqués à la limite de sécurité.</translation>
+        <translation type="vanished">Résultats tronqués à la limite de sécurité.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="205"/>
         <source>Found %n recursive matches in %1.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n correspondance récursive trouvée dans %1.</numerusform>
             <numerusform>%n correspondances récursives trouvées dans %1.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="372"/>
         <source>Found %n matches in %1.</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n correspondance trouvée dans %1.</numerusform>
             <numerusform>%n correspondances trouvées dans %1.</numerusform>
         </translation>
     </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="79"/>
+        <source>e.g. report or *.pdf</source>
+        <translation>p. ex. rapport ou *.pdf</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="82"/>
+        <source>Write part of the name, or use * for any text and ? for one character. Regular expressions work too, such as ^report_.*\.pdf$.</source>
+        <translation>Écrivez une partie du nom, ou utilisez * pour n’importe quel texte et ? pour un caractère. Les expressions régulières fonctionnent aussi, par exemple ^rapport_.*\.pdf$.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="90"/>
+        <source>Search in:</source>
+        <translation>Rechercher dans :</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="94"/>
+        <source>Also search in the subfolders</source>
+        <translation>Rechercher aussi dans les sous-dossiers</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="108"/>
+        <source>Find</source>
+        <translation>Rechercher</translation>
+    </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="525"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="131"/>
+        <source>%Ln folders could not be read</source>
+        <translation>
+            <numerusform>Impossible de lire %Ln dossier</numerusform>
+            <numerusform>Impossible de lire %Ln dossiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="141"/>
+        <source>Search results</source>
+        <translation>Résultats de la recherche</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="145"/>
+        <source>%Ln items found in %1</source>
+        <translation>
+            <numerusform>%Ln élément trouvé dans %1</numerusform>
+            <numerusform>%Ln éléments trouvés dans %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="151"/>
+        <source>The search stopped there. There may be more.</source>
+        <translation>La recherche s’est arrêtée là. Il peut y en avoir d’autres.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="157"/>
+        <source>The search was canceled before it ended</source>
+        <translation>La recherche a été annulée avant la fin</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="192"/>
+        <source>Nothing found with that name</source>
+        <translation>Rien trouvé avec ce nom</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="206"/>
+        <source>The search was canceled</source>
+        <translation>La recherche a été annulée</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="295"/>
+        <source>Searching in %1</source>
+        <translation>Recherche dans %1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="298"/>
+        <source>Looked at: %L1, found: %L2</source>
+        <translation>Examinés : %L1, trouvés : %L2</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="373"/>
+        <source>%Ln items found and selected</source>
+        <translation>
+            <numerusform>%Ln élément trouvé et sélectionné</numerusform>
+            <numerusform>%Ln éléments trouvés et sélectionnés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="523"/>
         <source>The search has looked at %Ln items.
 It can still take a long time.</source>
         <translation>
@@ -1968,12 +2044,11 @@ Elle peut encore durer longtemps.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="278"/>
         <source>Searching recursively in %1...</source>
-        <translation>Recherche récursive dans %1...</translation>
+        <translation type="vanished">Recherche récursive dans %1...</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="524"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="522"/>
         <source>Large search</source>
         <translation>Recherche volumineuse</translation>
     </message>
@@ -1984,53 +2059,45 @@ Continue?</source>
 Continuer ?</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="187"/>
         <source>Search canceled in %1.</source>
-        <translation>Recherche annulée dans %1.</translation>
+        <translation type="vanished">Recherche annulée dans %1.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="190"/>
         <source>No recursive matches found in %1.</source>
-        <translation>Aucune correspondance récursive trouvée dans %1.</translation>
+        <translation type="vanished">Aucune correspondance récursive trouvée dans %1.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="195"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="218"/>
         <source>Folders with errors: %1</source>
-        <translation>Dossiers avec erreurs : %1</translation>
+        <translation type="vanished">Dossiers avec erreurs : %1</translation>
     </message>
     <message>
         <source>Found %1 recursive match(es) in %2.</source>
         <translation type="vanished">%1 correspondance(s) récursive(s) trouvée(s) dans %2.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="212"/>
         <source>Results limited to %1.</source>
-        <translation>Résultats limités à %1.</translation>
+        <translation type="vanished">Résultats limités à %1.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="223"/>
         <source>(Canceled)</source>
-        <translation>(Annulé)</translation>
+        <translation type="vanished">(Annulé)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="468"/>
         <source>Invalid folder</source>
-        <translation>Dossier invalide</translation>
+        <translation type="vanished">Dossier invalide</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="469"/>
         <source>The current folder does not exist.</source>
-        <translation>Le dossier actuel n’existe pas.</translation>
+        <translation type="vanished">Le dossier actuel n’existe pas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="496"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="494"/>
         <source>Refresh</source>
         <translation>Actualiser</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="285"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="508"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="506"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="313"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="330"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="346"/>
@@ -2040,7 +2107,7 @@ Continuer ?</translation>
         <translation>Télécharger</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="512"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="510"/>
         <source>Upload…</source>
         <translation>Téléverser…</translation>
     </message>
@@ -2049,22 +2116,22 @@ Continuer ?</translation>
         <translation type="vanished">Sélectionner les éléments à télécharger</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="686"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="684"/>
         <source>%1 free</source>
         <translation>%1 libres</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="716"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="714"/>
         <source>Not connected</source>
         <translation>Non connecté</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="723"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="721"/>
         <source>%1, not secure</source>
         <translation>%1, non sécurisé</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="725"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="723"/>
         <source>Connected %1</source>
         <translation>Connecté depuis %1</translation>
     </message>
@@ -2082,12 +2149,12 @@ Continuer ?</translation>
         <translation>Impossible d’enregistrer l’historique et les favoris : %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="447"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="446"/>
         <source>Open &amp;left folder</source>
         <translation>Ouvrir le dossier &amp;gauche</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="506"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="504"/>
         <source>Open &amp;right folder</source>
         <translation>Ouvrir le dossier d&amp;roit</translation>
     </message>
@@ -2128,7 +2195,7 @@ Continuer ?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1315"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="634"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="632"/>
         <source>Saved sites</source>
         <translation>Sites enregistrés</translation>
     </message>
@@ -2142,7 +2209,7 @@ Continuer ?</translation>
         <translation type="vanished">Historique</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="573"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="571"/>
         <source>More actions</source>
         <translation>Plus d’actions</translation>
     </message>
@@ -2212,7 +2279,7 @@ Continuer ?</translation>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="163"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="664"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="362"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="396"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="395"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="84"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="166"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="349"/>
@@ -2266,12 +2333,12 @@ Si vous les arrêtez, ce qui est déjà fait n’est pas annulé et le reste dem
         <translation>Arrêter et quitter</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1640"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1635"/>
         <source>Disconnect from this server before you open another one.</source>
         <translation>Déconnectez-vous de ce serveur avant d’en ouvrir un autre.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1683"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1678"/>
         <source>Connect to a server to open its recent folders.</source>
         <translation>Connectez-vous à un serveur pour ouvrir ses dossiers récents.</translation>
     </message>
@@ -2284,7 +2351,7 @@ Si vous les arrêtez, ce qui est déjà fait n’est pas annulé et le reste dem
         <translation type="vanished">Protocole et durée de connexion</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="804"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="802"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n élément</numerusform>
@@ -2292,7 +2359,7 @@ Si vous les arrêtez, ce qui est déjà fait n’est pas annulé et le reste dem
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="808"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="806"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n sélectionné</numerusform>
@@ -2817,6 +2884,7 @@ Continuer ?</translation>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="780"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="581"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="81"/>
         <source>Name:</source>
         <translation>Nom :</translation>
     </message>
@@ -2855,6 +2923,7 @@ S’ils vont sur un autre disque, ils sont d’abord copiés, puis supprimés d�
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="176"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="467"/>
         <source>This folder does not exist.
 %1</source>
         <translation>Ce dossier n’existe pas.
@@ -2888,7 +2957,7 @@ S’ils vont sur un autre disque, ils sont d’abord copiés, puis supprimés d�
         <location filename="../ui/app/MainWindowTransfers.cpp" line="164"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="665"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="363"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="397"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="396"/>
         <source>There is no connection to a server.</source>
         <translation>Il n’y a pas de connexion à un serveur.</translation>
     </message>
@@ -3209,12 +3278,12 @@ Continuer ?</translation>
         <translation>Modifier les autorisations…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="451"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="450"/>
         <source>Copy to right panel</source>
         <translation>Copier vers le panneau droit</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="454"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="453"/>
         <source>Move to right panel</source>
         <translation>Déplacer vers le panneau droit</translation>
     </message>
@@ -3408,7 +3477,7 @@ L’empreinte ne peut pas être enregistrée. Connexion autorisée cette fois un
         <location filename="../ui/app/MainWindowTransfers.cpp" line="258"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="722"/>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="170"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="281"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="265"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="254"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="404"/>
         <source>Cancel</source>
@@ -3825,9 +3894,8 @@ Quelqu’un pourrait se faire passer pour le serveur et lire ou modifier tout ce
         <translation type="vanished">%1 correspondance(s) trouvée(s) dans %2.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="376"/>
         <source>No matches found in %1.</source>
-        <translation>Aucune correspondance trouvée dans %1.</translation>
+        <translation type="vanished">Aucune correspondance trouvée dans %1.</translation>
     </message>
     <message>
         <source>Upload completed: %1</source>
@@ -4078,34 +4146,34 @@ Destination : %2</numerusform>
         <translation type="vanished">Favoris</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1531"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1574"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1576"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1677"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1526"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1569"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1571"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1672"/>
         <source>Connect to a remote server to use remote favorites</source>
         <translation>Connectez-vous à un serveur distant pour utiliser les favoris distants</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1555"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1550"/>
         <source>Added %1 to Favorites</source>
         <translation>%1 ajouté aux favoris</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1556"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1551"/>
         <source>Removed %1 from Favorites</source>
         <translation>%1 retiré des favoris</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1595"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1590"/>
         <source>Remove current path from favorites</source>
         <translation>Retirer le chemin actuel des favoris</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1587"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1588"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1596"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1582"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1583"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1591"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="424"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="481"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="480"/>
         <source>Add current path to favorites</source>
         <translation>Ajouter le chemin actuel aux favoris</translation>
     </message>
@@ -4771,10 +4839,9 @@ Poursuivre sa préparation ?</translation>
         <translation>Les fichiers qui n’existent que dans une autre application, comme les pièces jointes d’un e-mail, ne peuvent pas être déposés ici. Enregistrez-les d’abord dans un dossier.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="307"/>
         <source>Scanning %1
 Visited: %2  |  Matches: %3</source>
-        <translation>Analyse de %1
+        <translation type="vanished">Analyse de %1
 Visités : %2  |  Correspondances : %3</translation>
     </message>
     <message>
@@ -4865,7 +4932,7 @@ Les comparer peut prendre longtemps.</numerusform>
         <location filename="../ui/app/MainWindowSync.cpp" line="80"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="540"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="959"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="530"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="528"/>
         <source>Continue</source>
         <translation>Continuer</translation>
     </message>
