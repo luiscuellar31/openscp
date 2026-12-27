@@ -75,11 +75,9 @@ QStringList searchSubfolders(openscpui::PaneController &controller,
 }
 
 OPENSCP_TEST(testLiteralPattern, test) {
-    QString error;
     const auto expression = openscpui::PaneController::compileSearchPattern(
-        QStringLiteral("report"), &error);
-    test.check(expression.isValid() && error.isEmpty(),
-               "literal search patterns should compile");
+        QStringLiteral("report"));
+    test.check(expression.isValid(), "literal search patterns should compile");
     test.check(expression.match(QStringLiteral("Annual REPORT.pdf")).hasMatch(),
                "literal searches should be substring and case insensitive");
 }
@@ -103,12 +101,30 @@ OPENSCP_TEST(testRegularExpression, test) {
                "regular-expression constraints should be preserved");
 }
 
-OPENSCP_TEST(testInvalidExpression, test) {
-    QString error;
-    const auto expression = openscpui::PaneController::compileSearchPattern(
-        QStringLiteral("[unfinished"), &error);
-    test.check(!expression.isValid() && !error.isEmpty(),
-               "invalid regular expressions should return their error");
+// "photo (1)" was only taken as a regular expression, which finds "photo 1",
+// and "[draft" or "photo (*)" as one with a mistake.
+OPENSCP_TEST(testNamesWithTheSignsOfARegularExpression, test) {
+    const auto finds = [](const char *pattern, const char *name) {
+        return openscpui::PaneController::compileSearchPattern(
+                   QString::fromUtf8(pattern))
+            .match(QString::fromUtf8(name))
+            .hasMatch();
+    };
+    test.check(finds("photo (1)", "Photo (1).jpg"),
+               "a name with parentheses should be found as it is written");
+    test.check(finds("[draft", "[draft] report.txt") &&
+                   !finds("[draft", "draft.txt"),
+               "part of a name should be enough, whatever it has");
+    test.check(finds("photo (*).jpg", "photo (12).jpg") &&
+                   !finds("photo (*).jpg", "photo 12.jpg"),
+               "wildcards should work next to parentheses");
+    test.check(finds("jpg|png", "a.png") && !finds("jpg|png", "a.gif"),
+               "a regular expression should still work");
+    // Escaped in halves, an emoji matched nothing.
+    test.check(finds("🎉 party", "🎉 Party.jpg") &&
+                   finds("🎉*.jpg", "🎉 party.jpg") &&
+                   finds("? party.jpg", "🎉 party.jpg"),
+               "a name with an emoji should be found");
 }
 
 OPENSCP_TEST(testSearchInLocalSubfolders, test) {

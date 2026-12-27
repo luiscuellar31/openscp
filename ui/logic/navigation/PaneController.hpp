@@ -38,8 +38,9 @@ class PaneController final : public QObject {
     void search(const SearchContext &context);
     void cancelSearches();
 
-    static QRegularExpression compileSearchPattern(const QString &pattern,
-                                                   QString *error = nullptr);
+    // Matches the names that have this text, or that fit its wildcards or the
+    // regular expression that it is.
+    static QRegularExpression compileSearchPattern(const QString &pattern);
 
     private:
     void searchLocalSubfolders(const SearchContext &context,

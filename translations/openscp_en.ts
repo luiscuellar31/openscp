@@ -221,7 +221,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="387"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="372"/>
         <source>Found %n matches in %1.</source>
         <translation>
             <numerusform>Found %n match in %1.</numerusform>
@@ -229,7 +229,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="540"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="525"/>
         <source>The search has looked at %Ln items.
 It can still take a long time.</source>
         <translation>

@@ -1949,7 +1949,7 @@ Coincidencias: %2</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="387"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="372"/>
         <source>Found %n matches in %1.</source>
         <translation>
             <numerusform>Se encontró %n coincidencia en %1.</numerusform>
@@ -1957,7 +1957,7 @@ Coincidencias: %2</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="540"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="525"/>
         <source>The search has looked at %Ln items.
 It can still take a long time.</source>
         <translation>
@@ -1973,7 +1973,7 @@ Todavía puede tardar mucho.</numerusform>
         <translation>Buscando recursivamente en %1...</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="539"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="524"/>
         <source>Large search</source>
         <translation>Búsqueda extensa</translation>
     </message>
@@ -2014,12 +2014,12 @@ Continue?</source>
         <translation>(Cancelado)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="483"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="468"/>
         <source>Invalid folder</source>
         <translation>Carpeta inválida</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="484"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="469"/>
         <source>The current folder does not exist.</source>
         <translation>La carpeta actual no existe.</translation>
     </message>
@@ -2212,7 +2212,7 @@ Continue?</source>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="163"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="664"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="362"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="411"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="396"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="84"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="166"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="349"/>
@@ -2888,7 +2888,7 @@ Si van a otro disco, primero se copian y al final se borran de aquí.</numerusfo
         <location filename="../ui/app/MainWindowTransfers.cpp" line="164"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="665"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="363"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="412"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="397"/>
         <source>There is no connection to a server.</source>
         <translation>No hay conexión con un servidor.</translation>
     </message>
@@ -3807,28 +3807,25 @@ Alguien podría hacerse pasar por el servidor y leer o modificar todo lo que env
         <translation type="vanished">Diseño de ventana restaurado a valores predeterminados</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="374"/>
         <source>Invalid pattern</source>
-        <translation>Patrón inválido</translation>
+        <translation type="vanished">Patrón inválido</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="375"/>
         <source>The pattern is not valid.
 %1</source>
-        <translation>El patrón no es válido.
+        <translation type="vanished">El patrón no es válido.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="378"/>
         <source>Unknown regex error.</source>
-        <translation>Error de regex desconocido.</translation>
+        <translation type="vanished">Error de regex desconocido.</translation>
     </message>
     <message>
         <source>Found %1 match(es) in %2.</source>
         <translation type="vanished">Se encontraron %1 coincidencia(s) en %2.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="391"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="376"/>
         <source>No matches found in %1.</source>
         <translation>No se encontraron coincidencias en %1.</translation>
     </message>
@@ -4868,7 +4865,7 @@ Compararlas puede tardar mucho.</numerusform>
         <location filename="../ui/app/MainWindowSync.cpp" line="80"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="540"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="959"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="545"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="530"/>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>

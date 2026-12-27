@@ -1949,7 +1949,7 @@ Correspondances : %2</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="387"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="372"/>
         <source>Found %n matches in %1.</source>
         <translation>
             <numerusform>%n correspondance trouvée dans %1.</numerusform>
@@ -1957,7 +1957,7 @@ Correspondances : %2</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="540"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="525"/>
         <source>The search has looked at %Ln items.
 It can still take a long time.</source>
         <translation>
@@ -1973,7 +1973,7 @@ Elle peut encore durer longtemps.</numerusform>
         <translation>Recherche récursive dans %1...</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="539"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="524"/>
         <source>Large search</source>
         <translation>Recherche volumineuse</translation>
     </message>
@@ -2014,12 +2014,12 @@ Continuer ?</translation>
         <translation>(Annulé)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="483"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="468"/>
         <source>Invalid folder</source>
         <translation>Dossier invalide</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="484"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="469"/>
         <source>The current folder does not exist.</source>
         <translation>Le dossier actuel n’existe pas.</translation>
     </message>
@@ -2212,7 +2212,7 @@ Continuer ?</translation>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="163"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="664"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="362"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="411"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="396"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="84"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="166"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="349"/>
@@ -2888,7 +2888,7 @@ S’ils vont sur un autre disque, ils sont d’abord copiés, puis supprimés d�
         <location filename="../ui/app/MainWindowTransfers.cpp" line="164"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="665"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="363"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="412"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="397"/>
         <source>There is no connection to a server.</source>
         <translation>Il n’y a pas de connexion à un serveur.</translation>
     </message>
@@ -3807,28 +3807,25 @@ Quelqu’un pourrait se faire passer pour le serveur et lire ou modifier tout ce
         <translation type="vanished">Disposition de la fenêtre rétablie par défaut</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="374"/>
         <source>Invalid pattern</source>
-        <translation>Motif invalide</translation>
+        <translation type="vanished">Motif invalide</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="375"/>
         <source>The pattern is not valid.
 %1</source>
-        <translation>Le motif n’est pas valide.
+        <translation type="vanished">Le motif n’est pas valide.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="378"/>
         <source>Unknown regex error.</source>
-        <translation>Erreur regex inconnue.</translation>
+        <translation type="vanished">Erreur regex inconnue.</translation>
     </message>
     <message>
         <source>Found %1 match(es) in %2.</source>
         <translation type="vanished">%1 correspondance(s) trouvée(s) dans %2.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="391"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="376"/>
         <source>No matches found in %1.</source>
         <translation>Aucune correspondance trouvée dans %1.</translation>
     </message>
@@ -4868,7 +4865,7 @@ Les comparer peut prendre longtemps.</numerusform>
         <location filename="../ui/app/MainWindowSync.cpp" line="80"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="540"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="959"/>
-        <location filename="../ui/logic/navigation/PaneController.cpp" line="545"/>
+        <location filename="../ui/logic/navigation/PaneController.cpp" line="530"/>
         <source>Continue</source>
         <translation>Continuer</translation>
     </message>

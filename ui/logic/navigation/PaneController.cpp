@@ -365,22 +365,7 @@ void PaneController::search(const SearchContext &context) {
         return;
     }
 
-    QString expressionError;
-    const QRegularExpression expression =
-        compileSearchPattern(request.pattern, &expressionError);
-    if (!expression.isValid()) {
-        UiAlerts::warning(
-            context.dialogParent,
-            QCoreApplication::translate("MainWindow", "Invalid pattern"),
-            QCoreApplication::translate("MainWindow",
-                                        "The pattern is not valid.\n%1")
-                .arg(expressionError.isEmpty()
-                         ? QCoreApplication::translate("MainWindow",
-                                                       "Unknown regex error.")
-                         : expressionError));
-        return;
-    }
-
+    const QRegularExpression expression = compileSearchPattern(request.pattern);
     if (!request.recursive) {
         const int matches = selectCurrentFolderMatches(context, expression);
         const QString message =
@@ -574,49 +559,32 @@ void PaneController::cancelSearches() {
 }
 
 QRegularExpression
-PaneController::compileSearchPattern(const QString &rawPattern,
-                                     QString *error) {
-    if (error)
-        error->clear();
+PaneController::compileSearchPattern(const QString &rawPattern) {
     const QString pattern = rawPattern.trimmed();
     if (pattern.isEmpty())
         return {};
 
-    // A plain dot is common in wildcard file names (for example *.pdf), so it
-    // must not force regex mode. Anchors, escapes, groups and character
-    // classes are unambiguous regex intent.
+    // Part of a name, or all of it when it has wildcards.
+    const bool wildcards = pattern.contains(QLatin1Char('*')) ||
+                           pattern.contains(QLatin1Char('?'));
+    // Escaped whole, as an emoji takes two characters of the text.
+    QString expression = QRegularExpression::escape(pattern);
+    expression.replace(QStringLiteral("\\*"), QStringLiteral(".*"));
+    expression.replace(QStringLiteral("\\?"), QStringLiteral("."));
+    if (wildcards)
+        expression = QLatin1Char('^') + expression + QLatin1Char('$');
+
+    // It can be a regular expression as well. Names have parentheses and
+    // brackets too, so the text itself always counts.
     static const QString regexMetadata = QStringLiteral("\\^$+()[]{}|");
     const bool containsRegexMetadata =
         std::any_of(pattern.cbegin(), pattern.cend(), [&](QChar character) {
             return regexMetadata.contains(character);
         });
-
-    QString expression;
-    if (containsRegexMetadata) {
-        expression = pattern;
-    } else if (pattern.contains(QLatin1Char('*')) ||
-               pattern.contains(QLatin1Char('?'))) {
-        expression.reserve((pattern.size() * 2) + 4);
-        expression += QLatin1Char('^');
-        for (QChar character : pattern) {
-            if (character == QLatin1Char('*'))
-                expression += QStringLiteral(".*");
-            else if (character == QLatin1Char('?'))
-                expression += QLatin1Char('.');
-            else
-                expression += QRegularExpression::escape(QString(character));
-        }
-        expression += QLatin1Char('$');
-    } else {
-        expression =
-            QStringLiteral(".*%1.*").arg(QRegularExpression::escape(pattern));
-    }
-
-    QRegularExpression compiled(expression,
-                                QRegularExpression::CaseInsensitiveOption);
-    if (!compiled.isValid() && error)
-        *error = compiled.errorString();
-    return compiled;
+    if (containsRegexMetadata && QRegularExpression(pattern).isValid())
+        expression += QLatin1Char('|') + pattern;
+    return QRegularExpression(expression,
+                              QRegularExpression::CaseInsensitiveOption);
 }
 
 } // namespace openscpui
