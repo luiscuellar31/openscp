@@ -261,8 +261,8 @@ void markCorrupt(TransferQueuePersistence::LoadResult &result) {
     result.tasks.clear();
     result.warning = QCoreApplication::translate(
         "TransferManager",
-        "The saved transfer queue is corrupt and was preserved without "
-        "changes.");
+        "Could not read the saved transfers, because their file is "
+        "damaged.\nOpenSCP left the file as it was.");
 }
 
 QJsonObject serializeTask(const TransferTask &task) {
@@ -306,10 +306,10 @@ TransferQueuePersistence::load(const QString &path) {
         return result;
     if (!file.open(QIODevice::ReadOnly)) {
         result.status = LoadStatus::IoError;
-        result.warning = QCoreApplication::translate(
-                             "TransferManager",
-                             "The saved transfer queue could not be read: %1")
-                             .arg(file.errorString());
+        result.warning =
+            QCoreApplication::translate(
+                "TransferManager", "Could not read the saved transfers.\n%1")
+                .arg(file.errorString());
         return result;
     }
 
@@ -324,10 +324,10 @@ TransferQueuePersistence::load(const QString &path) {
     }
     if (file.error() != QFileDevice::NoError) {
         result.status = LoadStatus::IoError;
-        result.warning = QCoreApplication::translate(
-                             "TransferManager",
-                             "The saved transfer queue could not be read: %1")
-                             .arg(file.errorString());
+        result.warning =
+            QCoreApplication::translate(
+                "TransferManager", "Could not read the saved transfers.\n%1")
+                .arg(file.errorString());
         return result;
     }
 
@@ -338,8 +338,8 @@ TransferQueuePersistence::load(const QString &path) {
         result.status = LoadStatus::Corrupt;
         result.warning = QCoreApplication::translate(
             "TransferManager",
-            "The saved transfer queue is corrupt and was preserved without "
-            "changes.");
+            "Could not read the saved transfers, because their file is "
+            "damaged.\nOpenSCP left the file as it was.");
         return result;
     }
     const QJsonObject root = document.object();
@@ -350,8 +350,8 @@ TransferQueuePersistence::load(const QString &path) {
         result.status = LoadStatus::UnsupportedSchema;
         result.warning = QCoreApplication::translate(
             "TransferManager",
-            "The saved transfer queue uses a newer format and was preserved "
-            "without changes.");
+            "Could not read the saved transfers, because a newer version of "
+            "OpenSCP saved them.\nOpenSCP left their file as it was.");
         return result;
     }
 
@@ -419,14 +419,15 @@ TransferQueuePersistence::save(const QString &path,
             result.warning =
                 QCoreApplication::translate(
                     "TransferManager",
-                    "The transfer queue is too large to be saved, and "
-                    "its previous copy could not be removed: %1")
+                    "There are too many transfers to save them, and the ones "
+                    "saved before could not be deleted.\n%1")
                     .arg(previous.errorString());
         } else {
             result.warning = QCoreApplication::translate(
                 "TransferManager",
-                "The transfer queue is too large to be saved, so it "
-                "will not be restored after a restart.");
+                "There are too many transfers to save them.\nIf you close "
+                "OpenSCP before they finish, they will not be there when you "
+                "open it again.");
         }
         return result;
     };
@@ -465,7 +466,7 @@ TransferQueuePersistence::save(const QString &path,
     if (!QDir().mkpath(fileInfo.dir().absolutePath())) {
         result.warning = QCoreApplication::translate(
             "TransferManager",
-            "The transfer queue storage directory could not be created.");
+            "Could not create the folder where the transfers are saved.");
         return result;
     }
     // On Windows, any program that has the queue open, as QFile and many
@@ -477,10 +478,10 @@ TransferQueuePersistence::save(const QString &path,
         QSaveFile saveFile(path);
         saveFile.setDirectWriteFallback(false);
         if (!saveFile.open(QIODevice::WriteOnly)) {
-            result.warning = QCoreApplication::translate(
-                                 "TransferManager",
-                                 "The transfer queue could not be saved: %1")
-                                 .arg(saveFile.errorString());
+            result.warning =
+                QCoreApplication::translate("TransferManager",
+                                            "Could not save the transfers.\n%1")
+                    .arg(saveFile.errorString());
             return result;
         }
         saveFile.setPermissions(QFileDevice::ReadOwner |
@@ -489,10 +490,10 @@ TransferQueuePersistence::save(const QString &path,
             break;
         if (saveFile.error() != QFileDevice::RenameError ||
             std::chrono::steady_clock::now() >= renameDeadline) {
-            result.warning = QCoreApplication::translate(
-                                 "TransferManager",
-                                 "The transfer queue could not be saved: %1")
-                                 .arg(saveFile.errorString());
+            result.warning =
+                QCoreApplication::translate("TransferManager",
+                                            "Could not save the transfers.\n%1")
+                    .arg(saveFile.errorString());
             return result;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));

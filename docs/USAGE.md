@@ -119,13 +119,13 @@ fails and names it, rather than leaving it out.
 
 ## Transfers
 
-When a file already exists at the destination, OpenSCP asks. **Settings →
-Transfers → When a file already exists** can answer for the transfers between
-this computer and a server: skip it, copy only what is newer, or keep both,
-which adds a number to the name of the new file. A move leaves in place what it
-skips. OpenSCP still asks when a server does not tell the date, in a
-synchronization, and when a remote file is opened. Uploads with SCP only cannot
-look first, so they replace the file.
+When a file already exists at the destination, OpenSCP asks, and `Enter` skips
+it. **Settings → Transfers → When a file already exists** can answer for the
+transfers between this computer and a server: skip it, copy only what is newer,
+or keep both, which adds a number to the name of the new file. A move leaves in
+place what it skips. OpenSCP still asks when a server does not tell the date, in
+a synchronization, and when a remote file is opened. Uploads with SCP only
+cannot look first, so they replace the file.
 
 The same page can leave out `.DS_Store`, `Thumbs.db` and `desktop.ini`, which
 Finder and Explorer keep in the folders they show, when a folder is uploaded.
@@ -162,16 +162,16 @@ keeps the permissions that one had on the server. FTP and WebDAV servers set
 both themselves.
 
 For a local move upload on macOS and Linux, OpenSCP uploads the file and
-preserves the local source with a warning. Automatic removal cannot safely
-exclude another process replacing the source after verification. Review the
-completed upload and the local source before removing it manually, then retry
-the task to finish cleanup without uploading again. After a restart, cleanup
-requires manual review because the original file identity is no longer
-available. On Windows, OpenSCP removes the local source after the upload if it
-is unchanged: it holds the file open against changes while it checks and
-deletes it. A move download deletes the remote source as soon as it ends. If
-that has to be retried later, OpenSCP deletes the source only while its size
-and date still match the downloaded copy.
+preserves the local source with a warning, as it says before it starts.
+Automatic removal cannot safely exclude another process replacing the source
+after verification. Review the completed upload and the local source before
+removing it manually, then retry the task to finish cleanup without uploading
+again. After a restart, cleanup requires manual review because the original file
+identity is no longer available. On Windows, OpenSCP removes the local source
+after the upload if it is unchanged: it holds the file open against changes
+while it checks and deletes it. A move download deletes the remote source as
+soon as it ends. If that has to be retried later, OpenSCP deletes the source
+only while its size and date still match the downloaded copy.
 
 ## Synchronization
 

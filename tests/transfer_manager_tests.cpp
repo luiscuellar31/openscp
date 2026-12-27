@@ -3291,6 +3291,13 @@ OPENSCP_TEST(testMoveDeleteSourcePhasePersistsWithoutRetransfer, test) {
                        probe->downloads.load() == 1 &&
                        probe->sourceDeletes.load() == 1,
                    "move cleanup failure should persist after the copy phase");
+        test.check(pending &&
+                       pending->error ==
+                           QStringLiteral(
+                               "The download is done, but the original could "
+                               "not be deleted from the server.\nTemporary "
+                               "source cleanup failure"),
+                   "the warning should say what was done and what was not");
         manager.persistNow();
     }
 
@@ -3793,7 +3800,7 @@ OPENSCP_TEST(testMoveCleanupWithoutIdentityPreservesSource, test) {
     std::string error;
     test.check(
         !TransferExecutor::runPostAction(restored, nullptr, true, error) &&
-            error.find("restart") != std::string::npos &&
+            error.find("OpenSCP was closed") != std::string::npos &&
             QFileInfo::exists(source),
         "cleanup without a process-local identity must fail closed");
     test.check(
@@ -3962,7 +3969,7 @@ OPENSCP_TEST(testMoveUploadManualCleanupDoesNotRetransfer, test) {
     const auto pending = manager.taskSnapshot(move);
     test.check(pending && pending->phase == TransferPhase::DeleteSource &&
                    pending->error.contains(QStringLiteral("could not be "
-                                                          "removed")),
+                                                          "deleted")),
                "the warning should keep the copy result and explain itself");
     if (holder != INVALID_HANDLE_VALUE)
         ::CloseHandle(holder);
@@ -4001,7 +4008,7 @@ OPENSCP_TEST(testMoveUploadManualCleanupDoesNotRetransfer, test) {
     const auto pending = manager.taskSnapshot(move);
     test.check(
         pending && pending->phase == TransferPhase::DeleteSource &&
-            pending->error.contains(QStringLiteral("manually")),
+            pending->error.contains(QStringLiteral("yourself")),
         "manual cleanup must retain the copy result and explain the warning");
     test.check(QFile::remove(source),
                "manual cleanup fixture should remove the reviewed source");

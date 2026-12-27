@@ -33,8 +33,9 @@ class TransferStrip final : public QWidget {
                  const QVector<quint64> &removedIds);
     // A failure, or what has to be checked, comes into view once nothing is
     // pending, and stays until someone dismisses it or another outcome takes
-    // its place.
-    void setOutcome(const ActionReport &outcome);
+    // its place. "queued" is false when nothing reached the queue, which then
+    // has no more to tell.
+    void setOutcome(const ActionReport &outcome, bool queued = true);
     // The connection ended, and its tasks wait for the next one.
     void clear();
     [[nodiscard]] QList<QWidget *> keyboardFocusWidgets() const;

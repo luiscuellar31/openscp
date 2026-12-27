@@ -122,10 +122,10 @@ puede leer algo falla y dice qué es, en vez de dejarlo fuera.
 
 ## Transferencias
 
-Cuando un archivo ya existe en el destino, OpenSCP pregunta. **Ajustes →
-Transferencias → Cuando un archivo ya existe** puede responder por las
-transferencias entre esta computadora y un servidor: omitirlo, copiar solo lo
-que sea más reciente o conservar ambos, que añade un número al nombre del
+Cuando un archivo ya existe en el destino, OpenSCP pregunta, e `Intro` lo omite.
+**Ajustes → Transferencias → Cuando un archivo ya existe** puede responder por
+las transferencias entre esta computadora y un servidor: omitirlo, copiar solo
+lo que sea más reciente o conservar ambos, que añade un número al nombre del
 archivo nuevo. Un movimiento deja en su sitio lo que omite. OpenSCP sigue
 preguntando cuando un servidor no dice la fecha, en una sincronización y al
 abrir un archivo remoto. Las subidas solo con SCP no pueden mirar antes, así que
@@ -167,17 +167,18 @@ reemplaza a otro conserva los permisos que ese tenía en el servidor. Los
 servidores FTP y WebDAV deciden ambas cosas por su cuenta.
 
 Al mover un archivo local al servidor en macOS y Linux, OpenSCP completa la
-subida y conserva el origen local con una advertencia. El borrado automático no
-puede excluir que otro proceso sustituya el origen después de comprobarlo.
-Revisa la subida y el archivo local antes de borrarlo manualmente; después,
-reintenta la tarea para completar la limpieza sin repetir la subida. Tras
-reiniciar, la limpieza requiere revisión manual porque ya no se dispone de la
-identidad original del archivo. En Windows, OpenSCP borra el origen local
-después de la subida si no cambió: mantiene el archivo abierto contra cambios
-mientras lo comprueba y lo borra. Al mover un archivo del servidor a una
-carpeta local, OpenSCP borra el origen remoto en cuanto termina la descarga. Si
-hay que reintentar ese borrado más tarde, solo lo hace mientras el tamaño y la
-fecha del origen sigan coincidiendo con los de la copia descargada.
+subida y conserva el origen local con una advertencia, como dice antes de
+empezar. El borrado automático no puede excluir que otro proceso sustituya el
+origen después de comprobarlo. Revisa la subida y el archivo local antes de
+borrarlo manualmente; después, reintenta la tarea para completar la limpieza sin
+repetir la subida. Tras reiniciar, la limpieza requiere revisión manual porque
+ya no se dispone de la identidad original del archivo. En Windows, OpenSCP borra
+el origen local después de la subida si no cambió: mantiene el archivo abierto
+contra cambios mientras lo comprueba y lo borra. Al mover un archivo del
+servidor a una carpeta local, OpenSCP borra el origen remoto en cuanto termina
+la descarga. Si hay que reintentar ese borrado más tarde, solo lo hace mientras
+el tamaño y la fecha del origen sigan coincidiendo con los de la copia
+descargada.
 
 ## Sincronización
 

@@ -2068,7 +2068,8 @@ OPENSCP_TEST(testDragOutSaysWhatItLeftOut, test) {
     flushUiEvents();
     const QString message = window.statusBar()->currentMessage();
     test.check(message.contains(QStringLiteral("Nothing to drag")) &&
-                   message.contains(QStringLiteral("Skipped invalid: 2")),
+                   message.contains(
+                       QStringLiteral("Left out: 2 items with invalid names")),
                "a drag that leaves out every name should say so: " +
                    message.toStdString());
 #endif

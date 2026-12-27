@@ -254,8 +254,9 @@ void TransferStrip::observe(const QVector<TransferTask> &changed,
     refresh();
 }
 
-void TransferStrip::setOutcome(const ActionReport &outcome) {
+void TransferStrip::setOutcome(const ActionReport &outcome, bool queued) {
     outcome_ = outcome;
+    showQueue_->setVisible(queued);
     noticeText_->setText(outcome.text);
     noticeReason_->setText(outcome.detail.simplified());
     // The icon is painted here, and not by a child.

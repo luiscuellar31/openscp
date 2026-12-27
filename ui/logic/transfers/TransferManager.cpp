@@ -116,27 +116,25 @@ QString errorForUi(const std::string &rawError,
     if (lower.contains("untrusted symbolic link")) {
         return QCoreApplication::translate(
             "TransferManager",
-            "A local transfer path contains a symbolic link. Choose the "
-            "physical folder and retry.");
+            "The path on this computer goes through a symbolic link. Choose "
+            "the real folder and try again.");
     }
     if (lower.contains("checksum mismatch")) {
         return QCoreApplication::translate(
-            "TransferManager",
-            "Integrity mismatch detected: local and remote checksums differ. "
-            "Transfer was stopped to prevent corrupted data.");
+            "TransferManager", "The copy is not the same as the original, so "
+                               "the transfer was stopped. Try it again.");
     }
     if (lower.contains("prefix does not match")) {
         return QCoreApplication::translate(
             "TransferManager",
-            "Resume integrity mismatch detected between local and remote "
-            "partial data. Transfer was stopped.");
+            "What was already copied is not the same as the original, so the "
+            "transfer was stopped. Try it again to start over.");
     }
     if (lower.contains("could not verify final integrity") ||
         lower.contains("could not validate resume integrity")) {
         return QCoreApplication::translate(
-                   "TransferManager",
-                   "Integrity verification is required but could not be "
-                   "completed. Transfer failed.") +
+                   "TransferManager", "This site always checks the copies, and "
+                                      "this one could not be checked.") +
                "\n" + message;
     }
     return remoteProblem(
@@ -990,8 +988,7 @@ void TransferManager::skipForFailedDependencyLocked(TransferTask &task,
     setTaskStatusLocked(task, Status::Skipped, true);
     setTaskPhaseLocked(task, TransferPhase::Finished);
     task.error = QCoreApplication::translate(
-        "TransferManager",
-        "Skipped because a prerequisite task did not complete successfully.");
+        "TransferManager", "Skipped because a step before it failed.");
     task.currentSpeedKBps = 0;
     task.etaSeconds = -1;
     task.finishedAtMs = now;
@@ -2279,10 +2276,18 @@ ConflictResolution TransferManager::resolveConflict(
                                                      "unknown date");
         return QStringLiteral("%1, %2").arg(size, date);
     };
-    const QString sourceInfo = details(source);
-    const QString destinationInfo = details(destination);
-    const auto promptResolver = [this, taskId = task.taskId, name, sourceInfo,
-                                 destinationInfo](
+    const QString question =
+        (task.type == TransferTask::Type::Upload
+             ? QCoreApplication::translate(
+                   "TransferManager",
+                   "“%1” already exists on the server.\nOn this computer: %2\n"
+                   "On the server: %3")
+             : QCoreApplication::translate(
+                   "TransferManager",
+                   "“%1” already exists on this computer.\nOn the server: %2\n"
+                   "On this computer: %3"))
+            .arg(name, details(source), details(destination));
+    const auto promptResolver = [this, taskId = task.taskId, question](
                                     const ConflictRequest &promptRequest) {
         struct PromptState {
             std::mutex mutex;
@@ -2295,8 +2300,7 @@ ConflictResolution TransferManager::resolveConflict(
         QPointer<TransferManager> safeThis(this);
         const bool invoked = QMetaObject::invokeMethod(
             this,
-            [state, safeThis, name, sourceInfo, destinationInfo,
-             promptRequest]() {
+            [state, safeThis, question, promptRequest]() {
                 if (!safeThis || state->abandoned.load()) {
                     std::lock_guard<std::mutex> lock(state->mutex);
                     state->decision.canceled = true;
@@ -2307,14 +2311,9 @@ ConflictResolution TransferManager::resolveConflict(
 
                 QMessageBox message(nullptr);
                 UiAlerts::configure(message, Qt::ApplicationModal);
-                message.setWindowTitle(
-                    QCoreApplication::translate("TransferManager", "Conflict"));
-                UiAlerts::setText(
-                    message,
-                    QCoreApplication::translate(
-                        "TransferManager",
-                        "«%1» already exists.\nSource: %2\nDestination: %3")
-                        .arg(name, sourceInfo, destinationInfo));
+                message.setWindowTitle(QCoreApplication::translate(
+                    "TransferManager", "Already exists"));
+                UiAlerts::setText(message, question);
                 auto *overwrite = message.addButton(
                     QCoreApplication::translate("TransferManager", "Overwrite"),
                     QMessageBox::AcceptRole);
@@ -2324,8 +2323,8 @@ ConflictResolution TransferManager::resolveConflict(
                                                    "TransferManager", "Resume"),
                                                QMessageBox::ActionRole);
                 }
-                auto *rename = message.addButton(
-                    QCoreApplication::translate("TransferManager", "Rename"),
+                auto *keepBoth = message.addButton(
+                    QCoreApplication::translate("TransferManager", "Keep both"),
                     QMessageBox::ActionRole);
                 QAbstractButton *newer = nullptr;
                 if (promptRequest.sourceMtime.has_value() &&
@@ -2338,10 +2337,10 @@ ConflictResolution TransferManager::resolveConflict(
                 auto *skip = message.addButton(
                     QCoreApplication::translate("TransferManager", "Skip"),
                     QMessageBox::RejectRole);
+                message.setDefaultButton(skip);
                 auto *apply = new QCheckBox(
-                    QCoreApplication::translate(
-                        "TransferManager",
-                        "Apply this decision to remaining conflicts"),
+                    QCoreApplication::translate("TransferManager",
+                                                "Do the same with the rest"),
                     &message);
                 message.setCheckBox(apply);
                 message.exec();
@@ -2352,7 +2351,7 @@ ConflictResolution TransferManager::resolveConflict(
                     decision.policy = Policy::Overwrite;
                 else if (resume && message.clickedButton() == resume)
                     decision.policy = Policy::Resume;
-                else if (message.clickedButton() == rename)
+                else if (message.clickedButton() == keepBoth)
                     decision.policy = Policy::Rename;
                 else if (newer && message.clickedButton() == newer)
                     decision.policy = Policy::NewerOnly;
@@ -2440,11 +2439,11 @@ bool TransferManager::chooseRenamedDestination(
             continue;
         releaseTaskPathsLocked(task.taskId);
         if (!reserveTaskPathsLocked(candidateTask)) {
-            err =
-                QCoreApplication::translate(
-                    "TransferManager", "Could not reserve renamed destination")
-                    .toUtf8()
-                    .toStdString();
+            err = QCoreApplication::translate(
+                      "TransferManager",
+                      "Could not find a free name for the copy")
+                      .toUtf8()
+                      .toStdString();
             return false;
         }
         TransferTask *storedTask = taskForIdLocked(task.taskId);
@@ -2456,8 +2455,8 @@ bool TransferManager::chooseRenamedDestination(
         task.dst = candidate;
         return true;
     }
-    err = QCoreApplication::translate(
-              "TransferManager", "Could not find an available destination name")
+    err = QCoreApplication::translate("TransferManager",
+                                      "Could not find a free name for the copy")
               .toUtf8()
               .toStdString();
     return false;
@@ -2536,7 +2535,7 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                 if (parentExists && !parentInfo.is_dir) {
                     err = QCoreApplication::translate(
                               "TransferManager",
-                              "Remote path component is not a directory: %1")
+                              "This is not a folder on the server: %1")
                               .arg(parent)
                               .toUtf8()
                               .toStdString();
@@ -2567,13 +2566,12 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                         if (!workerClient->mkdir(next.toStdString(), err, 0755))
                             return PrecheckOutcome::Error;
                     } else if (!componentIsDirectory) {
-                        err =
-                            QCoreApplication::translate(
-                                "TransferManager",
-                                "Remote path component is not a directory: %1")
-                                .arg(next)
-                                .toUtf8()
-                                .toStdString();
+                        err = QCoreApplication::translate(
+                                  "TransferManager",
+                                  "This is not a folder on the server: %1")
+                                  .arg(next)
+                                  .toUtf8()
+                                  .toStdString();
                         return PrecheckOutcome::Error;
                     }
                     current = next;
@@ -2587,7 +2585,7 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                 directoryError)) {
             err = QCoreApplication::translate(
                       "TransferManager",
-                      "Could not create local destination directory")
+                      "Could not create the folder on this computer")
                       .toUtf8()
                       .toStdString() +
                   ": " + directoryError;
@@ -2992,6 +2990,15 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                                         : openscp::RemoteError{};
                 if (isTransportFailure(operationError, error))
                     invalidateWorkerClient(slot);
+                QString reason = errorForUi(error, operationError, task);
+                // The server only says why it did not delete the original.
+                if (task.type == TransferTask::Type::Download &&
+                    error == operationError.message)
+                    reason = QCoreApplication::translate(
+                                 "TransferManager",
+                                 "The download is done, but the original could "
+                                 "not be deleted from the server.") +
+                             "\n" + reason;
                 {
                     std::lock_guard<std::mutex> lock(mtx_);
                     TransferTask *storedTask = taskForIdLocked(task.taskId);
@@ -3007,10 +3014,11 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                             operationError.commit_uncertain
                                 ? QCoreApplication::translate(
                                       "TransferManager",
-                                      "The source cleanup result is uncertain. "
-                                      "Refresh both locations and reconcile "
-                                      "the item manually before retrying.")
-                                : errorForUi(error, operationError, task);
+                                      "The copy is done, but it is not known "
+                                      "whether the original was deleted. "
+                                      "Refresh both folders and check it "
+                                      "before you try again.")
+                                : reason;
                         storedTask->finishedAtMs =
                             QDateTime::currentMSecsSinceEpoch();
                     }
@@ -3074,10 +3082,9 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                     storedTask->commitUncertain = true;
                     storedTask->error = QCoreApplication::translate(
                         "TransferManager",
-                        "The server may have committed this operation, "
-                        "but its final result could not be confirmed. "
-                        "Refresh the destination and reconcile it "
-                        "manually; OpenSCP will not retry automatically.");
+                        "The server did not confirm the end of this. It may "
+                        "already be done: refresh the folder and check it. "
+                        "OpenSCP will not repeat it by itself.");
                     storedTask->currentSpeedKBps = 0;
                     storedTask->etaSeconds = -1;
                     storedTask->finishedAtMs =
@@ -3389,7 +3396,7 @@ bool TransferManager::enablePersistence(const QString &path) {
             QStandardPaths::AppLocalDataLocation);
         if (dataDir.isEmpty()) {
             emit persistenceWarning(
-                tr("The transfer queue storage directory is unavailable."));
+                tr("There is no folder to save the transfers in."));
             return false;
         }
         resolved =
@@ -3434,8 +3441,8 @@ bool TransferManager::restorePersistenceFile(QString &warning) {
     {
         std::lock_guard<std::mutex> lock(mtx_);
         if (!queueStore_.nodes().empty()) {
-            warning = tr("The saved transfer queue was not restored because "
-                         "the current queue is not empty.");
+            warning = tr("The saved transfers were not added, because there "
+                         "are already others in the queue.");
             return false;
         }
         queueStore_.nodes().reserve(

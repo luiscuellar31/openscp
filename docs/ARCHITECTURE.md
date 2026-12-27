@@ -431,10 +431,10 @@ lock.
 that the connection in use has pending. It keeps only their IDs, and asks the
 queue for the data of the ones it shows. A row belongs to one task until a
 moment after it ends, so what is under the pointer never becomes another file.
-Once no row is left it tells why the last batch failed, or what of it someone has
-to check, and until someone dismisses that the status bar leaves it out. What a
-task is called, and its icon, come from `TransferPresentation`, for the strip and
-the dialog alike.
+Once no row is left it tells why the last batch failed, what of it someone has
+to check, or why nothing reached the queue, and until someone dismisses that the
+status bar leaves it out. What a task is called, and its icon, come from
+`TransferPresentation`, for the strip and the dialog alike.
 
 `MainWindow::followTransferActivity()` tells when the queue is at work: from the
 first task that runs, while any runs or waits to be tried again
@@ -797,9 +797,10 @@ while goes through `QStatusBar::showMessage()`, which covers the last action
 meanwhile.
 
 Questions go through `UiAlerts::confirm()`: one button names the action, and the
-other, which Enter and Esc choose, leaves things as they are. In every alert the
-first line of the text is the message and the rest its details, shown as plain
-text because servers word part of them.
+other, which Enter and Esc choose, leaves things as they are. When a file
+already exists in a transfer there are more answers, and both keys skip it. In
+every alert the first line of the text is the message and the rest its details,
+shown as plain text because servers word part of them.
 
 Every size is written by `formatByteSize()`, in the units and with the decimal
 sign of the user's language.

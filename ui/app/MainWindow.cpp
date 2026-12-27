@@ -794,7 +794,6 @@ void MainWindow::initializeRuntimeState() {
     transferMgr_ = new TransferManager(this);
     connect(transferMgr_, &TransferManager::persistenceWarning, this,
             [this](const QString &warning) {
-                statusBar()->showMessage(warning, 8000);
                 UiAlerts::warning(this, tr("Transfer queue"), warning);
             });
     connect(transferMgr_, &TransferManager::transfersWaitingForConnection, this,

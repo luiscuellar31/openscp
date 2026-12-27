@@ -309,8 +309,6 @@ void LocalTreeDiscovery::start(
                 if (fileSize >= 0) {
                     entry.size = quint64(fileSize);
                     addKnownBytes(counters, entry.size);
-                } else {
-                    ++counters.unknownSizes;
                 }
                 if (!appendEntry(std::move(entry), absolutePath))
                     break;
@@ -395,8 +393,6 @@ void LocalTreeDiscovery::start(
                     if (fileSize >= 0) {
                         entry.size = quint64(fileSize);
                         addKnownBytes(counters, entry.size);
-                    } else {
-                        ++counters.unknownSizes;
                     }
                 } else {
                     ++counters.inaccessibleEntries;

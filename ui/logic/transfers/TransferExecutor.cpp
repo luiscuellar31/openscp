@@ -68,10 +68,10 @@ bool runFilesystemOperation(
         std::string localError;
         if (!openscp::localfiles::ensureLocalDirectories(task.dst.toStdString(),
                                                          localError)) {
-            error =
-                translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager", "Could not create local directory")) +
-                ": " + localError;
+            error = translatedError(QT_TRANSLATE_NOOP(
+                        "TransferManager",
+                        "Could not create the folder on this computer")) +
+                    ": " + localError;
             return false;
         }
         return true;
@@ -86,9 +86,9 @@ bool runFilesystemOperation(
             return false;
         }
         if (exists && !isDirectory) {
-            error = translatedError(
-                QT_TRANSLATE_NOOP("TransferManager",
-                                  "Remote path exists and is not a directory"));
+            error = translatedError(QT_TRANSLATE_NOOP(
+                "TransferManager",
+                "There is already a file with that name on the server"));
             return false;
         }
         return exists ||
@@ -99,7 +99,8 @@ bool runFilesystemOperation(
                                                  error))
             return true;
         error = translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager", "Could not delete local file")) +
+                    "TransferManager",
+                    "Could not delete the file from this computer")) +
                 ": " + error;
         return false;
     }
@@ -108,8 +109,8 @@ bool runFilesystemOperation(
                                                  error))
             return true;
         error = translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager",
-                    "Could not delete local directory (it may not be empty)")) +
+                    "TransferManager", "Could not delete the folder from this "
+                                       "computer (it may not be empty)")) +
                 ": " + error;
         return false;
     }
@@ -282,8 +283,10 @@ bool TransferExecutor::runPostAction(
         if (!task.localSourceIdentity) {
             error = QCoreApplication::translate(
                         "TransferManager",
-                        "The completed upload cannot safely remove its local "
-                        "source after a restart. Review the source manually.")
+                        "The upload is done, but the original is still on this "
+                        "computer. OpenSCP was closed before deleting it, and "
+                        "it may have changed since then. Check it, delete it "
+                        "yourself and then choose Retry.")
                         .toUtf8()
                         .toStdString();
             return false;
@@ -291,10 +294,10 @@ bool TransferExecutor::runPostAction(
         if (errno == ENOTSUP) {
             error = QCoreApplication::translate(
                         "TransferManager",
-                        "The upload completed, but automatic local source "
-                        "removal cannot be done safely. Review the source and "
-                        "remove it manually, then retry the task to finish "
-                        "cleanup.")
+                        "The upload is done, but the original is still on this "
+                        "computer: on this system OpenSCP cannot delete it "
+                        "without risk. Check the copy, delete the original "
+                        "yourself and then choose Retry.")
                         .toUtf8()
                         .toStdString();
             return false;
@@ -303,17 +306,18 @@ bool TransferExecutor::runPostAction(
             "Local source changed after transfer; it was not removed.") {
             error = QCoreApplication::translate(
                         "TransferManager",
-                        "The local source changed after upload and was not "
-                        "removed. Review it manually.")
+                        "The upload is done, but the original changed after "
+                        "that, so it was not deleted. Check which of the two "
+                        "you want to keep.")
                         .toUtf8()
                         .toStdString();
             return false;
         }
-        error = translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager",
-                    "Transfer completed, but the local source could not be "
-                    "removed")) +
-                ": " + error;
+        error =
+            translatedError(QT_TRANSLATE_NOOP(
+                "TransferManager", "The upload is done, but the original could "
+                                   "not be deleted from this computer")) +
+            ": " + error;
         return false;
     }
     if (remoteClient && afterEarlierRun) {
@@ -322,8 +326,9 @@ bool TransferExecutor::runPostAction(
             if (!isDownloadOf(QFileInfo(task.dst), source)) {
                 error = translatedError(QT_TRANSLATE_NOOP(
                     "TransferManager",
-                    "The remote source no longer matches its downloaded copy "
-                    "and was not removed. Review it manually."));
+                    "The download is done, but the original on the server is "
+                    "no longer the same as the copy, so it was not deleted. "
+                    "Check which of the two you want to keep."));
                 return false;
             }
         } else if (!error.empty()) {
@@ -341,8 +346,8 @@ bool TransferExecutor::runPostAction(
     }
     if (error.empty()) {
         error = translatedError(QT_TRANSLATE_NOOP(
-            "TransferManager",
-            "Transfer completed, but the remote source could not be removed"));
+            "TransferManager", "The download is done, but the original could "
+                               "not be deleted from the server."));
     }
     return false;
 }

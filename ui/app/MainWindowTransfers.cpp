@@ -14,7 +14,6 @@
 #include "widgets/navigation/PathNavigationBar.hpp"
 #include "widgets/transfers/TransferStrip.hpp"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
@@ -53,6 +52,9 @@ void acceptDropAsCopy(QDropEvent *event) {
 }
 
 constexpr char kStagingBatchMime[] = "application/x-openscp-staging-batch";
+
+// A window does not count its title when it decides its width.
+constexpr int kPreparationWidth = 340;
 
 // Whether a drag carries at least one local file or folder, the only thing a
 // panel can copy, upload or download into: text and web links have no path.
@@ -133,6 +135,16 @@ QRect centeredQueueRect(QWidget *dialog, QWidget *mainWindow) {
     return rect;
 }
 
+// "Queued: 3 uploads, 1 folder. Left out: 1 link"
+QString queuedText(const QString &files, int folders, const QString &leftOut) {
+    QStringList queued{files};
+    if (folders > 0)
+        queued << MainWindow::tr("%n folders", nullptr, folders);
+    const QString text =
+        MainWindow::tr("Queued: %1").arg(queued.join(QStringLiteral(", ")));
+    return leftOut.isEmpty() ? text : text + QStringLiteral(". ") + leftOut;
+}
+
 // Whether a finished task of a move leaves the server's folders in place: the
 // user stopped part of the move, or a folder was not created here.
 bool leavesRemoteFolders(const TransferTask &task) {
@@ -153,16 +165,17 @@ void MainWindow::runRemoteDownloadPrescan(
         return;
     }
     if (remoteScanInProgress_.exchange(true)) {
-        statusBar()->showMessage(tr("A remote scan is already in progress"),
+        statusBar()->showMessage(tr("Another download is still being prepared"),
                                  3000);
         return;
     }
     if (seeds.isEmpty()) {
         remoteScanInProgress_ = false;
         if (initialSkipped > 0) {
-            statusBar()->showMessage(
-                tr("Nothing queued. Skipped invalid: %1").arg(initialSkipped),
-                4000);
+            reportAction({tr("Could not download %n items: their names are not "
+                             "valid on this computer",
+                             nullptr, initialSkipped),
+                          openscpui::ActionResult::Failed});
         }
         return;
     }
@@ -185,12 +198,12 @@ void MainWindow::runRemoteDownloadPrescan(
             queuedPairs.push_back({seed.remotePath, seed.localPath});
         const int enqueuedCount =
             transferMgr_->enqueueDownloads(queuedPairs, batchOptions);
-        QString message = tr("Queued: %n downloads", nullptr, enqueuedCount);
-        if (initialSkipped > 0) {
-            message += QStringLiteral("  |  ") +
-                       tr("Skipped invalid: %1").arg(initialSkipped);
-        }
-        statusBar()->showMessage(message, 6000);
+        const QString leftOut =
+            leftOutSummary({.invalidNames = static_cast<quint64>(
+                                std::max(0, initialSkipped))});
+        statusBar()->showMessage(
+            queuedText(tr("%n downloads", nullptr, enqueuedCount), 0, leftOut),
+            6000);
         if (enqueuedCount > 0)
             maybeShowTransferQueue();
         return;
@@ -220,7 +233,6 @@ void MainWindow::runRemoteDownloadPrescan(
         quint64 skippedInvalid = 0;
         quint64 discoveredItems = 0;
         quint64 knownBytes = 0;
-        quint64 unknownSizes = 0;
         quint64 skippedSymlinks = 0;
         quint64 depthLimits = 0;
         quint64 listFailures = 0;
@@ -243,8 +255,10 @@ void MainWindow::runRemoteDownloadPrescan(
     remoteScanCancelRequested_ = state->cancelRequested;
 
     auto *scanProgress = new QProgressDialog(
-        tr("Preparing remote download queue..."), tr("Cancel"), 0, 0, this);
-    scanProgress->setWindowTitle(tr("Preparing queue"));
+        tr("Reading the folders of the server…"), tr("Cancel"), 0, 0, this);
+    scanProgress->setWindowTitle(moveSources ? tr("Preparing the move")
+                                             : tr("Preparing the download"));
+    scanProgress->setMinimumWidth(kPreparationWidth);
     scanProgress->setWindowModality(Qt::NonModal);
     scanProgress->setAutoClose(false);
     scanProgress->setAutoReset(false);
@@ -269,49 +283,31 @@ void MainWindow::runRemoteDownloadPrescan(
                 remoteScanProgress_.clear();
             }
 
-            if (rightIsRemote_ && transferMgr_) {
-                if (state->canceled && !state->moveSources) {
-                    statusBar()->showMessage(tr("Remote scan canceled"), 4000);
+            // Whoever stopped the scan has said it already.
+            if (rightIsRemote_ && transferMgr_ && !state->canceled) {
+                QString leftOut =
+                    leftOutSummary({.invalidNames = state->skippedInvalid,
+                                    .unlistedFolders = state->listFailures,
+                                    .skippedLinks = state->skippedSymlinks,
+                                    .depthLimits = state->depthLimits});
+                if (state->listFailures > 0 && !state->lastError.isEmpty())
+                    leftOut += QStringLiteral(". ") + state->lastError;
+                if (state->enqueuedDownloads + state->enqueuedDirectories ==
+                    0) {
+                    const openscpui::ActionReport nothing{
+                        tr("Nothing was downloaded"),
+                        openscpui::ActionResult::Failed, leftOut};
+                    reportAction(nothing);
+                    transferStrip_->setOutcome(nothing, false);
                 } else {
-                    QString message =
-                        state->moveSources
-                            ? tr("Queued: %n downloads (move)", nullptr,
-                                 state->enqueuedDownloads)
-                            : tr("Queued: %n downloads", nullptr,
-                                 state->enqueuedDownloads);
-                    if (state->enqueuedDirectories > 0) {
-                        message += QStringLiteral("  |  ") +
-                                   tr("Folders queued: %1")
-                                       .arg(state->enqueuedDirectories);
-                    }
-                    const QString leftOut =
-                        leftOutSummary({.invalidNames = state->skippedInvalid,
-                                        .unlistedFolders = state->listFailures,
-                                        .skippedLinks = state->skippedSymlinks,
-                                        .depthLimits = state->depthLimits});
-                    if (!leftOut.isEmpty())
-                        message += QStringLiteral("  |  ") + leftOut;
-                    if (state->unknownSizes > 0) {
-                        message +=
-                            QStringLiteral("  |  ") +
-                            tr("Unknown sizes: %1").arg(state->unknownSizes);
-                    }
-                    if (state->canceled) {
-                        message += QStringLiteral("  |  ") + tr("Canceled");
-                    }
-                    if (state->listFailures > 0 &&
-                        !state->lastError.isEmpty()) {
-                        message += QStringLiteral("\n") + tr("Last error: ") +
-                                   state->lastError;
-                    }
                     // A small copy may have ended already, which says more.
-                    if (!activeTransferIds_.isEmpty() || !leftOut.isEmpty() ||
-                        state->canceled)
-                        statusBar()->showMessage(message, 6000);
-                    if (state->enqueuedDownloads > 0 ||
-                        state->enqueuedDirectories > 0) {
-                        maybeShowTransferQueue();
-                    }
+                    if (!activeTransferIds_.isEmpty() || !leftOut.isEmpty())
+                        statusBar()->showMessage(
+                            queuedText(tr("%n downloads", nullptr,
+                                          state->enqueuedDownloads),
+                                       state->enqueuedDirectories, leftOut),
+                            6000);
+                    maybeShowTransferQueue();
                 }
             }
         }
@@ -397,7 +393,8 @@ void MainWindow::runRemoteDownloadPrescan(
                 remoteOps_->setPaused(jobId, false);
         }
         if (remoteScanProgress_) {
-            remoteScanProgress_->setLabelText(tr("Scanning remote folders..."));
+            remoteScanProgress_->setLabelText(
+                tr("Reading the folders of the server…"));
         }
     };
     state->tasksAddedConnection =
@@ -459,10 +456,24 @@ void MainWindow::runRemoteDownloadPrescan(
                     (*finish)();
                 });
 
+    // The user stops it, unlike a disconnection.
+    const auto cancelScan = [this, state] {
+        state->canceled = true;
+        state->cancelRequested->store(true);
+        if (remoteOps_) {
+            const auto pending = state->pending;
+            for (const auto jobId : pending)
+                remoteOps_->cancel(jobId);
+        }
+        if (transferMgr_)
+            transferMgr_->cancelBatch(state->batchOptions.batchId);
+        reportAction({tr("Canceled before finishing"),
+                      openscpui::ActionResult::Canceled});
+    };
     state->batchConnection = connect(
         remoteOps_, &RemoteOperationController::entriesBatchReady, this,
-        [this, state, finish,
-         createRoot](const RemoteOperationController::EntryBatch &batch) {
+        [this, state, finish, createRoot,
+         cancelScan](const RemoteOperationController::EntryBatch &batch) {
             if (!state->pending.contains(batch.job.id) ||
                 state->cancelRequested->load() || !transferMgr_) {
                 return;
@@ -521,7 +532,7 @@ void MainWindow::runRemoteDownloadPrescan(
                 for (const auto jobId : scanJobs)
                     remoteOps_->setPaused(jobId, true);
                 const bool keepGoing = UiAlerts::confirm(
-                    this, QMessageBox::NoIcon, tr("Very large transfer"),
+                    this, QMessageBox::NoIcon, tr("Large download"),
                     tr("This download is very large.\n\nFound so far: %Ln "
                        "items, %1.\nPreparing it can take a long time.",
                        nullptr, pluralCount(state->discoveredItems))
@@ -534,12 +545,7 @@ void MainWindow::runRemoteDownloadPrescan(
                     return;
                 }
                 if (!keepGoing) {
-                    state->canceled = true;
-                    state->cancelRequested->store(true);
-                    const auto pending = state->pending;
-                    for (const auto jobId : pending)
-                        remoteOps_->cancel(jobId);
-                    transferMgr_->cancelBatch(state->batchOptions.batchId);
+                    cancelScan();
                     (*finish)();
                     return;
                 }
@@ -573,8 +579,7 @@ void MainWindow::runRemoteDownloadPrescan(
                 remoteOps_->setPaused(jobId, true);
             if (remoteScanProgress_) {
                 remoteScanProgress_->setLabelText(
-                    tr("Queue backpressure: waiting for pending tasks to "
-                       "drop below 1,000…"));
+                    tr("Waiting for some transfers to finish…"));
             }
             (*finish)();
         });
@@ -586,10 +591,11 @@ void MainWindow::runRemoteDownloadPrescan(
                 return;
             }
             remoteScanProgress_->setLabelText(
-                tr("Scanning remote folders... %1, %2 found")
-                    .arg(tr("%n folders", nullptr,
-                            pluralCount(progress.visitedEntries)),
-                         tr("%n files", nullptr, state->enqueuedDownloads)));
+                tr("Reading the folders of the server…") + QLatin1Char('\n') +
+                tr("%n folders", nullptr,
+                   pluralCount(progress.visitedEntries)) +
+                QStringLiteral(", ") +
+                tr("%n files", nullptr, state->enqueuedDownloads));
         });
     state->completionConnection =
         connect(remoteOps_, &RemoteOperationController::jobFinished, this,
@@ -599,7 +605,6 @@ void MainWindow::runRemoteDownloadPrescan(
                         return;
                     state->listFailures += completion.failedEntries;
                     state->skippedInvalid += completion.invalidNames;
-                    state->unknownSizes += completion.unknownSizes;
                     state->skippedSymlinks += completion.skippedSymlinks;
                     state->depthLimits += completion.depthLimits;
                     if (completion.result.outcome ==
@@ -616,17 +621,7 @@ void MainWindow::runRemoteDownloadPrescan(
                         state->lastError = completion.result.error;
                     (*finish)();
                 });
-    connect(scanProgress, &QProgressDialog::canceled, this, [this, state] {
-        state->canceled = true;
-        state->cancelRequested->store(true);
-        if (remoteOps_) {
-            const auto pending = state->pending;
-            for (const auto jobId : pending)
-                remoteOps_->cancel(jobId);
-        }
-        if (transferMgr_)
-            transferMgr_->cancelBatch(state->batchOptions.batchId);
-    });
+    connect(scanProgress, &QProgressDialog::canceled, this, cancelScan);
 
     QVector<QPair<QString, QString>> directFiles;
     for (const auto &seed : seeds) {
@@ -663,8 +658,8 @@ void MainWindow::runRemoteDownloadPrescan(
 }
 
 void MainWindow::startLocalUploadDiscovery(
-    const QVector<QPair<QString, QString>> &localRemoteRoots, bool moveSources,
-    bool dragAndDrop) {
+    const QVector<QPair<QString, QString>> &localRemoteRoots,
+    bool moveSources) {
     if (!transferMgr_ || !sessionController_->hasSession() || !rightIsRemote_) {
         UiAlerts::warning(this, tr("Server"),
                           tr("There is no connection to a server."));
@@ -701,7 +696,6 @@ void MainWindow::startLocalUploadDiscovery(
         int uploadCount = 0;
         int directoryCount = 0;
         bool moveSources = false;
-        bool dragAndDrop = false;
         bool canceled = false;
         bool scanFinished = false;
         bool moveCleanupStarted = false;
@@ -712,7 +706,6 @@ void MainWindow::startLocalUploadDiscovery(
     state->discovery = discovery;
     state->batchOptions = batchOptions;
     state->moveSources = moveSources;
-    state->dragAndDrop = dragAndDrop;
     state->destinationRoots.reserve(localRemoteRoots.size());
 
     LocalTreeDiscoveryOptions options;
@@ -725,11 +718,12 @@ void MainWindow::startLocalUploadDiscovery(
         state->destinationRoots.push_back(normalizeRemotePath(root.second));
     }
 
-    auto *progress = new QProgressDialog(tr("Preparing local upload queue…"),
+    auto *progress = new QProgressDialog(tr("%Ln items found", nullptr, 0),
                                          tr("Cancel"), 0, 0, this);
     UiAlerts::showLabelAsText(*progress);
-    progress->setWindowTitle(moveSources ? tr("Preparing move")
-                                         : tr("Preparing upload"));
+    progress->setWindowTitle(moveSources ? tr("Preparing the move")
+                                         : tr("Preparing the upload"));
+    progress->setMinimumWidth(kPreparationWidth);
     progress->setWindowModality(Qt::NonModal);
     progress->setAutoClose(false);
     progress->setAutoReset(false);
@@ -748,30 +742,17 @@ void MainWindow::startLocalUploadDiscovery(
         QObject::disconnect(state->updatedConnection);
         QObject::disconnect(state->removedConnection);
     };
-    auto countersSummary = [](const LocalTreeDiscoveryCounters &counters) {
-        QStringList notes;
-        if (counters.skippedSymlinks > 0) {
-            notes.push_back(
-                tr("symlinks skipped: %1").arg(counters.skippedSymlinks));
-        }
-        if (counters.skippedSystemFiles > 0) {
-            notes.push_back(tr("system files skipped: %1")
-                                .arg(counters.skippedSystemFiles));
-        }
-        if (counters.depthLimits > 0) {
-            notes.push_back(tr("depth limits: %1").arg(counters.depthLimits));
-        }
-        if (counters.inaccessibleEntries > 0) {
-            notes.push_back(
-                tr("inaccessible: %1").arg(counters.inaccessibleEntries));
-        }
-        if (counters.invalidNames > 0) {
-            notes.push_back(tr("invalid names: %1").arg(counters.invalidNames));
-        }
-        if (counters.unknownSizes > 0) {
-            notes.push_back(tr("unknown sizes: %1").arg(counters.unknownSizes));
-        }
-        return notes.join(QStringLiteral(", "));
+    // The user stops it, unlike a disconnection or a folder that could not be
+    // created on the server.
+    const auto cancelUpload = [this, state] {
+        if (state->canceled)
+            return;
+        state->canceled = true;
+        transferMgr_->cancelBatch(state->batchOptions.batchId);
+        if (state->discovery)
+            state->discovery->cancel();
+        reportAction({tr("Canceled before finishing"),
+                      openscpui::ActionResult::Canceled});
     };
 
     auto finishMoveCleanup = std::make_shared<std::function<void()>>();
@@ -959,14 +940,14 @@ void MainWindow::startLocalUploadDiscovery(
                 if (!state->progress)
                     return;
                 state->progress->setLabelText(
-                    QCoreApplication::translate("MainWindow",
-                                                "Scanning local items: %1\n%2")
-                        .arg(counters.itemCount)
-                        .arg(QDir::toNativeSeparators(currentPath)));
+                    tr("%Ln items found", nullptr,
+                       pluralCount(counters.itemCount)) +
+                    QLatin1Char('\n') + QFileInfo(currentPath).fileName());
             });
 
     connect(discovery, &LocalTreeDiscovery::largeTreeConfirmationRequired, this,
-            [this, state](const LocalTreeDiscoveryCounters &counters) {
+            [this, state,
+             cancelUpload](const LocalTreeDiscoveryCounters &counters) {
                 if (state->canceled || !state->discovery)
                     return;
                 const bool keepGoing = UiAlerts::confirm(
@@ -982,24 +963,14 @@ void MainWindow::startLocalUploadDiscovery(
                 if (keepGoing) {
                     state->discovery->continueAfterLargeTreeConfirmation();
                 } else {
-                    state->canceled = true;
-                    transferMgr_->cancelBatch(state->batchOptions.batchId);
-                    state->discovery->cancel();
+                    cancelUpload();
                 }
             });
 
-    connect(progress, &QProgressDialog::canceled, this, [this, state] {
-        if (state->canceled)
-            return;
-        state->canceled = true;
-        transferMgr_->cancelBatch(state->batchOptions.batchId);
-        if (state->discovery)
-            state->discovery->cancel();
-    });
+    connect(progress, &QProgressDialog::canceled, this, cancelUpload);
 
     connect(discovery, &LocalTreeDiscovery::finished, this,
             [this, state, closeProgress, disconnectTaskTracking,
-             countersSummary,
              finishMoveCleanup](const LocalTreeDiscoveryCounters &counters) {
                 state->scanFinished = true;
                 state->counters = counters;
@@ -1007,23 +978,26 @@ void MainWindow::startLocalUploadDiscovery(
                 if (state->discovery)
                     state->discovery->deleteLater();
 
-                const QString uploads =
-                    tr("%n uploads", nullptr, state->uploadCount);
-                const QString folders =
-                    tr("%n folders", nullptr, state->directoryCount);
-                const QString queued =
-                    state->dragAndDrop
-                        ? tr("Queued: %1, %2 (DND)")
-                        : (state->moveSources ? tr("Queued: %1, %2 (move)")
-                                              : tr("Queued: %1, %2"));
-                QString message = queued.arg(uploads, folders);
-                const QString notes = countersSummary(counters);
-                if (!notes.isEmpty())
-                    message += QStringLiteral("  |  ") + notes;
-                // A small copy may have ended already, which says more.
-                if (!activeTransferIds_.isEmpty() || !notes.isEmpty())
-                    statusBar()->showMessage(message, 7000);
-                if (state->uploadCount > 0 || state->directoryCount > 0) {
+                const QString leftOut = leftOutSummary(
+                    {.invalidNames = counters.invalidNames,
+                     .unreadableItems = counters.inaccessibleEntries,
+                     .skippedLinks = counters.skippedSymlinks,
+                     .systemFiles = counters.skippedSystemFiles,
+                     .depthLimits = counters.depthLimits});
+                if (state->uploadCount + state->directoryCount == 0) {
+                    const openscpui::ActionReport nothing{
+                        tr("Nothing was uploaded"),
+                        openscpui::ActionResult::Failed, leftOut};
+                    reportAction(nothing);
+                    transferStrip_->setOutcome(nothing, false);
+                } else {
+                    // A small copy may have ended already, which says more.
+                    if (!activeTransferIds_.isEmpty() || !leftOut.isEmpty())
+                        statusBar()->showMessage(
+                            queuedText(
+                                tr("%n uploads", nullptr, state->uploadCount),
+                                state->directoryCount, leftOut),
+                            7000);
                     maybeShowTransferQueue();
                 }
                 if (!state->moveSources) {
@@ -1033,22 +1007,15 @@ void MainWindow::startLocalUploadDiscovery(
                 }
             });
 
-    auto cancelFinished =
-        [this, state, closeProgress, disconnectTaskTracking,
-         countersSummary](const LocalTreeDiscoveryCounters &counters) {
-            state->canceled = true;
-            transferMgr_->cancelBatch(state->batchOptions.batchId);
-            closeProgress();
-            disconnectTaskTracking();
-            if (state->discovery)
-                state->discovery->deleteLater();
-            QString message = tr("Upload preparation canceled.");
-            const QString notes = countersSummary(counters);
-            if (!notes.isEmpty())
-                message += QStringLiteral("  |  ") + notes;
-            statusBar()->showMessage(message, 7000);
-        };
-    connect(discovery, &LocalTreeDiscovery::canceled, this, cancelFinished);
+    connect(discovery, &LocalTreeDiscovery::canceled, this,
+            [this, state, closeProgress, disconnectTaskTracking] {
+                state->canceled = true;
+                transferMgr_->cancelBatch(state->batchOptions.batchId);
+                closeProgress();
+                disconnectTaskTracking();
+                if (state->discovery)
+                    state->discovery->deleteLater();
+            });
 
     discovery->start(options);
 }
@@ -1164,7 +1131,7 @@ bool MainWindow::eventFilter(QObject *eventSource, QEvent *event) {
                          joinRemotePath(remoteBase, localFileInfo.fileName())});
                 }
                 if (!roots.isEmpty())
-                    startLocalUploadDiscovery(roots, false, true);
+                    startLocalUploadDiscovery(roots, false);
                 acceptDropAsCopy(dropEvent);
                 return true;
             } else {

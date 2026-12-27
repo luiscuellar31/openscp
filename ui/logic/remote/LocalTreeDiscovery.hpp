@@ -33,7 +33,6 @@ struct LocalTreeDiscoveryCounters {
     quint64 depthLimits = 0;
     quint64 inaccessibleEntries = 0;
     quint64 invalidNames = 0;
-    quint64 unknownSizes = 0;
 };
 
 struct LocalTreeDiscoveryBatch {

@@ -225,9 +225,16 @@ OPENSCP_TEST(testAFailureStaysUntilSomeoneDismissesIt, test) {
     shown.strip->setOutcome(
         {QStringLiteral("Uploaded report.pdf"), ActionResult::Done, {}});
     test.check(!shown.strip->isVisible(), "what goes well needs no notice");
+    const auto *showQueue = shown.strip->findChild<QPushButton *>();
+    shown.strip->setOutcome(
+        {QStringLiteral("Nothing was uploaded"), ActionResult::Failed, {}},
+        false);
+    test.check(shown.strip->isVisible() && !showQueue->isVisible(),
+               "the queue has nothing to add when nothing reached it");
     shown.strip->setOutcome({QStringLiteral("Could not upload report.pdf"),
                              ActionResult::Failed,
                              {}});
+    test.check(showQueue->isVisible(), "and otherwise the notice leads to it");
     flushUiEvents();
     PaintWatcher watcher;
     shown.strip->installEventFilter(&watcher);

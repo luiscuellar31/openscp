@@ -181,18 +181,22 @@ OPENSCP_TEST(testLeftOutSummaryHasOneOrder, test) {
     // order and translation context.
     test.check(leftOutSummary({}).isEmpty(),
                "a scan that left nothing out should say nothing");
+    test.check(leftOutSummary({.invalidNames = 2, .skippedLinks = 3}) ==
+                   QStringLiteral("Left out: 2 items with invalid names, 3 "
+                                  "links"),
+               "the counts that are zero should be left out");
     test.check(
-        leftOutSummary({.invalidNames = 2, .depthLimits = 1}) ==
-            QStringLiteral("Skipped invalid: 2  |  Depth limits reached: 1"),
-        "the counts that are zero should be left out");
-    test.check(leftOutSummary({.invalidNames = 1,
-                               .unlistedFolders = 3,
-                               .skippedLinks = 4,
-                               .depthLimits = 5}) ==
-                   QStringLiteral("Skipped invalid: 1  |  Folders not listed: "
-                                  "3  |  Symbolic links skipped: 4  |  Depth "
-                                  "limits reached: 5"),
-               "the counts should keep one order");
+        leftOutSummary({.invalidNames = 2,
+                        .unlistedFolders = 3,
+                        .unreadableItems = 4,
+                        .skippedLinks = 5,
+                        .systemFiles = 6,
+                        .depthLimits = 7}) ==
+            QStringLiteral(
+                "Left out: 2 items with invalid names, 3 folders that could "
+                "not be read, 4 items that could not be read, 5 links, 6 "
+                "system files, the contents of 7 folders that are too deep"),
+        "the counts should keep one order");
 }
 
 OPENSCP_TEST(testAFailedConnectionSaysWhatToCheck, test) {

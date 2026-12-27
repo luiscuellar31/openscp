@@ -920,10 +920,17 @@ OPENSCP_TEST(testAConflictTellsItsTwoFilesApart, test) {
             });
         QString details;
         QTimer answerer;
-        QObject::connect(&answerer, &QTimer::timeout, &answerer, [&details] {
+        QObject::connect(&answerer, &QTimer::timeout, &answerer, [&] {
             if (auto *box = qobject_cast<QMessageBox *>(
                     QApplication::activeModalWidget())) {
                 details = box->informativeText();
+                test.check(box->text().contains(
+                               QStringLiteral("exists on this computer")) &&
+                               box->defaultButton() &&
+                               box->buttonRole(box->defaultButton()) ==
+                                   QMessageBox::RejectRole,
+                           "the question should say where the file is, and "
+                           "Enter should leave it alone");
                 box->reject();
             }
         });
@@ -934,9 +941,11 @@ OPENSCP_TEST(testAConflictTellsItsTwoFilesApart, test) {
     };
 
     const QString other = question(5);
-    test.check(other.contains(formatByteSize(1280) +
+    test.check(other.contains(QStringLiteral("On the server: ") +
+                              formatByteSize(1280) +
                               QStringLiteral(", unknown date")) &&
-                   other.contains(formatByteSize(5) + QStringLiteral(", ")),
+                   other.contains(QStringLiteral("On this computer: ") +
+                                  formatByteSize(5) + QStringLiteral(", ")),
                "the question should tell the size and the date of both: " +
                    other.toStdString());
     const QString alike = question(1281);

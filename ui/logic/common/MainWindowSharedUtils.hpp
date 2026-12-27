@@ -109,10 +109,12 @@ QString remoteProblem(const openscp::RemoteError &error, const std::string &raw,
 struct LeftOutEntries {
     quint64 invalidNames = 0;
     quint64 unlistedFolders = 0;
+    quint64 unreadableItems = 0;
     quint64 skippedLinks = 0;
+    quint64 systemFiles = 0;
     quint64 depthLimits = 0;
 };
-// "Skipped invalid: 2  |  Folders not listed: 1", in the same order wherever
+// "Left out: 2 items with invalid names, 1 link", in the same order wherever
 // a scan reports it, without the counts that are zero; empty when nothing
 // was left out.
 QString leftOutSummary(const LeftOutEntries &leftOut);

@@ -254,7 +254,7 @@ void DragAwareTreeView::startDrag(Qt::DropActions) {
     if (dragInProgress_) {
         if (auto *mainWindow = qobject_cast<QMainWindow *>(window())) {
             mainWindow->statusBar()->showMessage(
-                tr("Preparation in progress; please wait."), 3000);
+                tr("The files are still being prepared. Please wait."), 3000);
         }
         return;
     }
@@ -287,7 +287,7 @@ void DragAwareTreeView::showKeepMessage(const QString &batchDir,
     statusLabel->setTextFormat(Qt::RichText);
     statusLabel->setText(
         prefix.isEmpty()
-            ? tr("Staging kept at: <a href=\"%1\">%2</a>")
+            ? tr("What was downloaded is in: <a href=\"%1\">%2</a>")
                   .arg(url.toHtmlEscaped(), folder)
             : QStringLiteral("%1 <a href=\"%2\">%3</a>")
                   .arg(prefix.toHtmlEscaped(), url.toHtmlEscaped(), folder));
@@ -429,7 +429,7 @@ void DragAwareTreeView::finishRemoteDragEnumeration() {
             mainWindow->statusBar()->showMessage(
                 skipped.isEmpty()
                     ? tr("Nothing to drag")
-                    : tr("Nothing to drag") + QStringLiteral("  |  ") + skipped,
+                    : tr("Nothing to drag") + QStringLiteral(". ") + skipped,
                 8000);
         }
         openscpui::removeStagingBatch(currentBatchDir_);
@@ -481,12 +481,8 @@ void DragAwareTreeView::finishRemoteDragEnumeration() {
         cancelCurrentBatch(QStringLiteral("threshold"));
         return;
     }
-    if (mainWindow && !skipped.isEmpty()) {
-        mainWindow->statusBar()->showMessage(
-            tr("Some items will not be dragged") + QStringLiteral("  |  ") +
-                skipped,
-            8000);
-    }
+    if (mainWindow && !skipped.isEmpty())
+        mainWindow->statusBar()->showMessage(skipped, 8000);
     QVector<RemoteDragTarget> targets = std::move(enumTargets_);
     QStringList directories = std::move(enumDirectories_);
     QStringList dragRoots = std::move(enumDragRoots_);
@@ -514,7 +510,7 @@ bool DragAwareTreeView::confirmRemoteDragThreshold(
     if (tooBig) {
         const QString size = formatByteSize(stats.totalBytes);
         sizePart = QStringLiteral(" (%1)").arg(
-            stats.anySizeUnknown ? tr("~%1 (some unknown)").arg(size) : size);
+            stats.anySizeUnknown ? tr("at least %1").arg(size) : size);
     }
     return UiAlerts::confirm(
         parent, QMessageBox::NoIcon, tr("Preparing files…"),
@@ -781,11 +777,9 @@ void DragAwareTreeView::pumpRemoteDragStaging(
 
     showStagingProgress(*state);
     if (overlayLabel_) {
-        overlayLabel_->setText(
-            state->backpressurePaused
-                ? tr("Queue backpressure: waiting for pending tasks to "
-                     "drop below 1,000…")
-                : tr("Preparing files…"));
+        overlayLabel_->setText(state->backpressurePaused
+                                   ? tr("Waiting for some transfers to finish…")
+                                   : tr("Preparing files…"));
     }
 
     if (state->enqueueComplete && state->pendingTaskIds.isEmpty()) {
@@ -977,7 +971,7 @@ void DragAwareTreeView::finishRemoteDragStaging(
 
     if (state->failed > 0) {
         const QString prefix =
-            tr("%1 of %n staging operations failed. Files kept at:", nullptr,
+            tr("Could not prepare %1 of %n items. The rest is in:", nullptr,
                total)
                 .arg(state->failed);
         showKeepMessage(currentBatchDir_, prefix);
@@ -998,7 +992,7 @@ void DragAwareTreeView::finishRemoteDragStaging(
     if (urls.isEmpty()) {
         showKeepMessage(
             currentBatchDir_,
-            tr("No staged drag roots were available. Files kept at:"));
+            tr("There was nothing ready to drag. What was downloaded is in:"));
         finishBatch(QStringLiteral("missing-roots"), 1);
         return;
     }
@@ -1075,7 +1069,8 @@ void DragAwareTreeView::startRemoteDragAsync(RemoteModel *remoteModel) {
         dragInProgress_ = false;
         if (auto *mainWindow = qobject_cast<QMainWindow *>(window())) {
             mainWindow->statusBar()->showMessage(
-                tr("Could not create the drag staging directory."), 5000);
+                tr("Could not create the temporary folder for the files."),
+                5000);
         }
         return;
     }

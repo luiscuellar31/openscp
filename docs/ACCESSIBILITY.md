@@ -52,7 +52,8 @@ Disconnect pointing devices while checking these paths:
    the buttons of its row under the panels. Each one must say which file it acts
    on. Cancel it: once its row is gone, the panel in use must have the focus.
 9. Ask to delete a file. The question must start on **Cancel**, which `Enter`
-   and `Esc` choose, and its other button must name the deletion.
+   and `Esc` choose, and its other button must name the deletion. Upload a file
+   that the server already has: that question must start on **Skip**.
 
 ## Screen-reader matrix
 

@@ -460,13 +460,27 @@ void MainWindow::moveLeftToRight() {
             const QString &first = roots.front().first;
             const QString from =
                 roots.size() == 1 ? first : QFileInfo(first).absolutePath();
+            const int count = pluralCount(roots.size());
+#ifdef Q_OS_WIN
             const QString question =
                 tr("Upload %n items and delete them from this computer?\n"
                    "Source: %1\nDestination: %2",
-                   nullptr, pluralCount(roots.size()))
-                    .arg(QDir::toNativeSeparators(from), remoteBase);
-            if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Move"),
-                                   question, tr("Move")))
+                   nullptr, count);
+            const QString action = tr("Move");
+#else
+            // See removeLocalFileIfUnchanged().
+            const QString question =
+                tr("Upload %n items to the server?\nSource: %1\n"
+                   "Destination: %2\nThe originals stay on this computer: on "
+                   "this system OpenSCP cannot delete them without risk. Check "
+                   "the copies and delete them yourself.",
+                   nullptr, count);
+            const QString action = tr("Upload");
+#endif
+            if (!UiAlerts::confirm(
+                    this, QMessageBox::NoIcon, tr("Move"),
+                    question.arg(QDir::toNativeSeparators(from), remoteBase),
+                    action))
                 return;
         }
         startLocalUploadDiscovery(roots, true);

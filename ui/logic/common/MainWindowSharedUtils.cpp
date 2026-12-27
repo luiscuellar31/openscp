@@ -4,6 +4,7 @@
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/LocalLinks.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/updates/UpdateMetadata.hpp"
 #include "openscp/SafeLocalFile.hpp"
 
@@ -1094,26 +1095,38 @@ bool promptValidEntryName(QWidget *parent, const QString &dialogTitle,
 QString leftOutSummary(const LeftOutEntries &leftOut) {
     QStringList parts;
     if (leftOut.invalidNames > 0) {
-        parts << QCoreApplication::translate("MainWindow",
-                                             "Skipped invalid: %1")
-                     .arg(leftOut.invalidNames);
+        parts << QCoreApplication::translate(
+            "MainWindow", "%Ln items with invalid names", nullptr,
+            pluralCount(leftOut.invalidNames));
     }
     if (leftOut.unlistedFolders > 0) {
-        parts << QCoreApplication::translate("MainWindow",
-                                             "Folders not listed: %1")
-                     .arg(leftOut.unlistedFolders);
+        parts << QCoreApplication::translate(
+            "MainWindow", "%Ln folders that could not be read", nullptr,
+            pluralCount(leftOut.unlistedFolders));
+    }
+    if (leftOut.unreadableItems > 0) {
+        parts << QCoreApplication::translate(
+            "MainWindow", "%Ln items that could not be read", nullptr,
+            pluralCount(leftOut.unreadableItems));
     }
     if (leftOut.skippedLinks > 0) {
-        parts << QCoreApplication::translate("MainWindow",
-                                             "Symbolic links skipped: %1")
-                     .arg(leftOut.skippedLinks);
+        parts << QCoreApplication::translate("MainWindow", "%Ln links", nullptr,
+                                             pluralCount(leftOut.skippedLinks));
+    }
+    if (leftOut.systemFiles > 0) {
+        parts << QCoreApplication::translate("MainWindow", "%Ln system files",
+                                             nullptr,
+                                             pluralCount(leftOut.systemFiles));
     }
     if (leftOut.depthLimits > 0) {
-        parts << QCoreApplication::translate("MainWindow",
-                                             "Depth limits reached: %1")
-                     .arg(leftOut.depthLimits);
+        parts << QCoreApplication::translate(
+            "MainWindow", "the contents of %Ln folders that are too deep",
+            nullptr, pluralCount(leftOut.depthLimits));
     }
-    return parts.join(QStringLiteral("  |  "));
+    if (parts.isEmpty())
+        return {};
+    return QCoreApplication::translate("MainWindow", "Left out: %1")
+        .arg(parts.join(QStringLiteral(", ")));
 }
 
 TransferConflictPolicy storedExistingFilePolicy(const QSettings &settings) {
@@ -1319,7 +1332,8 @@ namespace {
 int askToOverwrite(QWidget *parent, const QString &text, bool several) {
     QMessageBox box(parent);
     UiAlerts::configure(box);
-    box.setWindowTitle(QCoreApplication::translate("MainWindow", "Conflict"));
+    box.setWindowTitle(
+        QCoreApplication::translate("MainWindow", "Already exists"));
     UiAlerts::setText(box, text);
     box.addButton(QMessageBox::Yes)
         ->setText(QCoreApplication::translate("MainWindow", "Overwrite"));

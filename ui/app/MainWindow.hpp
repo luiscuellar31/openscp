@@ -449,7 +449,7 @@ class MainWindow : public QMainWindow {
     std::optional<QDir> chooseDownloadFolder();
     void startLocalUploadDiscovery(
         const QVector<QPair<QString, QString>> &localRemoteRoots,
-        bool moveSources, bool dragAndDrop = false);
+        bool moveSources);
     void cancelLocalUploadDiscoveries();
     void searchPanel(bool right);
     void rebuildContextMenu(QMenu *menu,

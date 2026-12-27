@@ -297,7 +297,8 @@ void MainWindow::rightItemActivated(const QModelIndex &idx) {
     } else {
         // There was already an identical task in the queue; optionally show it
         maybeShowTransferQueue();
-        statusBar()->showMessage(tr("Download already queued"), 2000);
+        statusBar()->showMessage(tr("That download is already in the queue"),
+                                 2000);
     }
     if (taskId != 0) {
         transferUiController_.openDownloadWhenCompleted(taskId);
