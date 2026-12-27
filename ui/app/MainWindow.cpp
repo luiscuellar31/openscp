@@ -896,16 +896,21 @@ void MainWindow::initializeRuntimeState() {
     // Warn if insecure storage is active (non‑Apple only when explicitly
     // enabled)
     if (SecretStore::insecureFallbackActive()) {
-        auto *warn = new QLabel(
-            tr("Warning: unencrypted secrets storage active (fallback)"), this);
+        auto *warn =
+            new QLabel(tr("Passwords are saved without encryption"), this);
         QFont warningFont = warn->font();
         warningFont.setBold(true);
         warn->setFont(warningFont);
         warn->setContentsMargins(6, 2, 6, 2);
         warn->setToolTip(
-            tr("You are using unencrypted credentials storage enabled via "
-               "environment variable. Disable "
-               "OPENSCP_ENABLE_INSECURE_FALLBACK to hide this warning."));
+            tr("This system has no secure storage, so they go to a file that "
+               "other programs can read.\nTo stop, turn this off in Settings, "
+               "Security:\n%1\nIf you set the variable "
+               "OPENSCP_ENABLE_INSECURE_FALLBACK, remove it too.")
+                .arg(QCoreApplication::translate(
+                    "SettingsDialog",
+                    "Save passwords without encryption if the system has no "
+                    "secure storage (not recommended)")));
         warn->setAccessibleDescription(warn->toolTip());
         statusBar()->addPermanentWidget(warn, 0);
     }

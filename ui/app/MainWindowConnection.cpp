@@ -1268,21 +1268,26 @@ void MainWindow::maybePersistQuickConnectSite(
     if (created || loadedSites.needsSave) {
         const auto siteSaveResult = saveSavedSitesForQuickConnect(sites);
         if (!siteSaveResult.ok) {
-            UiAlerts::warning(this, tr("Site not saved"), siteSaveResult.error);
-            statusBar()->showMessage(tr("Site was not saved."), 6000);
+            UiAlerts::warning(this, tr("Site not saved"),
+                              tr("The site could not be saved.\n%1")
+                                  .arg(siteSaveResult.error));
+            statusBar()->showMessage(tr("The site was not saved"), 6000);
             return;
         }
         refreshOpenSiteManagerWidget(siteManager_);
         refreshSavedSites();
     }
 
+    const SiteEntry &target = sites[matchIndex];
     if (!req.saveCredentials) {
         statusBar()->showMessage(
-            created ? tr("Site saved.") : tr("Site already exists."), 5000);
+            created
+                ? tr("The site was saved")
+                : tr("That site was already saved as “%1”").arg(target.name),
+            5000);
         return;
     }
 
-    const SiteEntry &target = sites[matchIndex];
     SiteCredentialRepository credentials;
     const SiteCredentialOperationResult saveResult =
         created ? credentials.saveNew(target, opt)
@@ -1291,17 +1296,20 @@ void MainWindow::maybePersistQuickConnectSite(
     const bool anyCredentialStored = saveResult.anyCredentialHandled;
 
     if (!issues.isEmpty()) {
-        UiAlerts::warning(this, tr("Saved sites"),
-                          tr("The site was saved, but some credentials "
-                             "could not be saved:\n%1")
-                              .arg(issues.join("\n")));
+        UiAlerts::warning(
+            this, tr("Passwords not saved"),
+            tr("Could not save all the passwords of this site.\n%1")
+                .arg(issues.join("\n")));
     }
 
     const QString statusMessage =
-        created ? (anyCredentialStored ? tr("Site and credentials saved.")
-                                       : tr("Site saved."))
-                : (anyCredentialStored ? tr("Credentials updated.")
-                                       : tr("Site already exists."));
+        created
+            ? (anyCredentialStored ? tr("The site and its passwords were saved")
+                                   : tr("The site was saved"))
+            : (anyCredentialStored
+                   ? tr("The passwords of “%1” were updated").arg(target.name)
+                   : tr("That site was already saved as “%1”")
+                         .arg(target.name));
     statusBar()->showMessage(statusMessage, 5000);
 }
 

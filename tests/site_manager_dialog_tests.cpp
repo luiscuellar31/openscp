@@ -256,7 +256,8 @@ class SiteFormDriver {
         QWidget *modal = QApplication::activeModalWidget();
         if (auto *box = qobject_cast<QMessageBox *>(modal)) {
             // Where Linux has no keyring, others warn about the credentials.
-            if (box->text().contains(QStringLiteral("site name")))
+            if (box->text().contains(QStringLiteral("a site named")) ||
+                box->text().contains(QStringLiteral("Write a name")))
                 ++nameWarnings;
             box->accept();
         } else if (auto *form = qobject_cast<ConnectionDialog *>(modal)) {

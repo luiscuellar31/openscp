@@ -98,19 +98,19 @@ namespace {
 void showSaveIssues(QWidget *parent, const QStringList &issues) {
     if (issues.isEmpty())
         return;
-    UiAlerts::warning(parent, QObject::tr("Credentials not saved"),
-                      QObject::tr("Could not save one or more credentials "
-                                  "in the secure backend:\n%1")
-                          .arg(issues.join("\n")));
+    UiAlerts::warning(
+        parent, QObject::tr("Passwords not saved"),
+        QObject::tr("Could not save all the passwords of this site.\n%1")
+            .arg(issues.join("\n")));
 }
 
 void showReadIssues(QWidget *parent, const QStringList &issues) {
     if (issues.isEmpty())
         return;
-    UiAlerts::warning(parent, QObject::tr("Credentials not read"),
-                      QObject::tr("Could not read one or more credentials "
-                                  "from the secure backend:\n%1")
-                          .arg(issues.join("\n")));
+    UiAlerts::warning(
+        parent, QObject::tr("Passwords not read"),
+        QObject::tr("Could not read all the saved passwords of this site.\n%1")
+            .arg(issues.join("\n")));
 }
 
 QString normalizedSiteName(const QString &name) {
@@ -136,14 +136,13 @@ bool hasDuplicateSiteName(const QVector<SiteEntry> &sites,
 void showDuplicateNameIssue(QWidget *parent, const QString &name) {
     UiAlerts::warning(
         parent, QObject::tr("Duplicate name"),
-        QObject::tr("A site named \"%1\" already exists. Use a different name.")
+        QObject::tr("There is already a site named “%1”.\nWrite another name.")
             .arg(name));
 }
 
 void showMissingNameIssue(QWidget *parent) {
-    UiAlerts::warning(
-        parent, QObject::tr("Name required"),
-        QObject::tr("Enter a site name to save this connection."));
+    UiAlerts::warning(parent, QObject::tr("Name missing"),
+                      QObject::tr("Write a name to save this connection."));
 }
 
 // Each change starts from the sites as stored now, so it keeps what the main
@@ -163,13 +162,14 @@ int siteIndexById(const QVector<SiteEntry> &sites, const QString &siteId) {
 } // namespace
 
 SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
-    setWindowTitle(tr("Site Manager"));
+    setWindowTitle(tr("Saved sites"));
     resize(720, 480); // compact default; view will elide/scroll as needed
     auto *mainLayout = new QVBoxLayout(this);
 
     search_ = new QLineEdit(this);
     search_->setClearButtonEnabled(true);
-    search_->setPlaceholderText(tr("Search by name, protocol, host, or user…"));
+    search_->setPlaceholderText(
+        tr("Search by name, server, user or protocol…"));
     search_->setAccessibleName(tr("Search saved sites"));
     search_->setObjectName(QStringLiteral("siteManagerSearch"));
     mainLayout->addWidget(search_);
@@ -224,8 +224,8 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     emptyLayout->addSpacing(10);
 
     auto *emptyDescription =
-        new QLabel(tr("Add a site to save its connection details and access "
-                      "it later."),
+        new QLabel(tr("Save the details of a server here, so you do not have "
+                      "to write them every time."),
                    emptyFrame);
     emptyDescription->setObjectName(
         QStringLiteral("siteManagerEmptyDescription"));
@@ -237,7 +237,7 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     emptyLayout->addWidget(emptyDescription);
     emptyLayout->addSpacing(18);
 
-    emptyAddButton_ = new QPushButton(tr("Add Site"), emptyFrame);
+    emptyAddButton_ = new QPushButton(tr("Add site"), emptyFrame);
     emptyAddButton_->setObjectName(QStringLiteral("siteManagerEmptyAddButton"));
     emptyLayout->addWidget(emptyAddButton_, 0, Qt::AlignHCenter);
     emptyLayout->addStretch();
@@ -310,7 +310,9 @@ void SiteManagerDialog::loadSites() {
 bool SiteManagerDialog::saveSites() {
     const auto result = SavedSitesPersistence::saveSites(sites_);
     if (!result.ok) {
-        UiAlerts::warning(this, tr("Sites not saved"), result.error);
+        UiAlerts::warning(
+            this, tr("Sites not saved"),
+            tr("The change could not be saved.\n%1").arg(result.error));
         return false;
     }
     return true;
@@ -319,7 +321,9 @@ bool SiteManagerDialog::saveSites() {
 bool SiteManagerDialog::storeSites(const QVector<SiteEntry> &sites) {
     const auto result = SavedSitesPersistence::saveSites(sites);
     if (!result.ok) {
-        UiAlerts::warning(this, tr("Sites not saved"), result.error);
+        UiAlerts::warning(
+            this, tr("Sites not saved"),
+            tr("The change could not be saved.\n%1").arg(result.error));
         sites_ = storedSites();
         refresh();
         return false;
@@ -523,8 +527,8 @@ void SiteManagerDialog::onDuplicate() {
     selectSite(duplicate.siteId);
 
     if (!UiAlerts::confirm(
-            this, QMessageBox::NoIcon, tr("Copy credentials?"),
-            tr("Copy the saved credentials of “%1” to the duplicate too?")
+            this, QMessageBox::NoIcon, tr("Copy passwords"),
+            tr("Copy the saved passwords of “%1” to the duplicate too?")
                 .arg(sourceName),
             tr("Copy"), tr("Do not copy")))
         return;
@@ -545,10 +549,10 @@ void SiteManagerDialog::onRemove() {
     const QString name = sites_[modelIndex].name;
     const QString question =
         deleteSecrets
-            ? tr("Delete the site \"%1\" and its saved credentials?\n\nThis "
-                 "cannot be undone.")
+            ? tr("Delete the site “%1” and its saved passwords?\n\nThis cannot "
+                 "be undone.")
                   .arg(name)
-            : tr("Delete the site \"%1\"?\n\nThis cannot be undone.").arg(name);
+            : tr("Delete the site “%1”?\n\nThis cannot be undone.").arg(name);
     if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Delete site"),
                            question, tr("Delete")))
         return;
@@ -563,15 +567,14 @@ void SiteManagerDialog::onRemove() {
         selectSite(removed.siteId);
         return;
     }
-    // Optionally delete stored credentials for this site
+    // Optionally delete the saved passwords of this site
     if (deleteSecrets) {
         const QStringList issues =
             SiteCredentialRepository().removeAll(removed).issueMessages();
         if (!issues.isEmpty())
             UiAlerts::warning(
-                this, tr("Credentials not deleted"),
-                tr("Could not delete one or more credentials from the secure "
-                   "backend:\n%1")
+                this, tr("Passwords not deleted"),
+                tr("Could not delete all the saved passwords of this site.\n%1")
                     .arg(issues.join("\n")));
     }
     offerHostKeyRemoval(removed, sites);
@@ -611,8 +614,8 @@ void SiteManagerDialog::offerHostKeyRemoval(
         port == 22 ? host
                    : QStringLiteral("%1:%2").arg(host, QString::number(port));
     if (!UiAlerts::confirm(
-            this, QMessageBox::NoIcon, tr("Remove host key"),
-            tr("Also remove the saved host key of %1 from %2?\n\nOther "
+            this, QMessageBox::NoIcon, tr("Remove the key of the server"),
+            tr("Also remove the saved key of %1?\n\nIt is in %2. Other "
                "programs that use this file, such as ssh, will not recognize "
                "the server until its key is accepted again.")
                 .arg(server, khPath),
@@ -622,8 +625,8 @@ void SiteManagerDialog::offerHostKeyRemoval(
     std::string error;
     if (!openscp::RemoveKnownHostEntry(khPath.toStdString(), host.toStdString(),
                                        port, error)) {
-        UiAlerts::warning(this, tr("Remove host key"),
-                          tr("The host key could not be removed from %1:\n%2")
+        UiAlerts::warning(this, tr("Remove the key of the server"),
+                          tr("Could not remove the key of the server.\n%1\n%2")
                               .arg(khPath, QString::fromStdString(error)));
     }
 }

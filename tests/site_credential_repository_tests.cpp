@@ -195,7 +195,9 @@ OPENSCP_TEST(testFailureReporting, test) {
     const auto result = repository.save(entry, options);
     test.check(!result.anyCredentialHandled && result.issues.size() == 1,
                "backend failures should be returned structurally");
-    test.check(!result.issueMessages().value(0).isEmpty(),
+    test.check(result.issueMessages() ==
+                   QStringList{QStringLiteral(
+                       "Password: the secure storage did not allow it")},
                "backend failures should have a user-facing description");
 }
 

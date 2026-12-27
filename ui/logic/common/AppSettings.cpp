@@ -37,11 +37,11 @@ QString statusError(QSettings::Status status) {
         return QCoreApplication::translate(
             "AppSettings", "The settings file could not be accessed.");
     case QSettings::FormatError:
-        return QCoreApplication::translate(
-            "AppSettings", "The settings file has an invalid format.");
+        return QCoreApplication::translate("AppSettings",
+                                           "The settings file is damaged.");
     }
-    return QCoreApplication::translate(
-        "AppSettings", "The settings file could not be synchronized.");
+    return QCoreApplication::translate("AppSettings",
+                                       "The settings could not be saved.");
 }
 
 // QSettings writes a new file in place of the old one, with the old one's
@@ -163,7 +163,7 @@ SettingsSyncResult AppSettings::ensureOwnerOnly() const {
     if (!QFile::setPermissions(path, ownerOnly)) {
         return {false, QCoreApplication::translate(
                            "AppSettings",
-                           "Could not restrict settings permissions for %1")
+                           "Could not make the settings file private: %1")
                            .arg(path)};
     }
 
@@ -172,10 +172,11 @@ SettingsSyncResult AppSettings::ensureOwnerOnly() const {
         QFileDevice::ExeGroup | QFileDevice::ReadOther |
         QFileDevice::WriteOther | QFileDevice::ExeOther;
     if ((QFileInfo(path).permissions() & nonOwnerPermissions) != 0) {
-        return {false, QCoreApplication::translate(
-                           "AppSettings",
-                           "Settings permissions are not owner-only: %1")
-                           .arg(path)};
+        return {false,
+                QCoreApplication::translate(
+                    "AppSettings", "Other users of this computer can read the "
+                                   "settings file: %1")
+                    .arg(path)};
     }
 #endif
     return {true, {}};

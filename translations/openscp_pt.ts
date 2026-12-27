@@ -108,23 +108,39 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
     </message>
     <message>
         <location filename="../ui/logic/common/AppSettings.cpp" line="40"/>
-        <source>The settings file has an invalid format.</source>
-        <translation>O arquivo de configurações tem um formato inválido.</translation>
+        <source>The settings file is damaged.</source>
+        <translation>O arquivo de configurações está danificado.</translation>
     </message>
     <message>
         <location filename="../ui/logic/common/AppSettings.cpp" line="43"/>
-        <source>The settings file could not be synchronized.</source>
-        <translation>Não foi possível sincronizar o arquivo de configurações.</translation>
+        <source>The settings could not be saved.</source>
+        <translation>Não foi possível salvar as configurações.</translation>
     </message>
     <message>
         <location filename="../ui/logic/common/AppSettings.cpp" line="164"/>
-        <source>Could not restrict settings permissions for %1</source>
-        <translation>Não foi possível restringir as permissões do arquivo de configurações %1</translation>
+        <source>Could not make the settings file private: %1</source>
+        <translation>Não foi possível tornar privado o arquivo de configurações: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/AppSettings.cpp" line="175"/>
+        <location filename="../ui/logic/common/AppSettings.cpp" line="176"/>
+        <source>Other users of this computer can read the settings file: %1</source>
+        <translation>Outros usuários deste computador podem ler o arquivo de configurações: %1</translation>
+    </message>
+    <message>
+        <source>The settings file has an invalid format.</source>
+        <translation type="vanished">O arquivo de configurações tem um formato inválido.</translation>
+    </message>
+    <message>
+        <source>The settings file could not be synchronized.</source>
+        <translation type="vanished">Não foi possível sincronizar o arquivo de configurações.</translation>
+    </message>
+    <message>
+        <source>Could not restrict settings permissions for %1</source>
+        <translation type="vanished">Não foi possível restringir as permissões do arquivo de configurações %1</translation>
+    </message>
+    <message>
         <source>Settings permissions are not owner-only: %1</source>
-        <translation>As permissões do arquivo de configurações não são exclusivas do proprietário: %1</translation>
+        <translation type="vanished">As permissões do arquivo de configurações não são exclusivas do proprietário: %1</translation>
     </message>
 </context>
 <context>
@@ -1850,7 +1866,7 @@ What they already did is not undone, and the rest stays as it was.</source>
 O que já foi feito não é desfeito, e o restante fica como estava.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1093"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1098"/>
         <source>Restored the window layout</source>
         <translation>Layout da janela restaurado</translation>
     </message>
@@ -1890,7 +1906,53 @@ Os downloads exigem informar um caminho de arquivo remoto.</translation>
         <translation>Painel local - direito</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1339"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1272"/>
+        <source>The site could not be saved.
+%1</source>
+        <translation>Não foi possível salvar o site.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1274"/>
+        <source>The site was not saved</source>
+        <translation>O site não foi salvo</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1285"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1308"/>
+        <source>The site was saved</source>
+        <translation>O site foi salvo</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1286"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1311"/>
+        <source>That site was already saved as “%1”</source>
+        <translation>Esse site já estava salvo como “%1”</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1300"/>
+        <source>Passwords not saved</source>
+        <translation>Senhas não salvas</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
+        <source>Could not save all the passwords of this site.
+%1</source>
+        <translation>Não foi possível salvar todas as senhas deste site.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1307"/>
+        <source>The site and its passwords were saved</source>
+        <translation>O site e suas senhas foram salvos</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1310"/>
+        <source>The passwords of “%1” were updated</source>
+        <translation>As senhas de “%1” foram atualizadas</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1347"/>
         <source>Remote panel</source>
         <translation>Painel remoto</translation>
     </message>
@@ -2194,7 +2256,6 @@ Continuar?</translation>
         <translation>&amp;Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1294"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="632"/>
         <source>Saved sites</source>
         <translation>Sites salvos</translation>
@@ -2306,12 +2367,28 @@ Continuar?</translation>
         <translation>As transferências esperam até você retomá-las</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1051"/>
+        <location filename="../ui/app/MainWindow.cpp" line="900"/>
+        <source>Passwords are saved without encryption</source>
+        <translation>As senhas são salvas sem criptografia</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="906"/>
+        <source>This system has no secure storage, so they go to a file that other programs can read.
+To stop, turn this off in Settings, Security:
+%1
+If you set the variable OPENSCP_ENABLE_INSECURE_FALLBACK, remove it too.</source>
+        <translation>Este sistema não tem um armazenamento seguro, então elas vão para um arquivo que outros programas podem ler.
+Para evitar isso, desative isto em Configurações, Segurança:
+%1
+Se você definiu a variável OPENSCP_ENABLE_INSECURE_FALLBACK, remova-a também.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="1056"/>
         <source>Still working</source>
         <translation>Ainda há trabalho em andamento</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1052"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1057"/>
         <source>OpenSCP is still copying, moving or deleting files on this computer.
 
 If you stop it, what is already done is not undone, and the rest stays as it was.</source>
@@ -2328,39 +2405,39 @@ If you stop them, what they already did is not undone, and the rest stays as it 
 Se você as interromper, o que já foi feito não é desfeito e o restante fica como estava.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1055"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1060"/>
         <source>Stop and quit</source>
         <translation>Interromper e sair</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1525"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1568"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1570"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1670"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1530"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1573"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1575"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1675"/>
         <source>Connect to a server to see its favorites</source>
         <translation>Conecte-se a um servidor para ver os favoritos dele</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1581"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1582"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1590"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1586"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1587"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1595"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="424"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="480"/>
         <source>Add this folder to favorites</source>
         <translation>Adicionar esta pasta aos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1589"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1594"/>
         <source>Remove this folder from favorites</source>
         <translation>Remover esta pasta dos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1634"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1639"/>
         <source>Disconnect from this server before you open another one.</source>
         <translation>Desconecte-se deste servidor antes de abrir outro.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1676"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1681"/>
         <source>Connect to a server to open its recent folders.</source>
         <translation>Conecte-se a um servidor para abrir as pastas recentes dele.</translation>
     </message>
@@ -2520,7 +2597,7 @@ O que não terminou fica como estava.</translation>
         <translation type="vanished">Tempo decorrido da sessão de conexão atual</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="946"/>
+        <location filename="../ui/app/MainWindow.cpp" line="951"/>
         <source>Unknown</source>
         <translation>Desconhecido</translation>
     </message>
@@ -2545,14 +2622,12 @@ O que não terminou fica como estava.</translation>
         <translation type="vanished">OpenSCP — local/local (clique em Conectar para remoto)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="900"/>
         <source>Warning: unencrypted secrets storage active (fallback)</source>
-        <translation>Aviso: armazenamento alternativo de credenciais sem criptografia ativado</translation>
+        <translation type="vanished">Aviso: armazenamento alternativo de credenciais sem criptografia ativado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="906"/>
         <source>You are using unencrypted credentials storage enabled via environment variable. Disable OPENSCP_ENABLE_INSECURE_FALLBACK to hide this warning.</source>
-        <translation>Você está usando armazenamento de credenciais sem criptografia ativado por variável de ambiente. Desative OPENSCP_ENABLE_INSECURE_FALLBACK para ocultar este aviso.</translation>
+        <translation type="vanished">Você está usando armazenamento de credenciais sem criptografia ativado por variável de ambiente. Desative OPENSCP_ENABLE_INSECURE_FALLBACK para ocultar este aviso.</translation>
     </message>
     <message>
         <source>Select left folder</source>
@@ -3700,22 +3775,17 @@ Edite o site e mantenha apenas um.</translation>
         <translation type="vanished">Conectado. Site já existente.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1281"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1302"/>
         <source>Site saved.</source>
-        <translation>Site salvo.</translation>
+        <translation type="vanished">Site salvo.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1281"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1304"/>
         <source>Site already exists.</source>
-        <translation>Site já existente.</translation>
+        <translation type="vanished">Site já existente.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1295"/>
         <source>The site was saved, but some credentials could not be saved:
 %1</source>
-        <translation>O site foi salvo, mas não foi possível salvar algumas credenciais:
+        <translation type="vanished">O site foi salvo, mas não foi possível salvar algumas credenciais:
 %1</translation>
     </message>
     <message>
@@ -3829,17 +3899,15 @@ Alguém pode se passar pelo servidor e ler ou modificar tudo o que você envia e
         <translation type="vanished">Conectado. Credenciais atualizadas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
         <source>Site and credentials saved.</source>
-        <translation>Site e credenciais salvos.</translation>
+        <translation type="vanished">Site e credenciais salvos.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1303"/>
         <source>Credentials updated.</source>
-        <translation>Credenciais atualizadas.</translation>
+        <translation type="vanished">Credenciais atualizadas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1390"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1398"/>
         <source>Connected to %1</source>
         <translation>Conectado a %1</translation>
     </message>
@@ -4166,12 +4234,12 @@ Destino: %2</numerusform>
         <translation type="vanished">Conecte-se a um servidor remoto para usar os favoritos remotos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1550"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1555"/>
         <source>Added %1 to Favorites</source>
         <translation>%1 adicionado aos Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1551"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1556"/>
         <source>Removed %1 from Favorites</source>
         <translation>%1 removido dos Favoritos</translation>
     </message>
@@ -4330,9 +4398,8 @@ Confiar nesta chave? As conexões seguintes recusarão qualquer outra chave.</tr
         <translation type="vanished">Conectado. O site não foi salvo.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1272"/>
         <source>Site was not saved.</source>
-        <translation>O site não foi salvo.</translation>
+        <translation type="vanished">O site não foi salvo.</translation>
     </message>
     <message>
         <source>Remote control connection is not available</source>
@@ -5645,27 +5712,47 @@ Compará-las pode demorar muito.</numerusform>
         <translation>Novo site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="101"/>
         <source>Credentials not saved</source>
-        <translation>Credenciais não salvas</translation>
+        <translation type="vanished">Credenciais não salvas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="102"/>
         <source>Could not save one or more credentials in the secure backend:
 %1</source>
-        <translation>Não foi possível salvar uma ou mais credenciais no backend seguro:
+        <translation type="vanished">Não foi possível salvar uma ou mais credenciais no backend seguro:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="110"/>
         <source>Credentials not read</source>
-        <translation>Credenciais não lidas</translation>
+        <translation type="vanished">Credenciais não lidas</translation>
+    </message>
+    <message>
+        <source>Could not read one or more credentials from the secure backend:
+%1</source>
+        <translation type="vanished">Não foi possível ler uma ou mais credenciais do backend seguro:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="102"/>
+        <source>Passwords not saved</source>
+        <translation>Senhas não salvas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="103"/>
+        <source>Could not save all the passwords of this site.
+%1</source>
+        <translation>Não foi possível salvar todas as senhas deste site.
+%1</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="111"/>
-        <source>Could not read one or more credentials from the secure backend:
+        <source>Passwords not read</source>
+        <translation>Senhas não lidas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="112"/>
+        <source>Could not read all the saved passwords of this site.
 %1</source>
-        <translation>Não foi possível ler uma ou mais credenciais do backend seguro:
+        <translation>Não foi possível ler todas as senhas salvas deste site.
 %1</translation>
     </message>
     <message>
@@ -5675,18 +5762,32 @@ Compará-las pode demorar muito.</numerusform>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="139"/>
-        <source>A site named &quot;%1&quot; already exists. Use a different name.</source>
-        <translation>Já existe um site com o nome &quot;%1&quot;. Use um nome diferente.</translation>
+        <source>There is already a site named “%1”.
+Write another name.</source>
+        <translation>Já existe um site chamado “%1”.
+Escreva outro nome.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="144"/>
+        <source>Name missing</source>
+        <translation>Falta o nome</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="145"/>
-        <source>Name required</source>
-        <translation>Nome obrigatório</translation>
+        <source>Write a name to save this connection.</source>
+        <translation>Escreva um nome para salvar esta conexão.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="146"/>
+        <source>A site named &quot;%1&quot; already exists. Use a different name.</source>
+        <translation type="vanished">Já existe um site com o nome &quot;%1&quot;. Use um nome diferente.</translation>
+    </message>
+    <message>
+        <source>Name required</source>
+        <translation type="vanished">Nome obrigatório</translation>
+    </message>
+    <message>
         <source>Enter a site name to save this connection.</source>
-        <translation>Informe um nome de site para salvar esta conexão.</translation>
+        <translation type="vanished">Informe um nome de site para salvar esta conexão.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -6945,6 +7046,7 @@ Deseja ativar o armazenamento alternativo não seguro mesmo assim?</translation>
         <translation>Eles são salvos como hash, para que esse arquivo não revele quais servidores você usa.</translation>
     </message>
     <message>
+        <location filename="../ui/app/MainWindow.cpp" line="910"/>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1403"/>
         <source>Save passwords without encryption if the system has no secure storage (not recommended)</source>
         <translation>Salvar as senhas sem criptografia se o sistema não tiver um armazenamento seguro (não recomendado)</translation>
@@ -7092,52 +7194,68 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
 <context>
     <name>SiteCredentialRepository</name>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="147"/>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="150"/>
         <source>Password</source>
         <translation>Senha</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="150"/>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="153"/>
         <source>Key passphrase</source>
         <translation>Frase secreta da chave</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="153"/>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="156"/>
         <source>Proxy password</source>
         <translation>Senha do proxy</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="156"/>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="159"/>
         <source>Credential</source>
         <translation>Credencial</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="164"/>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="167"/>
         <source>stored</source>
         <translation>armazenada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="167"/>
-        <source>unavailable</source>
-        <translation>indisponível</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="170"/>
+        <source>the secure storage is not available</source>
+        <translation>o armazenamento seguro não está disponível</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="174"/>
+        <source>the secure storage did not allow it</source>
+        <translation>o armazenamento seguro não permitiu</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="178"/>
+        <source>the secure storage failed</source>
+        <translation>o armazenamento seguro falhou</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="181"/>
+        <source>what was saved is damaged</source>
+        <translation>o que estava salvo está danificado</translation>
+    </message>
+    <message>
+        <source>unavailable</source>
+        <translation type="vanished">indisponível</translation>
+    </message>
+    <message>
         <source>permission denied</source>
-        <translation>permissão negada</translation>
+        <translation type="vanished">permissão negada</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="173"/>
         <source>backend error</source>
-        <translation>erro do backend</translation>
+        <translation type="vanished">erro do backend</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="176"/>
         <source>corrupt credential</source>
-        <translation>credencial corrompida</translation>
+        <translation type="vanished">credencial corrompida</translation>
     </message>
     <message>
-        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="179"/>
+        <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="184"/>
         <source>unknown</source>
         <translation>desconhecido</translation>
     </message>
@@ -7145,9 +7263,8 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
 <context>
     <name>SiteManagerDialog</name>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="166"/>
         <source>Site Manager</source>
-        <translation>Gerenciador de sites</translation>
+        <translation type="vanished">Gerenciador de sites</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="215"/>
@@ -7155,14 +7272,12 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
         <translation>Nenhum site salvo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="227"/>
         <source>Add a site to save its connection details and access it later.</source>
-        <translation>Adicione um site para salvar os dados de conexão e acessá-lo mais tarde.</translation>
+        <translation type="vanished">Adicione um site para salvar os dados de conexão e acessá-lo mais tarde.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="240"/>
         <source>Add Site</source>
-        <translation>Adicionar site</translation>
+        <translation type="vanished">Adicionar site</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="249"/>
@@ -7176,7 +7291,7 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="258"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="553"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="557"/>
         <source>Delete</source>
         <translation>Excluir</translation>
     </message>
@@ -7191,113 +7306,191 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="313"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="322"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="314"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="325"/>
         <source>Sites not saved</source>
         <translation>Sites não salvos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="384"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="386"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="240"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="388"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="390"/>
         <source>Add site</source>
         <translation>Adicionar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="437"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="165"/>
+        <source>Saved sites</source>
+        <translation>Sites salvos</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="172"/>
+        <source>Search by name, server, user or protocol…</source>
+        <translation>Pesquisar por nome, servidor, usuário ou protocolo…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="227"/>
+        <source>Save the details of a server here, so you do not have to write them every time.</source>
+        <translation>Salve aqui os dados de um servidor para não precisar digitá-los toda vez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="315"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="326"/>
+        <source>The change could not be saved.
+%1</source>
+        <translation>Não foi possível salvar a alteração.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="441"/>
         <source>Edit site</source>
         <translation>Editar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="439"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="443"/>
         <source>Save</source>
         <translation>Salvar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="527"/>
-        <source>Copy the saved credentials of “%1” to the duplicate too?</source>
-        <translation>Copiar também para a duplicata as credenciais salvas de «%1»?</translation>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="530"/>
+        <source>Copy passwords</source>
+        <translation>Copiar senhas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="529"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="531"/>
+        <source>Copy the saved passwords of “%1” to the duplicate too?</source>
+        <translation>Copiar também para a duplicata as senhas salvas de “%1”?</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="552"/>
+        <source>Delete the site “%1” and its saved passwords?
+
+This cannot be undone.</source>
+        <translation>Excluir o site “%1” e suas senhas salvas?
+
+Não é possível desfazer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="555"/>
+        <source>Delete the site “%1”?
+
+This cannot be undone.</source>
+        <translation>Excluir o site “%1”?
+
+Não é possível desfazer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="576"/>
+        <source>Passwords not deleted</source>
+        <translation>Senhas não excluídas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="577"/>
+        <source>Could not delete all the saved passwords of this site.
+%1</source>
+        <translation>Não foi possível excluir todas as senhas salvas deste site.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="617"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="628"/>
+        <source>Remove the key of the server</source>
+        <translation>Remover a chave do servidor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="618"/>
+        <source>Also remove the saved key of %1?
+
+It is in %2. Other programs that use this file, such as ssh, will not recognize the server until its key is accepted again.</source>
+        <translation>Remover também a chave salva de %1?
+
+Ela está em %2. Outros programas que usam este arquivo, como o ssh, não reconhecerão o servidor até que sua chave seja aceita novamente.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="629"/>
+        <source>Could not remove the key of the server.
+%1
+%2</source>
+        <translation>Não foi possível remover a chave do servidor.
+%1
+%2</translation>
+    </message>
+    <message>
+        <source>Copy the saved credentials of “%1” to the duplicate too?</source>
+        <translation type="vanished">Copiar também para a duplicata as credenciais salvas de «%1»?</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="533"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="529"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="533"/>
         <source>Do not copy</source>
         <translation>Não copiar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="548"/>
         <source>Delete the site &quot;%1&quot; and its saved credentials?
 
 This cannot be undone.</source>
-        <translation>Excluir o site &quot;%1&quot; e suas credenciais salvas?
+        <translation type="vanished">Excluir o site &quot;%1&quot; e suas credenciais salvas?
 
 Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="551"/>
         <source>Delete the site &quot;%1&quot;?
 
 This cannot be undone.</source>
-        <translation>Excluir o site &quot;%1&quot;?
+        <translation type="vanished">Excluir o site &quot;%1&quot;?
 
 Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="552"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="556"/>
         <source>Delete site</source>
         <translation>Excluir site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="572"/>
         <source>Credentials not deleted</source>
-        <translation>Credenciais não excluídas</translation>
+        <translation type="vanished">Credenciais não excluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="573"/>
         <source>Could not delete one or more credentials from the secure backend:
 %1</source>
-        <translation>Não foi possível excluir uma ou mais credenciais do backend seguro:
+        <translation type="vanished">Não foi possível excluir uma ou mais credenciais do backend seguro:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="614"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="625"/>
         <source>Remove host key</source>
-        <translation>Remover chave do host</translation>
+        <translation type="vanished">Remover chave do host</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="615"/>
         <source>Also remove the saved host key of %1 from %2?
 
 Other programs that use this file, such as ssh, will not recognize the server until its key is accepted again.</source>
-        <translation>Remover também a chave do host salva de %1 de %2?
+        <translation type="vanished">Remover também a chave do host salva de %1 de %2?
 
 Outros programas que usam este arquivo, como o ssh, não reconhecerão o servidor até que sua chave seja aceita novamente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="619"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="622"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="619"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="622"/>
         <source>Keep</source>
         <translation>Manter</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="626"/>
         <source>The host key could not be removed from %1:
 %2</source>
-        <translation>Não foi possível remover a chave do host de %1:
+        <translation type="vanished">Não foi possível remover a chave do host de %1:
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="172"/>
         <source>Search by name, protocol, host, or user…</source>
-        <translation>Pesquisar por nome, protocolo, host ou usuário…</translation>
+        <translation type="vanished">Pesquisar por nome, protocolo, host ou usuário…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="173"/>
@@ -7310,24 +7503,23 @@ Outros programas que usam este arquivo, como o ssh, não reconhecerão o servido
         <translation>Duplicar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="503"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="507"/>
         <source>Unnamed site</source>
         <translation>Site sem nome</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="505"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="509"/>
         <source>%1 copy</source>
         <translation>Cópia de %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="511"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="515"/>
         <source>%1 copy %2</source>
         <translation>Cópia %2 de %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="526"/>
         <source>Copy credentials?</source>
-        <translation>Copiar credenciais?</translation>
+        <translation type="vanished">Copiar credenciais?</translation>
     </message>
     <message>
         <source>The site was duplicated with a new identity.
