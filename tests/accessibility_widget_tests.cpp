@@ -304,6 +304,12 @@ OPENSCP_TEST(testFavoriteToolTipShowsFolderNamesAsText, test) {
                    QTextDocumentFragment::fromHtml(list->item(0)->toolTip())
                            .toPlainText() == favorite,
                "the tooltip should show the folder's name as text");
+    test.check(
+        list && list->count() == 1 &&
+            list->item(0)->text() == QStringLiteral("reports") &&
+            list->item(0)->data(Qt::AccessibleDescriptionRole).toString() ==
+                favorite,
+        "a favorite should have its name first and then its path");
 }
 
 OPENSCP_TEST(testOpenPathKeepsTheSpacesOfListedFolders, test) {

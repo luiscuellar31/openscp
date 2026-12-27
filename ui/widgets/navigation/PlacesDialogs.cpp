@@ -40,8 +40,7 @@ void PlacesDialog::addTab(const QString &title) {
 void PlacesDialog::addButtons(const QString &favoriteText,
                               const QString &clearText) {
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    openButton_ =
-        buttons->addButton(tr("Open selected"), QDialogButtonBox::ActionRole);
+    openButton_ = buttons->addButton(tr("Open"), QDialogButtonBox::ActionRole);
     favoriteButton_ =
         buttons->addButton(favoriteText, QDialogButtonBox::ActionRole);
     clearButton_ = buttons->addButton(clearText, QDialogButtonBox::ActionRole);
@@ -144,9 +143,9 @@ FavoritesDialog::FavoritesDialog(NavigationStore &store,
     setWindowTitle(tr("Favorites"));
     resize(640, 420);
     setMinimumSize(520, 340);
-    addTab(tr("Local"));
-    addTab(tr("Remote"));
-    addButtons(tr("Remove from favorites"), tr("Clear favorites"));
+    addTab(tr("This computer"));
+    addTab(tr("Server"));
+    addButtons(tr("Remove from favorites"), tr("Remove all"));
     connect(favoriteButton_, &QPushButton::clicked, this,
             &FavoritesDialog::removeSelected);
     connect(clearButton_, &QPushButton::clicked, this,
@@ -155,16 +154,16 @@ FavoritesDialog::FavoritesDialog(NavigationStore &store,
 }
 
 void FavoritesDialog::populate() {
-    const QString noFavorites = tr("No favorites");
+    const QString noFavorites =
+        tr("No favorites yet. Add one with the star of the path bar.");
     showFolders(Place::LocalFolder,
                 store_.favorites(NavigationStore::Location::Local),
                 noFavorites);
     showFolders(
         Place::RemoteFolder,
         store_.favorites(NavigationStore::Location::Remote, remoteScope_),
-        remoteScope_.isEmpty()
-            ? tr("Connect to a remote server to use remote favorites")
-            : noFavorites);
+        remoteScope_.isEmpty() ? tr("Connect to a server to see its favorites")
+                               : noFavorites);
     updateActions();
 }
 
@@ -191,9 +190,9 @@ void FavoritesDialog::removeSelected() {
 }
 
 void FavoritesDialog::clearCurrentTab() {
-    if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Clear favorites"),
-                           tr("Remove all favorites in this section?"),
-                           tr("Clear favorites"))) {
+    if (!UiAlerts::confirm(this, QMessageBox::NoIcon, windowTitle(),
+                           tr("Remove all the favorites in this list?"),
+                           tr("Remove all"))) {
         return;
     }
     store_.clearFavorites(currentLocation(), remoteScope_);
@@ -208,9 +207,9 @@ HistoryDialog::HistoryDialog(NavigationStore &store, const QString &remoteScope,
     setWindowTitle(tr("History"));
     resize(720, 460);
     setMinimumSize(560, 360);
-    addTab(tr("Recent local paths"));
-    addTab(tr("Recent remote paths"));
-    addTab(tr("Recent servers"));
+    addTab(tr("Folders of this computer"));
+    addTab(tr("Folders of the server"));
+    addTab(tr("Servers"));
     addButtons(tr("Add to favorites"), tr("Clear history"));
     connect(favoriteButton_, &QPushButton::clicked, this,
             &HistoryDialog::toggleSelectedFavorite);
@@ -220,10 +219,12 @@ HistoryDialog::HistoryDialog(NavigationStore &store, const QString &remoteScope,
 }
 
 void HistoryDialog::populate() {
-    const QString noHistory = tr("No recent history");
+    const QString noHistory = tr("Nothing here yet");
     showFolders(Place::LocalFolder, store_.recentLocalPaths(), noHistory);
     showFolders(Place::RemoteFolder, store_.recentRemotePaths(remoteScope_),
-                noHistory);
+                remoteScope_.isEmpty()
+                    ? tr("Connect to a server to see its recent folders")
+                    : noHistory);
 
     QListWidget *servers = list(Place::Server);
     servers->clear();
@@ -266,7 +267,7 @@ void HistoryDialog::toggleSelectedFavorite() {
 void HistoryDialog::clearHistory() {
     if (!UiAlerts::confirm(
             this, QMessageBox::NoIcon, tr("Clear history"),
-            tr("Remove all recent paths and servers from history?"),
+            tr("Clear the whole history of folders and servers?"),
             tr("Clear history"))) {
         return;
     }

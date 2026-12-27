@@ -2333,12 +2333,34 @@ Se você as interromper, o que já foi feito não é desfeito e o restante fica 
         <translation>Interromper e sair</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1635"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1525"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1568"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1570"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1670"/>
+        <source>Connect to a server to see its favorites</source>
+        <translation>Conecte-se a um servidor para ver os favoritos dele</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="1581"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1582"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1590"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="424"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="480"/>
+        <source>Add this folder to favorites</source>
+        <translation>Adicionar esta pasta aos favoritos</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="1589"/>
+        <source>Remove this folder from favorites</source>
+        <translation>Remover esta pasta dos favoritos</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindow.cpp" line="1634"/>
         <source>Disconnect from this server before you open another one.</source>
         <translation>Desconecte-se deste servidor antes de abrir outro.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1678"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1676"/>
         <source>Connect to a server to open its recent folders.</source>
         <translation>Conecte-se a um servidor para abrir as pastas recentes dele.</translation>
     </message>
@@ -4146,12 +4168,8 @@ Destino: %2</numerusform>
         <translation type="vanished">Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1526"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1569"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1571"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1672"/>
         <source>Connect to a remote server to use remote favorites</source>
-        <translation>Conecte-se a um servidor remoto para usar os favoritos remotos</translation>
+        <translation type="vanished">Conecte-se a um servidor remoto para usar os favoritos remotos</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="1550"/>
@@ -4164,18 +4182,12 @@ Destino: %2</numerusform>
         <translation>%1 removido dos Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1590"/>
         <source>Remove current path from favorites</source>
-        <translation>Remover o caminho atual dos favoritos</translation>
+        <translation type="vanished">Remover o caminho atual dos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1582"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1583"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1591"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="424"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="480"/>
         <source>Add current path to favorites</source>
-        <translation>Adicionar o caminho atual aos favoritos</translation>
+        <translation type="vanished">Adicionar o caminho atual aos favoritos</translation>
     </message>
     <message>
         <source>No favorites</source>
@@ -9493,115 +9505,163 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
 <context>
     <name>openscpui::FavoritesDialog</name>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="144"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="143"/>
         <source>Favorites</source>
         <translation>Favoritos</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="146"/>
+        <source>This computer</source>
+        <translation>Este computador</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="147"/>
-        <source>Local</source>
-        <translation>Local</translation>
+        <source>Server</source>
+        <translation>Servidor</translation>
     </message>
     <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="148"/>
-        <source>Remote</source>
-        <translation>Remoto</translation>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="195"/>
+        <source>Remove all</source>
+        <translation>Remover todos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="149"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="158"/>
+        <source>No favorites yet. Add one with the star of the path bar.</source>
+        <translation>Ainda não há favoritos. Adicione um com a estrela da barra do caminho.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="165"/>
+        <source>Connect to a server to see its favorites</source>
+        <translation>Conecte-se a um servidor para ver os favoritos dele</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="194"/>
+        <source>Remove all the favorites in this list?</source>
+        <translation>Remover todos os favoritos desta lista?</translation>
+    </message>
+    <message>
+        <source>Local</source>
+        <translation type="vanished">Local</translation>
+    </message>
+    <message>
+        <source>Remote</source>
+        <translation type="vanished">Remoto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="148"/>
         <source>Remove from favorites</source>
         <translation>Remover dos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="149"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="194"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="196"/>
         <source>Clear favorites</source>
-        <translation>Limpar favoritos</translation>
+        <translation type="vanished">Limpar favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="158"/>
         <source>No favorites</source>
-        <translation>Nenhum favorito</translation>
+        <translation type="vanished">Nenhum favorito</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="166"/>
         <source>Connect to a remote server to use remote favorites</source>
-        <translation>Conecte-se a um servidor remoto para usar os favoritos remotos</translation>
+        <translation type="vanished">Conecte-se a um servidor remoto para usar os favoritos remotos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="184"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="183"/>
         <source>Favorite removed</source>
         <translation>Favorito removido</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="195"/>
         <source>Remove all favorites in this section?</source>
-        <translation>Remover todos os favoritos desta seção?</translation>
+        <translation type="vanished">Remover todos os favoritos desta seção?</translation>
     </message>
 </context>
 <context>
     <name>openscpui::HistoryDialog</name>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="208"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="207"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="211"/>
         <source>Recent local paths</source>
-        <translation>Caminhos locais recentes</translation>
+        <translation type="vanished">Caminhos locais recentes</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="212"/>
         <source>Recent remote paths</source>
-        <translation>Caminhos remotos recentes</translation>
+        <translation type="vanished">Caminhos remotos recentes</translation>
+    </message>
+    <message>
+        <source>Recent servers</source>
+        <translation type="vanished">Servidores recentes</translation>
     </message>
     <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="213"/>
-        <source>Recent servers</source>
-        <translation>Servidores recentes</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="214"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="251"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="252"/>
         <source>Add to favorites</source>
         <translation>Adicionar aos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="214"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="268"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="270"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="213"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="269"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="271"/>
         <source>Clear history</source>
         <translation>Limpar histórico</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="223"/>
         <source>No recent history</source>
-        <translation>Nenhum histórico recente</translation>
+        <translation type="vanished">Nenhum histórico recente</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="250"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="210"/>
+        <source>Folders of this computer</source>
+        <translation>Pastas deste computador</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="211"/>
+        <source>Folders of the server</source>
+        <translation>Pastas do servidor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="212"/>
+        <source>Servers</source>
+        <translation>Servidores</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="222"/>
+        <source>Nothing here yet</source>
+        <translation>Ainda não há nada aqui</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="226"/>
+        <source>Connect to a server to see its recent folders</source>
+        <translation>Conecte-se a um servidor para ver as pastas recentes dele</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="251"/>
         <source>Remove from favorites</source>
         <translation>Remover dos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="261"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="262"/>
         <source>Favorite added</source>
         <translation>Favorito adicionado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="261"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="262"/>
         <source>Favorite removed</source>
         <translation>Favorito removido</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="269"/>
-        <source>Remove all recent paths and servers from history?</source>
-        <translation>Remover do histórico todos os caminhos e servidores recentes?</translation>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="270"/>
+        <source>Clear the whole history of folders and servers?</source>
+        <translation>Limpar todo o histórico de pastas e servidores?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="274"/>
+        <source>Remove all recent paths and servers from history?</source>
+        <translation type="vanished">Remover do histórico todos os caminhos e servidores recentes?</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="275"/>
         <source>History cleared</source>
         <translation>Histórico limpo</translation>
     </message>
@@ -9609,35 +9669,47 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
 <context>
     <name>openscpui::OpenPathDialog</name>
     <message>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="34"/>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="47"/>
         <source>Open directory</source>
-        <translation>Abrir pasta</translation>
+        <translation type="vanished">Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="76"/>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="39"/>
+        <source>Go to folder</source>
+        <translation>Ir para a pasta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="50"/>
+        <source>Write a path or choose a favorite</source>
+        <translation>Escreva um caminho ou escolha um favorito</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="79"/>
         <source>Favorites</source>
         <translation>Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="85"/>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="90"/>
         <source>Add</source>
         <translation>Adicionar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="86"/>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="91"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="99"/>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="104"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="160"/>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="169"/>
+        <source>No favorites yet</source>
+        <translation>Ainda não há favoritos</translation>
+    </message>
+    <message>
         <source>No favorites</source>
-        <translation>Nenhum favorito</translation>
+        <translation type="vanished">Nenhum favorito</translation>
     </message>
 </context>
 <context>
@@ -9648,42 +9720,66 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation>Caminho da pasta atual</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="153"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="152"/>
+        <source>Click the path or press %1 to go to another folder.</source>
+        <translation>Clique no caminho ou pressione %1 para ir a outra pasta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="347"/>
+        <source>Use Left and Right to choose a folder of the path, then press Enter or Space to open it.</source>
+        <translation>Use Esquerda e Direita para escolher uma pasta do caminho e depois pressione Enter ou Espaço para abri-la.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="359"/>
+        <source>Go to folder…</source>
+        <translation>Ir para a pasta…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="363"/>
+        <source>Current folder %1. Press Enter or Space to write another path.</source>
+        <translation>Pasta atual %1. Pressione Enter ou Espaço para escrever outro caminho.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="366"/>
+        <source>Folder %1. Press Enter or Space to open it.</source>
+        <translation>Pasta %1. Pressione Enter ou Espaço para abri-la.</translation>
+    </message>
+    <message>
         <source>Click the current path or press %1 to open a directory.</source>
-        <translation>Clique no caminho atual ou pressione %1 para abrir uma pasta.</translation>
+        <translation type="vanished">Clique no caminho atual ou pressione %1 para abrir uma pasta.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="348"/>
         <source>Use Left and Right to choose a path segment, then press Enter or Space to activate it.</source>
-        <translation>Use Esquerda e Direita para escolher um segmento do caminho e depois pressione Enter ou Espaço para ativá-lo.</translation>
+        <translation type="vanished">Use Esquerda e Direita para escolher um segmento do caminho e depois pressione Enter ou Espaço para ativá-lo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="360"/>
         <source>Open directory…</source>
-        <translation>Abrir pasta…</translation>
+        <translation type="vanished">Abrir pasta…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="360"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="359"/>
         <source>Open %1</source>
         <translation>Abrir %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="364"/>
         <source>Current folder %1. Press Enter or Space to open path entry.</source>
-        <translation>Pasta atual %1. Pressione Enter ou Espaço para inserir um caminho.</translation>
+        <translation type="vanished">Pasta atual %1. Pressione Enter ou Espaço para inserir um caminho.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="367"/>
         <source>Path segment %1. Press Enter or Space to navigate to it.</source>
-        <translation>Segmento do caminho %1. Pressione Enter ou Espaço para navegar até ele.</translation>
+        <translation type="vanished">Segmento do caminho %1. Pressione Enter ou Espaço para navegar até ele.</translation>
     </message>
 </context>
 <context>
     <name>openscpui::PlacesDialog</name>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="44"/>
         <source>Open selected</source>
-        <translation>Abrir seleção</translation>
+        <translation type="vanished">Abrir seleção</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="43"/>
+        <source>Open</source>
+        <translation>Abrir</translation>
     </message>
 </context>
 <context>

@@ -421,7 +421,7 @@ void MainWindow::createLeftPanelActions() {
     // A star at the end of the path field, as in a browser; for the
     // keyboard, the panel's menu has it too.
     actFavoriteToggleLeft_ = createPanelAction(
-        tr("Add current path to favorites"), "action-favorite-inactive");
+        tr("Add this folder to favorites"), "action-favorite-inactive");
     connect(actFavoriteToggleLeft_, &QAction::triggered, this,
             [this] { toggleCurrentFavorite(false); });
     actFavoriteToggleLeft_->setObjectName(
@@ -477,7 +477,7 @@ void MainWindow::createRightPanelActions() {
     connect(rightPath_, &openscpui::PathNavigationBar::openDialogRequested,
             this, [this] { showOpenPathDialog(true); });
     actFavoriteToggleRight_ = createPanelAction(
-        tr("Add current path to favorites"), "action-favorite-inactive");
+        tr("Add this folder to favorites"), "action-favorite-inactive");
     connect(actFavoriteToggleRight_, &QAction::triggered, this,
             [this] { toggleCurrentFavorite(true); });
     actFavoriteToggleRight_->setObjectName(

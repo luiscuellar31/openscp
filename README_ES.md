@@ -17,7 +17,7 @@ funciona en macOS, Linux y Windows.
 ## Características
 
 - **Dos paneles:** archivos locales y remotos lado a lado, con rutas planas y
-  clicables, diálogo para abrir directorios, historial, favoritos, búsqueda y
+  clicables, diálogo para ir a una carpeta, historial, favoritos, búsqueda y
   la posibilidad de arrastrar y soltar.
 - **Protocolos:** SFTP, SCP, FTP, FTPS y WebDAV. El paquete Flatpak solo trae
   SFTP y SCP; consulta la

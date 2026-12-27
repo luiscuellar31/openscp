@@ -54,10 +54,10 @@ nombres ocupan el espacio que dejan las demás.
 ## Navegación por rutas
 
 Cada panel presenta la ubicación actual como un campo de ruta convencional. Haz
-clic en cualquier directorio superior dentro de la ruta para abrirlo, o en el
-directorio actual para mostrar el diálogo **Abrir directorio**. También puedes
-usar `Ctrl+L` (`Cmd+L` también está disponible en macOS) o el atajo Abrir de
-la plataforma: `Ctrl+O` en Linux y Windows y `Cmd+O` en macOS.
+clic en cualquier carpeta de la ruta para abrirla, o en la última, que es donde
+estás, para mostrar el diálogo **Ir a la carpeta**. También puedes usar `Ctrl+L`
+(`Cmd+L` también está disponible en macOS) o el atajo Abrir de la plataforma:
+`Ctrl+O` en Linux y Windows y `Cmd+O` en macOS.
 
 El diálogo permite escribir una ruta directamente y consultar las rutas
 recientes y los favoritos del panel local o de la sesión remota seleccionada.

@@ -53,8 +53,8 @@ the room that the other columns leave.
 ## Path navigation
 
 Each panel presents its current location as one conventional path field. Click
-any parent directory within the path to open it, or click the current directory
-to open the Open Directory dialog. You can also use `Ctrl+L` (`Cmd+L` is
+any folder within the path to open it, or click the last one, where you are, to
+open the **Go to folder** dialog. You can also use `Ctrl+L` (`Cmd+L` is
 additionally supported on macOS) or the platform Open shortcut: `Ctrl+O` on
 Linux and Windows and `Cmd+O` on macOS.
 

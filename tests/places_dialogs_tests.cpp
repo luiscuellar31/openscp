@@ -72,7 +72,7 @@ OPENSCP_TEST(testFavoritesOpenAndRemoveTheHighlightedPlace, test) {
     int changes = 0;
     QObject::connect(&dialog, &PlacesDialog::favoritesChanged, &dialog,
                      [&changes] { ++changes; });
-    QPushButton *open = button(dialog, QStringLiteral("Open selected"));
+    QPushButton *open = button(dialog, QStringLiteral("Open"));
     QPushButton *remove =
         button(dialog, QStringLiteral("Remove from favorites"));
     test.check(open && remove, "the favorites should have their buttons");
@@ -115,8 +115,7 @@ OPENSCP_TEST(testRemoteFavoritesNeedASession, test) {
     FavoritesDialog dialog(fixture.store, QString());
     const QListWidget *remote = openTab(dialog, Place::RemoteFolder);
     bool anyEnabled = false;
-    for (const char *text :
-         {"Open selected", "Remove from favorites", "Clear favorites"}) {
+    for (const char *text : {"Open", "Remove from favorites", "Remove all"}) {
         const QPushButton *action = button(dialog, QLatin1String(text));
         anyEnabled = anyEnabled || !action || action->isEnabled();
     }
@@ -134,7 +133,7 @@ OPENSCP_TEST(testHistoryKeepsFoldersAndClearsEverything, test) {
     fixture.store.addRecentServer(server);
     HistoryDialog dialog(fixture.store, kScope);
     Request request(dialog);
-    QPushButton *open = button(dialog, QStringLiteral("Open selected"));
+    QPushButton *open = button(dialog, QStringLiteral("Open"));
     QPushButton *favorite = button(dialog, QStringLiteral("Add to favorites"));
     QPushButton *clear = button(dialog, QStringLiteral("Clear history"));
     test.check(open && favorite && clear,

@@ -17,8 +17,7 @@ Windows.
 ## Features
 
 - **Two panels:** local and remote files side by side, with flat clickable
-  paths, an Open Directory dialog, history, favorites, search, and
-  drag-and-drop.
+  paths, a Go to Folder dialog, history, favorites, search, and drag-and-drop.
 - **Protocols:** SFTP, SCP, FTP, FTPS, and WebDAV. The Flatpak bundle has SFTP
   and SCP only; see the
   [protocol matrix](docs/PLATFORM_COMPATIBILITY.md#protocol-availability-by-build).

@@ -149,10 +149,9 @@ PathNavigationBar::PathNavigationBar(PathFlavor flavor,
     display_->setAttribute(Qt::WA_MacShowFocusRect, false);
     display_->setMouseTracking(true);
     display_->setAccessibleName(tr("Current folder path"));
-    defaultToolTip_ =
-        tr("Click the current path or press %1 to open a directory.")
-            .arg(QKeySequence(QKeySequence::Open)
-                     .toString(QKeySequence::NativeText));
+    defaultToolTip_ = tr("Click the path or press %1 to go to another folder.")
+                          .arg(QKeySequence(QKeySequence::Open)
+                                   .toString(QKeySequence::NativeText));
     display_->setToolTip(defaultToolTip_);
     display_->installEventFilter(this);
     if (InputModalityTracker *tracker = inputModalityTracker()) {
@@ -345,8 +344,8 @@ void PathNavigationBar::updateSegmentPresentation(qsizetype segment,
         display_->setCursor(Qt::ArrowCursor);
         display_->setToolTip(defaultToolTip_);
         display_->setAccessibleDescription(
-            tr("Use Left and Right to choose a path segment, then press Enter "
-               "or Space to activate it."));
+            tr("Use Left and Right to choose a folder of the path, then press "
+               "Enter or Space to open it."));
         return;
     }
 
@@ -357,15 +356,14 @@ void PathNavigationBar::updateSegmentPresentation(qsizetype segment,
     display_->setCursor(hovered ? Qt::PointingHandCursor : Qt::ArrowCursor);
     const bool current = segment + 1 == segments_.size();
     const QString action =
-        current ? tr("Open directory…") : tr("Open %1").arg(part.target);
+        current ? tr("Go to folder…") : tr("Open %1").arg(part.target);
     // A remote folder name could otherwise be read as markup.
     display_->setToolTip(Qt::convertFromPlainText(action, Qt::WhiteSpacePre));
     display_->setAccessibleDescription(
-        current ? tr("Current folder %1. Press Enter or Space to open path "
-                     "entry.")
+        current ? tr("Current folder %1. Press Enter or Space to write another "
+                     "path.")
                       .arg(part.target)
-                : tr("Path segment %1. Press Enter or Space to navigate to "
-                     "it.")
+                : tr("Folder %1. Press Enter or Space to open it.")
                       .arg(part.target));
 }
 

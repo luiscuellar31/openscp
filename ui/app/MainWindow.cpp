@@ -1522,8 +1522,8 @@ void MainWindow::toggleCurrentFavorite(bool rightPane) {
                                  : openscpui::NavigationStore::Location::Local;
     const QString remoteScope = remote ? remoteNavigationScope() : QString();
     if (remote && remoteScope.isEmpty()) {
-        statusBar()->showMessage(
-            tr("Connect to a remote server to use remote favorites"), 3500);
+        statusBar()->showMessage(tr("Connect to a server to see its favorites"),
+                                 3500);
         return;
     }
 
@@ -1565,10 +1565,9 @@ void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
         favoriteAction->setEnabled(false);
         favoriteAction->setIcon(
             mainWindowActionIcon("action-favorite-inactive.svg"));
-        favoriteAction->setText(
-            tr("Connect to a remote server to use remote favorites"));
+        favoriteAction->setText(tr("Connect to a server to see its favorites"));
         favoriteAction->setToolTip(
-            tr("Connect to a remote server to use remote favorites"));
+            tr("Connect to a server to see its favorites"));
         return;
     }
 
@@ -1579,16 +1578,16 @@ void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
         favoriteAction->setEnabled(false);
         favoriteAction->setIcon(
             mainWindowActionIcon("action-favorite-inactive.svg"));
-        favoriteAction->setText(tr("Add current path to favorites"));
-        favoriteAction->setToolTip(tr("Add current path to favorites"));
+        favoriteAction->setText(tr("Add this folder to favorites"));
+        favoriteAction->setToolTip(tr("Add this folder to favorites"));
         return;
     }
 
     const bool currentIsFavorite =
         navigationStore_.isFavorite(location, normalizedCurrent, remoteScope);
     const QString actionText = currentIsFavorite
-                                   ? tr("Remove current path from favorites")
-                                   : tr("Add current path to favorites");
+                                   ? tr("Remove this folder from favorites")
+                                   : tr("Add this folder to favorites");
     favoriteAction->setEnabled(true);
     favoriteAction->setIcon(mainWindowActionIcon(
         currentIsFavorite ? "action-favorite-active.svg"
@@ -1668,8 +1667,7 @@ void MainWindow::showFavoritesDialog() {
     openscpui::FavoritesDialog dialog(
         navigationStore_, rightIsRemote_ ? remoteNavigationScope() : QString(),
         this);
-    showPlaces(dialog,
-               tr("Connect to a remote server to use remote favorites"));
+    showPlaces(dialog, tr("Connect to a server to see its favorites"));
 }
 
 void MainWindow::showHistoryMenu() {

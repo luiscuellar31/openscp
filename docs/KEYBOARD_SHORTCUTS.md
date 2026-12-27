@@ -13,7 +13,7 @@ on the keyboard configuration.
 | Action | Linux and Windows | macOS | Notes |
 | --- | --- | --- | --- |
 | Search in the current panel | `Ctrl+F` | `Cmd+F` | Searches the panel used last, whose header is in color. |
-| Enter or choose a directory | `Ctrl+L` or `Ctrl+O` | `Ctrl+L`, `Cmd+L`, or `Cmd+O` | Opens the directory dialog for the current panel. |
+| Go to a folder | `Ctrl+L` or `Ctrl+O` | `Ctrl+L`, `Cmd+L`, or `Cmd+O` | Opens the **Go to folder** dialog for the current panel. |
 | Show transfers | `F12` | `F12` | This default can be changed in Settings → Shortcuts. |
 | Show navigation history | `Ctrl+Shift+H` | `Ctrl+Shift+H` | This default can be changed in Settings → Shortcuts. |
 | Enter or leave full screen | `F11` | `Ctrl+Cmd+F` | Uses the standard shortcut for the platform. |
@@ -44,13 +44,12 @@ The following shortcuts act on the file list that currently has focus:
 
 The path bar shows the current path in a conventional field, with an ellipsis at
 each end that a long path does not fit in.
-Click the name of any parent directory to go back to it. From the keyboard,
-focus the field with `Tab`, choose a segment with `Left`, `Right`, `Home`, or
-`End`, and activate it with `Space` or `Enter`. Activating the current directory
-opens the **Open Directory** dialog. The star at the end of the field adds the
-current folder to the favorites, or removes it; from the keyboard, the same
-entry is in the panel's menu, which **More actions** at the end of its toolbar
-opens.
+Click the name of any folder of the path to go back to it. From the keyboard,
+focus the field with `Tab`, choose a folder with `Left`, `Right`, `Home`, or
+`End`, and open it with `Space` or `Enter`. On the current folder they open the
+**Go to folder** dialog. The star at the end of the field adds the current
+folder to the favorites, or removes it; from the keyboard, the same entry is in
+the panel's menu, which **More actions** at the end of its toolbar opens.
 
 `Tab` and `Shift+Tab` also move through every enabled action of the two bars at
 the top and of each panel's toolbar, and through both file panels. The first
