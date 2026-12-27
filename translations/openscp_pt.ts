@@ -1884,13 +1884,13 @@ Os downloads exigem informar um caminho de arquivo remoto.</translation>
         <translation>Painel local - esquerdo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="378"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="374"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="182"/>
         <source>Local panel - right</source>
         <translation>Painel local - direito</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1368"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1339"/>
         <source>Remote panel</source>
         <translation>Painel remoto</translation>
     </message>
@@ -2194,7 +2194,7 @@ Continuar?</translation>
         <translation>&amp;Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1315"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1294"/>
         <location filename="../ui/app/MainWindowLayout.cpp" line="632"/>
         <source>Saved sites</source>
         <translation>Sites salvos</translation>
@@ -2687,14 +2687,14 @@ Deseja continuar?</translation>
         <translation type="vanished">Confirmação adicional requerida</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="670"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="666"/>
         <source>To confirm, type exactly %1</source>
         <translation>Para confirmar, digite exatamente %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="676"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="863"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1185"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="672"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="859"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1175"/>
         <source>Connection canceled</source>
         <translation>Conexão cancelada</translation>
     </message>
@@ -3486,13 +3486,13 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation type="vanished">Confiar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="766"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="762"/>
         <source>Connect without saving</source>
         <translation>Conectar sem salvar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="769"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="880"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="765"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="876"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="43"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="33"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="168"/>
@@ -3530,28 +3530,28 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation type="vanished">Já há uma conexão em andamento</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="880"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="876"/>
         <source>Connecting…</source>
         <translation>Conectando…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="887"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="883"/>
         <source>Canceling connection…</source>
         <translation>Cancelando conexão…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="955"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="951"/>
         <source>Password required</source>
         <translation>Senha obrigatória</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="952"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="948"/>
         <source>Verification code required</source>
         <translation>Código de verificação obrigatório</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="306"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="856"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="852"/>
         <source>Proxy and jump host</source>
         <translation>Proxy e servidor intermediário</translation>
     </message>
@@ -3563,12 +3563,12 @@ Choose only one of them.</source>
 Escolha apenas um.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="464"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="460"/>
         <source>The last transfers have stopped</source>
         <translation>As últimas transferências já pararam</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="495"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="491"/>
         <source>%n transfers have not finished.</source>
         <translation>
             <numerusform>%n transferência não terminou.</numerusform>
@@ -3576,12 +3576,12 @@ Escolha apenas um.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="600"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="596"/>
         <source>Disconnected. Some transfers are still stopping in the background.</source>
         <translation>Desconectado. Algumas transferências ainda estão parando em segundo plano.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="648"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="644"/>
         <source>This connection is not encrypted.
 
 Anyone who can watch the network could read or change your password, your files and their names. Connect only on a network you trust.</source>
@@ -3590,7 +3590,7 @@ Anyone who can watch the network could read or change your password, your files 
 Qualquer pessoa que possa ver a rede poderia ler ou alterar sua senha, seus arquivos e os nomes deles. Conecte-se somente em uma rede de confiança.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="652"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="648"/>
         <source>The certificate of the server will not be checked.
 
 The connection is encrypted, but someone could pose as the server and read or change everything you send and receive.</source>
@@ -3599,7 +3599,7 @@ The connection is encrypted, but someone could pose as the server and read or ch
 A conexão é criptografada, mas alguém pode se passar pelo servidor e ler ou alterar tudo o que você envia e recebe.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="656"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="652"/>
         <source>The identity of the server will not be checked.
 
 Someone could pose as the server and read or change everything you send and receive.</source>
@@ -3608,80 +3608,80 @@ Someone could pose as the server and read or change everything you send and rece
 Alguém pode se passar por ele e ler ou alterar tudo o que você envia e recebe.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="661"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="657"/>
         <source>Security risk</source>
         <translation>Risco de segurança</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="669"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="665"/>
         <source>Confirm the risk</source>
         <translation>Confirme o risco</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="677"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="673"/>
         <source>OpenSCP did not connect, because %1 was not typed.</source>
         <translation>O OpenSCP não se conectou porque %1 não foi digitado.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="692"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="688"/>
         <source>This warning will not be shown again for this server until %1</source>
         <translation>Este aviso não aparecerá de novo para este servidor até %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="820"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="816"/>
         <source>Please wait: the transfers of the last connection are still stopping (%1 s)</source>
         <translation>Aguarde: as transferências da conexão anterior ainda estão parando (%1 s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="827"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="823"/>
         <source>OpenSCP is already connecting</source>
         <translation>O OpenSCP já está se conectando</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="832"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="828"/>
         <source>There is already a connection to a server</source>
         <translation>Já existe uma conexão com um servidor</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="839"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="835"/>
         <source>Not available with this protocol</source>
         <translation>Não disponível com este protocolo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="845"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="841"/>
         <source>OpenSCP cannot use %1 yet.</source>
         <translation>O OpenSCP ainda não pode usar %1.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="849"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="845"/>
         <source>%1 cannot use an SSH jump host.</source>
         <translation>%1 não pode usar um servidor intermediário SSH.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="852"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="848"/>
         <source>%1 cannot use a proxy.</source>
         <translation>%1 não pode usar um proxy.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="857"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="853"/>
         <source>A proxy and an SSH jump host cannot be used at the same time.
 Edit the site and keep only one of them.</source>
         <translation>Não é possível usar um proxy e um servidor intermediário SSH ao mesmo tempo.
 Edite o site e mantenha apenas um.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="949"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="945"/>
         <source>Information required</source>
         <translation>Informação obrigatória</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1191"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1181"/>
         <source>Connection error</source>
         <translation>Erro de conexão</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="803"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1192"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1182"/>
         <source>Could not connect to the server.
 %1</source>
         <translation>Não foi possível conectar ao servidor.
@@ -3692,43 +3692,39 @@ Edite o site e mantenha apenas um.</translation>
         <translation type="vanished">Verifique host, porta e credenciais.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1299"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1325"/>
         <source>Connected. Site saved.</source>
-        <translation>Conectado. Site salvo.</translation>
+        <translation type="vanished">Conectado. Site salvo.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1300"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
         <source>Connected. Site already exists.</source>
-        <translation>Conectado. Site já existente.</translation>
+        <translation type="vanished">Conectado. Site já existente.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1331"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1281"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1302"/>
         <source>Site saved.</source>
         <translation>Site salvo.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1333"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1281"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1304"/>
         <source>Site already exists.</source>
         <translation>Site já existente.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1316"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1295"/>
         <source>The site was saved, but some credentials could not be saved:
 %1</source>
         <translation>O site foi salvo, mas não foi possível salvar algumas credenciais:
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="339"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="335"/>
         <source>Please wait while active transfers are canceled</source>
         <translation>Aguarde enquanto as transferências ativas são canceladas</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="352"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="348"/>
         <source>Disconnecting… waiting for active transfers to stop</source>
         <translation>Desconectando… aguardando as transferências ativas serem interrompidas</translation>
     </message>
@@ -3748,12 +3744,12 @@ Edite o site e mantenha apenas um.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="595"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="591"/>
         <source>The connection to %1 was lost</source>
         <translation>A conexão com %1 foi perdida</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="598"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="594"/>
         <source>Disconnected from %1</source>
         <translation>Desconectado de %1</translation>
     </message>
@@ -3786,12 +3782,12 @@ Someone could pose as the server and read or modify everything you send and rece
 Alguém pode se passar pelo servidor e ler ou modificar tudo o que você envia e recebe.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="662"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="658"/>
         <source>Connect anyway</source>
         <translation>Conectar mesmo assim</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="765"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="761"/>
         <source>Trust and connect</source>
         <translation>Confiar e conectar</translation>
     </message>
@@ -3800,52 +3796,50 @@ Alguém pode se passar pelo servidor e ler ou modificar tudo o que você envia e
         <translation type="vanished">Aguarde: a limpeza de transferências anterior ainda está em execução (%1s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1188"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1178"/>
         <source>Could not connect to %1</source>
         <translation>Não foi possível conectar a %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1206"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1196"/>
         <source>Not secure: FTP is not encrypted</source>
         <translation>Não seguro: FTP não é criptografado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1209"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1199"/>
         <source>Not secure: HTTP is not encrypted</source>
         <translation>Não seguro: HTTP não é criptografado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1215"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1205"/>
         <source>Risk: the certificate is not checked</source>
         <translation>Risco: o certificado não é verificado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1217"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1207"/>
         <source>Risk: the server is not checked</source>
         <translation>Risco: o servidor não é verificado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1324"/>
         <source>Connected. Site and credentials saved.</source>
-        <translation>Conectado. Site e credenciais salvos.</translation>
+        <translation type="vanished">Conectado. Site e credenciais salvos.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1327"/>
         <source>Connected. Credentials updated.</source>
-        <translation>Conectado. Credenciais atualizadas.</translation>
+        <translation type="vanished">Conectado. Credenciais atualizadas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1330"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
         <source>Site and credentials saved.</source>
         <translation>Site e credenciais salvos.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1332"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1303"/>
         <source>Credentials updated.</source>
         <translation>Credenciais atualizadas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1419"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1390"/>
         <source>Connected to %1</source>
         <translation>Conectado a %1</translation>
     </message>
@@ -4083,7 +4077,7 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <translation type="vanished">Já existe uma sessão remota ativa</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="844"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="840"/>
         <source>Protocol not available</source>
         <translation>Protocolo indisponível</translation>
     </message>
@@ -4210,7 +4204,7 @@ Destino: %2</numerusform>
         <translation type="vanished">Remover dos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="494"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="490"/>
         <source>Transfers are still active</source>
         <translation>Ainda há transferências ativas</translation>
     </message>
@@ -4219,27 +4213,27 @@ Destino: %2</numerusform>
         <translation type="vanished">%1 transferência(s) ainda estão ativas para esta sessão.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="498"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="494"/>
         <source>Choose whether to keep their progress for the next connection, cancel them, or stay connected.</source>
         <translation>Escolha se deseja manter o progresso para a próxima conexão, cancelá-las ou permanecer conectado.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="500"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="496"/>
         <source>Pause and disconnect</source>
         <translation>Pausar e desconectar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="502"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="498"/>
         <source>Cancel and disconnect</source>
         <translation>Cancelar e desconectar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="505"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="501"/>
         <source>Stay connected</source>
         <translation>Permanecer conectado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="572"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="568"/>
         <source>Paths not saved</source>
         <translation>Caminhos não salvos</translation>
     </message>
@@ -4268,7 +4262,7 @@ Continue at your own risk?</source>
 Continuar por sua conta e risco?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="660"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="656"/>
         <source>Insecure connection</source>
         <translation>Conexão insegura</translation>
     </message>
@@ -4327,17 +4321,16 @@ Confiar nesta chave? As conexões seguintes recusarão qualquer outra chave.</tr
         <translation type="vanished">Risco: a chave de host SSH não é verificada</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1285"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1271"/>
         <source>Site not saved</source>
         <translation>Site não salvo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1287"/>
         <source>Connected. Site was not saved.</source>
-        <translation>Conectado. O site não foi salvo.</translation>
+        <translation type="vanished">Conectado. O site não foi salvo.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1288"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1272"/>
         <source>Site was not saved.</source>
         <translation>O site não foi salvo.</translation>
     </message>

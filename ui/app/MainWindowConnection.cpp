@@ -308,13 +308,9 @@ void MainWindow::openConnectDialogWithPreset(
                              "the same time.\nChoose only one of them."));
         return;
     }
-    if (saveRequest.has_value()) {
-        maybePersistQuickConnectSite(sessionOptions, *saveRequest, false);
-        // Already persisted on request; connection lifecycle no longer needs to
-        // do it.
-        saveRequest.reset();
-    }
-    startRemoteConnection(sessionOptions, saveRequest);
+    if (saveRequest.has_value())
+        maybePersistQuickConnectSite(sessionOptions, *saveRequest);
+    startRemoteConnection(sessionOptions);
 }
 
 void MainWindow::connectRemote() {
@@ -988,7 +984,6 @@ void MainWindow::configureConnectionCallbacks(openscp::SessionOptions &opt) {
 
 void MainWindow::launchConnectionWorker(
     openscp::SessionOptions opt, const openscp::SessionOptions &uiOpt,
-    std::optional<PendingSiteSaveRequest> saveRequest,
     const std::shared_ptr<std::atomic<bool>> &cancelFlag) {
     QPointer<MainWindow> self(this);
     // Called on the worker; the user answers on the UI thread.
@@ -1010,8 +1005,8 @@ void MainWindow::launchConnectionWorker(
             std::move(prompt), stopToken);
     };
     QThreadPool::globalInstance()->start([self, opt = std::move(opt),
-                                          uiOpt = uiOpt, saveRequest,
-                                          cancelFlag, confirmTlsKey]() mutable {
+                                          uiOpt = uiOpt, cancelFlag,
+                                          confirmTlsKey]() mutable {
         bool connectionSucceeded = false;
         bool canceledByUser = false;
         std::string connectionError;
@@ -1073,7 +1068,7 @@ void MainWindow::launchConnectionWorker(
         QMetaObject::invokeMethod(
             qApp,
             [self, connectionSucceeded, connectionErrorText, owner,
-             capabilities, uiOpt, saveRequest, canceledByUser,
+             capabilities, uiOpt, canceledByUser,
              stopToken = opt.connection_stop_token]() {
                 if (!self)
                     return;
@@ -1085,8 +1080,7 @@ void MainWindow::launchConnectionWorker(
                     connectionSucceeded && !canceled,
                     canceled ? QStringLiteral("Connection canceled by user")
                              : connectionErrorText,
-                    owner->release(), capabilities, uiOpt, saveRequest,
-                    canceled);
+                    owner->release(), capabilities, uiOpt, canceled);
             },
             Qt::QueuedConnection);
     });
@@ -1113,9 +1107,7 @@ void MainWindow::startSavedSiteConnect(const SiteEntry &site) {
         pendingSavedSiteContext_.reset();
 }
 
-bool MainWindow::startRemoteConnection(
-    openscp::SessionOptions opt,
-    std::optional<PendingSiteSaveRequest> saveRequest) {
+bool MainWindow::startRemoteConnection(openscp::SessionOptions opt) {
     opt.local_file_durability = configuredLocalFileDurability();
     if (!validateConnectionStart(opt))
         return false;
@@ -1129,8 +1121,7 @@ bool MainWindow::startRemoteConnection(
 
     if (openscp::capabilitiesForProtocol(opt.protocol).supports_known_hosts)
         configureConnectionCallbacks(opt);
-    launchConnectionWorker(std::move(opt), uiOpt, std::move(saveRequest),
-                           cancelFlag);
+    launchConnectionWorker(std::move(opt), uiOpt, cancelFlag);
     return true;
 }
 
@@ -1156,8 +1147,7 @@ void MainWindow::finalizeConnection(
     bool connectionOk, const QString &errorText,
     openscp::RemoteClient *controlClient,
     const openscp::ProtocolCapabilities &capabilities,
-    const openscp::SessionOptions &uiOpt,
-    std::optional<PendingSiteSaveRequest> saveRequest, bool canceledByUser) {
+    const openscp::SessionOptions &uiOpt, bool canceledByUser) {
     std::unique_ptr<openscp::RemoteClient> controlGuard(controlClient);
     if (connectProgress_) {
         // close() would emit canceled() and cancel a connection that has
@@ -1241,14 +1231,10 @@ void MainWindow::finalizeConnection(
     } else {
         activeSavedSiteContext_.reset();
     }
-    if (rightIsRemote_ && saveRequest.has_value()) {
-        maybePersistQuickConnectSite(uiOpt, *saveRequest, true);
-    }
 }
 
 void MainWindow::maybePersistQuickConnectSite(
-    const openscp::SessionOptions &opt, const PendingSiteSaveRequest &req,
-    bool connectionEstablished) {
+    const openscp::SessionOptions &opt, const PendingSiteSaveRequest &req) {
     QuickSitesLoadResult loadedSites = loadSavedSitesForQuickConnect();
     QVector<SiteEntry> sites = std::move(loadedSites.sites);
 
@@ -1283,10 +1269,7 @@ void MainWindow::maybePersistQuickConnectSite(
         const auto siteSaveResult = saveSavedSitesForQuickConnect(sites);
         if (!siteSaveResult.ok) {
             UiAlerts::warning(this, tr("Site not saved"), siteSaveResult.error);
-            statusBar()->showMessage(connectionEstablished
-                                         ? tr("Connected. Site was not saved.")
-                                         : tr("Site was not saved."),
-                                     6000);
+            statusBar()->showMessage(tr("Site was not saved."), 6000);
             return;
         }
         refreshOpenSiteManagerWidget(siteManager_);
@@ -1294,12 +1277,8 @@ void MainWindow::maybePersistQuickConnectSite(
     }
 
     if (!req.saveCredentials) {
-        const QString statusMessage =
-            connectionEstablished
-                ? (created ? tr("Connected. Site saved.")
-                           : tr("Connected. Site already exists."))
-                : (created ? tr("Site saved.") : tr("Site already exists."));
-        statusBar()->showMessage(statusMessage, 5000);
+        statusBar()->showMessage(
+            created ? tr("Site saved.") : tr("Site already exists."), 5000);
         return;
     }
 
@@ -1319,18 +1298,10 @@ void MainWindow::maybePersistQuickConnectSite(
     }
 
     const QString statusMessage =
-        connectionEstablished
-            ? (created ? (anyCredentialStored
-                              ? tr("Connected. Site and credentials saved.")
-                              : tr("Connected. Site saved."))
-                       : (anyCredentialStored
-                              ? tr("Connected. Credentials updated.")
-                              : tr("Connected. Site already exists.")))
-            : (created
-                   ? (anyCredentialStored ? tr("Site and credentials saved.")
-                                          : tr("Site saved."))
-                   : (anyCredentialStored ? tr("Credentials updated.")
-                                          : tr("Site already exists.")));
+        created ? (anyCredentialStored ? tr("Site and credentials saved.")
+                                       : tr("Site saved."))
+                : (anyCredentialStored ? tr("Credentials updated.")
+                                       : tr("Site already exists."));
     statusBar()->showMessage(statusMessage, 5000);
 }
 

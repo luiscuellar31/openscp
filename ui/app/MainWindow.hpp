@@ -374,9 +374,7 @@ class MainWindow : public QMainWindow {
     defaultDownloadDirFromSettings(const class QSettings &settings);
 
     // Helpers for connecting and wiring up the remote UI
-    bool startRemoteConnection(
-        openscp::SessionOptions opt,
-        std::optional<PendingSiteSaveRequest> saveRequest = std::nullopt);
+    bool startRemoteConnection(openscp::SessionOptions opt);
     void connectToSavedSite(SiteEntry site);
     void startSavedSiteConnect(const SiteEntry &site);
     void persistActiveSitePaths();
@@ -386,13 +384,11 @@ class MainWindow : public QMainWindow {
     void configureConnectionCallbacks(openscp::SessionOptions &opt);
     void launchConnectionWorker(
         openscp::SessionOptions opt, const openscp::SessionOptions &uiOpt,
-        std::optional<PendingSiteSaveRequest> saveRequest,
         const std::shared_ptr<std::atomic<bool>> &cancelFlag);
     void finalizeConnection(bool connectionOk, const QString &errorText,
                             openscp::RemoteClient *controlClient,
                             const openscp::ProtocolCapabilities &capabilities,
                             const openscp::SessionOptions &uiOpt,
-                            std::optional<PendingSiteSaveRequest> saveRequest,
                             bool canceledByUser);
     quint64 beginDisconnectFlow();
     void applyDisconnectLocalUiState();
@@ -400,8 +396,7 @@ class MainWindow : public QMainWindow {
     void scheduleDisconnectWatchdog(quint64 disconnectSeq);
     void applyRemoteConnectedUI(const openscp::SessionOptions &opt);
     void maybePersistQuickConnectSite(const openscp::SessionOptions &opt,
-                                      const PendingSiteSaveRequest &req,
-                                      bool connectionEstablished);
+                                      const PendingSiteSaveRequest &req);
     // The entries at those rows. Read them before asking anything: the folder
     // can change while a question is open, and its rows are then others.
     static QVector<QFileInfo> localEntries(const QFileSystemModel *model,

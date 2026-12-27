@@ -591,7 +591,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowConnection.cpp" line="495"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="491"/>
         <source>%n transfers have not finished.</source>
         <translation>
             <numerusform>%n transfer has not finished.</numerusform>
