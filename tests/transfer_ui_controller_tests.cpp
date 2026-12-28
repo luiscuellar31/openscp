@@ -54,6 +54,15 @@ OPENSCP_TEST(testCompletionIsNotRepeated, test) {
                    repeated.uploadsInRemoteRoot.isEmpty() &&
                    repeated.report.text.isEmpty(),
                "unchanged terminal tasks should not repeat UI effects");
+
+    TransferTask moved = completedUpload(2, QStringLiteral("/team/moved.txt"));
+    moved.status = TransferTask::Status::Warning;
+    moved.phase = TransferPhase::DeleteSource;
+    test.check(
+        controller.observe({moved}, {}, true, QStringLiteral("/team"))
+                .uploadsInRemoteRoot ==
+            QStringList{QStringLiteral("/team/moved.txt")},
+        "a moved file should show even if its original could not be deleted");
 }
 
 // The computer is kept awake meanwhile, so nothing else may count.

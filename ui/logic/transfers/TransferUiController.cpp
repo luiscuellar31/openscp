@@ -117,7 +117,7 @@ TransferUiUpdate TransferUiController::observe(
         finishedTaskIds_.insert(task.taskId);
         addToTally(task);
         ended = true;
-        if (task.status != Status::Done)
+        if (!isDone(task))
             continue;
 
         const bool upload = task.type == Type::Upload;
