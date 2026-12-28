@@ -103,8 +103,10 @@ void appendHostKeyArguments(QStringList &arguments,
         return;
     }
 
+    // Not "accept-new", which trusts without asking a key that OpenSCP could
+    // not save.
     const QString strictValue = policy == openscp::KnownHostsPolicy::AcceptNew
-                                    ? QStringLiteral("accept-new")
+                                    ? QStringLiteral("ask")
                                     : QStringLiteral("yes");
     arguments << QStringLiteral("-o")
               << QStringLiteral("StrictHostKeyChecking=%1").arg(strictValue);

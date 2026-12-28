@@ -39,6 +39,23 @@ openscpui::TerminalCommandBuilder builder() {
     });
 }
 
+OPENSCP_TEST(testTheTerminalAsksAboutUnknownServersToo, test) {
+    // It accepted any key of a server that was not in known_hosts, such as
+    // one whose key could not be saved.
+    openscp::SessionOptions options = session();
+    options.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
+    const QString asking =
+        builder().prepare(options, QStringLiteral("/"), false, true).command;
+    test.check(asking.count(QStringLiteral("StrictHostKeyChecking=ask")) == 2 &&
+                   asking.count(QStringLiteral("StrictHostKeyChecking=")) == 2,
+               "ssh and the SFTP fallback should ask about an unknown server");
+    options.known_hosts_policy = openscp::KnownHostsPolicy::Strict;
+    const QString strict =
+        builder().prepare(options, QStringLiteral("/"), false, true).command;
+    test.check(strict.count(QStringLiteral("StrictHostKeyChecking=yes")) == 2,
+               "only known servers should still be accepted when so chosen");
+}
+
 OPENSCP_TEST(testBuildsSshAndFallbackWithoutSecrets, test) {
     const auto result = builder().prepare(
         session(), QStringLiteral("/team/Quarter's reports"), false, true);
