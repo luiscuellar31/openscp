@@ -106,15 +106,14 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
     QString text = tr("OpenSCP %1 is available.").arg(release.version);
     if (kind == UpdateInstallation::Flatpak)
         text += QLatin1Char('\n') +
-                tr("For repository installations, use your software manager or "
-                   "run: flatpak update io.github.luiscuellar31.openscp. For "
-                   "standalone bundles, download the new bundle from the "
-                   "release page.");
+                tr("If it came from a repository, update it with your software "
+                   "manager or with this command: flatpak update "
+                   "io.github.luiscuellar31.openscp\nIf you downloaded a file, "
+                   "download the new one from the release page.");
     else if (kind == UpdateInstallation::Snap)
-        text +=
-            QLatin1Char('\n') +
-            tr("For Snap Store installations, Snap manages updates "
-               "automatically. To request one, run: sudo snap refresh openscp");
+        text += QLatin1Char('\n') +
+                tr("Snap updates it by itself. To do it now, use this command: "
+                   "sudo snap refresh openscp");
     else if (!installable)
         text +=
             QLatin1Char('\n') +
@@ -154,8 +153,8 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
     if (updates_->busy() || !canInstallUpdate()) {
         UiAlerts::information(
             this, tr("Updates"),
-            tr("Finish or cancel pending transfers and file operations before "
-               "installing an update."));
+            tr("OpenSCP is still working with files.\nBefore you install the "
+               "update, wait for the transfers to finish or cancel them."));
         return;
     }
     if (native) {
@@ -166,7 +165,7 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
             setEnabled(true);
         return;
     }
-    auto *progress = new QProgressDialog(tr("Downloading update…"),
+    auto *progress = new QProgressDialog(tr("Downloading the update…"),
                                          tr("Cancel"), 0, 100, this);
     progress->setWindowModality(Qt::ApplicationModal);
     progress->setAutoClose(false);
@@ -179,7 +178,7 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
                 progress->setValue(static_cast<int>(received * 100 / total));
                 if (received == total) {
                     progress->setLabelText(
-                        MainWindow::tr("Verifying and installing update…"));
+                        MainWindow::tr("Checking and installing the update…"));
                     progress->setCancelButton(nullptr);
                 }
             });
@@ -198,17 +197,17 @@ void MainWindow::showAvailableUpdate(const openscpui::UpdateRelease &release) {
                 if (success)
                     UiAlerts::information(
                         this, tr("Updates"),
-                        tr("Update installed. Close OpenSCP and launch it "
-                           "again to use the new version. The previous "
-                           "AppImage is saved with the .previous suffix.") +
+                        tr("The update is installed.\nClose OpenSCP and open "
+                           "it again to use it. The previous AppImage is in "
+                           "the same folder, and ends in .previous.") +
                             (error.isEmpty() ? QString()
                                              : QLatin1Char('\n') + error));
                 else
                     UiAlerts::warning(
                         this, tr("Updates"),
-                        tr("The update could not be installed. Your current "
-                           "version is still available.") +
-                            QLatin1Char('\n') + error);
+                        tr("The update could not be installed.\n%1\nYou can "
+                           "keep using the version you have.")
+                            .arg(error));
             });
     transferMgr_->persistNow();
     updates_->install(*release.artifact);

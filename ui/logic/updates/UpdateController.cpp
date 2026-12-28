@@ -124,13 +124,14 @@ void UpdateController::request(
             if (*tooLarge || reply->bytesAvailable() > limit - buffer->size())
                 error = QCoreApplication::translate(
                     "UpdateController",
-                    "Update response exceeds its size limit.");
+                    "The update server sent more data than expected.");
             else if (reply->error() != QNetworkReply::NoError)
                 error = reply->errorString();
             else if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute)
                          .toInt() != 200)
                 error = QCoreApplication::translate(
-                    "UpdateController", "Unexpected update server response.");
+                    "UpdateController",
+                    "The update server gave an unexpected answer.");
             else
                 buffer->append(reply->readAll());
             reply_ = nullptr;
@@ -144,16 +145,16 @@ void UpdateController::check(bool manual) {
         if (manual)
             emit checked(true, QCoreApplication::translate(
                                    "UpdateController",
-                                   "An update has been installed. Restart "
-                                   "OpenSCP before checking again."));
+                                   "An update is already installed. Close "
+                                   "OpenSCP and open it again to use it."));
         return;
     }
     if (busy_) {
         if (manual)
-            emit checked(true, QCoreApplication::translate(
-                                   "UpdateController",
-                                   "An update operation is already in "
-                                   "progress."));
+            emit checked(
+                true, QCoreApplication::translate(
+                          "UpdateController", "OpenSCP is already checking for "
+                                              "updates or installing one."));
         return;
     }
     AppSettings settings;
@@ -258,10 +259,10 @@ void UpdateController::install(const UpdateArtifact &artifact) {
         !canInstall_() || !isTrustedUpdateUrl(artifact.url) ||
         artifact.size <= 0 || artifact.size > kMaximumUpdateSize ||
         artifact.sha256.size() != 32) {
-        emit installed(false, QCoreApplication::translate(
-                                  "UpdateController",
-                                  "No verified update is ready to install, "
-                                  "or file operations are pending."));
+        emit installed(
+            false, QCoreApplication::translate(
+                       "UpdateController", "This update cannot be installed "
+                                           "now. Check for updates again."));
         return;
     }
     if (installation_ == UpdateInstallation::WindowsSetup) {
@@ -305,14 +306,15 @@ void UpdateController::install(const UpdateArtifact &artifact) {
             QString error;
             if (*writeError || *written != artifact.size || !download_->flush())
                 error = QCoreApplication::translate(
-                    "UpdateController",
-                    "The update download is incomplete or could not be saved.");
+                    "UpdateController", "The download did not finish, or it "
+                                        "could not be saved on this computer.");
             else if (reply->error() != QNetworkReply::NoError)
                 error = reply->errorString();
             else if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute)
                          .toInt() != 200)
                 error = QCoreApplication::translate(
-                    "UpdateController", "Unexpected update server response.");
+                    "UpdateController",
+                    "The update server gave an unexpected answer.");
             reply_ = nullptr;
             reply->deleteLater();
             if (!error.isEmpty()) {
@@ -332,7 +334,8 @@ void UpdateController::publishDownloaded(const UpdateArtifact &artifact) {
         download_.reset();
         emit installed(false, QCoreApplication::translate(
                                   "UpdateController",
-                                  "File operations are still pending."));
+                                  "OpenSCP is still working with files. Try "
+                                  "again when it is done."));
         return;
     }
     installing_ = true;

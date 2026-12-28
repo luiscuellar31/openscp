@@ -3609,7 +3609,7 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <location filename="../ui/app/MainWindowSync.cpp" line="168"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="258"/>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="722"/>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="170"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="169"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="265"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="254"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="404"/>
@@ -5200,10 +5200,10 @@ Compará-las pode demorar muito.</numerusform>
     <message>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="84"/>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="87"/>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="131"/>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="156"/>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="200"/>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="208"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="130"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="155"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="199"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="207"/>
         <source>Updates</source>
         <translation>Atualizações</translation>
     </message>
@@ -5223,74 +5223,112 @@ Compará-las pode demorar muito.</numerusform>
         <translation>O OpenSCP %1 está disponível.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="109"/>
         <source>For repository installations, use your software manager or run: flatpak update io.github.luiscuellar31.openscp. For standalone bundles, download the new bundle from the release page.</source>
-        <translation>Para instalações de repositórios, use o gerenciador de software ou execute: flatpak update io.github.luiscuellar31.openscp. Para pacotes independentes, baixe o novo pacote na página da versão.</translation>
+        <translation type="vanished">Para instalações de repositórios, use o gerenciador de software ou execute: flatpak update io.github.luiscuellar31.openscp. Para pacotes independentes, baixe o novo pacote na página da versão.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="116"/>
         <source>For Snap Store installations, Snap manages updates automatically. To request one, run: sudo snap refresh openscp</source>
-        <translation>Para instalações da Snap Store, o Snap gerencia as atualizações automaticamente. Para solicitar uma, execute: sudo snap refresh openscp</translation>
+        <translation type="vanished">Para instalações da Snap Store, o Snap gerencia as atualizações automaticamente. Para solicitar uma, execute: sudo snap refresh openscp</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="121"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="109"/>
+        <source>If it came from a repository, update it with your software manager or with this command: flatpak update io.github.luiscuellar31.openscp
+If you downloaded a file, download the new one from the release page.</source>
+        <translation>Se ele veio de um repositório, atualize-o com o seu gerenciador de software ou com este comando: flatpak update io.github.luiscuellar31.openscp
+Se você baixou um arquivo, baixe o novo na página da versão.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="115"/>
+        <source>Snap updates it by itself. To do it now, use this command: sudo snap refresh openscp</source>
+        <translation>O Snap o atualiza sozinho. Para fazer isso agora, use este comando: sudo snap refresh openscp</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="120"/>
         <source>Download and install the new version from the release page.</source>
         <translation>Baixe e instale a nova versão na página da versão.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="125"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="124"/>
         <source>OpenSCP closes while the update installs for all users. Open it again when it is done.</source>
         <translation>O OpenSCP é fechado enquanto a atualização é instalada para todos os usuários. Abra-o novamente quando ela terminar.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="129"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="128"/>
         <source>OpenSCP closes while the update installs and opens again when it is done.</source>
         <translation>O OpenSCP fecha enquanto a atualização é instalada e abre novamente quando ela termina.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="134"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="133"/>
         <source>Download and install…</source>
         <translation>Baixar e instalar…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="135"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="134"/>
         <source>Open release page</source>
         <translation>Abrir página da versão</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="138"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="137"/>
         <source>Skip this version</source>
         <translation>Ignorar esta versão</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="141"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="140"/>
         <source>Later</source>
         <translation>Mais tarde</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="157"/>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="156"/>
+        <source>OpenSCP is still working with files.
+Before you install the update, wait for the transfers to finish or cancel them.</source>
+        <translation>O OpenSCP ainda está trabalhando com arquivos.
+Antes de instalar a atualização, espere as transferências terminarem ou cancele-as.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="168"/>
+        <source>Downloading the update…</source>
+        <translation>Baixando a atualização…</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="181"/>
+        <source>Checking and installing the update…</source>
+        <translation>Verificando e instalando a atualização…</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="200"/>
+        <source>The update is installed.
+Close OpenSCP and open it again to use it. The previous AppImage is in the same folder, and ends in .previous.</source>
+        <translation>A atualização está instalada.
+Feche o OpenSCP e abra-o de novo para usá-la. A AppImage anterior está na mesma pasta e termina em .previous.</translation>
+    </message>
+    <message>
+        <location filename="../ui/app/MainWindowUpdates.cpp" line="208"/>
+        <source>The update could not be installed.
+%1
+You can keep using the version you have.</source>
+        <translation>Não foi possível instalar a atualização.
+%1
+Você pode continuar usando a versão que tem.</translation>
+    </message>
+    <message>
         <source>Finish or cancel pending transfers and file operations before installing an update.</source>
-        <translation>Conclua ou cancele as transferências e operações de arquivos pendentes antes de instalar uma atualização.</translation>
+        <translation type="vanished">Conclua ou cancele as transferências e operações de arquivos pendentes antes de instalar uma atualização.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="169"/>
         <source>Downloading update…</source>
-        <translation>Baixando atualização…</translation>
+        <translation type="vanished">Baixando atualização…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="182"/>
         <source>Verifying and installing update…</source>
-        <translation>Verificando e instalando atualização…</translation>
+        <translation type="vanished">Verificando e instalando atualização…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="201"/>
         <source>Update installed. Close OpenSCP and launch it again to use the new version. The previous AppImage is saved with the .previous suffix.</source>
-        <translation>Atualização instalada. Feche o OpenSCP e abra-o novamente para usar a nova versão. A AppImage anterior é salva com o sufixo .previous.</translation>
+        <translation type="vanished">Atualização instalada. Feche o OpenSCP e abra-o novamente para usar a nova versão. A AppImage anterior é salva com o sufixo .previous.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowUpdates.cpp" line="209"/>
         <source>The update could not be installed. Your current version is still available.</source>
-        <translation>Não foi possível instalar a atualização. Sua versão atual continua disponível.</translation>
+        <translation type="vanished">Não foi possível instalar a atualização. Sua versão atual continua disponível.</translation>
     </message>
     <message>
         <location filename="../ui/app/main.cpp" line="97"/>
@@ -9642,80 +9680,128 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../ui/logic/updates/AppImageInstaller.cpp" line="48"/>
         <source>Could not safely replace the AppImage. The current image has been preserved.</source>
-        <translation>Não foi possível substituir a AppImage com segurança. A imagem atual foi preservada.</translation>
+        <translation type="vanished">Não foi possível substituir a AppImage com segurança. A imagem atual foi preservada.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/AppImageInstaller.cpp" line="178"/>
         <source>The update was installed, but syncing its folder failed. The previous image is available as .previous.</source>
-        <translation>A atualização foi instalada, mas não foi possível sincronizar a pasta. A imagem anterior está disponível como .previous.</translation>
+        <translation type="vanished">A atualização foi instalada, mas não foi possível sincronizar a pasta. A imagem anterior está disponível como .previous.</translation>
+    </message>
+    <message>
+        <source>Update response exceeds its size limit.</source>
+        <translation type="vanished">A resposta da atualização excede o limite de tamanho.</translation>
+    </message>
+    <message>
+        <source>Unexpected update server response.</source>
+        <translation type="vanished">Resposta inesperada do servidor de atualizações.</translation>
+    </message>
+    <message>
+        <source>An update has been installed. Restart OpenSCP before checking again.</source>
+        <translation type="vanished">Uma atualização foi instalada. Reinicie o OpenSCP antes de verificar novamente.</translation>
+    </message>
+    <message>
+        <source>An update operation is already in progress.</source>
+        <translation type="vanished">Uma operação de atualização já está em andamento.</translation>
+    </message>
+    <message>
+        <source>No verified update is ready to install, or file operations are pending.</source>
+        <translation type="vanished">Nenhuma atualização verificada está pronta para instalar, ou há operações de arquivos pendentes.</translation>
+    </message>
+    <message>
+        <source>The update download is incomplete or could not be saved.</source>
+        <translation type="vanished">O download da atualização está incompleto ou não pôde ser salvo.</translation>
+    </message>
+    <message>
+        <source>File operations are still pending.</source>
+        <translation type="vanished">Ainda há operações de arquivos pendentes.</translation>
+    </message>
+    <message>
+        <source>Release response is too large.</source>
+        <translation type="vanished">A resposta com os dados da versão é grande demais.</translation>
+    </message>
+    <message>
+        <source>Invalid release response.</source>
+        <translation type="vanished">A resposta com os dados da versão é inválida.</translation>
+    </message>
+    <message>
+        <source>Invalid release version.</source>
+        <translation type="vanished">O número da versão é inválido.</translation>
+    </message>
+    <message>
+        <source>Could not start the update installer. The current version is still installed.</source>
+        <translation type="vanished">Não foi possível iniciar o instalador da atualização. A versão atual continua instalada.</translation>
+    </message>
+    <message>
+        <source>The downloaded update does not match its signed description. It was not installed.</source>
+        <translation type="vanished">A atualização baixada não corresponde à sua descrição assinada. Ela não foi instalada.</translation>
+    </message>
+    <message>
+        <source>The update was not installed because administrator approval was declined.</source>
+        <translation type="vanished">A atualização não foi instalada porque a aprovação de administrador foi recusada.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/updates/AppImageInstaller.cpp" line="48"/>
+        <source>The AppImage could not be replaced without risk, so it was left as it was.</source>
+        <translation>A AppImage não pôde ser substituída sem risco, então ficou como estava.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/updates/AppImageInstaller.cpp" line="177"/>
+        <source>The disk did not confirm the change. If OpenSCP does not open later, use the previous AppImage.</source>
+        <translation>O disco não confirmou a alteração. Se depois o OpenSCP não abrir, use a AppImage anterior.</translation>
     </message>
     <message>
         <location filename="../ui/logic/updates/UpdateController.cpp" line="125"/>
-        <source>Update response exceeds its size limit.</source>
-        <translation>A resposta da atualização excede o limite de tamanho.</translation>
+        <location filename="../ui/logic/updates/UpdateMetadata.cpp" line="128"/>
+        <source>The update server sent more data than expected.</source>
+        <translation>O servidor de atualizações enviou mais dados do que o esperado.</translation>
     </message>
     <message>
         <location filename="../ui/logic/updates/UpdateController.cpp" line="132"/>
-        <location filename="../ui/logic/updates/UpdateController.cpp" line="314"/>
-        <source>Unexpected update server response.</source>
-        <translation>Resposta inesperada do servidor de atualizações.</translation>
+        <location filename="../ui/logic/updates/UpdateController.cpp" line="315"/>
+        <location filename="../ui/logic/updates/UpdateMetadata.cpp" line="138"/>
+        <location filename="../ui/logic/updates/UpdateMetadata.cpp" line="146"/>
+        <source>The update server gave an unexpected answer.</source>
+        <translation>O servidor de atualizações deu uma resposta inesperada.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/UpdateController.cpp" line="145"/>
-        <source>An update has been installed. Restart OpenSCP before checking again.</source>
-        <translation>Uma atualização foi instalada. Reinicie o OpenSCP antes de verificar novamente.</translation>
+        <location filename="../ui/logic/updates/UpdateController.cpp" line="146"/>
+        <source>An update is already installed. Close OpenSCP and open it again to use it.</source>
+        <translation>Uma atualização já foi instalada. Feche o OpenSCP e abra-o de novo para usá-la.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/UpdateController.cpp" line="153"/>
-        <source>An update operation is already in progress.</source>
-        <translation>Uma operação de atualização já está em andamento.</translation>
+        <location filename="../ui/logic/updates/UpdateController.cpp" line="155"/>
+        <source>OpenSCP is already checking for updates or installing one.</source>
+        <translation>O OpenSCP já está procurando atualizações ou instalando uma.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/UpdateController.cpp" line="261"/>
-        <source>No verified update is ready to install, or file operations are pending.</source>
-        <translation>Nenhuma atualização verificada está pronta para instalar, ou há operações de arquivos pendentes.</translation>
+        <location filename="../ui/logic/updates/UpdateController.cpp" line="263"/>
+        <source>This update cannot be installed now. Check for updates again.</source>
+        <translation>Esta atualização não pode ser instalada agora. Procure atualizações novamente.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/UpdateController.cpp" line="307"/>
-        <source>The update download is incomplete or could not be saved.</source>
-        <translation>O download da atualização está incompleto ou não pôde ser salvo.</translation>
+        <location filename="../ui/logic/updates/UpdateController.cpp" line="308"/>
+        <source>The download did not finish, or it could not be saved on this computer.</source>
+        <translation>O download não terminou ou não pôde ser salvo neste computador.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/UpdateController.cpp" line="333"/>
-        <source>File operations are still pending.</source>
-        <translation>Ainda há operações de arquivos pendentes.</translation>
-    </message>
-    <message>
-        <location filename="../ui/logic/updates/UpdateMetadata.cpp" line="128"/>
-        <source>Release response is too large.</source>
-        <translation>A resposta com os dados da versão é grande demais.</translation>
-    </message>
-    <message>
-        <location filename="../ui/logic/updates/UpdateMetadata.cpp" line="137"/>
-        <source>Invalid release response.</source>
-        <translation>A resposta com os dados da versão é inválida.</translation>
-    </message>
-    <message>
-        <location filename="../ui/logic/updates/UpdateMetadata.cpp" line="145"/>
-        <source>Invalid release version.</source>
-        <translation>O número da versão é inválido.</translation>
+        <location filename="../ui/logic/updates/UpdateController.cpp" line="335"/>
+        <source>OpenSCP is still working with files. Try again when it is done.</source>
+        <translation>O OpenSCP ainda está trabalhando com arquivos. Tente de novo quando ele terminar.</translation>
     </message>
     <message>
         <location filename="../ui/logic/updates/WindowsSetupInstaller.cpp" line="64"/>
-        <source>Could not start the update installer. The current version is still installed.</source>
-        <translation>Não foi possível iniciar o instalador da atualização. A versão atual continua instalada.</translation>
+        <source>The installer could not be opened.</source>
+        <translation>Não foi possível abrir o instalador.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/WindowsSetupInstaller.cpp" line="99"/>
-        <source>The downloaded update does not match its signed description. It was not installed.</source>
-        <translation>A atualização baixada não corresponde à sua descrição assinada. Ela não foi instalada.</translation>
+        <location filename="../ui/logic/updates/WindowsSetupInstaller.cpp" line="98"/>
+        <source>The downloaded file is not the one that was published, so it was not used.</source>
+        <translation>O arquivo baixado não é o que foi publicado, então não foi usado.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/updates/WindowsSetupInstaller.cpp" line="125"/>
-        <source>The update was not installed because administrator approval was declined.</source>
-        <translation>A atualização não foi instalada porque a aprovação de administrador foi recusada.</translation>
+        <location filename="../ui/logic/updates/WindowsSetupInstaller.cpp" line="124"/>
+        <source>Windows asked for the permission of an administrator, and it was not given.</source>
+        <translation>O Windows pediu a permissão de um administrador, e ela não foi dada.</translation>
     </message>
 </context>
 <context>

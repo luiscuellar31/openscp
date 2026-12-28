@@ -167,8 +167,8 @@ OPENSCP_TEST(testUpdateAndSettingsErrorsAreTranslated, test) {
     QCoreApplication::removeTranslator(&translator);
 
     test.check(
-        updateError == QStringLiteral("[UpdateController] Release response is "
-                                      "too large."),
+        updateError == QStringLiteral("[UpdateController] The update server "
+                                      "sent more data than expected."),
         "an update error should be translated: " + updateError.toStdString());
     test.check(settingsError.startsWith(QStringLiteral("[AppSettings] ")),
                "a settings error should be translated: " +
