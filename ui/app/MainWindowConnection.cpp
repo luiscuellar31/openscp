@@ -761,10 +761,8 @@ void MainWindow::showHostKeyPrompt(
     box->addButton(prompt.canSave ? tr("Trust and connect")
                                   : tr("Connect without saving"),
                    QMessageBox::YesRole);
-    QPushButton *cancelButton =
-        box->addButton(tr("Cancel"), QMessageBox::RejectRole);
-    if (prompt.keyChanged)
-        box->setDefaultButton(cancelButton);
+    box->setDefaultButton(
+        box->addButton(tr("Cancel"), QMessageBox::RejectRole));
     connect(box, &QMessageBox::finished, this, &MainWindow::onTofuFinished);
     QTimer::singleShot(0, box, [box] {
         box->open();
