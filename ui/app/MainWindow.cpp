@@ -601,13 +601,13 @@ void MainWindow::initializeRuntimeState() {
         [this](const QString &path, std::uint32_t currentMode, bool isDirectory)
         -> std::optional<
             openscpui::RemoteActionController::PermissionSelection> {
-        PermissionsDialog dialog(path, this);
+        PermissionsDialog dialog(path, isDirectory, this);
         dialog.setMode(currentMode);
         if (dialog.exec() != QDialog::Accepted)
             return std::nullopt;
         openscpui::RemoteActionController::PermissionSelection selection;
         selection.mode = dialog.mode();
-        selection.recursive = dialog.recursive() && isDirectory;
+        selection.recursive = dialog.recursive();
         return selection;
     };
     remoteActionController_->setContext(std::move(remoteActionContext));

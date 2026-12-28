@@ -5597,64 +5597,79 @@ Vous pouvez continuer à utiliser votre version actuelle.</translation>
 <context>
     <name>PermissionsDialog</name>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="15"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="16"/>
         <source>Change permissions</source>
         <translation>Modifier les autorisations</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="23"/>
         <source>User</source>
-        <translation>Utilisateur</translation>
+        <translation type="vanished">Utilisateur</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="23"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="24"/>
         <source>Group</source>
         <translation>Groupe</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="23"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="24"/>
         <source>Others</source>
         <translation>Autres</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="24"/>
+        <source>Owner</source>
+        <translation>Propriétaire</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="25"/>
         <source>Read</source>
         <translation>Lire</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="24"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="25"/>
         <source>Write</source>
         <translation>Écrire</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="24"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="25"/>
         <source>Execute</source>
         <translation>Exécuter</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="41"/>
-        <source>Preset</source>
-        <translation>Préréglage</translation>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="42"/>
+        <source>Common choices</source>
+        <translation>Choix courants</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="44"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="47"/>
+        <source>Normal folder (755)</source>
+        <translation>Dossier normal (755)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="112"/>
+        <source>In numbers: %1</source>
+        <translation>En chiffres : %1</translation>
+    </message>
+    <message>
+        <source>Preset</source>
+        <translation type="vanished">Préréglage</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="45"/>
         <source>Custom</source>
         <translation>Personnalisé</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="45"/>
         <source>File (644)</source>
-        <translation>Fichier (644)</translation>
+        <translation type="vanished">Fichier (644)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="46"/>
         <source>Executable file (755)</source>
-        <translation>Fichier exécutable (755)</translation>
+        <translation type="vanished">Fichier exécutable (755)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="47"/>
         <source>Private (600)</source>
-        <translation>Privé (600)</translation>
+        <translation type="vanished">Privé (600)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="48"/>
@@ -5662,12 +5677,32 @@ Vous pouvez continuer à utiliser votre version actuelle.</translation>
         <translation>Dossier privé (700)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="50"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="49"/>
         <source>Shared folder (775)</source>
         <translation>Dossier partagé (775)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="57"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="51"/>
+        <source>Normal file (644)</source>
+        <translation>Fichier normal (644)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="52"/>
+        <source>Program (755)</source>
+        <translation>Programme (755)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="53"/>
+        <source>Private file (600)</source>
+        <translation>Fichier privé (600)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="54"/>
+        <source>Shared file (664)</source>
+        <translation>Fichier partagé (664)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="62"/>
         <source>Also apply to everything inside</source>
         <translation>Appliquer aussi à tout son contenu</translation>
     </message>
@@ -5676,9 +5711,8 @@ Vous pouvez continuer à utiliser votre version actuelle.</translation>
         <translation type="vanished">Répertoire privé (700)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="49"/>
         <source>Shared (664)</source>
-        <translation>Partagé (664)</translation>
+        <translation type="vanished">Partagé (664)</translation>
     </message>
     <message>
         <source>Shared directory (775)</source>
@@ -5689,14 +5723,13 @@ Vous pouvez continuer à utiliser votre version actuelle.</translation>
         <translation type="vanished">Appliquer récursivement aux sous-dossiers</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="63"/>
+        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="69"/>
         <source>Apply</source>
         <translation>Appliquer</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="106"/>
         <source>Octal mode: %1</source>
-        <translation>Mode octal : %1</translation>
+        <translation type="vanished">Mode octal : %1</translation>
     </message>
 </context>
 <context>

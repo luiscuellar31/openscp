@@ -221,7 +221,7 @@ OPENSCP_TEST(testAQuestionNamesWhatItsButtonsDo, test) {
 
 OPENSCP_TEST(testPermissionsDialogShowsEveryMode, test) {
     const QString path = QStringLiteral("/srv/<b>app</b>");
-    PermissionsDialog dialog(path);
+    PermissionsDialog dialog(path, false);
     dialog.show();
     flushUiEvents();
     const auto labels = dialog.findChildren<QLabel *>();
@@ -263,6 +263,21 @@ OPENSCP_TEST(testPermissionsDialogShowsEveryMode, test) {
                "a known mode should select its preset");
     presets->setCurrentIndex(presets->findData(0755));
     test.check(dialog.mode() == 0755, "a preset should set its mode");
+
+    PermissionsDialog folder(path, true);
+    folder.show();
+    flushUiEvents();
+    const auto offersTheContents = [](const PermissionsDialog &shown) {
+        const auto boxes = shown.findChildren<QCheckBox *>();
+        return std::any_of(
+            boxes.begin(), boxes.end(), [](const QCheckBox *box) {
+                return !box->text().isEmpty() && box->isVisible();
+            });
+    };
+    test.check(offersTheContents(folder) && !offersTheContents(dialog),
+               "only a folder should offer to change what is inside");
+    test.check(folder.findChild<QComboBox *>()->findData(0644) < 0,
+               "a folder should not offer a preset that keeps everyone out");
 }
 
 OPENSCP_TEST(testPathSegmentToolTipShowsFolderNamesAsText, test) {
@@ -2331,7 +2346,7 @@ OPENSCP_TEST(testEveryControlHasAName, test) {
     sync.show();
     flushUiEvents();
     check(sync, "the synchronization dialog");
-    PermissionsDialog permissions(QStringLiteral("/srv/app"));
+    PermissionsDialog permissions(QStringLiteral("/srv/app"), true);
     permissions.show();
     flushUiEvents();
     check(permissions, "the permissions dialog");

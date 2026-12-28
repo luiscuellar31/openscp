@@ -10,7 +10,8 @@
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
-PermissionsDialog::PermissionsDialog(const QString &path, QWidget *parent)
+PermissionsDialog::PermissionsDialog(const QString &path, bool isDirectory,
+                                     QWidget *parent)
     : QDialog(parent) {
     setWindowTitle(tr("Change permissions"));
     auto *outer = new QVBoxLayout(this);
@@ -20,7 +21,7 @@ PermissionsDialog::PermissionsDialog(const QString &path, QWidget *parent)
     outer->addWidget(pathLabel);
     auto *lay = new QGridLayout;
     outer->addLayout(lay);
-    const QString classes[]{tr("User"), tr("Group"), tr("Others")};
+    const QString classes[]{tr("Owner"), tr("Group"), tr("Others")};
     const QString rights[]{tr("Read"), tr("Write"), tr("Execute")};
     for (int column = 0; column < 3; ++column)
         lay->addWidget(new QLabel(classes[column]), 0, column + 1);
@@ -38,16 +39,20 @@ PermissionsDialog::PermissionsDialog(const QString &path, QWidget *parent)
         }
     }
 
-    auto *presetLabel = new QLabel(tr("Preset"));
+    auto *presetLabel = new QLabel(tr("Common choices"));
     lay->addWidget(presetLabel, 4, 0);
     presets_ = new QComboBox(this);
     presets_->addItem(tr("Custom"), -1);
-    presets_->addItem(tr("File (644)"), 0644);
-    presets_->addItem(tr("Executable file (755)"), 0755);
-    presets_->addItem(tr("Private (600)"), 0600);
-    presets_->addItem(tr("Private folder (700)"), 0700);
-    presets_->addItem(tr("Shared (664)"), 0664);
-    presets_->addItem(tr("Shared folder (775)"), 0775);
+    if (isDirectory) {
+        presets_->addItem(tr("Normal folder (755)"), 0755);
+        presets_->addItem(tr("Private folder (700)"), 0700);
+        presets_->addItem(tr("Shared folder (775)"), 0775);
+    } else {
+        presets_->addItem(tr("Normal file (644)"), 0644);
+        presets_->addItem(tr("Program (755)"), 0755);
+        presets_->addItem(tr("Private file (600)"), 0600);
+        presets_->addItem(tr("Shared file (664)"), 0664);
+    }
     presetLabel->setBuddy(presets_);
     lay->addWidget(presets_, 4, 1, 1, 3);
 
@@ -55,6 +60,7 @@ PermissionsDialog::PermissionsDialog(const QString &path, QWidget *parent)
     lay->addWidget(octalPreview_, 5, 0, 1, 4);
 
     recursive_ = new QCheckBox(tr("Also apply to everything inside"), this);
+    recursive_->setVisible(isDirectory);
     lay->addWidget(recursive_, 6, 0, 1, 4);
 
     auto *dialogButtons = new QDialogButtonBox(
@@ -103,7 +109,7 @@ void PermissionsDialog::updateOctalPreviewAndPreset() {
     const unsigned int modeValue = mode();
     if (octalPreview_) {
         octalPreview_->setText(
-            tr("Octal mode: %1")
+            tr("In numbers: %1")
                 .arg(QString("%1").arg(modeValue, 3, 8, QLatin1Char('0'))));
     }
     if (presets_) {
