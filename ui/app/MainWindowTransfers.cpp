@@ -765,6 +765,7 @@ void MainWindow::startLocalUploadDiscovery(
         state->moveCleanupStarted = true;
         disconnectTaskTracking();
 
+#ifdef Q_OS_WIN
         QStringList directories = state->sourceDirectories;
         std::sort(directories.begin(), directories.end(),
                   PathDepthComparator{.deepestFirst = true});
@@ -788,6 +789,11 @@ void MainWindow::startLocalUploadDiscovery(
                     },
                     Qt::QueuedConnection);
             });
+#else
+        // The originals stay, as the question said, and an empty folder is one
+        // of them.
+        reloadLocalPanels();
+#endif
     };
 
     auto reconcileTasks = [this, state, finishMoveCleanup](
