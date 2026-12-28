@@ -376,12 +376,12 @@ void RemoteActionController::changePermissions(const QString &basePath,
                     context_.dialogParent,
                     QCoreApplication::translate("MainWindow", "Permissions"),
                     QCoreApplication::translate(
-                        "MainWindow", "Could not read permissions.\n%1")
+                        "MainWindow", "Could not read the permissions.\n%1")
                         .arg(shortRemoteError(
                             result.result.error,
                             QCoreApplication::translate(
                                 "MainWindow",
-                                "File or folder does not exist."))));
+                                "It no longer exists on the server."))));
                 return;
             }
 

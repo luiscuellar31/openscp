@@ -648,6 +648,17 @@ Continue?</numerusform>
     </message>
 </context>
 <context>
+    <name>PlatformPathActions</name>
+    <message numerus="yes">
+        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="66"/>
+        <source>%n items could not be opened.</source>
+        <translation>
+            <numerusform>%n item could not be opened.</numerusform>
+            <numerusform>%n items could not be opened.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>SyncCoordinator</name>
     <message numerus="yes">
         <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="951"/>

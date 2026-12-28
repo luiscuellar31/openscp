@@ -251,7 +251,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
             auto *buttons =
                 new QDialogButtonBox(QDialogButtonBox::Close, &creditsDialog);
             auto *openLicensesButton = buttons->addButton(
-                tr("Open Licenses Folder"), QDialogButtonBox::ActionRole);
+                tr("Open licenses folder"), QDialogButtonBox::ActionRole);
             openLicensesButton->setEnabled(!licensesDir.isEmpty());
             openLicensesButton->setToolTip(
                 licensesDir.isEmpty()

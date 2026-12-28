@@ -26,9 +26,8 @@ Utilisez un paquet officiel pour obtenir les informations de licence complètes.
         <translation>Crédits…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="254"/>
         <source>Open Licenses Folder</source>
-        <translation>Ouvrir le dossier des licences</translation>
+        <translation type="vanished">Ouvrir le dossier des licences</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="271"/>
@@ -57,6 +56,11 @@ Utilisez un paquet officiel pour obtenir les informations de licence complètes.
         <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="227"/>
         <source>Credits</source>
         <translation>Crédits</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="254"/>
+        <source>Open licenses folder</source>
+        <translation>Ouvrir le dossier des licences</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="258"/>
@@ -1482,7 +1486,6 @@ Overwrite?</source>
     <message>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1247"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1382"/>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="382"/>
         <source>File or folder does not exist.</source>
         <translation>Le fichier ou le dossier n’existe pas.</translation>
     </message>
@@ -3442,10 +3445,9 @@ Continuer ?</translation>
         <translation>Sélectionnez un seul élément.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="378"/>
         <source>Could not read permissions.
 %1</source>
-        <translation>Impossible de lire les autorisations.
+        <translation type="vanished">Impossible de lire les autorisations.
 %1</translation>
     </message>
     <message>
@@ -4570,6 +4572,18 @@ Supprimés : %2, avec erreur : %3</translation>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="350"/>
         <source>Could not start deleting.</source>
         <translation>Impossible de commencer la suppression.</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="378"/>
+        <source>Could not read the permissions.
+%1</source>
+        <translation>Impossible de lire les autorisations.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteActionController.cpp" line="382"/>
+        <source>It no longer exists on the server.</source>
+        <translation>Il n’existe plus sur le serveur.</translation>
     </message>
     <message>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="402"/>
@@ -5780,29 +5794,52 @@ Vous pouvez continuer à utiliser votre version actuelle.</translation>
 <context>
     <name>PlatformPathActions</name>
     <message>
-        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="30"/>
         <source>The destination is no longer available: %1</source>
-        <translation>La destination n’est plus disponible : %1</translation>
+        <translation type="vanished">La destination n’est plus disponible : %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="37"/>
         <source>No destination was provided.</source>
-        <translation>Aucune destination n’a été fournie.</translation>
+        <translation type="vanished">Aucune destination n’a été fournie.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="42"/>
         <source>The system could not open %1.</source>
-        <translation>Le système n’a pas pu ouvrir %1.</translation>
+        <translation type="vanished">Le système n’a pas pu ouvrir %1.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="49"/>
         <source>Could not open the file manager to show %1.</source>
-        <translation>Impossible d’ouvrir le gestionnaire de fichiers pour afficher %1.</translation>
+        <translation type="vanished">Impossible d’ouvrir le gestionnaire de fichiers pour afficher %1.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="69"/>
         <source>%1 destinations could not be opened.</source>
-        <translation>%1 destinations n’ont pas pu être ouvertes.</translation>
+        <translation type="vanished">%1 destinations n’ont pas pu être ouvertes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="30"/>
+        <source>“%1” no longer exists.</source>
+        <translation>« %1 » n’existe plus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="36"/>
+        <source>There is no file or folder to open.</source>
+        <translation>Il n’y a aucun fichier ni dossier à ouvrir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="41"/>
+        <source>The system could not open “%1”.</source>
+        <translation>Le système n’a pas pu ouvrir « %1 ».</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="48"/>
+        <source>Could not show “%1” in its folder.</source>
+        <translation>Impossible d’afficher « %1 » dans son dossier.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="66"/>
+        <source>%n items could not be opened.</source>
+        <translation>
+            <numerusform>%n élément n’a pas pu être ouvert.</numerusform>
+            <numerusform>%n éléments n’ont pas pu être ouverts.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -5917,9 +5954,13 @@ Write another name.</source>
         <translation>Dossier</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="102"/>
         <source>Size: unknown (not provided by the server)</source>
-        <translation>Taille : inconnue (non fournie par le serveur)</translation>
+        <translation type="vanished">Taille : inconnue (non fournie par le serveur)</translation>
+    </message>
+    <message>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="102"/>
+        <source>The server does not say its size</source>
+        <translation>Le serveur n’indique pas sa taille</translation>
     </message>
     <message>
         <location filename="../ui/logic/remote/RemoteModel.cpp" line="104"/>
@@ -5995,6 +6036,7 @@ Write another name.</source>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="737"/>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="900"/>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="927"/>
+        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1003"/>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1058"/>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1226"/>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1331"/>
@@ -6151,9 +6193,8 @@ Write another name.</source>
         <translation type="vanished">Ce protocole ne prend pas en charge les sommes de contrôle distantes</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="1003"/>
         <source>Checksum calculation canceled</source>
-        <translation>Calcul de la somme de contrôle annulé</translation>
+        <translation type="vanished">Calcul de la somme de contrôle annulé</translation>
     </message>
     <message>
         <source>Could not calculate remote checksum</source>
@@ -8662,6 +8703,11 @@ Sur cet ordinateur : %3</translation>
         <translation>Ce n’est pas un dossier sur le serveur : %1</translation>
     </message>
     <message>
+        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2598"/>
+        <source>The folder “%1” would merge with another one. Their names differ only in capital letters, and this disk takes them as the same.</source>
+        <translation>Le dossier « %1 » serait fusionné avec un autre. Leurs noms ne diffèrent que par les majuscules, et ce disque les considère comme identiques.</translation>
+    </message>
+    <message>
         <location filename="../ui/logic/transfers/TransferManager.cpp" line="3015"/>
         <source>The copy is done, but it is not known whether the original was deleted. Refresh both folders and check it before you try again.</source>
         <translation>La copie est terminée, mais on ne sait pas si l’original a été supprimé. Actualisez les deux dossiers et vérifiez avant de réessayer.</translation>
@@ -8761,9 +8807,8 @@ Destination : %3</translation>
         <translation type="vanished">Impossible de créer le dossier de destination local</translation>
     </message>
     <message>
-        <location filename="../ui/logic/transfers/TransferManager.cpp" line="2598"/>
         <source>The folder «%1» would merge with a folder whose name differs only in letter case, which this disk treats as the same name.</source>
-        <translation>Le dossier « %1 » se mélangerait à un dossier dont le nom ne diffère que par la casse, car ce disque traite les deux noms comme un seul.</translation>
+        <translation type="vanished">Le dossier « %1 » se mélangerait à un dossier dont le nom ne diffère que par la casse, car ce disque traite les deux noms comme un seul.</translation>
     </message>
     <message>
         <source>The source cleanup result is uncertain. Refresh both locations and reconcile the item manually before retrying.</source>

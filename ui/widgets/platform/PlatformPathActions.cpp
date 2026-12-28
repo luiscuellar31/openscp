@@ -27,28 +27,26 @@ namespace openscpui {
 namespace {
 
 QString unavailableError(const QString &path) {
-    return QCoreApplication::translate(
-               "PlatformPathActions",
-               "The destination is no longer available: %1")
+    return QCoreApplication::translate("PlatformPathActions",
+                                       "“%1” no longer exists.")
         .arg(path);
 }
 
 QString missingDestinationError() {
     return QCoreApplication::translate("PlatformPathActions",
-                                       "No destination was provided.");
+                                       "There is no file or folder to open.");
 }
 
 QString openFailedError(const QString &path) {
     return QCoreApplication::translate("PlatformPathActions",
-                                       "The system could not open %1.")
+                                       "The system could not open “%1”.")
         .arg(path);
 }
 
 #if defined(Q_OS_MAC) || defined(Q_OS_WIN)
 QString fileManagerError(const QString &path) {
-    return QCoreApplication::translate(
-               "PlatformPathActions",
-               "Could not open the file manager to show %1.")
+    return QCoreApplication::translate("PlatformPathActions",
+                                       "Could not show “%1” in its folder.")
         .arg(path);
 }
 #endif
@@ -65,10 +63,9 @@ PathActionResult aggregate(const QStringList &errors) {
         return PathActionResult{};
     if (errors.size() == 1)
         return failure(errors.first());
-    return failure(
-        QCoreApplication::translate("PlatformPathActions",
-                                    "%1 destinations could not be opened.")
-            .arg(errors.size()));
+    return failure(QCoreApplication::translate(
+        "PlatformPathActions", "%n items could not be opened.", nullptr,
+        static_cast<int>(errors.size())));
 }
 
 PathActionResult openLocalUrl(const QString &path) {

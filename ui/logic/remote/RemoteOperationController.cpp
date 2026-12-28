@@ -1001,7 +1001,7 @@ class RemoteOperationController::Impl {
             summary.error = failureText(
                 rawError,
                 QCoreApplication::translate("RemoteOperationController",
-                                            "Checksum calculation canceled"));
+                                            "Operation canceled"));
         } else {
             summary.outcome = Outcome::Failed;
             summary.error = failureText(

@@ -2597,9 +2597,9 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
             !folder.isEmpty()) {
             err = QCoreApplication::translate(
                       "TransferManager",
-                      "The folder «%1» would merge with a folder whose name "
-                      "differs only in letter case, which this disk treats "
-                      "as the same name.")
+                      "The folder “%1” would merge with another one. Their "
+                      "names differ only in capital letters, and this disk "
+                      "takes them as the same.")
                       .arg(folder)
                       .toUtf8()
                       .toStdString();

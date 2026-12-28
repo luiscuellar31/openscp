@@ -99,7 +99,7 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
         if (item.isDir)
             return tr("Folder");
         if (!item.hasSize) {
-            return tr("Size: unknown (not provided by the server)");
+            return tr("The server does not say its size");
         }
         QStringList details{tr("File"), formatByteSize(item.size)};
         if (item.size >= 1024)
