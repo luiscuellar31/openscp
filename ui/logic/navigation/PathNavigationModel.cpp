@@ -6,6 +6,8 @@
 #include <QFileInfo>
 #include <QStringList>
 
+#include <algorithm>
+
 namespace openscpui {
 namespace {
 
@@ -73,6 +75,25 @@ QVector<PathSegment> buildLocalSegments(const QString &path) {
 QVector<PathSegment> buildPathSegments(const QString &path, PathFlavor flavor) {
     return flavor == PathFlavor::Remote ? buildRemoteSegments(path)
                                         : buildLocalSegments(path);
+}
+
+void shortenHome(QVector<PathSegment> &segments, QString &text,
+                 const QString &home, const QString &name) {
+    const auto found = std::find_if(
+        segments.begin(), segments.end(),
+        [&home](const PathSegment &part) { return part.target == home; });
+    // A home folder at the root, as of a service, leaves nothing to shorten.
+    if (found == segments.begin() || found == segments.end())
+        return;
+    const qsizetype cut = found->displayEnd - name.size();
+    text = name + text.mid(found->displayEnd);
+    segments.erase(segments.begin(), found);
+    for (PathSegment &part : segments) {
+        part.displayStart -= cut;
+        part.displayEnd -= cut;
+    }
+    segments.front().label = name;
+    segments.front().displayStart = 0;
 }
 
 } // namespace openscpui

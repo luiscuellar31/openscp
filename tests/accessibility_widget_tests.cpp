@@ -29,6 +29,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -579,6 +580,38 @@ OPENSCP_TEST(testPathFieldKeyboardCanReachTheRoot, test) {
     sendKey(display, Qt::Key_Return);
     test.check(requestedPath == QStringLiteral("/"),
                "Home and Enter should navigate to the root segment");
+}
+
+OPENSCP_TEST(testPathFieldNamesTheHomeFolder, test) {
+    const QString home = QDir::cleanPath(QDir::homePath());
+    const QString folder = home + QStringLiteral("/Documents/2026");
+    openscpui::PathNavigationBar bar(openscpui::PathFlavor::Local, folder);
+    bar.show();
+    flushUiEvents();
+
+    auto *display = qobject_cast<QLineEdit *>(bar.focusProxy());
+    test.check(display &&
+                   display->text() == QDir::toNativeSeparators(QStringLiteral(
+                                          "Home/Documents/2026")) &&
+                   bar.path() == folder,
+               "the field should show the home folder by its name");
+    if (!display)
+        return;
+
+    QString requestedPath;
+    QObject::connect(&bar, &openscpui::PathNavigationBar::pathRequested, &bar,
+                     [&](const QString &path) { requestedPath = path; });
+    display->setFocus(Qt::TabFocusReason);
+    sendKey(display, Qt::Key_Home);
+    sendKey(display, Qt::Key_Return);
+    test.check(requestedPath == home,
+               "the name of the home folder should lead to it");
+
+    display->selectAll();
+    sendKey(display, Qt::Key_C, Qt::ControlModifier);
+    test.check(QGuiApplication::clipboard()->text() ==
+                   QDir::toNativeSeparators(folder),
+               "copying what the field shows should give the real path");
 }
 
 OPENSCP_TEST(testPathFieldClickRequiresMatchingPressAndRelease, test) {

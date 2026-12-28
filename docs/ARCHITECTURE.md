@@ -754,7 +754,8 @@ saving a site, along with the Site Manager when that is open.
 Path navigation is split by responsibility:
 
 - `PathNavigationModel` normalizes local and remote paths into testable segments
-  and parent targets without depending on widgets.
+  and parent targets without depending on widgets, and joins those that lead to
+  the home folder into one that goes by its name.
 - `PathNavigationBar` preserves a conventional read-only path field while
   using the model segments for mouse and keyboard navigation, and emits
   navigation or open-dialog requests.

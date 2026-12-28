@@ -66,6 +66,42 @@ OPENSCP_TEST(testEmptyLocalPathUsesHome, test) {
                "an empty local path should resolve to the user's home folder");
 }
 
+OPENSCP_TEST(testHomeFolderIsShownByName, test) {
+    const QString home = QStringLiteral("/users/ana");
+    const auto shorten = [&home](QString &text, const QString &name) {
+        // Remote paths look the same on every system.
+        auto segments = openscpui::buildPathSegments(text, PathFlavor::Remote);
+        openscpui::shortenHome(segments, text, home, name);
+        return segments;
+    };
+    // A name shorter and one longer than the way to the folder.
+    for (const QString &name :
+         {QStringLiteral("Home"), QStringLiteral("Home-Verzeichnis")}) {
+        QString text = QStringLiteral("/users/ana/docs/2026");
+        const auto segments = shorten(text, name);
+        test.check(text == name + QStringLiteral("/docs/2026") &&
+                       segments.size() == 3 && segments.front().target == home,
+                   "the way to the home folder should become one segment");
+        for (const auto &part : segments) {
+            test.check(text.mid(part.displayStart,
+                                part.displayEnd - part.displayStart) ==
+                           part.label,
+                       "each segment should keep its place in the text");
+        }
+        test.check(segments.back().target ==
+                       QStringLiteral("/users/ana/docs/2026"),
+                   "a segment should still lead to the complete path");
+    }
+    for (const QString &outside :
+         {QStringLiteral("/users"), QStringLiteral("/users/anabel/docs")}) {
+        QString text = outside;
+        const auto segments = shorten(text, QStringLiteral("Home"));
+        test.check(text == outside &&
+                       segments.front().target == QStringLiteral("/"),
+                   "a path outside the home folder should stay complete");
+    }
+}
+
 } // namespace
 
 int main(int argc, char **argv) {

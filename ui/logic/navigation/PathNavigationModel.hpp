@@ -18,4 +18,9 @@ struct PathSegment {
 [[nodiscard]] QVector<PathSegment> buildPathSegments(const QString &path,
                                                      PathFlavor flavor);
 
+// Joins the segments that lead to the `home` folder into one called `name`,
+// also in the `text` they are shown as. Leaves alone a path outside of it.
+void shortenHome(QVector<PathSegment> &segments, QString &text,
+                 const QString &home, const QString &name);
+
 } // namespace openscpui

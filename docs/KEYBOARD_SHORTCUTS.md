@@ -43,7 +43,8 @@ The following shortcuts act on the file list that currently has focus:
 ## Working with paths
 
 The path bar shows the current path in a conventional field, with an ellipsis at
-each end that a long path does not fit in.
+each end that a long path does not fit in. On this computer, **Home** stands for
+your home folder, and copying the whole text gives the complete path.
 Click the name of any folder of the path to go back to it. From the keyboard,
 focus the field with `Tab`, choose a folder with `Left`, `Right`, `Home`, or
 `End`, and open it with `Space` or `Enter`. On the current folder they open the

@@ -10095,32 +10095,37 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
 <context>
     <name>openscpui::PathNavigationBar</name>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="151"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="153"/>
         <source>Current folder path</source>
         <translation>Caminho da pasta atual</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="152"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="154"/>
         <source>Click the path or press %1 to go to another folder.</source>
         <translation>Clique no caminho ou pressione %1 para ir a outra pasta.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="347"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="307"/>
+        <source>Home</source>
+        <translation>Início</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="361"/>
         <source>Use Left and Right to choose a folder of the path, then press Enter or Space to open it.</source>
         <translation>Use Esquerda e Direita para escolher uma pasta do caminho e depois pressione Enter ou Espaço para abri-la.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="359"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="373"/>
         <source>Go to folder…</source>
         <translation>Ir para a pasta…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="363"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="377"/>
         <source>Current folder %1. Press Enter or Space to write another path.</source>
         <translation>Pasta atual %1. Pressione Enter ou Espaço para escrever outro caminho.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="366"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="380"/>
         <source>Folder %1. Press Enter or Space to open it.</source>
         <translation>Pasta %1. Pressione Enter ou Espaço para abri-la.</translation>
     </message>
@@ -10137,7 +10142,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Abrir pasta…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="359"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="373"/>
         <source>Open %1</source>
         <translation>Abrir %1</translation>
     </message>

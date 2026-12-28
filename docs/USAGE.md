@@ -56,7 +56,9 @@ Each panel presents its current location as one conventional path field. Click
 any folder within the path to open it, or click the last one, where you are, to
 open the **Go to folder** dialog. You can also use `Ctrl+L` (`Cmd+L` is
 additionally supported on macOS) or the platform Open shortcut: `Ctrl+O` on
-Linux and Windows and `Cmd+O` on macOS.
+Linux and Windows and `Cmd+O` on macOS. On this computer, **Home** at the start
+of a path stands for your home folder; the tooltip of each folder has its
+complete path.
 
 The dialog accepts a path directly and provides recent paths and the favorites
 for the selected local panel or remote session. See

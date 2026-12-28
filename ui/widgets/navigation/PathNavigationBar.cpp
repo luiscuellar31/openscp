@@ -3,9 +3,11 @@
 #include "widgets/common/InputModalityTracker.hpp"
 
 #include <QAction>
+#include <QClipboard>
 #include <QDir>
 #include <QEvent>
 #include <QFocusEvent>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -230,6 +232,15 @@ bool PathNavigationBar::eventFilter(QObject *watched, QEvent *event) {
             updateSegmentPresentation(focusedSegment_, false);
             return true;
         }
+        if (keyEvent->matches(QKeySequence::Copy) &&
+            display_->selectedText() == displayPath_) {
+            // The text can start with "Home", which is no path elsewhere.
+            QGuiApplication::clipboard()->setText(
+                flavor_ == PathFlavor::Local
+                    ? QDir::toNativeSeparators(committedPath_)
+                    : committedPath_);
+            return true;
+        }
         if (keyEvent->key() == Qt::Key_Enter ||
             keyEvent->key() == Qt::Key_Return ||
             keyEvent->key() == Qt::Key_Space) {
@@ -291,8 +302,11 @@ void PathNavigationBar::rebuildDisplay() {
     if (!segments_.isEmpty())
         committedPath_ = segments_.back().target;
     displayPath_ = committedPath_;
-    if (flavor_ == PathFlavor::Local)
+    if (flavor_ == PathFlavor::Local) {
+        shortenHome(segments_, displayPath_, QDir::cleanPath(QDir::homePath()),
+                    tr("Home"));
         displayPath_ = QDir::toNativeSeparators(displayPath_);
+    }
     display_->setText(displayPath_);
     display_->setCursorPosition(static_cast<int>(displayPath_.size()));
     hoveredSegment_ = -1;

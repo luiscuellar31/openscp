@@ -10095,32 +10095,37 @@ Les transferts apparaîtront ici dès leur démarrage.</translation>
 <context>
     <name>openscpui::PathNavigationBar</name>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="151"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="153"/>
         <source>Current folder path</source>
         <translation>Chemin du dossier actuel</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="152"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="154"/>
         <source>Click the path or press %1 to go to another folder.</source>
         <translation>Cliquez sur le chemin ou appuyez sur %1 pour aller à un autre dossier.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="347"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="307"/>
+        <source>Home</source>
+        <translation>Accueil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="361"/>
         <source>Use Left and Right to choose a folder of the path, then press Enter or Space to open it.</source>
         <translation>Utilisez Gauche et Droite pour choisir un dossier du chemin, puis appuyez sur Entrée ou Espace pour l’ouvrir.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="359"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="373"/>
         <source>Go to folder…</source>
         <translation>Aller au dossier…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="363"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="377"/>
         <source>Current folder %1. Press Enter or Space to write another path.</source>
         <translation>Dossier actuel %1. Appuyez sur Entrée ou Espace pour écrire un autre chemin.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="366"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="380"/>
         <source>Folder %1. Press Enter or Space to open it.</source>
         <translation>Dossier %1. Appuyez sur Entrée ou Espace pour l’ouvrir.</translation>
     </message>
@@ -10137,7 +10142,7 @@ Les transferts apparaîtront ici dès leur démarrage.</translation>
         <translation type="vanished">Ouvrir un dossier…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="359"/>
+        <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="373"/>
         <source>Open %1</source>
         <translation>Ouvrir %1</translation>
     </message>

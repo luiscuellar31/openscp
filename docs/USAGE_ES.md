@@ -57,7 +57,9 @@ Cada panel presenta la ubicación actual como un campo de ruta convencional. Haz
 clic en cualquier carpeta de la ruta para abrirla, o en la última, que es donde
 estás, para mostrar el diálogo **Ir a la carpeta**. También puedes usar `Ctrl+L`
 (`Cmd+L` también está disponible en macOS) o el atajo Abrir de la plataforma:
-`Ctrl+O` en Linux y Windows y `Cmd+O` en macOS.
+`Ctrl+O` en Linux y Windows y `Cmd+O` en macOS. En esta computadora, **Inicio**
+al principio de una ruta es tu carpeta personal; el texto de ayuda de cada
+carpeta tiene su ruta completa.
 
 El diálogo permite escribir una ruta directamente y consultar las rutas
 recientes y los favoritos del panel local o de la sesión remota seleccionada.
