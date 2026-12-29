@@ -82,6 +82,16 @@ OPENSCP_TEST(testEveryStyleHasItsArtwork, test) {
     }
 }
 
+OPENSCP_TEST(testALargeIconIsSharpAfterASmallOne, test) {
+    // The window asks for the small ones first. On a screen at 200 %, the About
+    // dialog then got one of 32 pixels.
+    const QIcon icon = openscpui::appIcon(AppIconStyle::Standard);
+    test.check(icon.pixmap(QSize(16, 16), 2.0).width() == 32,
+               "a small icon should have the pixels that the screen shows");
+    test.check(icon.pixmap(QSize(96, 96), 2.0).width() == 192,
+               "a large one should have them too, whatever was asked before");
+}
+
 bool writeSquare(const QString &path, const char *fill) {
     QFile file(path);
     return file.open(QIODevice::WriteOnly) &&

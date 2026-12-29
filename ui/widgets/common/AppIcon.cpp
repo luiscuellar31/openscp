@@ -2,8 +2,8 @@
 
 #include "logic/common/AppSettings.hpp"
 
+#include <QPixmap>
 #include <QSettings>
-#include <QSize>
 
 #include <array>
 
@@ -55,9 +55,11 @@ QIcon appIcon(AppIconStyle style) {
     // Each style's artwork is embedded under its folder's repository path.
     QIcon icon;
     for (const int size : kSizes) {
-        icon.addFile(QStringLiteral(":/assets/icons/app/%1/openscp-%2.png")
-                         .arg(appIconStyleKey(style), QString::number(size)),
-                     QSize(size, size));
+        // Not addFile, which reads each one when it is first needed and from
+        // then on prefers it to better ones on a screen with that scale.
+        icon.addPixmap(
+            QPixmap(QStringLiteral(":/assets/icons/app/%1/openscp-%2.png")
+                        .arg(appIconStyleKey(style), QString::number(size))));
     }
     return icon;
 }
