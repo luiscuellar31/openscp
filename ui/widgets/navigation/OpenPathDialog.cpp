@@ -103,6 +103,7 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
     openButton_ = buttons->button(QDialogButtonBox::Open);
     openButton_->setText(tr("Open"));
     openButton_->setDefault(true);
+    layout->addSpacing(10);
     layout->addWidget(buttons);
 
     connect(pathCombo_->lineEdit(), &QLineEdit::textChanged, this,

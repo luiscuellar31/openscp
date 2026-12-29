@@ -10,6 +10,7 @@
 #include <QApplication>
 #include <QMainWindow>
 #include <QPainter>
+#include <QProgressDialog>
 #include <QStyleOption>
 
 namespace openscpui {
@@ -261,8 +262,14 @@ int AppStyle::layoutSpacing(QSizePolicy::ControlType first,
                             Qt::Orientation orientation,
                             const QStyleOption *option,
                             const QWidget *widget) const {
-    const int spacing =
+    int spacing =
         QProxyStyle::layoutSpacing(first, second, orientation, option, widget);
+    // Only the style of macOS measures each pair of controls.
+    if (spacing < 0)
+        spacing = QProxyStyle::pixelMetric(orientation == Qt::Vertical
+                                               ? PM_LayoutVerticalSpacing
+                                               : PM_LayoutHorizontalSpacing,
+                                           option, widget);
     // The buttons that close a dialog are as far from the rest of it as from
     // its edges, also in the small ones that Qt makes.
     return orientation == Qt::Vertical && second == QSizePolicy::ButtonBox
@@ -282,6 +289,12 @@ int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
         return 13;
     case PM_ToolBarExtensionExtent:
         return 20;
+    case PM_LayoutVerticalSpacing:
+        // Layouts then ask layoutSpacing for each pair. Qt's progress dialog
+        // places its parts by itself, with this measure alone.
+        return qobject_cast<const QProgressDialog *>(widget)
+                   ? QProxyStyle::pixelMetric(metric, option, widget)
+                   : -1;
     default:
         return QProxyStyle::pixelMetric(metric, option, widget);
     }

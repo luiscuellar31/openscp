@@ -45,8 +45,10 @@ void setText(QMessageBox &box, const QString &text) {
             qMin(metrics.size(0, details).width() + 1,
                  kReadableChars * metrics.averageCharWidth()) +
             around.left() + around.right());
+#ifdef Q_OS_MACOS
         // Without an icon, the buttons would touch the last line.
         label->setContentsMargins(around + QMargins(0, 0, 0, 8));
+#endif
     }
 }
 

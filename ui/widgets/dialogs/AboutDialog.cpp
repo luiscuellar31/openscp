@@ -280,6 +280,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
                     });
             connect(buttons, &QDialogButtonBox::rejected, &creditsDialog,
                     &QDialog::reject);
+            creditsLayout->addSpacing(10);
             creditsLayout->addWidget(buttons);
 
             componentList->setCurrentRow(0);
@@ -324,6 +325,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     btns->button(QDialogButtonBox::Close)->setDefault(true);
     connect(btns, &QDialogButtonBox::rejected, this, &AboutDialog::reject);
     connect(btns, &QDialogButtonBox::accepted, this, &AboutDialog::accept);
+    root->addSpacing(10);
     root->addWidget(btns);
 
     // As tall as its content: a fixed height left a gap under the author.

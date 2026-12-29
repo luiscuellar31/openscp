@@ -4,13 +4,18 @@
 #include "widgets/common/Appearance.hpp"
 
 #include <QApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QImage>
+#include <QLabel>
 #include <QListWidget>
 #include <QPainter>
+#include <QProgressDialog>
 #include <QStyleFactory>
 #include <QStyleOption>
 #include <QTreeWidget>
+#include <QVBoxLayout>
 
 #include <memory>
 
@@ -161,6 +166,36 @@ OPENSCP_TEST(testTheListOfAPanelStartsWhereItsTextsDo, test) {
     test.check(title >= openscpui::kEdge && title < openscpui::kEdge + 4,
                "the title over the names should start there too: " +
                    std::to_string(title));
+}
+
+OPENSCP_TEST(testTheButtonsOfADialogHaveRoomBeforeThem, test) {
+    AppStyle style;
+    style.setBaseStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    QDialog dialog;
+    dialog.setStyle(&style);
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel(QStringLiteral("Name:")));
+    layout->addWidget(new QLabel(QStringLiteral("notes.txt")));
+    layout->addWidget(new QDialogButtonBox(QDialogButtonBox::Close));
+    layout->activate();
+    // On macOS, a widget can be larger than the place its layout gives it.
+    const auto roomAfter = [layout](int item) {
+        return layout->itemAt(item + 1)->geometry().top() -
+               layout->itemAt(item)->geometry().bottom() - 1;
+    };
+    test.check(roomAfter(1) == 20,
+               "the buttons should be apart from the rest: " +
+                   std::to_string(roomAfter(1)));
+    const int usual =
+        style.baseStyle()->pixelMetric(QStyle::PM_LayoutVerticalSpacing);
+    test.check(roomAfter(0) == usual,
+               "the rest should keep the space of the system's style: " +
+                   std::to_string(roomAfter(0)));
+    // It has no layout: with no space, its parts would touch.
+    const QProgressDialog progress;
+    test.check(style.pixelMetric(QStyle::PM_LayoutVerticalSpacing, nullptr,
+                                 &progress) == usual,
+               "a progress dialog should keep it too");
 }
 
 #ifdef Q_OS_MACOS

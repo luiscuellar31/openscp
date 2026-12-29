@@ -680,9 +680,10 @@ threads of its own, so the table behind them never changes once it is built.
 `main.cpp` sets `AppStyle`, a proxy over the system's own style: buttons,
 fields and menus stay those of the system, in its colors, light or dark. On
 every system `AppStyle` draws flat tool buttons, thin lines between areas and
-rows with room; dialogs use it instead of style sheets. A list asks for the look
-of a dialog's sections with `kSectionListProperty`, and for that of a file panel
-with `kPanelListProperty`.
+rows with room; dialogs use it instead of style sheets. It also leaves the room
+before the buttons that close a dialog. A list asks for the look of a dialog's
+sections with `kSectionListProperty`, and for that of a file panel with
+`kPanelListProperty`.
 
 On macOS, `MacAppStyle` adds what Qt draws square, out of line or not at all
 there. macOS gives its taller controls only to programs built with the SDK of
