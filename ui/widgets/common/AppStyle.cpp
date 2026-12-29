@@ -324,6 +324,15 @@ QSize AppStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
     return whole;
 }
 
+int AppStyle::styleHint(StyleHint hint, const QStyleOption *option,
+                        const QWidget *widget, QStyleHintReturn *answer) const {
+    // Those of a Linux desktop go by what the button was made as, not by what
+    // it says: one that deletes would show a green check.
+    if (hint == SH_DialogButtonBox_ButtonsHaveIcons)
+        return 0;
+    return QProxyStyle::styleHint(hint, option, widget, answer);
+}
+
 QStyle *createAppStyle() {
 #ifdef Q_OS_MACOS
     // Unless it was started with another style.
