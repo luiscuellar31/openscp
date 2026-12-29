@@ -1,6 +1,7 @@
 #include "widgets/common/AppStyle.hpp"
 
 #include "widgets/common/Appearance.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 #ifdef Q_OS_MACOS
 #include "widgets/common/MacAppStyle.hpp"
 #endif
@@ -199,7 +200,9 @@ void AppStyle::drawFlatButton(const QStyleOptionToolButton &tool,
     proxy()->drawPrimitive(PE_PanelButtonTool, &tool, painter, widget);
     const bool enabled = tool.state.testFlag(State_Enabled);
     const QRect &area = tool.rect;
-    const QSize iconSize = tool.icon.isNull() ? QSize(0, 0) : tool.iconSize;
+    // The button for what does not fit in a bar is narrower than its icons.
+    const QSize iconSize =
+        tool.icon.isNull() ? QSize(0, 0) : tool.iconSize.boundedTo(area.size());
     QRect icon(QPoint(area.left() + (area.width() - iconSize.width()) / 2,
                       area.top() + (area.height() - iconSize.height()) / 2),
                iconSize);
@@ -277,6 +280,8 @@ int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
         return 3;
     case PM_ToolBarSeparatorExtent:
         return 13;
+    case PM_ToolBarExtensionExtent:
+        return 20;
     default:
         return QProxyStyle::pixelMetric(metric, option, widget);
     }
@@ -322,6 +327,15 @@ QSize AppStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
     if (type == CT_ItemViewItem && isPanelName(option, widget))
         whole.rwidth() += kEdge;
     return whole;
+}
+
+QIcon AppStyle::standardIcon(StandardPixmap icon, const QStyleOption *option,
+                             const QWidget *widget) const {
+    // The system's is black on a dark bar too, and is cut to a few pixels.
+    if (icon == SP_ToolBarHorizontalExtensionButton)
+        return paletteIcon(
+            QStringLiteral(":/assets/icons/action-overflow.svg"));
+    return QProxyStyle::standardIcon(icon, option, widget);
 }
 
 int AppStyle::styleHint(StyleHint hint, const QStyleOption *option,

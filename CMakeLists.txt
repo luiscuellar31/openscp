@@ -825,6 +825,7 @@ set(ICON_FILES
     assets/icons/action-open-transfer-queue-32.svg
     assets/icons/action-open-settings.svg
     assets/icons/action-open-settings-32.svg
+    assets/icons/action-overflow.svg
     assets/icons/action-pause.svg
     assets/icons/action-permissions.svg
     assets/icons/action-refresh.svg
