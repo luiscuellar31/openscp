@@ -470,6 +470,49 @@ int main() {
         strictClient.disconnect();
     }
 
+    // A key that the user accepted without saving it serves the rest of the
+    // session, whose connections cannot ask: every transfer failed.
+    const fs::path sessionKnownHosts = localTmpRoot / "known_hosts_session";
+    if (t.failures == 0 && writeFile(sessionKnownHosts, tofuNewOriginal)) {
+        openscp::SessionOptions sessionOpt = opt;
+        sessionOpt.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
+        sessionOpt.known_hosts_path = "";
+        std::string shown;
+        sessionOpt.hostkey_confirm_cb =
+            [&shown](const std::string &, std::uint16_t, const std::string &,
+                     const std::string &fingerprint, bool canSave) {
+                shown = fingerprint;
+                return !canSave;
+            };
+        std::string sessionErr;
+        openscp::Libssh2SftpClient askedClient;
+        t.checkWithError(
+            askedClient.connect(sessionOpt, sessionErr) && !shown.empty(),
+            "a key that cannot be saved should be asked about: ", sessionErr);
+        askedClient.disconnect();
+
+        sessionOpt.hostkey_confirm_cb = nullptr;
+        sessionOpt.known_hosts_path = sessionKnownHosts.string();
+        sessionOpt.accepted_hostkey_fingerprint = shown;
+        openscp::Libssh2SftpClient laterClient;
+        t.checkWithError(
+            laterClient.connect(sessionOpt, sessionErr),
+            "a later connection should take the accepted key: ", sessionErr);
+        laterClient.disconnect();
+        std::string untouched;
+        t.check(readFile(sessionKnownHosts, untouched) &&
+                    untouched == tofuNewOriginal,
+                "a key accepted for one session should not be saved");
+
+        sessionOpt.accepted_hostkey_fingerprint = shown + "x";
+        openscp::Libssh2SftpClient otherKeyClient;
+        t.checkWithError(
+            !otherKeyClient.connect(sessionOpt, sessionErr) &&
+                sessionErr.find("not confirmed") != std::string::npos,
+            "any other unknown key should be refused: ", sessionErr);
+        otherKeyClient.disconnect();
+    }
+
     // Strict with a host known_hosts does not list reports an unknown host,
     // not a changed key.
     const fs::path strictUnknownKnownHosts =

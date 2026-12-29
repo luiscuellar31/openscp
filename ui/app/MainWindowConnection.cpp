@@ -1022,6 +1022,23 @@ void MainWindow::launchConnectionWorker(
             } else {
                 // Later connections of the session require the same key.
                 uiOpt.tls_pinned_public_key = opt.tls_pinned_public_key;
+                // They ask nothing, so they get the SSH key that the user
+                // trusts for this session only.
+                if (opt.hostkey_confirm_cb) {
+                    opt.hostkey_confirm_cb =
+                        [&uiOpt, confirm = opt.hostkey_confirm_cb](
+                            const std::string &host, std::uint16_t port,
+                            const std::string &algorithm,
+                            const std::string &fingerprint, bool canSave) {
+                            const bool accepted = confirm(host, port, algorithm,
+                                                          fingerprint, canSave);
+                            if (accepted && !canSave) {
+                                uiOpt.accepted_hostkey_fingerprint =
+                                    fingerprint;
+                            }
+                            return accepted;
+                        };
+                }
                 connectedOwner =
                     openscp::CreateConnectedClient(opt, connectionError);
                 connectionSucceeded = static_cast<bool>(connectedOwner);

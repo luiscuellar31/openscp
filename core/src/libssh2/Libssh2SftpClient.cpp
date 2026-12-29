@@ -2608,8 +2608,10 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
             algWithBits << algDisplay << " (" << keyBits << "-bit)";
 
             const bool canSaveInitial = !khPath.empty() && alg != 0;
-            bool confirmed = false;
-            if (opt.hostkey_confirm_cb) {
+            const bool acceptedBefore =
+                !fpStr.empty() && opt.accepted_hostkey_fingerprint == fpStr;
+            bool confirmed = acceptedBefore;
+            if (!confirmed && opt.hostkey_confirm_cb) {
                 confirmed = opt.hostkey_confirm_cb(opt.host, opt.port,
                                                    algWithBits.str(), fpStr,
                                                    canSaveInitial);
@@ -2624,7 +2626,9 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
 
             // If saving is not possible (unsupported alg or no kh path): allow
             // only if user explicitly accepted
-            if (!canSaveInitial) {
+            if (acceptedBefore) {
+                libssh2_knownhost_free(nh);
+            } else if (!canSaveInitial) {
                 libssh2_knownhost_free(nh);
                 core_logf(CoreLogLevel::Info,
                           "Saving hostkey skipped: no khPath or unsupported "
