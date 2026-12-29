@@ -27,11 +27,12 @@ funciona en macOS, Linux y Windows.
   archivos `.part` reanudables.
 - **Sitios guardados:** contraseñas en el Keychain de macOS, en Secret
   Service/libsecret en Linux y con cifrado DPAPI en Windows.
-- **Identidad del servidor:** verificación de claves SSH estricta, con
-  aceptación de claves nuevas o deshabilitada explícitamente. Las claves que
-  `known_hosts` marca como `@revoked` se rechazan, como hace OpenSSH. FTPS y
-  WebDAV por HTTPS sin verificación del certificado siguen comprobando la clave
-  pública del servidor, en la que confías en la primera conexión.
+- **Identidad del servidor:** las claves SSH se comprueban con `known_hosts`.
+  OpenSCP pregunta antes de confiar en un servidor nuevo, o solo acepta los
+  conocidos si lo prefieres, y rechaza una clave que cambió o que está marcada
+  como `@revoked`, como hace OpenSSH. FTPS y WebDAV por HTTPS sin verificación
+  del certificado siguen comprobando la clave pública del servidor, en la que
+  confías en la primera conexión.
 - **Proxies:** SOCKS5, HTTP CONNECT y servidores intermedios SSH cuando el
   protocolo lo permite.
 - **Sincronización:** en un sentido, con vista previa, filtros y sumas de

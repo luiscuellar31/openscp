@@ -180,7 +180,7 @@ Preparing it can take a long time.</numerusform>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="721"/>
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="943"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="949"/>
         <source>%Ln items found</source>
         <translation>
             <numerusform>%Ln item found</numerusform>
@@ -188,7 +188,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="955"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="961"/>
         <source>This upload is very large.
 
 Found so far: %Ln items, %1.
@@ -205,7 +205,7 @@ Preparing it can take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowTransfers.cpp" line="998"/>
+        <location filename="../ui/app/MainWindowTransfers.cpp" line="1004"/>
         <source>%n uploads</source>
         <translation>
             <numerusform>%n upload</numerusform>

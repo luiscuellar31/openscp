@@ -233,7 +233,7 @@ OPENSCP_TEST(testConfiguredSectionsExpandWhenEditing, test) {
     options.proxy_type = openscp::ProxyType::Socks5;
     options.proxy_host = "proxy.example";
     options.proxy_port = 1080;
-    options.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
+    options.known_hosts_policy = openscp::KnownHostsPolicy::Off;
 
     dialog.setOptions(options);
     auto *sshToggle = sectionToggle(dialog, "connectionSshKeySectionToggle");
@@ -364,6 +364,58 @@ OPENSCP_TEST(testAJumpHostNeedsItsName, test) {
                    dialog.options().jump_host ==
                        std::optional<std::string>("bastion.example"),
                "a named jump host should be accepted");
+}
+
+OPENSCP_TEST(testANewConnectionAsksAboutAnUnknownServer, test) {
+    // It refused any server that was not in known_hosts yet, so the first
+    // connection to each one failed.
+    using openscp::KnownHostsPolicy;
+    clearSettings();
+    const auto policyWith = [](const QVariant &stored) {
+        if (stored.isValid()) {
+            openscpui::AppSettings().setValue(
+                openscpui::settingskeys::kDefaultKnownHostsPolicy, stored);
+        }
+        return ConnectionDialog().options().known_hosts_policy;
+    };
+    test.check(policyWith({}) == KnownHostsPolicy::AcceptNew,
+               "a new connection should ask the first time");
+    test.check(policyWith(static_cast<int>(KnownHostsPolicy::Strict)) ==
+                   KnownHostsPolicy::Strict,
+               "what was chosen in Settings should be kept");
+    test.check(policyWith(999) == KnownHostsPolicy::Strict,
+               "an unknown value should be the strictest one");
+}
+
+OPENSCP_TEST(testTheSecuritySectionSaysHowTheServerIsChecked, test) {
+    using openscp::KnownHostsPolicy;
+    clearSettings();
+    ConnectionDialog dialog;
+    auto *toggle = sectionToggle(dialog, "connectionSecuritySectionToggle");
+    auto *summary = dialog.findChild<QLabel *>(
+        QStringLiteral("connectionSecuritySectionSummary"));
+    test.check(toggle && summary, "the form should have its security section");
+    if (!toggle || !summary)
+        return;
+    const auto summaryWith = [&](KnownHostsPolicy policy) {
+        openscp::SessionOptions options;
+        options.host = "files.example";
+        options.known_hosts_policy = policy;
+        dialog.setOptions(options);
+        return summary->toolTip();
+    };
+    test.check(summaryWith(KnownHostsPolicy::AcceptNew) ==
+                       QStringLiteral("Default security") &&
+                   !toggle->isChecked(),
+               "asking the first time is the default");
+    test.check(summaryWith(KnownHostsPolicy::Strict) ==
+                       QStringLiteral("Only known servers (strict)") &&
+                   !toggle->isChecked(),
+               "a strict site should say so with its section closed");
+    test.check(summaryWith(KnownHostsPolicy::Off) ==
+                       QStringLiteral("Does not check the server") &&
+                   toggle->isChecked(),
+               "a site that checks nothing should open the section");
 }
 
 OPENSCP_TEST(testARecentServerFollowsSettings, test) {

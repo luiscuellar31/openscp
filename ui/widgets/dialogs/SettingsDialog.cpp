@@ -506,15 +506,15 @@ SettingsDialog::buildSettingBindings() const {
 
     const int strictKhPolicy =
         static_cast<int>(openscp::KnownHostsPolicy::Strict);
+    const int askKhPolicy =
+        static_cast<int>(openscp::KnownHostsPolicy::AcceptNew);
     const int optionalIntegrity =
         static_cast<int>(openscp::TransferIntegrityPolicy::Optional);
-    addIntCombo(openscpui::settingskeys::kDefaultKnownHostsPolicy,
-                strictKhPolicy, defaultKnownHostsPolicy_, [](int value) {
-                    const int acceptNew =
-                        static_cast<int>(openscp::KnownHostsPolicy::AcceptNew);
+    addIntCombo(openscpui::settingskeys::kDefaultKnownHostsPolicy, askKhPolicy,
+                defaultKnownHostsPolicy_, [](int value) {
                     const int off =
                         static_cast<int>(openscp::KnownHostsPolicy::Off);
-                    return (value == strictKhPolicy || value == acceptNew ||
+                    return (value == strictKhPolicy || value == askKhPolicy ||
                             value == off)
                                ? value
                                : strictKhPolicy;

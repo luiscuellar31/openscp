@@ -1559,6 +1559,8 @@ OPENSCP_TEST(testConnectionChoicesExplainThemselvesAlikeInBothDialogs, test) {
         if (!inConnection || !inSettings)
             continue;
         const QString first = inConnection->toolTip();
+        test.check(inConnection->currentText() == inSettings->currentText(),
+                   "both dialogs should start with the same choice");
         test.check(!first.isEmpty() && first == inSettings->toolTip(),
                    "the closed box should explain its choice in both dialogs");
         inConnection->setCurrentText(choice);

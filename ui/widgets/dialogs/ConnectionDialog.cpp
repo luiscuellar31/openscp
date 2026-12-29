@@ -570,11 +570,12 @@ void ConnectionDialog::applyServerDefaults() {
     selectValue(scpMode_, static_cast<int>(scpMode));
     // The combos start at the strict policy and at optional integrity, which
     // an unknown value leaves selected.
-    selectValue(khPolicy_,
-                settings
-                    .value(openscpui::settingskeys::kDefaultKnownHostsPolicy,
-                           static_cast<int>(openscp::KnownHostsPolicy::Strict))
-                    .toInt());
+    selectValue(
+        khPolicy_,
+        settings
+            .value(openscpui::settingskeys::kDefaultKnownHostsPolicy,
+                   static_cast<int>(openscp::KnownHostsPolicy::AcceptNew))
+            .toInt());
     selectValue(
         integrityPolicy_,
         settings
@@ -775,8 +776,8 @@ void ConnectionDialog::updateSectionSummaries() {
             const auto knownHostsPolicy = openscp::normalizeKnownHostsPolicy(
                 static_cast<openscp::KnownHostsPolicy>(
                     khPolicy_->currentData().toInt()));
-            if (knownHostsPolicy == openscp::KnownHostsPolicy::AcceptNew)
-                securitySummary.push_back(tr("Asks the first time"));
+            if (knownHostsPolicy == openscp::KnownHostsPolicy::Strict)
+                securitySummary.push_back(tr("Only known servers (strict)"));
             else if (knownHostsPolicy == openscp::KnownHostsPolicy::Off)
                 securitySummary.push_back(tr("Does not check the server"));
         }
@@ -1277,9 +1278,11 @@ void ConnectionDialog::setOptions(const openscp::SessionOptions &options) {
         networkSection_->setExpanded(hasJump || effectiveProxyType !=
                                                     openscp::ProxyType::None);
 
+    // The strict policy was the default before, so most sites that have it
+    // did not choose it.
     const bool hasCustomSecurity =
         (options.known_hosts_path && !options.known_hosts_path->empty()) ||
-        options.known_hosts_policy != openscp::KnownHostsPolicy::Strict ||
+        options.known_hosts_policy == openscp::KnownHostsPolicy::Off ||
         options.transfer_integrity_policy !=
             openscp::TransferIntegrityPolicy::Optional ||
         (effectiveProtocol == openscp::Protocol::Ftps &&
