@@ -140,6 +140,12 @@ template <typename Enum> Enum selectedValue(const QComboBox *combo) {
     return static_cast<Enum>(combo->currentData().toInt());
 }
 
+void selectValue(QComboBox *combo, int value) {
+    const int index = combo->findData(value);
+    if (index >= 0)
+        combo->setCurrentIndex(index);
+}
+
 QLineEdit *makeTextField(const QString &placeholder, QWidget *parent) {
     auto *field = new QLineEdit(parent);
     field->setPlaceholderText(placeholder);
@@ -541,30 +547,35 @@ QPushButton *ConnectionDialog::makeFileChooser(QLineEdit *field,
 
 void ConnectionDialog::applyDefaultSettings() {
     const openscpui::AppSettings settings;
+    // An unknown name reads as SFTP.
+    const auto protocol = openscp::protocolFromStorageName(
+        settings.value(openscpui::settingskeys::kDefaultProtocol)
+            .toString()
+            .trimmed()
+            .toStdString());
+    selectValue(protocol_, static_cast<int>(protocol));
+    applyServerDefaults();
+    webDavVerifyPeer_->setChecked(true);
+}
+
+void ConnectionDialog::applyServerDefaults() {
+    const openscpui::AppSettings settings;
     const auto storedText = [&settings](const char *key) {
         return settings.value(key).toString().trimmed();
     };
-    const auto select = [](QComboBox *combo, int value) {
-        const int index = combo->findData(value);
-        if (index >= 0)
-            combo->setCurrentIndex(index);
-    };
-    // An unknown name reads as SFTP and as the automatic mode.
-    const auto protocol = openscp::protocolFromStorageName(
-        storedText(openscpui::settingskeys::kDefaultProtocol).toStdString());
-    select(protocol_, static_cast<int>(protocol));
+    // An unknown name reads as the automatic mode.
     const auto scpMode = openscp::scpTransferModeFromStorageName(
         storedText(openscpui::settingskeys::kDefaultScpTransferMode)
             .toStdString());
-    select(scpMode_, static_cast<int>(scpMode));
+    selectValue(scpMode_, static_cast<int>(scpMode));
     // The combos start at the strict policy and at optional integrity, which
     // an unknown value leaves selected.
-    select(khPolicy_,
-           settings
-               .value(openscpui::settingskeys::kDefaultKnownHostsPolicy,
-                      static_cast<int>(openscp::KnownHostsPolicy::Strict))
-               .toInt());
-    select(
+    selectValue(khPolicy_,
+                settings
+                    .value(openscpui::settingskeys::kDefaultKnownHostsPolicy,
+                           static_cast<int>(openscp::KnownHostsPolicy::Strict))
+                    .toInt());
+    selectValue(
         integrityPolicy_,
         settings
             .value(openscpui::settingskeys::kDefaultTransferIntegrityPolicy,
@@ -575,7 +586,6 @@ void ConnectionDialog::applyDefaultSettings() {
             .toBool());
     ftpsCaPath_->setText(
         storedText(openscpui::settingskeys::kFtpsCaCertPathDefault));
-    webDavVerifyPeer_->setChecked(true);
 }
 
 void ConnectionDialog::connectFields() {
@@ -1286,6 +1296,11 @@ void ConnectionDialog::setOptions(const openscp::SessionOptions &options) {
     updateProtocolUi(effectiveProtocol, false);
     updateSectionSummaries();
     adjustToContent();
+}
+
+void ConnectionDialog::setRecentServer(const openscp::SessionOptions &server) {
+    setOptions(server);
+    applyServerDefaults();
 }
 
 void ConnectionDialog::updateProtocolUi(openscp::Protocol protocol,

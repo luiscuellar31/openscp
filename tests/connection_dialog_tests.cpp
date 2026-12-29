@@ -1,5 +1,6 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "logic/common/AppSettings.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 
 #include <QApplication>
@@ -363,6 +364,55 @@ OPENSCP_TEST(testAJumpHostNeedsItsName, test) {
                    dialog.options().jump_host ==
                        std::optional<std::string>("bastion.example"),
                "a named jump host should be accepted");
+}
+
+OPENSCP_TEST(testARecentServerFollowsSettings, test) {
+    // The history only has the address and the account of a server, and the
+    // form took the rest from the core instead of from Settings.
+    clearSettings();
+    {
+        openscpui::AppSettings settings;
+        settings.setValue(openscpui::settingskeys::kDefaultKnownHostsPolicy,
+                          static_cast<int>(openscp::KnownHostsPolicy::Off));
+        settings.setValue(
+            openscpui::settingskeys::kDefaultTransferIntegrityPolicy,
+            static_cast<int>(openscp::TransferIntegrityPolicy::Required));
+        settings.setValue(openscpui::settingskeys::kFtpsCaCertPathDefault,
+                          QStringLiteral("/ca/office.pem"));
+        settings.setValue(
+            openscpui::settingskeys::kDefaultScpTransferMode,
+            QString::fromLatin1(openscp::scpTransferModeStorageName(
+                openscp::ScpTransferMode::ScpOnly)));
+    }
+    openscp::SessionOptions recent;
+    recent.host = "files.example";
+    recent.port = 2222;
+    recent.username = "alice";
+    ConnectionDialog ssh;
+    ssh.setRecentServer(recent);
+    const openscp::SessionOptions asked = ssh.options();
+    test.check(asked.host == recent.host && asked.port == recent.port &&
+                   asked.username == recent.username,
+               "the form should have the server of the history");
+    test.check(asked.known_hosts_policy == openscp::KnownHostsPolicy::Off &&
+                   asked.transfer_integrity_policy ==
+                       openscp::TransferIntegrityPolicy::Required,
+               "an SSH server should be checked as Settings say");
+
+    recent.protocol = openscp::Protocol::Scp;
+    ConnectionDialog scp;
+    scp.setRecentServer(recent);
+    test.check(scp.options().scp_transfer_mode ==
+                   openscp::ScpTransferMode::ScpOnly,
+               "an SCP server should use the mode chosen in Settings");
+
+    recent.protocol = openscp::Protocol::Ftps;
+    recent.port = 21;
+    ConnectionDialog ftps;
+    ftps.setRecentServer(recent);
+    test.check(ftps.options().ftps_ca_cert_path ==
+                   std::optional<std::string>("/ca/office.pem"),
+               "an FTPS server should be checked as Settings say");
 }
 
 OPENSCP_TEST(testEditingKeepsAWebDavBasePathWithPercentSigns, test) {

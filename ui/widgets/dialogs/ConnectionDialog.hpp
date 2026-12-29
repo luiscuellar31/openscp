@@ -27,6 +27,9 @@ class ConnectionDialog : public QDialog {
     explicit ConnectionDialog(QWidget *parent = nullptr);
     openscp::SessionOptions options() const;
     void setOptions(const openscp::SessionOptions &opt);
+    // Fills in a server of the history, which only has its address and its
+    // account: the rest follows Settings, as for a new connection.
+    void setRecentServer(const openscp::SessionOptions &server);
     void setSiteNameVisible(bool visible);
     void setSiteName(const QString &name);
     QString siteName() const;
@@ -56,6 +59,8 @@ class ConnectionDialog : public QDialog {
     QPushButton *makeFileChooser(QLineEdit *field, const QString &title,
                                  const QString &folder);
     void applyDefaultSettings();
+    // What Settings choose for a new connection, but its protocol.
+    void applyServerDefaults();
     void connectFields();
     void selectDirectConnection();
     void updateNetworkRows();

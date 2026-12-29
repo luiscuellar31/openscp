@@ -275,7 +275,7 @@ void MainWindow::openConnectDialogWithPreset(
     ConnectionDialog dlg(this);
     dlg.setQuickConnectSaveOptionsVisible(true);
     if (preset.has_value())
-        dlg.setOptions(*preset);
+        dlg.setRecentServer(*preset);
     if (dlg.exec() != QDialog::Accepted)
         return;
     auto sessionOptions = dlg.options();
