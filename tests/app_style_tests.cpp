@@ -10,6 +10,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPainter>
 #include <QProgressDialog>
 #include <QStyleFactory>
@@ -197,6 +198,28 @@ OPENSCP_TEST(testTheButtonsOfADialogHaveRoomBeforeThem, test) {
                                  &progress) == usual,
                "a progress dialog should keep it too");
 }
+
+#ifndef Q_OS_MACOS
+OPENSCP_TEST(testAQuestionWithoutAnIconStartsAtTheEdge, test) {
+    AppStyle style;
+    style.setBaseStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    const auto startOfText = [&](QMessageBox::Icon icon) {
+        QMessageBox box;
+        box.setStyle(&style);
+        box.setText(QStringLiteral("Delete “notes.txt”?"));
+        box.setIcon(icon);
+        box.show();
+        const QMargins edges = box.layout()->contentsMargins();
+        const QLabel *text =
+            box.findChild<QLabel *>(QStringLiteral("qt_msgbox_label"));
+        return text ? text->geometry().left() - edges.left() : -1;
+    };
+    test.check(startOfText(QMessageBox::NoIcon) == 0,
+               "the words should not leave room for an icon");
+    test.check(startOfText(QMessageBox::Warning) > 0,
+               "with one, they should start after it");
+}
+#endif
 
 #ifdef Q_OS_MACOS
 // Without its own platform, macOS does not draw its controls.

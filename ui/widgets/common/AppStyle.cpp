@@ -8,7 +8,9 @@
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QGridLayout>
 #include <QMainWindow>
+#include <QMessageBox>
 #include <QPainter>
 #include <QProgressDialog>
 #include <QStyleOption>
@@ -88,6 +90,23 @@ void fillRounded(QPainter *painter, const QRect &area, const QBrush &brush,
 AppStyle::AppStyle() {
     // Some widgets ask for the name of the system's style.
     setObjectName(baseStyle()->objectName());
+}
+
+void AppStyle::polish(QWidget *widget) {
+    QProxyStyle::polish(widget);
+#ifndef Q_OS_MACOS
+    // A question with no icon keeps an empty column before its words.
+    if (const auto *question = qobject_cast<QMessageBox *>(widget)) {
+        auto *grid = qobject_cast<QGridLayout *>(question->layout());
+        QLayoutItem *first = grid ? grid->itemAtPosition(0, 0) : nullptr;
+        if (first && first->spacerItem()) {
+            first->spacerItem()->changeSize(0, 0, QSizePolicy::Fixed,
+                                            QSizePolicy::Fixed);
+            grid->setHorizontalSpacing(0);
+            grid->setColumnStretch(1, 1);
+        }
+    }
+#endif
 }
 
 void AppStyle::drawPrimitive(PrimitiveElement element,

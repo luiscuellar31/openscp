@@ -22,6 +22,8 @@ class AppStyle : public QProxyStyle {
     public:
     AppStyle();
 
+    using QProxyStyle::polish;
+    void polish(QWidget *widget) override;
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
                        QPainter *painter,
                        const QWidget *widget = nullptr) const override;
