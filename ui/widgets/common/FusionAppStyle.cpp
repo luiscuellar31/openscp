@@ -145,6 +145,17 @@ void FusionAppStyle::drawControl(ControlElement element,
         return;
     }
     AppStyle::drawControl(element, option, painter, widget);
+    const bool isOpenMenu = option->state.testFlag(State_Selected) &&
+                            option->state.testFlag(State_Sunken);
+    if (element == CE_MenuBarEmptyArea ||
+        (element == CE_MenuBarItem && !isOpenMenu)) {
+        // Fusion's line under the menus is cut after each title at 200 %.
+        const QRect &area = option->rect;
+        painter->fillRect(area.left(), area.bottom() - 1, area.width(), 2,
+                          option->palette.window());
+        painter->fillRect(area.left(), area.bottom(), area.width(), 1,
+                          lineColor(option->palette));
+    }
 }
 
 // Thin, with its percentage beside it. Fusion's marks the end of what is done

@@ -409,6 +409,27 @@ OPENSCP_TEST(testATitleStartsWhereTheWordsUnderItDo, test) {
                std::to_string(title) + " and " + std::to_string(words));
 }
 
+OPENSCP_TEST(testTheLineUnderTheMenusIsWholeAt200Percent, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    QStyleOptionMenuItem title;
+    title.rect = QRect(0, 0, 40, 22);
+    title.palette = kLightTheme;
+    title.state = QStyle::State_Enabled;
+    title.text = QStringLiteral("File");
+    const QImage picture = painted(
+        title,
+        [&](QPainter &painter) {
+            style->drawControl(QStyle::CE_MenuBarItem, &title, &painter);
+        },
+        2);
+    bool whole = true;
+    for (int x = 0; x < picture.width(); ++x)
+        whole = whole && picture.pixelColor(x, 43) == picture.pixelColor(0, 43);
+    test.check(whole && picture.pixelColor(0, 43) !=
+                            kLightTheme.color(QPalette::Window),
+               "it should reach the title that follows");
+}
+
 #ifdef Q_OS_MACOS
 // Without its own platform, macOS does not draw its controls.
 bool drawsMacControls(openscp::test::TestContext &test) {
