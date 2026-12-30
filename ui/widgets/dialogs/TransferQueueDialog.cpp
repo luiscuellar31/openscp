@@ -748,7 +748,8 @@ class TransferProgressDelegate final : public QStyledItemDelegate {
         const int barHeight = qMin(area.height(), item.fontMetrics.height());
         QStyleOptionProgressBar bar;
         bar.state =
-            (item.state & (QStyle::State_Enabled | QStyle::State_Active)) |
+            (item.state & (QStyle::State_Enabled | QStyle::State_Active |
+                           QStyle::State_Selected)) |
             QStyle::State_Horizontal;
         bar.direction = item.direction;
         bar.palette = item.palette;

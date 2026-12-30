@@ -2,6 +2,7 @@
 
 #include "widgets/common/Appearance.hpp"
 
+#include <QDateTime>
 #include <QLineEdit>
 #include <QPainter>
 #include <QStyleOption>
@@ -11,6 +12,11 @@ namespace {
 
 // Of the fields and buttons that Fusion draws.
 constexpr qreal kCorner = 2;
+constexpr int kBarHeight = 6;
+// Between a progress bar and its percentage.
+constexpr int kGap = 8;
+// What a bar with no known end takes to go from side to side and back.
+constexpr int kTurnMs = 2400;
 
 void drawEdge(QPainter *painter, const QRect &area, const QColor &color,
               qreal corner) {
@@ -74,6 +80,75 @@ void FusionAppStyle::drawPrimitive(PrimitiveElement element,
         break;
     }
     AppStyle::drawPrimitive(element, option, painter, widget);
+}
+
+void FusionAppStyle::drawControl(ControlElement element,
+                                 const QStyleOption *option, QPainter *painter,
+                                 const QWidget *widget) const {
+    if (const auto *bar =
+            qstyleoption_cast<const QStyleOptionProgressBar *>(option);
+        bar && element == CE_ProgressBar &&
+        bar->state.testFlag(State_Horizontal)) {
+        drawProgressBar(*bar, painter, widget);
+        return;
+    }
+    AppStyle::drawControl(element, option, painter, widget);
+}
+
+// Thin, with its percentage beside it. Fusion's marks the end of what is done
+// even at 0 %, and in a chosen row it cannot be told apart.
+void FusionAppStyle::drawProgressBar(const QStyleOptionProgressBar &bar,
+                                     QPainter *painter,
+                                     const QWidget *widget) const {
+    QRect track(bar.rect.left(),
+                bar.rect.top() + (bar.rect.height() - kBarHeight) / 2,
+                bar.rect.width(), kBarHeight);
+    painter->save();
+    if (bar.textVisible && !bar.text.isEmpty()) {
+        QRect words = bar.rect;
+        words.setLeft(
+            words.right() + 1 -
+            qMax(bar.fontMetrics.horizontalAdvance(bar.text),
+                 bar.fontMetrics.horizontalAdvance(QStringLiteral("100%"))));
+        track.setRight(words.left() - kGap);
+        painter->setPen(bar.palette.color(QPalette::WindowText));
+        painter->drawText(visualRect(bar.direction, bar.rect, words),
+                          Qt::AlignRight | Qt::AlignVCenter, bar.text);
+    }
+    QRect done = track;
+    const qint64 steps = qint64(bar.maximum) - bar.minimum;
+    if (steps == 0) {
+        // Fusion's would look done, so thin. It is not seen, but it has the
+        // bar painted again and again.
+        painter->setOpacity(0);
+        AppStyle::drawControl(CE_ProgressBar, &bar, painter, widget);
+        painter->setOpacity(1);
+        const auto turn =
+            static_cast<int>(QDateTime::currentMSecsSinceEpoch() % kTurnMs);
+        done.setWidth(track.width() / 4);
+        done.moveLeft(track.left() + (track.width() - done.width()) *
+                                         qAbs(2 * turn - kTurnMs) / kTurnMs);
+    } else {
+        const qint64 past = qMax<qint64>(qint64(bar.progress) - bar.minimum, 0);
+        done.setWidth(static_cast<int>(track.width() * past / steps));
+        if (past > 0)
+            done.setWidth(qMax(done.width(), kBarHeight));
+    }
+    const bool chosen = bar.state.testFlag(State_Selected);
+    QColor rest = bar.palette.color(QPalette::HighlightedText);
+    rest.setAlphaF(.35f);
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(chosen ? rest : hoverColor(bar.palette, true));
+    painter->drawRoundedRect(visualRect(bar.direction, bar.rect, track),
+                             kBarHeight / 2., kBarHeight / 2.);
+    if (!done.isEmpty()) {
+        painter->setBrush(bar.palette.brush(chosen ? QPalette::HighlightedText
+                                                   : QPalette::Highlight));
+        painter->drawRoundedRect(visualRect(bar.direction, bar.rect, done),
+                                 kBarHeight / 2., kBarHeight / 2.);
+    }
+    painter->restore();
 }
 
 void FusionAppStyle::drawComplexControl(ComplexControl control,

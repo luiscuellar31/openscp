@@ -4,6 +4,8 @@
 
 #include "widgets/common/AppStyle.hpp"
 
+class QStyleOptionProgressBar;
+
 namespace openscpui {
 
 class FusionAppStyle final : public AppStyle {
@@ -13,12 +15,19 @@ class FusionAppStyle final : public AppStyle {
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
                        QPainter *painter,
                        const QWidget *widget = nullptr) const override;
+    void drawControl(ControlElement element, const QStyleOption *option,
+                     QPainter *painter,
+                     const QWidget *widget = nullptr) const override;
     void drawComplexControl(ComplexControl control,
                             const QStyleOptionComplex *option,
                             QPainter *painter,
                             const QWidget *widget = nullptr) const override;
     QRect subElementRect(SubElement element, const QStyleOption *option,
                          const QWidget *widget = nullptr) const override;
+
+    private:
+    void drawProgressBar(const QStyleOptionProgressBar &bar, QPainter *painter,
+                         const QWidget *widget) const;
 };
 
 } // namespace openscpui

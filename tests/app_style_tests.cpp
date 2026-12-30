@@ -13,6 +13,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPainter>
+#include <QProgressBar>
 #include <QProgressDialog>
 #include <QStyleFactory>
 #include <QStyleOption>
@@ -229,6 +230,7 @@ std::unique_ptr<QStyle> fusionStyle() {
     return style;
 }
 
+const QPalette kLightTheme(Qt::white);
 const QPalette kDarkTheme(QColor(60, 60, 60), QColor(44, 44, 44));
 
 // What that paints in an area of its own over a window.
@@ -281,6 +283,55 @@ OPENSCP_TEST(testTheEdgeOfAFieldCanBeSeenInTheDark, test) {
                    },
                    number),
                "that of a number should too");
+}
+
+OPENSCP_TEST(testAProgressBarCanBeReadInAChosenRow, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    QStyleOptionProgressBar bar;
+    bar.rect = QRect(0, 0, 100, 20);
+    bar.palette = kLightTheme;
+    bar.palette.setColor(QPalette::Highlight, Qt::red);
+    bar.palette.setColor(QPalette::HighlightedText, Qt::white);
+    bar.maximum = 100;
+    const auto colorAt = [&](int x, int progress, QStyle::State state) {
+        bar.progress = progress;
+        bar.state = QStyle::State_Enabled | QStyle::State_Horizontal | state;
+        return painted(bar,
+                       [&](QPainter &painter) {
+                           if (state.testFlag(QStyle::State_Selected))
+                               painter.fillRect(bar.rect, Qt::red);
+                           style->drawControl(QStyle::CE_ProgressBar, &bar,
+                                              &painter);
+                       })
+            .pixelColor(x, 10);
+    };
+    test.check(colorAt(25, 50, {}) == QColor(Qt::red) &&
+                   colorAt(75, 50, {}) != QColor(Qt::red),
+               "it should be full as far as it has gone");
+    bool untouched = true;
+    for (int x = 1; x < 10; ++x)
+        untouched = untouched && colorAt(x, 0, {}).saturation() == 0;
+    test.check(untouched, "at 0 % nothing should be marked as done");
+    test.check(colorAt(25, 50, QStyle::State_Selected) == QColor(Qt::white) &&
+                   colorAt(75, 50, QStyle::State_Selected) != QColor(Qt::white),
+               "over the color of the row, it should have another");
+}
+
+OPENSCP_TEST(testABarWithNoKnownEndDoesNotLookDone, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    QProgressBar bar;
+    bar.setStyle(style.get());
+    QPalette colors = kLightTheme;
+    colors.setColor(QPalette::Highlight, Qt::red);
+    bar.setPalette(colors);
+    bar.setRange(0, 0);
+    bar.resize(200, 20);
+    const QImage picture = bar.grab().toImage();
+    int done = 0;
+    for (int x = 0; x < picture.width(); ++x)
+        done += picture.pixelColor(x, picture.height() / 2) == QColor(Qt::red);
+    test.check(done > 0 && done < picture.width() / 2,
+               "only a part of it should have the color of what is done");
 }
 
 #ifdef Q_OS_MACOS
