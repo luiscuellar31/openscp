@@ -89,6 +89,14 @@ void FusionAppStyle::drawPrimitive(PrimitiveElement element,
             fillRounded(painter, option->rect,
                         hoverColor(option->palette, true), kCorner);
         return;
+    case PE_PanelItemViewRow:
+        AppStyle::drawPrimitive(element, option, painter, widget);
+        // On top of the usual tone, which is that of the stripes of a list.
+        if (option->state.testFlag(State_Enabled) &&
+            option->state.testFlag(State_MouseOver) && widget &&
+            widget->property(kButtonListProperty).toBool())
+            painter->fillRect(option->rect, hoverColor(option->palette, true));
+        return;
     case PE_FrameFocusRect:
         if (const auto *focus =
                 qstyleoption_cast<const QStyleOptionFocusRect *>(option);
