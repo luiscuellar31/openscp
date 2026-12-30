@@ -334,6 +334,32 @@ OPENSCP_TEST(testABarWithNoKnownEndDoesNotLookDone, test) {
                "only a part of it should have the color of what is done");
 }
 
+OPENSCP_TEST(testTheCurrentRowHasALineAroundIt, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    QListWidget list;
+    QStyleOptionFocusRect focus;
+    focus.rect = QRect(0, 0, 100, 24);
+    focus.palette = kLightTheme;
+    focus.palette.setColor(QPalette::Highlight, Qt::red);
+    focus.state = QStyle::State_Enabled | QStyle::State_KeyboardFocusChange;
+    const auto picture = [&] {
+        return painted(focus, [&](QPainter &painter) {
+            style->drawPrimitive(QStyle::PE_FrameFocusRect, &focus, &painter,
+                                 &list);
+        });
+    };
+    const QColor window = kLightTheme.color(QPalette::Window);
+    test.check(picture().pixelColor(50, 0) != window &&
+                   picture().pixelColor(50, 12) == window,
+               "it should not look chosen");
+    list.setProperty(openscpui::kSectionListProperty, true);
+    test.check(picture().pixelColor(50, 3) == window,
+               "the chosen section should not need it");
+    list.setAttribute(Qt::WA_KeyboardFocusChange);
+    test.check(picture().pixelColor(50, 3) != window,
+               "unless the keyboard is in use");
+}
+
 #ifdef Q_OS_MACOS
 // Without its own platform, macOS does not draw its controls.
 bool drawsMacControls(openscp::test::TestContext &test) {

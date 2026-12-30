@@ -76,10 +76,33 @@ void FusionAppStyle::drawPrimitive(PrimitiveElement element,
             drawDarkFieldEdge(painter, option->rect.adjusted(0, 0, 0, -1),
                               option->palette);
         return;
+    case PE_FrameFocusRect:
+        if (const auto *focus =
+                qstyleoption_cast<const QStyleOptionFocusRect *>(option);
+            focus && option->state.testFlag(State_KeyboardFocusChange))
+            drawFocus(*focus, painter, widget);
+        return;
     default:
         break;
     }
     AppStyle::drawPrimitive(element, option, painter, widget);
+}
+
+// A line, without the tint of Fusion's: over a whole row, it would look chosen.
+void FusionAppStyle::drawFocus(const QStyleOptionFocusRect &focus,
+                               QPainter *painter, const QWidget *widget) const {
+    const bool section =
+        widget && widget->property(kSectionListProperty).toBool();
+    // The chosen section can be told apart without it.
+    if (section && !widget->window()->testAttribute(Qt::WA_KeyboardFocusChange))
+        return;
+    const bool chosen =
+        focus.backgroundColor == focus.palette.color(QPalette::Highlight);
+    QColor edge = focus.palette.color(chosen ? QPalette::HighlightedText
+                                             : QPalette::Highlight);
+    edge.setAlphaF(chosen && !section ? .3f : .6f);
+    drawEdge(painter, section ? focus.rect.adjusted(3, 3, -3, -3) : focus.rect,
+             edge, section ? 4 : 1);
 }
 
 void FusionAppStyle::drawControl(ControlElement element,
@@ -166,6 +189,9 @@ void FusionAppStyle::drawComplexControl(ComplexControl control,
 QRect FusionAppStyle::subElementRect(SubElement element,
                                      const QStyleOption *option,
                                      const QWidget *widget) const {
+    // The whole row, not only its words.
+    if (element == SE_ItemViewItemFocusRect)
+        return option->rect;
     const QRect rect = AppStyle::subElementRect(element, option, widget);
     if (element != SE_LineEditContents)
         return rect;

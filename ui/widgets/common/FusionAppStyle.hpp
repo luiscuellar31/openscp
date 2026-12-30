@@ -4,6 +4,7 @@
 
 #include "widgets/common/AppStyle.hpp"
 
+class QStyleOptionFocusRect;
 class QStyleOptionProgressBar;
 
 namespace openscpui {
@@ -26,6 +27,8 @@ class FusionAppStyle final : public AppStyle {
                          const QWidget *widget = nullptr) const override;
 
     private:
+    void drawFocus(const QStyleOptionFocusRect &focus, QPainter *painter,
+                   const QWidget *widget) const;
     void drawProgressBar(const QStyleOptionProgressBar &bar, QPainter *painter,
                          const QWidget *widget) const;
 };

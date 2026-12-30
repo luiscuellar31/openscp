@@ -105,6 +105,7 @@ DragAwareTreeView *createPanelView(QFileSystemModel *model,
     view->setRootIndex(model->setRootPath(folder));
     view->setSelectionMode(QAbstractItemView::ExtendedSelection);
     view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    view->setAllColumnsShowFocus(true);
     // Every row is one line. Otherwise each listing makes the view measure
     // all of its rows, which stalls big folders where it scrolls by pixel, as
     // on macOS.
