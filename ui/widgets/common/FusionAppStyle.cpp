@@ -2,6 +2,7 @@
 
 #include "widgets/common/Appearance.hpp"
 
+#include <QLineEdit>
 #include <QPainter>
 #include <QStyleOption>
 
@@ -85,6 +86,17 @@ void FusionAppStyle::drawComplexControl(ComplexControl control,
         !spin->state.testFlag(State_HasFocus))
         drawDarkFieldEdge(painter, spin->rect.adjusted(0, 1, 0, -1),
                           spin->palette);
+}
+
+QRect FusionAppStyle::subElementRect(SubElement element,
+                                     const QStyleOption *option,
+                                     const QWidget *widget) const {
+    const QRect rect = AppStyle::subElementRect(element, option, widget);
+    if (element != SE_LineEditContents)
+        return rect;
+    // It would start its text closer to the edge than the other controls.
+    const auto *field = qobject_cast<const QLineEdit *>(widget);
+    return field && field->hasFrame() ? rect.adjusted(2, 0, -2, 0) : rect;
 }
 
 } // namespace openscpui
