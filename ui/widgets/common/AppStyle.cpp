@@ -76,17 +76,6 @@ bool hasWords(const QStyleOptionToolButton &tool) {
            tool.toolButtonStyle != Qt::ToolButtonIconOnly;
 }
 
-void fillRounded(QPainter *painter, const QRect &area, const QBrush &brush,
-                 qreal corner) {
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(brush);
-    painter->drawRoundedRect(QRectF(area).adjusted(1, 1, -1, -1), corner,
-                             corner);
-    painter->restore();
-}
-
 } // namespace
 
 AppStyle::AppStyle() {

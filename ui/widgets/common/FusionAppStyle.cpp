@@ -82,6 +82,13 @@ void FusionAppStyle::drawPrimitive(PrimitiveElement element,
             drawDarkFieldEdge(painter, option->rect.adjusted(0, 0, 0, -1),
                               option->palette);
         return;
+    case PE_PanelButtonCommand:
+        AppStyle::drawPrimitive(element, option, painter, widget);
+        // Fusion darkens a pressed button, which says little on a dark one.
+        if (dark && option->state & (State_Sunken | State_On))
+            fillRounded(painter, option->rect,
+                        hoverColor(option->palette, true), kCorner);
+        return;
     case PE_FrameFocusRect:
         if (const auto *focus =
                 qstyleoption_cast<const QStyleOptionFocusRect *>(option);

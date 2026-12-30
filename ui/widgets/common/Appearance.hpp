@@ -4,8 +4,11 @@
 #include <QColor>
 #include <QFont>
 
+class QBrush;
 class QFormLayout;
+class QPainter;
 class QPalette;
+class QRect;
 
 namespace openscpui {
 
@@ -21,6 +24,9 @@ bool isDark(const QPalette &palette);
 QColor lineColor(const QPalette &palette);
 // Behind a flat button under the pointer, or pressed.
 QColor hoverColor(const QPalette &palette, bool pressed = false);
+// Fills what is inside the edge of an area.
+void fillRounded(QPainter *painter, const QRect &area, const QBrush &brush,
+                 qreal corner);
 // The application's font, for the widgets to which macOS gives a smaller one.
 QFont textFont();
 // The system's font for headers and other secondary text.

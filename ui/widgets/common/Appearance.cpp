@@ -2,6 +2,7 @@
 
 #include <QApplication>
 #include <QFormLayout>
+#include <QPainter>
 #include <QPalette>
 #include <QWidget>
 
@@ -26,6 +27,17 @@ QColor lineColor(const QPalette &palette) {
 
 QColor hoverColor(const QPalette &palette, bool pressed) {
     return fadedText(palette, pressed ? .16f : .08f);
+}
+
+void fillRounded(QPainter *painter, const QRect &area, const QBrush &brush,
+                 qreal corner) {
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(brush);
+    painter->drawRoundedRect(QRectF(area).adjusted(1, 1, -1, -1), corner,
+                             corner);
+    painter->restore();
 }
 
 QFont textFont() {

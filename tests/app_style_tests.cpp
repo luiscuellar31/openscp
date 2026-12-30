@@ -285,6 +285,25 @@ OPENSCP_TEST(testTheEdgeOfAFieldCanBeSeenInTheDark, test) {
                "that of a number should too");
 }
 
+OPENSCP_TEST(testAPressedButtonIsLighterInTheDark, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    QStyleOptionButton button;
+    button.rect = QRect(0, 0, 60, 26);
+    button.palette = kDarkTheme;
+    const auto lightness = [&](QStyle::State state) {
+        button.state = QStyle::State_Enabled | state;
+        return painted(button,
+                       [&](QPainter &painter) {
+                           style->drawPrimitive(QStyle::PE_PanelButtonCommand,
+                                                &button, &painter);
+                       })
+            .pixelColor(30, 13)
+            .lightness();
+    };
+    test.check(lightness(QStyle::State_On) > lightness(QStyle::State_None) + 15,
+               "the filter in use should stand out from the others");
+}
+
 OPENSCP_TEST(testAProgressBarCanBeReadInAChosenRow, test) {
     const std::unique_ptr<QStyle> style = fusionStyle();
     QStyleOptionProgressBar bar;
