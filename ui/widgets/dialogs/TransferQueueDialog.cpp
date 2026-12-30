@@ -1750,9 +1750,11 @@ void TransferQueueDialog::loadUiState() {
         if (!header.isEmpty())
             table_->horizontalHeader()->restoreState(header);
         // Fitting only the rows on screen keeps each change of a row cheap
-        // with a long history. The saved state also restores this setting,
-        // which earlier versions left at Qt's 1000 rows.
+        // with a long history. The saved state also restores these settings,
+        // which earlier versions left as Qt has them: 1000 rows, and the
+        // titles over a chosen one in bold.
         table_->horizontalHeader()->setResizeContentsPrecision(0);
+        table_->horizontalHeader()->setHighlightSections(false);
         table_->horizontalHeader()->setSectionResizeMode(
             TransferTaskTableModel::ColProgress, QHeaderView::Fixed);
         table_->setColumnWidth(TransferTaskTableModel::ColProgress,

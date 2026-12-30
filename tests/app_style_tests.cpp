@@ -360,6 +360,36 @@ OPENSCP_TEST(testTheCurrentRowHasALineAroundIt, test) {
                "unless the keyboard is in use");
 }
 
+OPENSCP_TEST(testATitleStartsWhereTheWordsUnderItDo, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    QTreeWidget list;
+    list.setStyle(style.get());
+    list.header()->setStyle(style.get());
+    list.header()->setFont(list.font());
+    list.setFrameShape(QFrame::NoFrame);
+    list.setHeaderLabels({QString(), QStringLiteral("Modified")});
+    new QTreeWidgetItem(&list, {QString(), QStringLiteral("Modified")});
+    list.resize(300, 100);
+    list.show();
+    const int column = list.header()->sectionPosition(1);
+    const auto start = [&](const QImage &picture, int middle) {
+        const qreal ratio = picture.devicePixelRatio();
+        int x = static_cast<int>((column + 1) * ratio);
+        const int y = static_cast<int>(middle * ratio);
+        const QColor background = picture.pixelColor(x, y);
+        while (x < picture.width() && picture.pixelColor(x, y) == background)
+            ++x;
+        return x;
+    };
+    const int title =
+        start(list.header()->grab().toImage(), list.header()->height() / 2);
+    const int words =
+        start(list.viewport()->grab().toImage(),
+              list.visualItemRect(list.topLevelItem(0)).center().y());
+    test.check(qAbs(title - words) <= 1,
+               std::to_string(title) + " and " + std::to_string(words));
+}
+
 #ifdef Q_OS_MACOS
 // Without its own platform, macOS does not draw its controls.
 bool drawsMacControls(openscp::test::TestContext &test) {

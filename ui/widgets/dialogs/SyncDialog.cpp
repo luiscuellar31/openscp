@@ -452,6 +452,7 @@ void SyncDialog::buildUi() {
     previewTable_->verticalHeader()->setVisible(false);
     previewTable_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft |
                                                            Qt::AlignVCenter);
+    previewTable_->horizontalHeader()->setHighlightSections(false);
     previewTable_->horizontalHeader()->setStretchLastSection(true);
     previewTable_->horizontalHeader()->setSectionResizeMode(
         SyncComparisonTableModel::PathColumn, QHeaderView::Stretch);

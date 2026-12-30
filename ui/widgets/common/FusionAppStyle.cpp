@@ -17,6 +17,12 @@ constexpr int kBarHeight = 6;
 constexpr int kGap = 8;
 // What a bar with no known end takes to go from side to side and back.
 constexpr int kTurnMs = 2400;
+// Beside the words of a cell. Those of two columns almost touched.
+constexpr int kCellSide = 5;
+// Over and under a title, for one as tall as a row, and what is left on each
+// side for it to start where the words of its column do.
+constexpr int kTitleMargin = 3;
+constexpr int kTitleSide = kCellSide - kTitleMargin;
 
 void drawEdge(QPainter *painter, const QRect &area, const QColor &color,
               qreal corner) {
@@ -115,6 +121,14 @@ void FusionAppStyle::drawControl(ControlElement element,
         drawProgressBar(*bar, painter, widget);
         return;
     }
+    if (const auto *header =
+            qstyleoption_cast<const QStyleOptionHeader *>(option);
+        header && element == CE_HeaderLabel) {
+        QStyleOptionHeader label(*header);
+        label.rect.adjust(kTitleSide, 0, -kTitleSide, 0);
+        AppStyle::drawControl(element, &label, painter, widget);
+        return;
+    }
     AppStyle::drawControl(element, option, painter, widget);
 }
 
@@ -186,6 +200,19 @@ void FusionAppStyle::drawComplexControl(ComplexControl control,
                           spin->palette);
 }
 
+int FusionAppStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
+                                const QWidget *widget) const {
+    switch (metric) {
+    case PM_FocusFrameHMargin:
+        // Qt adds one point to it.
+        return kCellSide - 1;
+    case PM_HeaderMargin:
+        return kTitleMargin;
+    default:
+        return AppStyle::pixelMetric(metric, option, widget);
+    }
+}
+
 QRect FusionAppStyle::subElementRect(SubElement element,
                                      const QStyleOption *option,
                                      const QWidget *widget) const {
@@ -198,6 +225,16 @@ QRect FusionAppStyle::subElementRect(SubElement element,
     // It would start its text closer to the edge than the other controls.
     const auto *field = qobject_cast<const QLineEdit *>(widget);
     return field && field->hasFrame() ? rect.adjusted(2, 0, -2, 0) : rect;
+}
+
+QSize FusionAppStyle::sizeFromContents(ContentsType type,
+                                       const QStyleOption *option,
+                                       const QSize &size,
+                                       const QWidget *widget) const {
+    QSize whole = AppStyle::sizeFromContents(type, option, size, widget);
+    if (type == CT_HeaderSection)
+        whole.rwidth() += 2 * kTitleSide;
+    return whole;
 }
 
 } // namespace openscpui

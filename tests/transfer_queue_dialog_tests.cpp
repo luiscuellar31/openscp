@@ -716,11 +716,12 @@ OPENSCP_TEST(testColumnsFitOnlyTheRowsOnScreen, test) {
     openscpui::AppSettings().remove(
         openscpui::settingskeys::kTransferQueueHeaderState);
     {
-        // Earlier versions saved Qt's default precision with the header.
+        // Earlier versions saved these defaults of Qt with the header.
         TransferManager manager;
         TransferQueueDialog dialog(&manager);
         auto *header = dialog.findChild<QTableView *>()->horizontalHeader();
         header->setResizeContentsPrecision(1000);
+        header->setHighlightSections(true);
         openscpui::AppSettings().setValue(
             openscpui::settingskeys::kTransferQueueHeaderState,
             header->saveState());
@@ -738,6 +739,8 @@ OPENSCP_TEST(testColumnsFitOnlyTheRowsOnScreen, test) {
     TransferQueueDialog dialog(&manager);
     QMetaObject::invokeMethod(&dialog, "onFilterChanged", Q_ARG(int, 0));
     auto *table = dialog.findChild<QTableView *>();
+    test.check(!table->horizontalHeader()->highlightSections(),
+               "the titles over a chosen row should not turn bold");
     // Names stretch; fitting them to their text shows how the columns that
     // fit theirs are measured, with a row long enough to tell.
     table->horizontalHeader()->setSectionResizeMode(

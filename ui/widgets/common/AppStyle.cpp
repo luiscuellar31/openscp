@@ -10,6 +10,7 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QGridLayout>
+#include <QHeaderView>
 #include <QMainWindow>
 #include <QMessageBox>
 #include <QPainter>
@@ -197,16 +198,15 @@ void AppStyle::drawControl(ControlElement element, const QStyleOption *option,
     case CE_HeaderLabel: {
         const auto *header =
             qstyleoption_cast<const QStyleOptionHeader *>(option);
+        const auto *titles = qobject_cast<const QHeaderView *>(widget);
         if (!header || header->section != 0 ||
-            header->direction == Qt::RightToLeft || !widget ||
-            !isPanelList(widget->parentWidget()))
+            header->direction == Qt::RightToLeft || !titles ||
+            !isPanelList(titles->parentWidget()))
             break;
         // Over the icons. Qt does not ask an application's style where the
         // label goes.
         QStyleOptionHeader label(*header);
-        label.rect.adjust(
-            kEdge - proxy()->pixelMetric(PM_HeaderMargin, option, widget), 0, 0,
-            0);
+        label.rect.setLeft(titles->sectionViewportPosition(0) + kEdge);
         QProxyStyle::drawControl(element, &label, painter, widget);
         return;
     }

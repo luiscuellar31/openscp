@@ -692,8 +692,9 @@ macOS 26 or later, so their measures depend on that SDK too. Its tests need the
 
 Most Linux desktops have no style of their own for Qt, which gives them Fusion.
 `FusionAppStyle` goes over it: it makes clear what Fusion leaves hard to see,
-above all in the dark theme. `createAppStyle` chooses by the name of the
-system's style, so Windows and KDE keep `AppStyle` alone.
+above all in the dark theme, and puts the titles of a list over the words of
+its columns. `createAppStyle` chooses by the name of the system's style, so
+Windows and KDE keep `AppStyle` alone.
 
 `Appearance` holds the colors and fonts that widgets share with the style.
 
