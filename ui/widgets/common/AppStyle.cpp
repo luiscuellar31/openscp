@@ -1,6 +1,7 @@
 #include "widgets/common/AppStyle.hpp"
 
 #include "widgets/common/Appearance.hpp"
+#include "widgets/common/FusionAppStyle.hpp"
 #include "widgets/common/PaletteIcon.hpp"
 #ifdef Q_OS_MACOS
 #include "widgets/common/MacAppStyle.hpp"
@@ -380,11 +381,14 @@ int AppStyle::styleHint(StyleHint hint, const QStyleOption *option,
 }
 
 QStyle *createAppStyle() {
+    // The one of the system, or the one that it was started with.
+    const QString base = QApplication::style()->name();
 #ifdef Q_OS_MACOS
-    // Unless it was started with another style.
-    if (QApplication::style()->name() == QLatin1String("macos"))
+    if (base == QLatin1String("macos"))
         return new MacAppStyle;
 #endif
+    if (base == QLatin1String("fusion"))
+        return new FusionAppStyle;
     return new AppStyle;
 }
 

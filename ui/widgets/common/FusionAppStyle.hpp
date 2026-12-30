@@ -1,0 +1,22 @@
+// The application's style over Fusion, which Qt gives to most Linux desktops:
+// it makes clear what Fusion leaves hard to see or out of line there.
+#pragma once
+
+#include "widgets/common/AppStyle.hpp"
+
+namespace openscpui {
+
+class FusionAppStyle final : public AppStyle {
+    public:
+    using AppStyle::AppStyle;
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+                       QPainter *painter,
+                       const QWidget *widget = nullptr) const override;
+    void drawComplexControl(ComplexControl control,
+                            const QStyleOptionComplex *option,
+                            QPainter *painter,
+                            const QWidget *widget = nullptr) const override;
+};
+
+} // namespace openscpui

@@ -689,6 +689,12 @@ On macOS, `MacAppStyle` adds what Qt draws square, out of line or not at all
 there. macOS gives its taller controls only to programs built with the SDK of
 macOS 26 or later, so their measures depend on that SDK too. Its tests need the
 `cocoa` platform, as the `offscreen` one does not draw those controls.
+
+Most Linux desktops have no style of their own for Qt, which gives them Fusion.
+`FusionAppStyle` goes over it: it makes clear what Fusion leaves hard to see,
+above all in the dark theme. `createAppStyle` chooses by the name of the
+system's style, so Windows and KDE keep `AppStyle` alone.
+
 `Appearance` holds the colors and fonts that widgets share with the style.
 
 ## Application icon

@@ -501,6 +501,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/common/AppIcon.cpp
     ui/widgets/common/AppStyle.hpp
     ui/widgets/common/AppStyle.cpp
+    ui/widgets/common/FusionAppStyle.hpp
+    ui/widgets/common/FusionAppStyle.cpp
     ui/widgets/common/Appearance.hpp
     ui/widgets/common/Appearance.cpp
     ui/widgets/common/ElidedLabel.hpp

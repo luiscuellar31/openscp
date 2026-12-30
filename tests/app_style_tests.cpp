@@ -2,6 +2,7 @@
 #include "TestHarness.hpp"
 #include "widgets/common/AppStyle.hpp"
 #include "widgets/common/Appearance.hpp"
+#include "widgets/common/FusionAppStyle.hpp"
 
 #include <QApplication>
 #include <QDialog>
@@ -220,6 +221,67 @@ OPENSCP_TEST(testAQuestionWithoutAnIconStartsAtTheEdge, test) {
                "with one, they should start after it");
 }
 #endif
+
+// The style of most Linux desktops, whatever the tests run with.
+std::unique_ptr<QStyle> fusionStyle() {
+    auto style = std::make_unique<openscpui::FusionAppStyle>();
+    style->setBaseStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    return style;
+}
+
+const QPalette kDarkTheme(QColor(60, 60, 60), QColor(44, 44, 44));
+
+// What that paints in an area of its own over a window.
+template <typename Paint>
+QImage painted(const QStyleOption &option, const Paint &paint,
+               qreal ratio = 1) {
+    QImage picture(option.rect.size() * ratio,
+                   QImage::Format_ARGB32_Premultiplied);
+    picture.setDevicePixelRatio(ratio);
+    picture.fill(option.palette.color(QPalette::Window));
+    QPainter painter(&picture);
+    paint(painter);
+    return picture;
+}
+
+OPENSCP_TEST(testTheEdgeOfAFieldCanBeSeenInTheDark, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    const auto isLighter = [&](const QPalette &theme, const auto &paint,
+                               QStyleOption &option) {
+        option.palette = theme;
+        option.rect = QRect(0, 0, 60, 26);
+        option.state = QStyle::State_Enabled;
+        const QImage picture = painted(option, paint);
+        return picture.pixelColor(0, 13).lightness() >
+               theme.color(QPalette::Window).lightness() + 30;
+    };
+    QStyleOptionFrame field;
+    for (const auto element : {QStyle::PE_FrameLineEdit, QStyle::PE_Frame,
+                               QStyle::PE_IndicatorCheckBox}) {
+        QStyleOptionButton box;
+        QStyleOption &option = element == QStyle::PE_IndicatorCheckBox
+                                   ? static_cast<QStyleOption &>(box)
+                                   : field;
+        test.check(isLighter(
+                       kDarkTheme,
+                       [&](QPainter &painter) {
+                           style->drawPrimitive(element, &option, &painter);
+                       },
+                       option),
+                   "it should be lighter than a dark window: " +
+                       std::to_string(element));
+    }
+    QStyleOptionSpinBox number;
+    number.frame = true;
+    test.check(isLighter(
+                   kDarkTheme,
+                   [&](QPainter &painter) {
+                       style->drawComplexControl(QStyle::CC_SpinBox, &number,
+                                                 &painter);
+                   },
+                   number),
+               "that of a number should too");
+}
 
 #ifdef Q_OS_MACOS
 // Without its own platform, macOS does not draw its controls.
