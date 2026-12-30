@@ -17,6 +17,7 @@
 #include <QProgressDialog>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QToolTip>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -428,6 +429,42 @@ OPENSCP_TEST(testTheLineUnderTheMenusIsWholeAt200Percent, test) {
     test.check(whole && picture.pixelColor(0, 43) !=
                             kLightTheme.color(QPalette::Window),
                "it should reach the title that follows");
+}
+
+OPENSCP_TEST(testTheColorsThatADesktopDoesNotGiveAreReplaced, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    // As the theme of GNOME does.
+    const QPalette before = QToolTip::palette();
+    QPalette yellow = kLightTheme;
+    yellow.setColor(QPalette::ToolTipBase, QColor(255, 255, 220));
+    yellow.setColor(QPalette::ToolTipText, Qt::black);
+    QToolTip::setPalette(yellow);
+    QToolTip::showText(QPoint(), QStringLiteral("Upload"));
+    QWidget *note = nullptr;
+    for (QWidget *top : QApplication::topLevelWidgets())
+        if (top->inherits("QTipLabel"))
+            note = top;
+    test.check(note != nullptr, "there should be a note");
+    if (note) {
+        style->polish(note);
+        test.check(note->palette().color(QPalette::ToolTipBase).lightness() <
+                           64 &&
+                       note->palette().color(QPalette::ToolTipText) ==
+                           QColor(Qt::white),
+                   "a note should not be yellow");
+    }
+    QToolTip::hideText();
+    QToolTip::setPalette(before);
+
+    QPalette theme = kLightTheme;
+    theme.setColor(QPalette::Link, Qt::blue);
+    style->polish(theme);
+    test.check(theme.color(QPalette::Link) != QColor(Qt::blue),
+               "nor a link pure blue");
+    theme.setColor(QPalette::Link, Qt::darkGreen);
+    style->polish(theme);
+    test.check(theme.color(QPalette::Link) == QColor(Qt::darkGreen),
+               "those of the desktop should stay");
 }
 
 #ifdef Q_OS_MACOS

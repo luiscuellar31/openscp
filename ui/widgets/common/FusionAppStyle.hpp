@@ -13,6 +13,9 @@ class FusionAppStyle final : public AppStyle {
     public:
     using AppStyle::AppStyle;
 
+    using AppStyle::polish;
+    void polish(QPalette &palette) override;
+    void polish(QWidget *widget) override;
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
                        QPainter *painter,
                        const QWidget *widget = nullptr) const override;

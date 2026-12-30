@@ -51,6 +51,26 @@ void drawDarkFieldEdge(QPainter *painter, const QRect &area,
 
 } // namespace
 
+// These two replace the colors that Qt has for a desktop that does not say
+// which are its own.
+void FusionAppStyle::polish(QPalette &palette) {
+    AppStyle::polish(palette);
+    if (palette.color(QPalette::Link) == QColor(Qt::blue))
+        palette.setColor(QPalette::Link, QColor(26, 95, 180));
+}
+
+void FusionAppStyle::polish(QWidget *widget) {
+    AppStyle::polish(widget);
+    if (!widget->inherits("QTipLabel"))
+        return;
+    QPalette colors = widget->palette();
+    if (colors.color(QPalette::ToolTipBase) != QColor(255, 255, 220))
+        return;
+    colors.setColor(QPalette::ToolTipBase, QColor(30, 30, 30));
+    colors.setColor(QPalette::ToolTipText, Qt::white);
+    widget->setPalette(colors);
+}
+
 void FusionAppStyle::drawPrimitive(PrimitiveElement element,
                                    const QStyleOption *option,
                                    QPainter *painter,
@@ -103,6 +123,13 @@ void FusionAppStyle::drawPrimitive(PrimitiveElement element,
             focus && option->state.testFlag(State_KeyboardFocusChange))
             drawFocus(*focus, painter, widget);
         return;
+    case PE_PanelTipLabel: {
+        QColor edge = option->palette.color(QPalette::ToolTipText);
+        edge.setAlphaF(.2f);
+        painter->fillRect(option->rect, option->palette.toolTipBase());
+        drawEdge(painter, option->rect, edge, 0);
+        return;
+    }
     default:
         break;
     }
@@ -234,6 +261,8 @@ int FusionAppStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
         return kCellSide - 1;
     case PM_HeaderMargin:
         return kTitleMargin;
+    case PM_ToolTipLabelFrameWidth:
+        return 5;
     default:
         return AppStyle::pixelMetric(metric, option, widget);
     }
