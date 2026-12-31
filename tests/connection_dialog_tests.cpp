@@ -125,6 +125,12 @@ OPENSCP_TEST(testSavedSiteFormStartsCompact, test) {
     test.check(!pathRow->isHidden() && !keyRow->isHidden() &&
                    !proxyType->isHidden() && !knownHostsRow->isHidden(),
                "expanding sections should reveal their detailed fields");
+    // Users could think that the encryption of SFTP covered the proxy too.
+    auto *proxyNote =
+        dialog.findChild<QLabel *>(QStringLiteral("connectionProxyNote"));
+    test.check(proxyNote && !proxyNote->isHidden() &&
+                   proxyNote->width() >= proxyNote->sizeHint().width(),
+               "a proxy should show whole that its login is not encrypted");
     const bool compactAtScreenLimit =
         dialog.screen() &&
         compactFrameHeight >=

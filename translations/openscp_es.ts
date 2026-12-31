@@ -165,7 +165,7 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>Proxy y servidor intermedio</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="465"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="470"/>
         <source>Security</source>
         <translation>Seguridad</translation>
     </message>
@@ -174,37 +174,37 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation type="vanished">Archivo de hosts conocidos:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="744"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="750"/>
         <source>Remember last folders</source>
         <translation>Recordar últimas carpetas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="745"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="751"/>
         <source>Custom folders</source>
         <translation>Carpetas personalizadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="746"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="752"/>
         <source>Default folders</source>
         <translation>Carpetas predeterminadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="752"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="758"/>
         <source>Not configured</source>
         <translation>Sin configurar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="753"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="759"/>
         <source>Configured</source>
         <translation>Configurada</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="757"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="763"/>
         <source>Direct connection</source>
         <translation>Conexión directa</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="759"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="765"/>
         <source>SSH jump host</source>
         <translation>Servidor intermedio SSH</translation>
     </message>
@@ -229,7 +229,7 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation type="vanished">Integridad desactivada</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="809"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="815"/>
         <source>Default security</source>
         <translation>Seguridad predeterminada</translation>
     </message>
@@ -290,75 +290,80 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="437"/>
+        <source>The login to the proxy is not encrypted.</source>
+        <translation>El inicio de sesión en el proxy no va cifrado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="441"/>
         <source>Connect through an SSH jump host</source>
         <translation>Conectar a través de un servidor intermedio SSH</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="448"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="452"/>
         <source>Choose the private key of the jump host</source>
         <translation>Elige la clave privada del servidor intermedio</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="454"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="458"/>
         <source>Proxy server and port:</source>
         <translation>Servidor y puerto del proxy:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="458"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="463"/>
         <source>Jump host and port:</source>
         <translation>Servidor intermedio y puerto:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="459"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="464"/>
         <source>Jump host user:</source>
         <translation>Usuario del intermedio:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="460"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="465"/>
         <source>Jump host private key:</source>
         <translation>Clave privada del intermedio:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="469"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="474"/>
         <source>Choose the known_hosts file</source>
         <translation>Elige el archivo known_hosts</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="479"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="488"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="484"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="493"/>
         <source>Check the server certificate (recommended)</source>
         <translation>Comprobar el certificado del servidor (recomendado)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="480"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="489"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="485"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="494"/>
         <source>Those of the system</source>
         <translation>Los del sistema</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="484"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="493"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="489"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="498"/>
         <source>Choose a file of CA certificates (PEM)</source>
         <translation>Elige un archivo de certificados de CA (PEM)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="498"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="503"/>
         <source>Known servers:</source>
         <translation>Servidores conocidos:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="499"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="504"/>
         <source>Server identity:</source>
         <translation>Identidad del servidor:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="500"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="505"/>
         <source>Check the copies:</source>
         <translation>Comprobar las copias:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="502"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="504"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="507"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="509"/>
         <source>Trusted certificates:</source>
         <translation>Certificados de confianza:</translation>
     </message>
@@ -367,38 +372,38 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation type="vanished">Pregunta la primera vez</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="782"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="788"/>
         <source>Does not check the server</source>
         <translation>No comprueba el servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="786"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="794"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="792"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="800"/>
         <source>Does not check the certificate</source>
         <translation>No comprueba el certificado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="802"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="808"/>
         <source>Always checks the copies</source>
         <translation>Comprueba siempre las copias</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="805"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="811"/>
         <source>Does not check the copies</source>
         <translation>No comprueba las copias</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="991"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="997"/>
         <source>Jump host required</source>
         <translation>Falta el servidor intermedio</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="992"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="998"/>
         <source>Enter the SSH jump host, or turn it off to connect without it.</source>
         <translation>Escribe el servidor intermedio SSH o desactívalo para conectarte sin él.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1359"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1365"/>
         <source>sftp.example.com</source>
         <translation>sftp.ejemplo.com</translation>
     </message>
@@ -412,8 +417,8 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="404"/>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="432"/>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="433"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="443"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="444"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="447"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="448"/>
         <source>optional</source>
         <translation>opcional</translation>
     </message>
@@ -432,7 +437,7 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="364"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="537"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="542"/>
         <source>Choose…</source>
         <translation>Elegir…</translation>
     </message>
@@ -469,7 +474,7 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>Frase secreta de la clave:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="466"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="471"/>
         <source>~/.ssh/known_hosts</source>
         <translation>~/.ssh/known_hosts</translation>
     </message>
@@ -507,7 +512,7 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>proxy.ejemplo.com</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="439"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="443"/>
         <source>bastion.example.com</source>
         <translation>bastion.ejemplo.com</translation>
     </message>
@@ -539,7 +544,7 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation type="vanished">Sin verificación (doble confirmación, expira en %1 min)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="453"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="457"/>
         <source>Proxy:</source>
         <translation>Proxy:</translation>
     </message>
@@ -548,12 +553,12 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation type="vanished">Host proxy / Puerto:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="455"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="459"/>
         <source>Proxy user:</source>
         <translation>Usuario del proxy:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="456"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="460"/>
         <source>Proxy password:</source>
         <translation>Contraseña del proxy:</translation>
     </message>
@@ -692,7 +697,7 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionChoices.cpp" line="59"/>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="780"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="786"/>
         <source>Only known servers (strict)</source>
         <translation>Solo servidores conocidos (estricto)</translation>
     </message>
@@ -764,22 +769,22 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation type="vanished">SCP clásico escribe directamente en la ruta remota final. Una subida cancelada o fallida puede dejar un destino parcial.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1362"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1368"/>
         <source>scp.example.com</source>
         <translation>scp.ejemplo.com</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1365"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1371"/>
         <source>ftp.example.com</source>
         <translation>ftp.ejemplo.com</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1368"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1374"/>
         <source>ftps.example.com</source>
         <translation>ftps.ejemplo.com</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1371"/>
+        <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1377"/>
         <source>webdav.example.com</source>
         <translation>webdav.ejemplo.com</translation>
     </message>

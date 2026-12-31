@@ -433,6 +433,10 @@ void ConnectionDialog::addNetworkRows() {
     proxyPass_ = makeTextField(tr("optional"), this);
     proxyPassRow_ = makeFieldRow(
         proxyPass_, makeRevealButton(proxyPass_, tr("Show password")), this);
+    proxyNote_ =
+        new QLabel(tr("The login to the proxy is not encrypted."), this);
+    proxyNote_->setObjectName(QStringLiteral("connectionProxyNote"));
+    proxyNote_->setForegroundRole(QPalette::PlaceholderText);
 
     jumpEnabled_ = new QCheckBox(tr("Connect through an SSH jump host"), this);
     jumpEnabled_->setObjectName(QStringLiteral("connectionJumpEnabled"));
@@ -454,6 +458,7 @@ void ConnectionDialog::addNetworkRows() {
     formLayout_->addRow(tr("Proxy server and port:"), proxyHostPortRow_);
     formLayout_->addRow(tr("Proxy user:"), proxyUser_);
     formLayout_->addRow(tr("Proxy password:"), proxyPassRow_);
+    formLayout_->addRow(QString(), proxyNote_);
     formLayout_->addRow(QString(), jumpEnabled_);
     formLayout_->addRow(tr("Jump host and port:"), jumpHostPortRow_);
     formLayout_->addRow(tr("Jump host user:"), jumpUser_);
@@ -708,8 +713,9 @@ void ConnectionDialog::updateNetworkRows() {
         selectedValue<openscp::ProxyType>(proxyType_));
     const bool useProxy = proxyType != openscp::ProxyType::None;
     setFormRowVisible(formLayout_, proxyType_, caps.supports_proxy && expanded);
-    setFormRowsVisible(formLayout_, useProxy && expanded,
-                       {proxyHostPortRow_, proxyUser_, proxyPassRow_});
+    setFormRowsVisible(
+        formLayout_, useProxy && expanded,
+        {proxyHostPortRow_, proxyUser_, proxyPassRow_, proxyNote_});
     // The port follows the type until the user writes another one.
     if (!useProxy) {
         proxyPort_->setValue(

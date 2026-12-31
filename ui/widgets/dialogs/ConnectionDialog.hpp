@@ -11,6 +11,7 @@ class QComboBox;
 class QToolButton;
 class QCheckBox;
 class QFormLayout;
+class QLabel;
 class QPushButton;
 class QScrollArea;
 class QDialogButtonBox;
@@ -117,6 +118,7 @@ class ConnectionDialog : public QDialog {
     QLineEdit *proxyPass_ = nullptr;
     QWidget *proxyHostPortRow_ = nullptr;
     QWidget *proxyPassRow_ = nullptr;
+    QLabel *proxyNote_ = nullptr;
     QCheckBox *jumpEnabled_ = nullptr;
     QLineEdit *jumpHost_ = nullptr;
     QSpinBox *jumpPort_ = nullptr;
