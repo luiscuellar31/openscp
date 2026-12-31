@@ -105,6 +105,9 @@ jobs:
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DOPENSCP_BUILD_TESTS=ON \
             -DOPENSCP_WERROR=ON
+          # This test includes its own .moc file, which only a build creates.
+          cmake --build build-analysis \
+            --target openscp_main_window_navigation_tests_autogen
 
       - name: Run conservative clang-tidy checks
         run: ./scripts/checks/cpp-quality.sh --tidy --build-dir build-analysis
