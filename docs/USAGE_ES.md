@@ -26,7 +26,9 @@ descargas, también dice cuánto espacio queda libre en su disco. El panel en us
 tiene su franja de color, azul para esta computadora y verde para un servidor, y
 el otro la tiene gris. Buscar y abrir una ruta actúan en el panel en uso, sin
 importar dónde esté el foco del teclado. La línea bajo cada panel cuenta lo que
-contiene su carpeta y lo que está seleccionado.
+contiene su carpeta y lo que está seleccionado. **Actualizar** vuelve a leer la
+carpeta, por ejemplo para ver lo que cambió otra computadora en una carpeta de
+red.
 
 Mientras no te conectas, el panel derecho tiene tus sitios guardados. Haz clic en
 uno, o pulsa `Intro` sobre él, para conectarte. **Otro servidor** conecta con uno

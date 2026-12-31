@@ -801,7 +801,10 @@ network disk may never answer. The panel used last is the active one, also while
 the focus is elsewhere; its header shows it, and what serves both panels, such
 as searching, acts there. So does the bar for files, whose commands stand for
 the action that each panel has. `refreshToolbars()` makes both bars follow the
-panels, and tells what a button of the main one waits for.
+panels, and tells what a button of the main one waits for. Opening the folder
+that a local panel already shows lists it again, which is how its refresh works
+and how an operation shows its result where the system gives no notice, as in
+network folders.
 The right panel holds one of three things, which only `updateRightPanel()`
 chooses: the files of the server or of a local folder, the buttons of a
 transfer-only connection, or the saved sites (`SavedSiteList`), which have no

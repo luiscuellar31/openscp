@@ -67,6 +67,10 @@ QString showLocalFolder(QTreeView &view, QFileSystemModel &model,
                         QString path) {
     const QPersistentModelIndex previous(view.rootIndex());
     const auto open = [&model](const QString &wanted) {
+        // It lists nothing again for the path it has, and the system does not
+        // tell of every change in a network folder.
+        if (model.rootPath() == wanted)
+            model.setRootPath({});
         // index() alone finds no folder inside a hidden one, such as AppData
         // or ~/.config, once the model has listed it while hidden entries
         // are filtered out; setRootPath() makes the path visible.
@@ -215,10 +219,21 @@ void MainWindow::openRightFolder(const QString &path) {
     showRightLocalFolder(true);
 }
 
-void MainWindow::reloadLocalPanels() {
+void MainWindow::refreshLeftPanel() {
     setLeftRoot(closestLocalFolder(leftPath_->path()));
-    if (!rightIsRemote_)
+}
+
+void MainWindow::refreshRightPanel() {
+    if (rightIsRemote_)
+        refreshRightRemotePanel();
+    else
         setRightRoot(closestLocalFolder(rightPath_->path()));
+}
+
+void MainWindow::reloadLocalPanels() {
+    refreshLeftPanel();
+    if (!rightIsRemote_)
+        refreshRightPanel();
 }
 
 void MainWindow::reopenLostLocalFolders() {

@@ -1740,7 +1740,7 @@ void MainWindow::refreshActionStates() {
     // Without a selection it downloads the whole folder.
     enable(actDownloadF7_, rightIsRemote_);
     enable(actDownload_, scpMode || (rightIsRemote_ && rightSelected));
-    enable(actRefreshRight_, rightIsRemote_ && !scpMode);
+    enable(actRefreshRight_, local ? !showsSavedSites() : !scpMode);
     enable(actOpenTerminalRight_,
            rightIsRemote_ && sessionController_->options().has_value());
     enable(actSync_,

@@ -100,6 +100,8 @@ class MainWindow : public QMainWindow {
     void goHomeRight();             // Go to home/root (right)
     void goHomeLeft();              // Go to local home (left)
     void openRightRemoteTerminal(); // Open SSH terminal at current right path
+    void refreshLeftPanel();
+    void refreshRightPanel();
     void refreshRightRemotePanel(); // Refresh current remote folder (right)
     void showHistoryMenu();         // Show recent routes/servers
     void showFavoritesDialog();     // Browse and manage saved paths

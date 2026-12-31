@@ -2787,6 +2787,67 @@ OPENSCP_TEST(testAPanelListsTheFolderItsPathNames, test) {
     }
 }
 
+// In a network folder the system does not tell of what another computer
+// changes, and nothing but leaving the folder listed it again.
+OPENSCP_TEST(testRefreshListsALocalFolderAgain, test) {
+    TemporaryDir temporary;
+    configureMainWindowSettings(settingsRootPath);
+    const QDir base(temporary.path());
+    const QString chosen = QStringLiteral("chosen");
+    test.check(base.mkdir(chosen), "the panels need an entry");
+    MainWindow window;
+    window.show();
+    flushUiEvents();
+    const MainWindowFocusParts parts = focusParts(window);
+    for (const bool right : {false, true}) {
+        auto *view = right ? parts.rightView : parts.leftView;
+        auto *bar = right ? parts.rightToolbar : parts.leftToolbar;
+        auto *model = qobject_cast<QFileSystemModel *>(view->model());
+        model->setOption(QFileSystemModel::DontWatchForChanges);
+        if (!openFolder(test, right ? parts.rightPath : parts.leftPath,
+                        base.path()))
+            return;
+        const auto lists = [&](const QString &name) {
+            const QModelIndex folder = view->rootIndex();
+            for (int row = 0; row < model->rowCount(folder); ++row) {
+                if (model->index(row, 0, folder).data().toString() == name)
+                    return true;
+            }
+            return false;
+        };
+        test.check(
+            openscp::testsupport::waitUntil([&] { return lists(chosen); }),
+            "the panel should list its folder");
+        view->setCurrentIndex(model->index(base.filePath(chosen)));
+
+        const QString added = right ? QStringLiteral("b") : QStringLiteral("a");
+        test.check(base.mkdir(added), "another program should add an entry");
+        QAction *refresh = nullptr;
+        for (QAction *action : bar->actions()) {
+            if (action->text() == QStringLiteral("Refresh"))
+                refresh = action;
+        }
+        test.check(refresh && refresh->isEnabled(),
+                   "a local panel should have its refresh");
+        if (!refresh)
+            return;
+        refresh->trigger();
+        test.check(
+            openscp::testsupport::waitUntil([&] { return lists(added); }),
+            "a refresh should list the folder again");
+        test.check(view->currentIndex() ==
+                           model->index(base.filePath(chosen)) &&
+                       view->selectionModel()->isRowSelected(
+                           view->currentIndex().row(), view->rootIndex()),
+                   "a refresh should keep what was chosen");
+        test.check(base.rmdir(added), "another program should remove it");
+        refresh->trigger();
+        test.check(
+            openscp::testsupport::waitUntil([&] { return !lists(added); }),
+            "a refresh should drop what is gone");
+    }
+}
+
 // Qt forgets the folder of a panel when it is missing from a list of the one
 // above it, and the panel then showed the whole disk: "Select all" took "/".
 OPENSCP_TEST(testPanelsOpenAgainTheFolderQtForgets, test) {

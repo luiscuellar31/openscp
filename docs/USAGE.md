@@ -25,7 +25,8 @@ also says how much is free on its disk. The panel in use has its band in color,
 blue for this computer and green for a server, and the other one in gray.
 Searching and opening a path act on the panel in use, wherever the keyboard
 focus is. The line under each panel counts what its folder holds and what is
-selected.
+selected. **Refresh** lists the folder again, for instance to see what another
+computer changed in a network folder.
 
 Until you connect, the right panel has your saved sites. Click one, or press
 `Enter` on it, to connect. **Another server** connects to one that you have not

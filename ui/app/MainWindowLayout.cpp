@@ -440,9 +440,11 @@ void MainWindow::createLeftPanelActions() {
     actSearchLeft_ = createPanelAction(tr("Find files"), "action-search-item");
     connect(actSearchLeft_, &QAction::triggered, this,
             [this] { searchPanel(false); });
+    QAction *refresh = createPanelAction(tr("Refresh"), "action-refresh",
+                                         &MainWindow::refreshLeftPanel);
     leftPaneBar_->addActions({actUpLeft_, actHomeLeft_});
     leftPaneBar_->addWidget(leftPath_);
-    leftPaneBar_->addAction(actSearchLeft_);
+    leftPaneBar_->addActions({actSearchLeft_, refresh});
     addPanelMenuButton(leftPaneBar_, leftView_,
                        &MainWindow::showLeftContextMenu)
         ->setObjectName(QStringLiteral("leftPanelMenuAction"));
@@ -497,7 +499,7 @@ void MainWindow::createRightPanelActions() {
     connect(actSearchRight_, &QAction::triggered, this,
             [this] { searchPanel(true); });
     actRefreshRight_ = createPanelAction(tr("Refresh"), "action-refresh",
-                                         &MainWindow::refreshRightRemotePanel);
+                                         &MainWindow::refreshRightPanel);
     rightPaneBar_->addActions({actUpRight_, actHomeRight_});
     rightPaneBar_->addWidget(rightPath_);
     rightPaneBar_->addActions({actSearchRight_, actRefreshRight_});
