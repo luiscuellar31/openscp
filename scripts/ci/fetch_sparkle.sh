@@ -7,9 +7,9 @@ mkdir -p "$destination"
 archive="$(mktemp)"
 trap 'rm -f "$archive"' EXIT
 curl --fail --location --proto '=https' --proto-redir '=https' \
-  https://github.com/sparkle-project/Sparkle/releases/download/2.10.0/Sparkle-2.10.0.tar.xz \
+  https://github.com/sparkle-project/Sparkle/releases/download/2.11.2/Sparkle-2.11.2.tar.xz \
   --output "$archive"
 printf '%s  %s\n' \
-  c2bf58aa8387266ac179357b1415d6f2635f044da8be41042af32425dae6da0c \
+  5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528 \
   "$archive" | shasum -a 256 --check --strict
 tar -xf "$archive" -C "$destination"

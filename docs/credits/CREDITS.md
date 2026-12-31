@@ -35,7 +35,7 @@ runtime.
 **Project:** [https://sparkle-project.org](https://sparkle-project.org)
 
 **Notes:** Dynamically linked only when signed native updates are enabled;
-the pinned distribution is Sparkle 2.10.0.
+the pinned distribution is Sparkle 2.11.2.
 
 **License file:** [LICENSES/Sparkle-license.txt](LICENSES/Sparkle-license.txt)
 
