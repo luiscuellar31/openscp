@@ -262,7 +262,7 @@ endif()
 link_libraries(openscp_project_platform openscp_project_warnings
                openscp_project_hardening)
 
-set(OPENSCP_RECOMMENDED_QT_VERSION "6.11.2" CACHE STRING
+set(OPENSCP_RECOMMENDED_QT_VERSION "6.11.3" CACHE STRING
     "Qt version used for official self-contained OpenSCP artifacts")
 option(OPENSCP_ENFORCE_RECOMMENDED_QT_VERSION
        "Reject a Qt version other than OPENSCP_RECOMMENDED_QT_VERSION" OFF)
