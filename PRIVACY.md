@@ -21,7 +21,7 @@ updates.
 | **Server identities:** the SSH host keys that you accept, in the `known_hosts` file that OpenSSH also uses, and the public keys of servers whose certificate you chose not to verify | To notice when a server is not the one that you trusted |
 | **Accepted warnings:** the server and time of each insecure connection that you accepted | To not repeat the warning for some minutes |
 | **Temporary copies:** the files that you drag out of a server | The place where you drop them needs them on this computer |
-| **Settings:** your preferences, window layout, synchronization filters, and last check for updates | To keep OpenSCP as you left it |
+| **Settings:** your preferences, window layout, synchronization filters, last check for updates, and the last folders of this computer if you choose to open them on startup | To keep OpenSCP as you left it |
 
 OpenSCP keeps credentials only in the secure storage of your system, never as
 plain text in its own files:
