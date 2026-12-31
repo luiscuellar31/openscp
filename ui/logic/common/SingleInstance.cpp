@@ -104,7 +104,11 @@ void SingleInstance::listen() {
                 }
                 if (client->readLine(kMaxMessageBytes) ==
                     QByteArrayView(kActivationMessage)) {
+                    // The later launch hangs up. On Windows, closing here
+                    // could reach it before the news that its message left,
+                    // and it would ask again.
                     emit activationRequested();
+                    return;
                 }
                 client->disconnectFromServer();
             };
@@ -126,18 +130,23 @@ bool SingleInstance::askPrimaryToActivate() const {
         AllowSetForegroundWindow(static_cast<DWORD>(pid));
 #endif
 
+    // Counted until the end: a busy OpenSCP may read the message only while
+    // this waits to disconnect.
+    qint64 sentBytes = 0;
     QLocalSocket socket;
+    QObject::connect(&socket, &QLocalSocket::bytesWritten,
+                     [&sentBytes](qint64 bytes) { sentBytes += bytes; });
     socket.connectToServer(serverName(dataDirectory_));
     if (!socket.waitForConnected(500))
         return false;
     const QByteArrayView message(kActivationMessage);
-    const bool sent =
-        socket.write(message.data(), message.size()) == message.size() &&
-        (socket.bytesToWrite() == 0 || socket.waitForBytesWritten(1000));
+    socket.write(message.data(), message.size());
+    if (socket.bytesToWrite() > 0)
+        socket.waitForBytesWritten(1000);
     socket.disconnectFromServer();
     if (socket.state() != QLocalSocket::UnconnectedState)
         socket.waitForDisconnected(1000);
-    return sent;
+    return sentBytes == message.size();
 }
 
 } // namespace openscpui

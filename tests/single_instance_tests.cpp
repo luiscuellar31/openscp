@@ -9,6 +9,7 @@
 #include <QLockFile>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QThread>
 
 #include <chrono>
 #include <functional>
@@ -32,8 +33,12 @@ bool processEventsUntil(const std::function<bool()> &done) {
     return done();
 }
 
-OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
+// Starts a second launch while the first one is busy for `busy`, and checks
+// that the first is asked once.
+void checkSecondLaunch(openscp::test::TestContext &test,
+                       std::chrono::milliseconds busy) {
 #ifdef OPENSCP_THREAD_SANITIZER
+    Q_UNUSED(busy)
     test.skip(
         "ThreadSanitizer cannot follow the second launch QProcess starts");
 #else
@@ -52,6 +57,7 @@ OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
     environment.insert(QString::fromLatin1(kLaterLaunchFolder), folder.path());
     later.setProcessEnvironment(environment);
     later.start(QCoreApplication::applicationFilePath(), {});
+    QThread::msleep(static_cast<unsigned long>(busy.count()));
     const bool asked = processEventsUntil([&] {
         return later.state() == QProcess::NotRunning && activations == 1;
     });
@@ -63,6 +69,42 @@ OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
                        static_cast<int>(SingleInstance::Role::Forwarded),
                "the second launch should hand over to the first and quit");
 #endif
+}
+
+OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
+    checkSecondLaunch(test, std::chrono::milliseconds(0));
+}
+
+OPENSCP_TEST(testSecondLaunchAsksABusyFirstOnlyOnce, test) {
+    // Longer than the second launch waits for its message to leave, which on
+    // Windows happens only when the first reads it.
+    checkSecondLaunch(test, std::chrono::milliseconds(1500));
+}
+
+OPENSCP_TEST(testTheLaterLaunchHangsUp, test) {
+    // On Windows, a first launch that hung up could look like one that never
+    // got the message, so the later launch asked again.
+    TemporaryDir folder;
+    SingleInstance first(folder.path());
+    int activations = 0;
+    QObject::connect(&first, &SingleInstance::activationRequested,
+                     [&activations] { ++activations; });
+    test.check(first.start() == SingleInstance::Role::Primary,
+               "the first launch should run OpenSCP");
+
+    QLocalSocket later;
+    later.connectToServer(SingleInstance::serverName(folder.path()));
+    test.check(later.waitForConnected(2000),
+               "the later launch should reach the first");
+    later.write("openscp-activate\n");
+    later.flush();
+    test.check(processEventsUntil([&] { return activations == 1; }),
+               "the first launch should be asked to show its window");
+    const QDeadlineTimer settled(200);
+    while (!settled.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    test.check(later.state() == QLocalSocket::ConnectedState,
+               "the first launch should leave hanging up to the later one");
 }
 
 OPENSCP_TEST(testClosingTheFirstLetsTheNextOneRun, test) {
