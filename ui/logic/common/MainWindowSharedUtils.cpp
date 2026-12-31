@@ -414,8 +414,10 @@ bool copyEntryToEmptyDestination(const QString &srcPath, const QString &dstPath,
             return false;
         }
         for (const QString &folder : std::as_const(copiedFolders)) {
-            const QString from = QDir(srcPath).filePath(folder);
-            const QString to = QDir(dstPath).filePath(folder);
+            // Windows does not find "folder\." in the form of its long paths.
+            const QString from =
+                QDir::cleanPath(QDir(srcPath).filePath(folder));
+            const QString to = QDir::cleanPath(QDir(dstPath).filePath(folder));
 #ifdef Q_OS_MACOS
             ::copyfile(QFile::encodeName(from).constData(),
                        QFile::encodeName(to).constData(), nullptr,
