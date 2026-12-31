@@ -151,10 +151,10 @@ void UpdateController::check(bool manual) {
     }
     if (busy_) {
         if (manual)
-            emit checked(
-                true, QCoreApplication::translate(
-                          "UpdateController", "OpenSCP is already checking for "
-                                              "updates or installing one."));
+            emit checked(true, QCoreApplication::translate(
+                                   "UpdateController",
+                                   "OpenSCP is already checking for "
+                                   "updates or installing one."));
         return;
     }
     AppSettings settings;
@@ -259,10 +259,10 @@ void UpdateController::install(const UpdateArtifact &artifact) {
         !canInstall_() || !isTrustedUpdateUrl(artifact.url) ||
         artifact.size <= 0 || artifact.size > kMaximumUpdateSize ||
         artifact.sha256.size() != 32) {
-        emit installed(
-            false, QCoreApplication::translate(
-                       "UpdateController", "This update cannot be installed "
-                                           "now. Check for updates again."));
+        emit installed(false, QCoreApplication::translate(
+                                  "UpdateController",
+                                  "This update cannot be installed "
+                                  "now. Check for updates again."));
         return;
     }
     if (installation_ == UpdateInstallation::WindowsSetup) {

@@ -25,7 +25,6 @@
 #include <QPushButton>
 #include <QSortFilterProxyModel>
 #include <QTableView>
-#include <QTemporaryDir>
 #include <QTextDocumentFragment>
 #include <QTimer>
 #include <QWindow>
@@ -36,6 +35,7 @@
 namespace {
 
 using openscp::testsupport::flushUiEvents;
+using openscp::testsupport::TemporaryDir;
 using openscp::testsupport::waitUntil;
 
 // The destination column; its logical id is fixed by the dialog.
@@ -933,7 +933,7 @@ OPENSCP_TEST(testBulkRemovalThroughSortedFilterAndFullClear, test) {
 
 // Two versions of a file can have almost the same size.
 OPENSCP_TEST(testAConflictTellsItsTwoFilesApart, test) {
-    const QTemporaryDir folder;
+    const TemporaryDir folder;
     const QString path = folder.filePath(QStringLiteral("readme.txt"));
     // The one on the server has 1280 bytes and no date.
     const auto question = [&](qsizetype localSize) {
