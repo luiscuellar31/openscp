@@ -3,7 +3,7 @@
     Install the pinned Inno Setup and WiX for a Windows packaging job.
 
 .DESCRIPTION
-    Installs Inno Setup 6.7.3, checked against its pinned SHA-256, for the
+    Installs Inno Setup 6.7.4, checked against its pinned SHA-256, for the
     current user in $env:RUNNER_TEMP\InnoSetup, and WiX 5.0.2 as a .NET global
     tool. ISCC and OPENSCP_WIX, which scripts\package\windows.ps1 reads, go to
     GITHUB_ENV for the next steps.
@@ -18,11 +18,11 @@ function Invoke-Checked([string]$FilePath, [string[]]$Arguments) {
     }
 }
 
-$installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.3.exe'
+$installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
 Invoke-Checked 'curl.exe' @('--fail', '--location', '--proto', '=https', '--silent',
     '--show-error', '--output', $installer,
-    'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe')
-$expected = '9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732'
+    'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe')
+$expected = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
 if ((Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant() -ne $expected) {
     throw 'The Inno Setup installer does not match its pinned SHA-256.'
 }
