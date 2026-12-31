@@ -1,5 +1,6 @@
 #include "logic/common/SingleInstance.hpp"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDeadlineTimer>
 #include <QDir>
@@ -91,6 +92,10 @@ void SingleInstance::listen() {
     QLocalServer::removeServer(name);
     if (!server_->listen(name))
         return;
+    // While OpenSCP closes there is no window left to show, so a new launch
+    // must wait for the folder instead of leaving a message nobody reads.
+    connect(qApp, &QCoreApplication::aboutToQuit, server_,
+            &QLocalServer::close);
 
     connect(server_, &QLocalServer::newConnection, this, [this] {
         while (QLocalSocket *client = server_->nextPendingConnection()) {

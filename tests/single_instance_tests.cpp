@@ -10,9 +10,11 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QThread>
+#include <QTimer>
 
 #include <chrono>
 #include <functional>
+#include <memory>
 #include <string>
 
 namespace {
@@ -117,6 +119,24 @@ OPENSCP_TEST(testClosingTheFirstLetsTheNextOneRun, test) {
     SingleInstance next(folder.path());
     test.check(next.start() == SingleInstance::Role::Primary,
                "closing OpenSCP should release its data folder");
+}
+
+OPENSCP_TEST(testALaunchDuringTheCloseWaitsForIt, test) {
+    TemporaryDir folder;
+    auto closing = std::make_unique<SingleInstance>(folder.path());
+    test.check(closing->start() == SingleInstance::Role::Primary,
+               "the first launch should run OpenSCP");
+    QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+    QCoreApplication::exec();
+
+    // The first still holds the folder, but has no window left to show.
+    SingleInstance next(folder.path());
+    test.check(next.start(std::chrono::milliseconds(300)) ==
+                   SingleInstance::Role::Unreachable,
+               "a launch should not hand over to one that is closing");
+    closing.reset();
+    test.check(next.start() == SingleInstance::Role::Primary,
+               "the launch should run OpenSCP once the other has closed");
 }
 
 OPENSCP_TEST(testOnlyTheActivationMessageCounts, test) {
