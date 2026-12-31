@@ -190,7 +190,7 @@ errorFromHttpStatus(long statusCode, std::string message,
                     bool commitUncertain = false,
                     std::optional<std::uint32_t> retryAfter = std::nullopt);
 
-// Process-local guard for deterministic .part paths. It prevents independent
+// Process-local guard for deterministic partial paths. It prevents independent
 // worker clients from writing the same destination concurrently.
 class ActiveDestinationLease {
     public:

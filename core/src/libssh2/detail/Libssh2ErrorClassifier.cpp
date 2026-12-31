@@ -81,7 +81,7 @@ std::optional<RemoteError> classifyMessage(const std::string &message,
                             "already connected", "cannot be used together"})) {
         error.kind = RemoteErrorKind::InvalidRequest;
     } else if (containsAny(lower,
-                           {"local file", "local .part", "local read",
+                           {"local file", "local partial", "local read",
                             "local write", "local seek", "sync local",
                             "finalize local", "finalize atomic download"})) {
         error.kind = errno == ENOSPC ? RemoteErrorKind::InsufficientSpace

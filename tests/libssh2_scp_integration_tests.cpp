@@ -201,7 +201,7 @@ int main() {
                 "SCP-only download should not wait for the session timeout");
         t.check(readFile(scpOnlyDownload, downloaded) && downloaded == payload,
                 "SCP-only download should match the upload");
-        t.check(!fs::exists(scpOnlyDownload.string() + ".part"),
+        t.check(!fs::exists(openscp::partialPathFor(scpOnlyDownload.string())),
                 "SCP-only download should not leave a partial file");
     }
 

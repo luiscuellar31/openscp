@@ -151,19 +151,24 @@ Las descargas locales rechazan los enlaces simbólicos en las carpetas
 superiores del destino que el usuario puede modificar. Elige la carpeta física
 de destino cuando la ruta de una descarga contenga un enlace.
 
-Las descargas requieren archivos `.part` regulares. Si una entrada `.part`
-existente es una FIFO (tubería con nombre), la descarga informa de un error de
-E/S local sin esperar a un lector ni reemplazar esa entrada. Elige otro destino
-o revisa la entrada en conflicto antes de reintentar.
+Una transferencia escribe un archivo parcial, que se llama como su destino más
+`.openscp-part`, y lo renombra cuando está completo. Las subidas por SCP clásico
+no lo tienen, porque escriben directamente en el destino. OpenSCP 1.3.0 y
+anteriores usaban `.part`, un nombre que también usan otros programas, así que
+una transferencia que dejaron a medias empieza de nuevo y su archivo `.part` se
+queda. Elimínalo si no lo necesitas.
 
-Las transferencias que comparten un destino o su ruta `.part` se ejecutan en
+Las descargas requieren archivos parciales regulares. Si la entrada con ese
+nombre es una FIFO (tubería con nombre), la descarga informa de un error de E/S
+local sin esperar a un lector ni reemplazar esa entrada. Elige otro destino o
+revisa la entrada en conflicto antes de reintentar.
+
+Las transferencias que comparten un destino o su archivo parcial se ejecutan en
 serie. Los nombres locales que solo difieren en mayúsculas o normalización
 Unicode también se ejecutan en serie, incluso en volúmenes que los distinguen.
-Al eliminar una tarea con sus datos parciales, se conserva el `.part` mientras
-otra tarea de la cola pueda reanudarse desde él, y no se borra nada de las
-tareas terminadas ni de las subidas por SCP clásico, que escriben directamente
-en el destino. Las subidas por WebDAV usan un archivo `.openscp-part`, porque
-Nextcloud rechaza los nombres que terminan en `.part`.
+Al eliminar una tarea con sus datos parciales, se conserva el archivo parcial
+mientras otra tarea de la cola pueda reanudarse desde él, y no se borra nada de
+las tareas terminadas.
 
 Las subidas por SFTP conservan la fecha del archivo local, y un archivo que
 reemplaza a otro conserva los permisos que ese tenía en el servidor. Los

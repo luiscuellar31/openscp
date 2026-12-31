@@ -341,7 +341,8 @@ int main() {
         joinRemotePath(remoteSuiteDir, "resume-upload.txt");
     const std::string remoteResumeUploadSeed =
         joinRemotePath(remoteSuiteDir, "resume-upload-seed.txt");
-    const std::string remoteResumeUploadPart = remoteResumeUpload + ".part";
+    const std::string remoteResumeUploadPart =
+        openscp::partialPathFor(remoteResumeUpload);
     const std::string remoteLarge = joinRemotePath(remoteSuiteDir, "large.bin");
 
     const fs::path localTmpRoot =
@@ -1030,9 +1031,10 @@ int main() {
                          "put(remoteResumeDownload) should succeed: ", err);
     }
     if (t.failures == 0) {
-        const fs::path localPart = localResumeDst.string() + ".part";
+        const fs::path localPart =
+            openscp::partialPathFor(localResumeDst.string());
         t.check(writeFile(localPart, badPayload),
-                "local .part for download mismatch should be writable");
+                "local partial for download mismatch should be writable");
         err.clear();
         const bool ok = client.get(remoteResumeDownload,
                                    localResumeDst.string(), err, {}, {}, true);
@@ -1065,7 +1067,7 @@ int main() {
         err.clear();
         t.checkWithError(client.rename(remoteResumeUploadSeed,
                                        remoteResumeUploadPart, err, false),
-                         "rename(seed->.part) should succeed: ", err);
+                         "rename(seed->partial) should succeed: ", err);
     }
     if (t.failures == 0) {
         err.clear();
@@ -1136,7 +1138,7 @@ int main() {
     }
     if (t.failures == 0) {
         // A remote file that changes during a streamed download fails with a
-        // retryable error and discards the mixed .part. The file is changed
+        // retryable error and discards the mixed file. The file is changed
         // through the local filesystem, so this case runs only when the test
         // server shares it.
         err.clear();
@@ -1176,8 +1178,10 @@ int main() {
                             "retryable: ") +
                     err);
             t.check(!fs::exists(localChangingDst) &&
-                        !fs::exists(localChangingDst.string() + ".part"),
-                    "a remote change must discard the download and its .part");
+                        !fs::exists(
+                            openscp::partialPathFor(localChangingDst.string())),
+                    "a remote change must discard the download and its partial "
+                    "file");
         }
     }
     if (t.failures == 0) {
@@ -1244,16 +1248,17 @@ int main() {
     }
     if (t.failures == 0) {
         // A resumed download depends on earlier data, so it keeps the full
-        // end-to-end check and rejects a stale complete .part.
+        // end-to-end check and rejects a stale complete partial file.
         const fs::path localStaleDst = localTmpRoot / "optional-stale.txt";
-        const fs::path localStalePart = localStaleDst.string() + ".part";
+        const fs::path localStalePart =
+            openscp::partialPathFor(localStaleDst.string());
         t.check(writeFile(localStalePart, std::string(payload.size(), 'x')),
-                "stale .part should be writable");
+                "stale partial should be writable");
         err.clear();
         const bool ok = optionalClient.get(
             remoteOptional, localStaleDst.string(), err, {}, {}, true);
         t.check(!ok && err.find("integrity") != std::string::npos,
-                std::string("optional resume should reject a stale .part: ") +
+                std::string("optional resume should reject a stale partial: ") +
                     err);
         t.check(!fs::exists(localStaleDst),
                 "a rejected stale download must not publish its destination");
@@ -1306,11 +1311,10 @@ int main() {
             removeRemoteFileIfExists(client, remoteOptionalChanging, err),
             "remove remoteOptionalChanging should succeed: ", err);
         err.clear();
-        t.checkWithError(removeRemoteFileIfExists(
-                             client, remoteOptionalChanged + ".part", err),
-                         "remove remoteOptionalChanged .part should "
-                         "succeed: ",
-                         err);
+        t.checkWithError(
+            removeRemoteFileIfExists(
+                client, openscp::partialPathFor(remoteOptionalChanged), err),
+            "remove remoteOptionalChanged partial should succeed: ", err);
         err.clear();
         t.checkWithError(removeRemoteFileIfExists(client, remoteLarge, err),
                          "remove remoteLarge should succeed: ", err);
@@ -1376,8 +1380,8 @@ int main() {
     cleanupErr.clear();
     (void)removeRemoteFileIfExists(client, remoteOptionalChanging, cleanupErr);
     cleanupErr.clear();
-    (void)removeRemoteFileIfExists(client, remoteOptionalChanged + ".part",
-                                   cleanupErr);
+    (void)removeRemoteFileIfExists(
+        client, openscp::partialPathFor(remoteOptionalChanged), cleanupErr);
     cleanupErr.clear();
     (void)removeRemoteFileIfExists(client, remoteLarge, cleanupErr);
     cleanupErr.clear();

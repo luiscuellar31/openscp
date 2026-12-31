@@ -124,18 +124,19 @@ once the replacement ends.
 SFTP uploads give the remote file the date of the local one, so a later
 synchronization does not take it for a newer file, and the permission bits of
 the file it replaces or, for a new file, those of the local one. SFTP writes the
-`.part` with mode 0600 and applies both just before the rename. Classic SCP
+partial file with mode 0600 and applies both just before the rename. Classic SCP
 sends the local bits, which the server applies to new files only. FTP and
 WebDAV leave permissions and dates to the server.
 
-`partialPathFor` names the `.part` for every protocol and for the queue's
-reservations and cleanup. `uploadPartialSuffix` gives WebDAV uploads
-`.openscp-part` instead, because Nextcloud refuses names that end in `.part`,
-and none to classic SCP. A name with no room for the suffix within 255 bytes
-keeps its first bytes and a hash of the whole name instead, the same each
-time, so a resume finds it.
+`partialPathFor` names the partial file for every protocol and for the queue's
+reservations and cleanup. Its suffix, `.openscp-part`, names OpenSCP because
+other programs keep their own files as `.part`, which a transfer would replace,
+and Nextcloud refuses names that end so. `uploadPartialSuffix` gives none to
+classic SCP. A name with no room for the suffix within 255 bytes keeps its
+first bytes and a hash of the whole name instead, the same each time, so a
+resume finds it.
 
-Downloads write their local `.part` with mode 0600 too. Just before the
+Downloads write their local partial file with mode 0600 too. Just before the
 rename, `applyDownloadPermissions` gives it the mode of the file it replaces
 or, for a new file, the remote mode from SFTP or SCP (0666 for FTP and WebDAV)
 less the umask and writable by its owner, as OpenSSH's sftp does. Windows has
@@ -156,8 +157,8 @@ every listing from showing. Uploads update the visible folder a second after
 they stop finishing: one into the folder updates its row from a `stat`, and
 one into a folder it lists changes nothing it shows. The folder is listed
 again when an upload adds a folder to it, when more than 16 uploads finished
-in it together, or when one row cannot show the change: the upload's `.part`
-was listed, it replaced an entry spelled with other case, or the `stat` has
+in it together, or when one row cannot show the change: the upload's partial
+file was listed, it replaced an entry spelled with other case, or the `stat` has
 no permissions, as with FTP servers without MLST.
 `RemoteTreeWalker` and `LocalTreeDiscovery` scan directories outside the UI
 thread and can be canceled. Deleting a remote folder removes the links inside
@@ -323,7 +324,7 @@ with one `tasksAdded` signal and one worker wake-up; a request can depend on an
 earlier request of the same call. Synchronization plans, local discovery
 batches, remote prescan batches and the remote cleanups of removed uploads
 enter the queue through it. Before dispatching a download or upload, it
-reserves both the final destination and its deterministic `.part` path under
+reserves both the final destination and its deterministic partial path under
 the queue mutex; both remain reserved through publication and are released
 together. Conflict renaming checks and reserves the same pair. Local reservation
 keys conservatively normalize Unicode and fold case on every volume, including

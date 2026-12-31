@@ -2782,7 +2782,7 @@ OPENSCP_TEST(test_shared_libssh2_error_classification, t) {
             "shared libssh2 errors should mark uncertain mutations");
 
     const openscp::RemoteError local = openscp::libssh2detail::classifyFailure(
-        "Could not finalize local .part file", nullptr);
+        "Could not finalize local partial file", nullptr);
     t.check(local.kind == openscp::RemoteErrorKind::LocalIo ||
                 local.kind == openscp::RemoteErrorKind::InsufficientSpace,
             "shared libssh2 errors should classify local file failures");
@@ -2829,35 +2829,39 @@ OPENSCP_TEST(test_libssh2_recent_remote_modification, t) {
 }
 
 OPENSCP_TEST(test_partial_names_fit_the_name_limit, t) {
+    // Other programs, such as Transmission, keep an unfinished file as
+    // "report.pdf.part", which transferring "report.pdf" there used to
+    // replace. Nextcloud also refuses names that end in ".part".
     t.check(openscp::partialPathFor("/remote/report.pdf") ==
-                "/remote/report.pdf.part",
-            "a short name should just take the suffix");
-    const std::string fits(250, 'a');
-    t.check(openscp::partialPathFor("/dir/" + fits) == "/dir/" + fits + ".part",
+                "/remote/report.pdf.openscp-part",
+            "a partial file should have a name that only OpenSCP uses");
+    const std::string fits(242, 'a');
+    t.check(openscp::partialPathFor("/dir/" + fits) ==
+                "/dir/" + fits + ".openscp-part",
             "a name with room for the suffix should keep it all");
 
-    // A name of 251 to 255 bytes has no room for ".part".
-    const std::string tooLong(251, 'a');
+    // A name of 243 to 255 bytes has no room for the suffix.
+    const std::string tooLong(243, 'a');
     const std::string partial = openscp::partialPathFor("/dir/" + tooLong);
     const std::string partialName = partial.substr(std::string("/dir/").size());
     t.check(partial.rfind("/dir/", 0) == 0 && partialName.size() == 255 &&
-                partialName.rfind(std::string(233, 'a') + "~", 0) == 0 &&
-                partialName.ends_with(".part"),
+                partialName.rfind(std::string(225, 'a') + "~", 0) == 0 &&
+                partialName.ends_with(".openscp-part"),
             "a long name should keep its start and fit, got: " + partialName);
     t.check(openscp::partialPathFor("/dir/" + tooLong) == partial,
             "a name should always get the same partial file");
-    t.check(openscp::partialPathFor("/dir/" + std::string(250, 'a') + "b") !=
+    t.check(openscp::partialPathFor("/dir/" + std::string(242, 'a') + "b") !=
                 partial,
             "two long names should not share a partial file");
 
-    // 85 characters of three bytes: 255 bytes, cut between characters.
+    // 63 characters of four bytes: 252 bytes, cut between characters.
     std::string wide;
-    for (int character = 0; character < 85; ++character)
-        wide += "\xe6\x96\x87";
+    for (int character = 0; character < 63; ++character)
+        wide += "\xf0\x9f\x93\x84";
     const std::string widePartial = openscp::partialPathFor(wide);
-    t.check(widePartial.size() == 231 + 1 + 16 + 5 &&
-                widePartial.compare(0, 231, wide, 0, 231) == 0 &&
-                widePartial[231] == '~',
+    t.check(widePartial.size() == 224 + 1 + 16 + 13 &&
+                widePartial.compare(0, 224, wide, 0, 224) == 0 &&
+                widePartial[224] == '~',
             "a long name should be cut between its characters");
 
     using openscp::Protocol;
@@ -2866,14 +2870,8 @@ OPENSCP_TEST(test_partial_names_fit_the_name_limit, t) {
     t.check(uploadPartialSuffix(Protocol::Scp, ScpTransferMode::ScpOnly) ==
                     "" &&
                 uploadPartialSuffix(Protocol::Scp, ScpTransferMode::Auto) ==
-                    ".part",
+                    openscp::kPartialSuffix,
             "only classic SCP should upload without a partial file");
-    const std::string webDavPartial = openscp::partialPathFor(
-        tooLong, uploadPartialSuffix(Protocol::WebDav, ScpTransferMode::Auto));
-    t.check(webDavPartial.size() == 255 && !webDavPartial.ends_with(".part"),
-            "a WebDAV upload should fit in a name that Nextcloud accepts, "
-            "got: " +
-                webDavPartial);
 }
 
 OPENSCP_TEST(test_harness_names_the_failing_case, t) {

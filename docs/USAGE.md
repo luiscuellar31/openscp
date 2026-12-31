@@ -148,18 +148,23 @@ Local downloads reject symbolic links in user-writable destination parent
 folders. Choose the physical destination folder when a download path contains
 a link.
 
-Downloads require regular `.part` files. If an existing `.part` entry is a
-FIFO (named pipe), the download reports a local I/O error without waiting for
-a reader or replacing that entry. Choose another destination or inspect the
+A transfer writes a partial file, named as its destination plus
+`.openscp-part`, and renames it once it is complete. Classic SCP uploads have
+none, because they write the destination directly. OpenSCP 1.3.0 and earlier
+used `.part`, a name that other programs also use, so a transfer that they left
+unfinished starts over and its `.part` file stays. Delete it if you do not need
+it.
+
+Downloads require regular partial files. If the entry with that name is a FIFO
+(named pipe), the download reports a local I/O error without waiting for a
+reader or replacing that entry. Choose another destination or inspect the
 conflicting entry before retrying.
 
-Transfers sharing a destination or its `.part` path run sequentially. Local
+Transfers sharing a destination or its partial file run sequentially. Local
 names differing only in case or Unicode normalization also run sequentially,
 even on case-sensitive volumes. Removing a task with its partial data keeps the
-`.part` file while another task in the queue can still resume from it, and
-removes nothing for finished tasks or for classic SCP uploads, which write the
-destination directly. WebDAV uploads use an `.openscp-part` file instead,
-because Nextcloud refuses names that end in `.part`.
+partial file while another task in the queue can still resume from it, and
+removes nothing for finished tasks.
 
 SFTP uploads keep the date of the local file, and a file that replaces another
 keeps the permissions that one had on the server. FTP and WebDAV servers set

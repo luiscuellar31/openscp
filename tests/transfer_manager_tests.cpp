@@ -2170,9 +2170,9 @@ OPENSCP_TEST(testRetryResumesAPartialDownloadUnlessItFailedItsCheck, test) {
 OPENSCP_TEST(testRetryAfterARunThatMovedNothing, test) {
     // The second run fails before it reports any progress. Lost on the
     // connection, it says nothing about the partial file, which the third run
-    // must continue instead of truncating it. Refused otherwise, as when the
-    // .part is larger than the file it continues, resuming may be what
-    // failed, and the third run must start over instead of failing again.
+    // must continue instead of truncating it. Refused otherwise, as when that
+    // file is larger than the one it continues, resuming may be what failed,
+    // and the third run must start over instead of failing again.
     for (const auto laterFailure : {openscp::RemoteErrorKind::Connection,
                                     openscp::RemoteErrorKind::InvalidRequest}) {
         const bool connection =
@@ -2900,7 +2900,7 @@ OPENSCP_TEST(testWorkersSerializeOverlappingDownloadPaths, test) {
     TemporaryDir root;
     manager.enqueueDownloads(
         {{QStringLiteral("/remote/a"), root.filePath("file")},
-         {QStringLiteral("/remote/b"), root.filePath("file.part")}},
+         {QStringLiteral("/remote/b"), partialPathFor(root.filePath("file"))}},
         testBatchOptions());
     test.check(waitUntil([&] {
                    const auto tasks = manager.tasksSnapshot();
@@ -2925,7 +2925,7 @@ OPENSCP_TEST(testDownloadReservesPublicationPaths, test) {
     first.dst = root.filePath("file");
     TransferTask second = first;
     second.taskId = 2;
-    second.dst += QStringLiteral(".part");
+    second.dst = partialPathFor(first.dst);
     test.check(TransferManagerTestAccess::reserve(manager, first),
                "the first download should reserve its publication paths");
     test.check(!TransferManagerTestAccess::reserve(manager, second),
@@ -2940,7 +2940,7 @@ OPENSCP_TEST(testDownloadReservesPublicationPaths, test) {
 
     auto publish = [&](const TransferTask &task, const std::string &contents) {
         const std::string destination = task.dst.toStdString();
-        const std::string partial = destination + ".part";
+        const std::string partial = openscp::partialPathFor(destination);
         std::string error;
         openscp::UniqueFile file(openscp::localfiles::openRegularFileForWrite(
             partial, openscp::localfiles::WriteMode::Truncate, error));
@@ -2989,7 +2989,7 @@ OPENSCP_TEST(testLocalReservationsExcludeCaseAndUnicodeAliases, test) {
     alias.dst = root.filePath(QString::fromUtf8("CAFE\xcc\x81"));
     test.check(!TransferManagerTestAccess::reserve(manager, alias),
                "case and normalization aliases must share a local reservation");
-    alias.dst += QStringLiteral(".PART");
+    alias.dst = partialPathFor(alias.dst).toUpper();
     test.check(!TransferManagerTestAccess::reserve(manager, alias),
                "partial paths must use the same local alias normalization");
     alias.type = TransferTask::Type::Upload;
@@ -3035,7 +3035,7 @@ OPENSCP_TEST(testRenameSkipsReservedPartialDestination, test) {
     task.dst = root.filePath("file.dat");
     TransferTask blocker = task;
     blocker.taskId = 2;
-    blocker.dst = root.filePath("file (1).dat.part");
+    blocker.dst = partialPathFor(root.filePath("file (1).dat"));
     test.check(
         TransferManagerTestAccess::reserve(manager, task) &&
             TransferManagerTestAccess::reserve(manager, blocker),
@@ -3046,7 +3046,7 @@ OPENSCP_TEST(testRenameSkipsReservedPartialDestination, test) {
                "rename must skip candidates whose temporary path is reserved");
     TransferTask probe = task;
     probe.taskId = 3;
-    probe.dst += QStringLiteral(".part");
+    probe.dst = partialPathFor(task.dst);
     test.check(!TransferManagerTestAccess::reserve(manager, probe),
                "rename must reserve the new temporary path");
     TransferManagerTestAccess::release(manager, task.taskId);
@@ -3433,7 +3433,7 @@ OPENSCP_TEST(testLocalMoveCleanupRecognizesPathsAndTaskStates, test) {
         TransferManager manager;
         TransferTask cleanup = move;
         cleanup.src = type == TransferTask::Type::Download
-                          ? source + QStringLiteral(".part")
+                          ? partialPathFor(source)
                           : source;
         TransferTask user = cleanup;
         user.taskId = 2;
@@ -3569,17 +3569,16 @@ OPENSCP_TEST(testLocalMoveCleanupIndexTracksRenamedDestinations, test) {
         move.src = source;
         return TransferManagerTestAccess::hasLocalSourceUser(manager, move);
     };
-    test.check(blocked(original) && blocked(original + QStringLiteral(".part")),
+    test.check(blocked(original) && blocked(partialPathFor(original)),
                "a download must index both original publication paths");
     std::string error;
     test.check(TransferManagerTestAccess::reserve(manager, download) &&
                    TransferManagerTestAccess::rename(manager, download, error),
                "tracked download should reserve a renamed destination");
     test.check(download.dst == directory.filePath("file (1).dat") &&
-                   !blocked(original) &&
-                   !blocked(original + QStringLiteral(".part")) &&
+                   !blocked(original) && !blocked(partialPathFor(original)) &&
                    blocked(download.dst) &&
-                   blocked(download.dst + QStringLiteral(".part")),
+                   blocked(partialPathFor(download.dst)),
                "renaming must move both memberships without leaving old users");
     TransferManagerTestAccess::release(manager, id);
     manager.removeTask(id);
@@ -5282,7 +5281,7 @@ OPENSCP_TEST(testRemovingSelectedTasksKeepsRunningWork, test) {
 OPENSCP_TEST(testRemovingTaskCanDeletePartialData, test) {
     TemporaryDir root;
     const QString destination = root.filePath("partial.dat");
-    QFile partial(destination + QStringLiteral(".part"));
+    QFile partial(partialPathFor(destination));
     test.check(partial.open(QIODevice::WriteOnly),
                "partial-data fixture should be writable");
     partial.write("partial");
@@ -5296,7 +5295,7 @@ OPENSCP_TEST(testRemovingTaskCanDeletePartialData, test) {
     manager.enqueueDownload(QStringLiteral("/remote/partial.dat"), destination);
     manager.removeTask(1, true);
     test.check(manager.tasksSnapshot().isEmpty() &&
-                   !QFile::exists(destination + QStringLiteral(".part")),
+                   !QFile::exists(partialPathFor(destination)),
                "removing a task with partial data should delete both");
     test.check(removedSignals == 1,
                "removing a task should emit its granular removal");
@@ -5315,7 +5314,7 @@ OPENSCP_TEST(testRemovingTaskPreservesActivePartialData, test) {
         QStringLiteral("/remote/active"), destination, batch);
     test.check(waitUntil([&] { return probe->gets.load() == 1; }),
                "the active download should own its partial path");
-    QFile partial(destination + QStringLiteral(".part"));
+    QFile partial(partialPathFor(destination));
     test.check(partial.open(QIODevice::WriteOnly),
                "the active partial fixture should be writable");
     partial.write("active download");
@@ -5382,7 +5381,7 @@ OPENSCP_TEST(testRemovingUploadCanQueueRemotePartialCleanup, test) {
     test.check(
         queued.size() == 1 &&
             queued.front().type == TransferTask::Type::DeleteRemoteFile &&
-            queued.front().dst == QStringLiteral("/remote/upload.part"),
+            queued.front().dst == QStringLiteral("/remote/upload.openscp-part"),
         "removing an upload with partial data should queue remote cleanup");
 
     RemotePartialCleanupClient baseClient(probe);
@@ -5396,8 +5395,8 @@ OPENSCP_TEST(testRemovingUploadCanQueueRemotePartialCleanup, test) {
                "remote partial cleanup should execute through a worker");
     std::lock_guard<std::mutex> lock(probe->mutex);
     test.check(probe->removedPaths.size() == 1 &&
-                   probe->removedPaths.front() == "/remote/upload.part",
-               "remote cleanup should target the deterministic .part path");
+                   probe->removedPaths.front() == "/remote/upload.openscp-part",
+               "remote cleanup should target the deterministic partial path");
 }
 
 OPENSCP_TEST(testRemovingUploadsQueuesTheirCleanupsAtOnce, test) {
@@ -5422,7 +5421,7 @@ OPENSCP_TEST(testRemovingUploadsQueuesTheirCleanupsAtOnce, test) {
 OPENSCP_TEST(testRemovingDownloadKeepsAnotherDownloadsPartial, test) {
     TemporaryDir root;
     const QString destination = root.filePath("shared.dat");
-    QFile partial(destination + QStringLiteral(".part"));
+    QFile partial(partialPathFor(destination));
     test.check(partial.open(QIODevice::WriteOnly),
                "partial-data fixture should be writable");
     partial.write("queued download");
@@ -5443,12 +5442,12 @@ OPENSCP_TEST(testRemovingDownloadKeepsAnotherDownloadsPartial, test) {
 }
 
 OPENSCP_TEST(testRemovingADownloadWithALongNameDeletesItsPartial, test) {
-    // A name with no room for ".part" gets a shorter partial file from the
+    // A name with no room for the suffix gets a shorter partial file from the
     // core, which the queue must name the same way to delete it.
     TemporaryDir root;
     const QString destination = root.filePath(QString(252, QLatin1Char('n')));
     QFile partial(partialPathFor(destination));
-    test.check(partial.fileName() != destination + QStringLiteral(".part") &&
+    test.check(!partial.fileName().startsWith(destination) &&
                    partial.open(QIODevice::WriteOnly),
                "the partial file of a long name should be created");
     partial.close();
@@ -5465,7 +5464,7 @@ OPENSCP_TEST(testRemovingADownloadWithALongNameDeletesItsPartial, test) {
 OPENSCP_TEST(testRemovingFinishedTasksLeavesPartialFilesAlone, test) {
     TemporaryDir root;
     const QString destination = root.filePath("done.dat");
-    QFile partial(destination + QStringLiteral(".part"));
+    QFile partial(partialPathFor(destination));
     test.check(partial.open(QIODevice::WriteOnly),
                "partial-data fixture should be writable");
     partial.close();
@@ -5510,32 +5509,15 @@ OPENSCP_TEST(testRemovingUploadKeepsPartialFilesItDoesNotOwn, test) {
     test.check(manager.tasksSnapshot().size() == 1,
                "an upload that never writes a partial file should not queue "
                "its cleanup");
-
-    // WebDAV has its own suffix, so a file called "report.part" is not one of
-    // its partial files.
-    manager.setSessionIdentity(QStringLiteral("webdav-session"));
-    manager.setConnectionFactory(
-        {}, openscp::uploadPartialSuffix(openscp::Protocol::WebDav, {}));
-    batch.sessionKey = QStringLiteral("webdav-session");
-    const quint64 webDavUpload = manager.enqueueUpload(
-        QStringLiteral("/local/report"), QStringLiteral("/report"), batch);
-    manager.removeTask(webDavUpload, true);
-    const auto withCleanup = manager.tasksSnapshot();
-    test.check(
-        withCleanup.size() == 2 &&
-            withCleanup.back().type == TransferTask::Type::DeleteRemoteFile &&
-            withCleanup.back().dst == QStringLiteral("/report.openscp-part"),
-        "the cleanup of a WebDAV upload should name its own partial "
-        "file");
 }
 
 OPENSCP_TEST(testRestoredUploadsKnowTheirPartialFiles, test) {
     // They can be removed before their site connects, when the queue does not
-    // know its protocol: "/report.part" would be someone's file.
+    // know its protocol.
     TemporaryDir root;
     const QString queuePath = root.filePath("transfer-queue-v1.json");
     const std::array<std::pair<QString, std::string_view>, 3> sites{{
-        {QStringLiteral("webdav"), "webdav-suffix"},
+        {QStringLiteral("other"), "-other-suffix"},
         {QStringLiteral("scp"), ""},
         {QStringLiteral("sftp"), openscp::kPartialSuffix},
     }};
@@ -5566,8 +5548,8 @@ OPENSCP_TEST(testRestoredUploadsKnowTheirPartialFiles, test) {
     for (const auto &task : restored.tasksSnapshot())
         cleaned.push_back(task.sessionKey + task.dst);
     test.check(cleaned ==
-                   QStringList{QStringLiteral("webdav/reportwebdav-suffix"),
-                               QStringLiteral("sftp/report.part")},
+                   QStringList{QStringLiteral("other/report-other-suffix"),
+                               QStringLiteral("sftp/report.openscp-part")},
                "each upload should clean up the partial file its site makes: " +
                    cleaned.join(QLatin1Char(' ')).toStdString());
 }

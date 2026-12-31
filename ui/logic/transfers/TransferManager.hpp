@@ -220,7 +220,7 @@ class TransferManager : public QObject {
     std::unordered_map<quint64, std::unordered_set<quint64>>
         dependentsByTaskId_;
     std::unordered_map<quint64, std::unordered_set<quint64>> batchWaitersById_;
-    // Includes upload sources and local destinations (including .part).
+    // Includes upload sources and local destinations (with partial files).
     // Only transfer-phase tasks are indexed. Phase changes and renames update
     // membership; status and active ownership are checked at lookup.
     std::unordered_map<std::string, std::unordered_set<quint64>>

@@ -321,16 +321,19 @@ inline ScpTransferMode scpTransferModeFromStorageName(const std::string &raw) {
                                     : ScpTransferMode::Auto;
 }
 
-inline constexpr std::string_view kPartialSuffix = ".part";
+// What an unfinished transfer adds to the name of its destination, until it is
+// renamed into place. It names OpenSCP because other programs, such as
+// Transmission, keep their unfinished files as ".part", which a transfer would
+// replace. Nextcloud also refuses names that end in ".part".
+inline constexpr std::string_view kPartialSuffix = ".openscp-part";
 
-// What an unfinished upload adds to the name of its destination, until it is
-// renamed into place. Classic SCP writes the destination itself, so it has
-// none, and Nextcloud refuses names that end in ".part".
+// The suffix of an upload. Classic SCP writes the destination itself, so it
+// has none.
 inline constexpr std::string_view uploadPartialSuffix(Protocol protocol,
                                                       ScpTransferMode scpMode) {
     if (protocol == Protocol::Scp && scpMode == ScpTransferMode::ScpOnly)
         return {};
-    return protocol == Protocol::WebDav ? ".openscp-part" : kPartialSuffix;
+    return kPartialSuffix;
 }
 
 // The file an unfinished transfer writes, "<destination><suffix>". Most file

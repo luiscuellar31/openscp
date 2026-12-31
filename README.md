@@ -22,7 +22,7 @@ Windows.
   and SCP only; see the
   [protocol matrix](docs/PLATFORM_COMPATIBILITY.md#protocol-availability-by-build).
 - **Transfers:** a persistent queue with parallel workers, pause, resume,
-  retry, conflict policies, bandwidth limits, and resumable `.part` files.
+  retry, conflict policies, bandwidth limits, and resumable partial files.
 - **Saved sites:** passwords kept in the Keychain on macOS, Secret
   Service/libsecret on Linux, and with DPAPI encryption on Windows.
 - **Server identity:** SSH host keys are checked against `known_hosts`. OpenSCP

@@ -3464,7 +3464,8 @@ bool Libssh2SftpClient::get(
         }
         if (offset > 0 && hasTotal && offset > total) {
             if (policy == TransferIntegrityPolicy::Required) {
-                err = "Invalid resume: local .part is larger than remote file";
+                err = "Invalid resume: local partial file is larger than "
+                      "remote file";
                 return false;
             }
             offset = 0; // fallback: restart from scratch
@@ -3513,7 +3514,7 @@ bool Libssh2SftpClient::get(
         libssh2_sftp_seek64(rh.get(), static_cast<libssh2_uint64_t>(offset));
     }
 
-    // Open local .part for writing
+    // Open local partial file for writing
     std::string openError;
     UniqueFile localFile(localfiles::openRegularFileForWrite(
         localPart,
@@ -3523,7 +3524,7 @@ bool Libssh2SftpClient::get(
     if (!localFile) {
         const int nativeError = errno;
         err = openError.empty()
-                  ? "Could not open local file (.part) for writing"
+                  ? "Could not open local partial file for writing"
                   : openError;
         setLastOperationError(RemoteErrorKind::LocalIo, err, nativeError);
         return false;
@@ -3595,8 +3596,8 @@ bool Libssh2SftpClient::get(
         const bool remoteChanged = (hasTotal && done != total) ||
                                    (hasAfter && remote_file_changed(st, after));
         if (remoteChanged) {
-            // The .part mixes versions of the file, so a retry must start
-            // over. The change is usually brief, so the queue may retry.
+            // The partial file mixes versions, so a retry must start over.
+            // The change is usually brief, so the queue may retry.
             err = "Remote file changed during download (size or modification "
                   "time differs)";
             localFile.reset();
@@ -3612,7 +3613,7 @@ bool Libssh2SftpClient::get(
                                   localFileDurability_)) {
         const int nativeError = errno;
         localFile.reset();
-        err = std::string("Could not sync local file (.part): ") + syncErr;
+        err = std::string("Could not sync local partial file: ") + syncErr;
         setLastOperationError(RemoteErrorKind::LocalIo, err, nativeError);
         return false;
     }
@@ -3679,7 +3680,7 @@ bool Libssh2SftpClient::put(
     }
     const std::size_t total = static_cast<std::size_t>(localSize);
 
-    // Resume against remote .part; finalize with a remote rename.
+    // Resume against the remote partial file; finalize with a remote rename.
     std::uint64_t startOffset = 0;
     if (resume) {
         LIBSSH2_SFTP_ATTRIBUTES stR{};
@@ -3697,7 +3698,8 @@ bool Libssh2SftpClient::put(
     if (startOffset > 0 && startOffset > localSize) {
         if (policy == TransferIntegrityPolicy::Required) {
             localFile.reset();
-            err = "Invalid resume: remote .part is larger than local file";
+            err = "Invalid resume: remote partial file is larger than local "
+                  "file";
             return false;
         }
         startOffset = 0;
@@ -3743,7 +3745,7 @@ bool Libssh2SftpClient::put(
         }
     }
 
-    // The .part stays private while it is written; the local file's own
+    // The partial file stays private while it is written; the local file's own
     // permissions and date are applied just before it replaces the
     // destination.
     LIBSSH2_SFTP_ATTRIBUTES finalAttributes{};
@@ -3766,7 +3768,7 @@ bool Libssh2SftpClient::put(
         flags, 0600, LIBSSH2_SFTP_OPENFILE));
     if (!wh) {
         localFile.reset();
-        err = "Could not open remote (.part) for writing";
+        err = "Could not open remote partial file for writing";
         return false;
     }
 
@@ -3875,11 +3877,11 @@ bool Libssh2SftpClient::put(
     }
 
     // Some servers report a failed write only when the handle closes, as NFS
-    // or a quota can; the .part must not replace the destination then.
+    // or a quota can; the partial file must not replace the destination then.
     if (wh.close() != 0) {
         const bool canceledNow = (shouldCancel && shouldCancel());
         err = canceledNow ? "Canceled by user"
-                          : "Could not close remote (.part) after writing";
+                          : "Could not close remote partial file after writing";
         const RemoteError structuredFailure =
             classifyStructuredFailure(err, false);
         localFile.reset();
@@ -3954,9 +3956,7 @@ bool Libssh2SftpClient::put(
     InterruptHold hold(*this);
     if (!rename_remote(session_, sftp_, remotePart, remote, true, &rnErr,
                        [&hold] { hold.engage(); })) {
-        err =
-            std::string("Could not finalize upload (.part -> destination): ") +
-            rnErr;
+        err = std::string("Could not finalize upload: ") + rnErr;
         return false;
     }
 

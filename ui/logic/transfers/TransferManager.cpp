@@ -2799,8 +2799,8 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
     // A retry continues the partial data of the run, unless the data is what
     // failed. A run that the connection stopped before it moved anything
     // keeps the partial data of an earlier one; after any other failure the
-    // next run starts over, since resuming may be what failed, as with a .part
-    // larger than the file it continues.
+    // next run starts over, since resuming may be what failed, as with a
+    // partial file larger than the one it continues.
     auto markError = [&](const QString &reason, bool resumable,
                          bool connectionLost) {
         std::lock_guard<std::mutex> lock(mtx_);

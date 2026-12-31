@@ -24,7 +24,7 @@ funciona en macOS, Linux y Windows.
   [matriz de protocolos](docs/PLATFORM_COMPATIBILITY.md#protocol-availability-by-build).
 - **Transferencias:** cola persistente con transferencias en paralelo, pausa,
   reanudación, reintentos, políticas de conflicto, límites de ancho de banda y
-  archivos `.part` reanudables.
+  archivos parciales reanudables.
 - **Sitios guardados:** contraseñas en el Keychain de macOS, en Secret
   Service/libsecret en Linux y con cifrado DPAPI en Windows.
 - **Identidad del servidor:** las claves SSH se comprueban con `known_hosts`.

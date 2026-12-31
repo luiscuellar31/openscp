@@ -1394,8 +1394,8 @@ OPENSCP_TEST(testWebDavDownloadsKeepTheBytesTheServerSent, test) {
 
 #ifndef _WIN32
 OPENSCP_TEST(testWebDavDownloadsToANameAtTheLengthLimit, test) {
-    // With ".part" added, a name of 251 to 255 bytes passed the limit of a
-    // name, so its download failed at once.
+    // With the suffix of its partial file added, a name near the limit passed
+    // it, so its download failed at once.
     const std::string multistatus =
         "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\"><d:response>"
         "<d:href>/</d:href><d:propstat><d:prop><d:resourcetype>"

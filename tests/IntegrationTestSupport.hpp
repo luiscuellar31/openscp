@@ -308,9 +308,10 @@ inline void runManagedFilesContract(
                    preserved == "keep existing destination",
                message("an immediately canceled download must preserve the "
                        "destination"));
-    test.check(std::filesystem::exists(canceledDownload.string() + ".part"),
-               message("an immediately canceled download should retain its "
-                       "partial file"));
+    test.check(
+        std::filesystem::exists(partialPathFor(canceledDownload.string())),
+        message("an immediately canceled download should retain its "
+                "partial file"));
 
     test.check(writeFile(boundaryCanceledDownload, "keep boundary destination"),
                message("should prepare a late-cancel destination"));
@@ -332,7 +333,8 @@ inline void runManagedFilesContract(
                message("a late-canceled download must preserve the "
                        "destination"));
     test.check(
-        std::filesystem::exists(boundaryCanceledDownload.string() + ".part"),
+        std::filesystem::exists(
+            partialPathFor(boundaryCanceledDownload.string())),
         message("a late-canceled download should retain its partial file"));
 
     std::atomic<bool> cancelFinishedUpload{false};
@@ -487,7 +489,7 @@ inline void checkFtpReplacesExistingFiles(openscp::RemoteClient &client,
         "FTP: an upload should replace an existing file: ", error);
     bool isDirectory = false;
     error.clear();
-    test.check(!client.exists(remotePath + ".part", isDirectory, error) &&
+    test.check(!client.exists(partialPathFor(remotePath), isDirectory, error) &&
                    error.empty(),
                "FTP: an upload that replaces a file should leave no partial "
                "file");
