@@ -458,6 +458,39 @@ QString newEntryProblem(const QString &path, const QString &problem) {
     return problem;
 }
 
+QString storedLocalName(const QFileInfo &info) {
+    QString name = info.fileName();
+#ifdef Q_OS_LINUX
+    // Linux has no call for the stored name, so it is looked for in the
+    // folder. Most volumes there distinguish case, so the folder is read only
+    // if the name also exists with its case swapped, as on exFAT or a network
+    // share. FAT ignores the case of ASCII letters only.
+    const QDir folder = info.dir();
+    QString swapped = name;
+    for (QChar &letter : swapped) {
+        if (letter.unicode() < 0x80)
+            letter = letter.isLower() ? letter.toUpper() : letter.toLower();
+    }
+    const bool hasLetters = name.toLower() != name.toUpper();
+    if (!hasLetters || !localEntryExists(folder.filePath(swapped)))
+        return name;
+    const QStringList entries = folder.entryList(
+        QDir::AllEntries | QDir::Hidden | QDir::System, QDir::Unsorted);
+    if (entries.contains(name))
+        return name;
+    for (const QString &entry : entries) {
+        if (entry.compare(name, Qt::CaseInsensitive) == 0)
+            return entry;
+    }
+    return name;
+#else
+    const QString stored =
+        QString::fromStdString(openscp::localfiles::localEntryName(
+            info.absoluteFilePath().toStdString()));
+    return stored.isEmpty() ? name : stored;
+#endif
+}
+
 LocalRenameResult renameLocalEntry(const QString &sourcePath,
                                    const QString &targetPath, QString *error) {
     std::error_code nativeError;
@@ -1461,9 +1494,7 @@ QVector<LocalFsPair> buildLocalDestinationPairsWithOverwritePrompt(
             continue;
         }
         const QFileInfo targetInfo(targetPath);
-        const QString existing = isLocalLink(targetInfo)
-                                     ? targetPath
-                                     : localCanonicalPath(targetInfo);
+        const QString existing = storedLocalName(targetInfo);
         const bool replace =
             localEntryExists(targetPath) && !replaced.contains(existing);
         if (replace) {

@@ -32,6 +32,10 @@ bool createLocalFolder(const QString &path, QString *error = nullptr);
 // there is a plainer reason.
 QString newEntryProblem(const QString &path, const QString &problem);
 
+// The name the disk keeps for the entry that `info` names. A volume that
+// ignores case can keep another one, as "Makefile" for "makefile".
+QString storedLocalName(const QFileInfo &info);
+
 enum class LocalRenameResult { Moved, CrossDevice, Failed };
 
 // Attempts only the filesystem's native rename operation. Callers can choose

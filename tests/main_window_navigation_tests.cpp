@@ -1465,6 +1465,19 @@ OPENSCP_TEST(testLocalDropsAskBeforeReplacingWhatIsThere, test) {
     drop(parts.leftView, twins);
     test.check(onlyFirstCopied() && prompts.size() == 1,
                "agreeing to replace a file should cover one copy");
+
+    // These two have one target only on a disk that ignores case. The second
+    // file replaced the first there on Linux.
+    lastActionCell(window)->setContent({}, {});
+    const QString upper = root.filePath(QStringLiteral("one/TWIN.txt"));
+    test.check(write(upper, "upper"), "the case of a name should change");
+    drop(parts.leftView, {upper, twins[1]});
+    test.check(
+        openscp::testsupport::waitUntil([&] {
+            return lastAction(window).startsWith(QStringLiteral("Copied"));
+        }) &&
+            read(root.filePath(QStringLiteral("left/TWIN.txt"))) == "upper",
+        "a file should not replace one that differs in case");
 }
 
 OPENSCP_TEST(testPanelsRefuseDragsWithoutLocalFiles, test) {

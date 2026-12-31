@@ -330,16 +330,16 @@ together. Conflict renaming checks and reserves the same pair. Local reservation
 keys conservatively normalize Unicode and fold case on every volume, including
 for upload sources; this may serialize case-distinct local names on a
 case-sensitive volume. Remote keys retain case. A download whose destination
-exists only under another spelling (`localEntryName`), as when two remote names
-that differ in case meet in one file on a volume that ignores case, takes a free
-name whatever the conflict policy. A download fails instead when a folder named
+exists only under another spelling (`storedLocalName()`), as when two remote
+names that differ in case meet in one file on a volume that ignores case, takes
+a free name whatever the conflict policy. A download fails instead when a folder named
 after its remote path exists only under another spelling, so that two remote
 folders that differ in case never merge into one. That includes a folder that
 was already there, which nothing tells from one another remote folder made,
 and the folder chosen to download into when it has a remote folder's name.
-Linux has no call for the stored name, so there both checks read the folder
-instead, but only if the name also exists with its case swapped, as on FAT,
-exFAT or CIFS volumes. `ConflictCoordinator` asks about one conflict of
+Linux has no call for the stored name, so `storedLocalName()` reads the folder
+there, but only if the name also exists with its case swapped, as on FAT, exFAT
+or CIFS volumes. `ConflictCoordinator` asks about one conflict of
 a batch at a time; the queue reads and sets a batch's policy under a lock that
 a prompt does not hold, so it never waits for the user. A batch starts with the
 policy in Settings, from `storedExistingFilePolicy()`; a synchronization, and a
@@ -554,10 +554,12 @@ the drop is over, since a dialog during it would hold the application the
 files come from. Replacing a folder replaces it whole, so it has its own
 question, also after an "Overwrite all" for files. Each `LocalFsPair` carries
 the answer, so an entry that shows up at the destination later is kept, and that
-copy fails. It also fails when it cannot read something, such as a folder without
-permission or a name that Qt cannot write. A move to another disk deletes the
-source only if nothing was added or changed there since the copy read it;
-otherwise all of it stays.
+copy fails. One answer never covers two copies: the second of two sources with
+one target, as "Makefile" and "makefile" have on a volume that ignores case,
+fails instead of replacing the first. A copy also fails when it cannot read
+something, such as a folder without permission or a name that Qt cannot write. A
+move to another disk deletes the source only if nothing was added or changed
+there since the copy read it; otherwise all of it stays.
 
 Every local deletion goes through `removeLocalEntry()`, the last barrier if a
 command is ever handed the wrong path. It refuses a path that is not absolute, a

@@ -167,35 +167,9 @@ QString numberedRemotePath(const QString &path, int suffix) {
 // spelled. Names that differ only in Unicode normalization count as the same
 // name.
 bool existsUnderAnotherName(const QFileInfo &info) {
-    if (!info.exists())
-        return false;
-#ifdef Q_OS_LINUX
-    // Linux has no call for the stored name, so it is looked for in the
-    // folder. Most volumes there distinguish case, so the folder is read only
-    // if the name also exists with its case swapped, as on exFAT or a network
-    // share. FAT ignores the case of ASCII letters only.
-    const QDir folder = info.dir();
-    const QString name = info.fileName();
-    QString swapped = name;
-    for (QChar &letter : swapped) {
-        if (letter.unicode() < 0x80)
-            letter = letter.isLower() ? letter.toUpper() : letter.toLower();
-    }
-    const bool hasLetters = name.toLower() != name.toUpper();
-    if (!hasLetters || !folder.exists(swapped))
-        return false;
-    const QStringList entries = folder.entryList(
-        QDir::AllEntries | QDir::Hidden | QDir::System, QDir::Unsorted);
-    return !entries.contains(name) &&
-           entries.contains(name, Qt::CaseInsensitive);
-#else
-    const QString actual =
-        QString::fromStdString(openscp::localfiles::localEntryName(
-            info.absoluteFilePath().toStdString()));
-    return !actual.isEmpty() &&
-           actual.normalized(QString::NormalizationForm_C) !=
+    return info.exists() &&
+           storedLocalName(info).normalized(QString::NormalizationForm_C) !=
                info.fileName().normalized(QString::NormalizationForm_C);
-#endif
 }
 
 // The folder of a download's destination that exists only under another

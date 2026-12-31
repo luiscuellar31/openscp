@@ -235,15 +235,20 @@ jobs:
       - name: Test (quick, no integration)
         run: ctest --test-dir build --output-on-failure -LE integration
 
-      - name: Test downloads to a disk that ignores case
+      - name: Test copies to a disk that ignores case
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           truncate -s 32M fat.img
           mkfs.vfat fat.img
           mkdir fat
           sudo mount -o "loop,utf8,uid=$(id -u)" fat.img fat
-          TMPDIR="$PWD/fat" build/tests/openscp_transfer_manager_tests \
+          export TMPDIR="$PWD/fat"
+          build/tests/openscp_transfer_manager_tests \
             testDownloadsWhoseNamesDifferOnlyInCaseKeepBothFiles \
             testDownloadsIntoFoldersThatDifferOnlyInCaseStayApart
+          build/tests/openscp_main_window_navigation_tests \
+            testLocalDropsAskBeforeReplacingWhatIsThere
 
   pr-main-integration:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
