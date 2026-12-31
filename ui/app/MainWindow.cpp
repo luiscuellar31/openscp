@@ -870,10 +870,11 @@ void MainWindow::initializeRuntimeState() {
     }
     initializeSyncCoordinator();
 
-    // Startup cleanup (deferred): remove old staging batches if
-    // autoCleanStaging is enabled
+    // Startup cleanup (deferred): remove what has expired, and old staging
+    // batches if autoCleanStaging is enabled
     QTimer::singleShot(0, this, [] {
         openscpui::AppSettings settings;
+        openscpui::removeExpiredInsecureTransportConfirmations(settings);
         const bool autoClean =
             settings.value(openscpui::settingskeys::kAutoCleanStaging, true)
                 .toBool();

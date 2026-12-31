@@ -631,8 +631,10 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
                    : (unverifiedTls ? QStringLiteral("tls-unverified")
                                     : QStringLiteral("ssh-unverified")));
     const QString allowKey =
-        QString("Security/insecureTransportConfirmedUntilUtc/%1/%2:%3")
-            .arg(riskKey, hostKey, QString::number(static_cast<int>(opt.port)));
+        QStringLiteral("%1/%2/%3:%4")
+            .arg(QLatin1String(
+                     openscpui::settingskeys::kInsecureTransportConfirmations),
+                 riskKey, hostKey, QString::number(static_cast<int>(opt.port)));
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     openscpui::AppSettings settings;
     const qint64 allowedUntil = settings.value(allowKey, 0).toLongLong();

@@ -67,6 +67,10 @@ inline constexpr char kFingerprintHex[] = "Security/fpHex";
 // Group of TLS public key pins trusted for connections without certificate
 // verification, keyed by protocol, host and port.
 inline constexpr char kTlsKeyPins[] = "Security/tlsKeyPins";
+// Group of the moments until which the warning about an insecure connection
+// stays accepted, keyed by risk, host and port.
+inline constexpr char kInsecureTransportConfirmations[] =
+    "Security/insecureTransportConfirmedUntilUtc";
 inline constexpr char kNoHostVerificationTtlMinutes[] =
     "Security/noHostVerificationTtlMin";
 inline constexpr int kDefaultNoHostVerificationTtlMinutes = 15;
@@ -127,6 +131,8 @@ QString defaultStagingRootPath();
 QString effectiveStagingRootPath(const QSettings &settings);
 // Minutes that a "no host verification" exception lasts, between 1 and 120.
 int effectiveNoHostVerificationTtlMinutes(const QSettings &settings);
+// They name servers, and do nothing once they expire.
+void removeExpiredInsecureTransportConfirmations(QSettings &settings);
 
 struct SettingsSyncResult {
     bool ok = false;

@@ -100,6 +100,8 @@ What OpenSCP saves stays until you delete it, with these exceptions:
   and the last 20 of each server.
 - A transfer leaves the saved queue when nothing is left to do for it, or when
   you remove it.
+- An accepted warning lasts 15 minutes, or what you choose in Settings, up to 2
+  hours. It is deleted the next time that OpenSCP starts after that.
 - Temporary copies are deleted once they are copied to the other panel. Any
   others, such as those of a canceled drag or those dropped on another
   application, which may read them later, are deleted when OpenSCP starts after
@@ -131,8 +133,8 @@ you upload stays on the server until you or whoever runs it deletes it.
 - **Everything:** uninstalling OpenSCP normally keeps your data, in case you
   install it again. To delete it too, close OpenSCP and delete the files and
   folders [listed above](#where-it-is), except `known_hosts`, which other
-  programs use. Accepted warnings and the public keys of servers that you did
-  not verify are only deleted this way.
+  programs use. The public keys of servers that you did not verify are only
+  deleted this way.
   - On macOS, also delete the `OpenSCP` items in **Keychain Access**, and
     `~/Library/Preferences/io.github.luiscuellar31.openscp.plist`, where the
     system keeps the last folder chosen in a file dialog.

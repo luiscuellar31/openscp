@@ -1234,6 +1234,27 @@ OPENSCP_TEST(testStagingRootFollowsTheDownloadsFolder, test) {
 #endif
 }
 
+OPENSCP_TEST(testExpiredInsecureTransportConfirmationsAreRemoved, test) {
+    // An accepted warning kept the name of its server saved for good.
+    TemporaryDir directory;
+    QSettings settings(directory.filePath(QStringLiteral("settings.ini")),
+                       QSettings::IniFormat);
+    const QString group =
+        QLatin1String(openscpui::settingskeys::kInsecureTransportConfirmations);
+    const QString expired = group + QStringLiteral("/ftp/old.example:21");
+    const QString current = group + QStringLiteral("/ftp/new.example:21");
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    settings.setValue(expired, now - 1);
+    settings.setValue(current, now + 3600);
+    settings.setValue(openscpui::settingskeys::kFingerprintHex, true);
+    openscpui::removeExpiredInsecureTransportConfirmations(settings);
+    test.check(!settings.contains(expired),
+               "an expired confirmation should be removed");
+    test.check(settings.contains(current) &&
+                   settings.contains(openscpui::settingskeys::kFingerprintHex),
+               "one still accepted and the other settings should stay");
+}
+
 OPENSCP_TEST(testStagingBatchRemovalTakesAnEmptyRoot, test) {
     TemporaryDir directory;
     const QString root =

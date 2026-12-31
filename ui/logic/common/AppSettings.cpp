@@ -1,6 +1,7 @@
 #include "logic/common/AppSettings.hpp"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -99,6 +100,18 @@ int effectiveNoHostVerificationTtlMinutes(const QSettings &settings) {
                              settingskeys::kDefaultNoHostVerificationTtlMinutes)
                       .toInt(),
                   120);
+}
+
+void removeExpiredInsecureTransportConfirmations(QSettings &settings) {
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    settings.beginGroup(
+        QLatin1String(settingskeys::kInsecureTransportConfirmations));
+    const QStringList keys = settings.allKeys();
+    for (const QString &key : keys) {
+        if (settings.value(key).toLongLong() <= now)
+            settings.remove(key);
+    }
+    settings.endGroup();
 }
 
 AppSettings::AppSettings(Store store)
