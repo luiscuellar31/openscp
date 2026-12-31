@@ -9,6 +9,7 @@
 #include "logic/transfers/TransferPresentation.hpp"
 #include "widgets/common/HeaderColumnMenu.hpp"
 #include "widgets/common/PaletteIcon.hpp"
+#include "widgets/common/StretchedColumns.hpp"
 #include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/platform/PlatformPathActions.hpp"
 
@@ -867,8 +868,6 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     table_->verticalHeader()->setDefaultSectionSize(
         2 * table_->fontMetrics().height() + 8);
     table_->horizontalHeader()->setSectionResizeMode(
-        TransferTaskTableModel::ColName, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(
         TransferTaskTableModel::ColStatus, QHeaderView::ResizeToContents);
     table_->horizontalHeader()->setSectionResizeMode(
         TransferTaskTableModel::ColProgress, QHeaderView::Fixed);
@@ -881,14 +880,12 @@ TransferQueueDialog::TransferQueueDialog(TransferManager *mgr, QWidget *parent)
     table_->horizontalHeader()->setSectionResizeMode(
         TransferTaskTableModel::ColType, QHeaderView::ResizeToContents);
     table_->horizontalHeader()->setSectionResizeMode(
-        TransferTaskTableModel::ColSource, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(
-        TransferTaskTableModel::ColDestination, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(
         TransferTaskTableModel::ColAttempts, QHeaderView::ResizeToContents);
-    table_->horizontalHeader()->setSectionResizeMode(
-        TransferTaskTableModel::ColError, QHeaderView::Stretch);
-    table_->setColumnWidth(TransferTaskTableModel::ColName, 190);
+    openscpui::stretchColumns(table_->horizontalHeader(),
+                              {TransferTaskTableModel::ColName,
+                               TransferTaskTableModel::ColSource,
+                               TransferTaskTableModel::ColDestination,
+                               TransferTaskTableModel::ColError});
     table_->setColumnWidth(TransferTaskTableModel::ColProgress,
                            kProgressColumnWidthPx);
 

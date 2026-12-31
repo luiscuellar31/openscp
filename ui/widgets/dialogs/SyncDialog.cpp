@@ -7,6 +7,7 @@
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "widgets/common/Appearance.hpp"
+#include "widgets/common/StretchedColumns.hpp"
 
 #include <QAbstractItemView>
 #include <QAbstractTableModel>
@@ -453,9 +454,6 @@ void SyncDialog::buildUi() {
     previewTable_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft |
                                                            Qt::AlignVCenter);
     previewTable_->horizontalHeader()->setHighlightSections(false);
-    previewTable_->horizontalHeader()->setStretchLastSection(true);
-    previewTable_->horizontalHeader()->setSectionResizeMode(
-        SyncComparisonTableModel::PathColumn, QHeaderView::Stretch);
     previewTable_->horizontalHeader()->setSectionResizeMode(
         SyncComparisonTableModel::SourceColumn, QHeaderView::ResizeToContents);
     previewTable_->horizontalHeader()->setSectionResizeMode(
@@ -463,6 +461,9 @@ void SyncDialog::buildUi() {
         QHeaderView::ResizeToContents);
     previewTable_->horizontalHeader()->setSectionResizeMode(
         SyncComparisonTableModel::ActionColumn, QHeaderView::ResizeToContents);
+    openscpui::stretchColumns(previewTable_->horizontalHeader(),
+                              {SyncComparisonTableModel::PathColumn,
+                               SyncComparisonTableModel::ReasonColumn});
     root->addWidget(previewTable_, 1);
 
     buttonBox_ = new QDialogButtonBox(

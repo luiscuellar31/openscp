@@ -511,6 +511,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/common/PaletteIcon.cpp
     ui/widgets/common/StatusCell.hpp
     ui/widgets/common/StatusCell.cpp
+    ui/widgets/common/StretchedColumns.hpp
+    ui/widgets/common/StretchedColumns.cpp
     ui/widgets/common/TwoLineItemDelegate.hpp
     ui/widgets/common/TwoLineItemDelegate.cpp
     ui/widgets/common/FocusTraversalController.hpp

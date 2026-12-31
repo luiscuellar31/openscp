@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QEvent>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLayoutItem>
 #include <QLineEdit>
@@ -136,6 +137,29 @@ OPENSCP_TEST(testComparisonShowsTimesAsThePanels, test) {
                    shown.contains(QStringLiteral("56")),
                "a time should read as in the panels, with its seconds: " +
                    shown.toStdString());
+}
+
+// In a small window, only their first letter was left.
+OPENSCP_TEST(testThePathsCanBeReadInASmallWindow, test) {
+    SyncDialog dialog;
+    dialog.setSnapshots(snapshotWith(QStringLiteral("a.dat"), 0), {});
+    dialog.resize(300, 300);
+    dialog.show();
+    const auto *table = dialog.findChild<QTableView *>();
+    test.check(waitUntil([&] {
+                   return table->model()->rowCount() > 0 &&
+                          table->columnWidth(0) == 150;
+               }),
+               "the table should scroll sideways instead: " +
+                   std::to_string(table->columnWidth(0)));
+    dialog.resize(1600, 600);
+    test.check(waitUntil([&] {
+                   return table->columnWidth(0) > 150 &&
+                          table->horizontalHeader()->length() ==
+                              table->viewport()->width();
+               }),
+               "with room, they should take it: " +
+                   std::to_string(table->columnWidth(0)));
 }
 
 OPENSCP_TEST(testPreviewToolTipShowsNamesAsText, test) {

@@ -741,36 +741,70 @@ OPENSCP_TEST(testColumnsFitOnlyTheRowsOnScreen, test) {
     auto *table = dialog.findChild<QTableView *>();
     test.check(!table->horizontalHeader()->highlightSections(),
                "the titles over a chosen row should not turn bold");
-    // Names stretch; fitting them to their text shows how the columns that
-    // fit theirs are measured, with a row long enough to tell.
-    table->horizontalHeader()->setSectionResizeMode(
-        kNameColumn, QHeaderView::ResizeToContents);
+    // What the columns that fit their text ask for. The names stretch, but one
+    // of them is long enough to tell which rows were measured.
+    const auto fittedWidth = [table] {
+        return static_cast<const QAbstractItemView *>(table)->sizeHintForColumn(
+            kNameColumn);
+    };
     const int longWidth = table->fontMetrics().horizontalAdvance(longName);
     flushUiEvents();
-    test.check(table->columnWidth(kNameColumn) < longWidth,
+    test.check(fittedWidth() < longWidth,
                "a hidden queue should not measure its rows");
 
     dialog.show();
     flushUiEvents();
-    test.check(table->columnWidth(kNameColumn) < longWidth,
+    test.check(fittedWidth() < longWidth,
                "a column should not fit a row off screen");
 
     table->scrollTo(table->model()->index(kLongRow, kNameColumn),
                     QAbstractItemView::PositionAtCenter);
     manager.pauseTask(ids[kLongRow]);
     flushUiEvents();
-    test.check(table->columnWidth(kNameColumn) >= longWidth,
+    test.check(fittedWidth() >= longWidth,
                "a column should fit the rows on screen");
 
     dialog.hide();
     table->scrollToTop();
     dialog.show();
     flushUiEvents();
-    test.check(table->columnWidth(kNameColumn) < longWidth,
+    test.check(fittedWidth() < longWidth,
                "showing the queue again should fit the rows then on screen");
 
     openscpui::AppSettings().remove(
         openscpui::settingskeys::kTransferQueueHeaderState);
+}
+
+// With every column shown, or in a small window, only their icons were left.
+OPENSCP_TEST(testNamesCanBeReadWithEveryColumn, test) {
+    TransferManager manager;
+    TransferQueueDialog dialog(&manager);
+    auto *table = dialog.findChild<QTableView *>();
+    constexpr int kNameColumn = 1;
+    dialog.resize(dialog.minimumSize());
+    dialog.show();
+    QApplication::processEvents();
+    const auto room = [table] {
+        return table->viewport()->width() - table->horizontalHeader()->length();
+    };
+    const int alone = table->columnWidth(kNameColumn);
+    test.check(alone > 150 && room() == 0,
+               "the names should take the room that the others leave");
+
+    for (int column = 0; column < table->model()->columnCount(); ++column)
+        table->setColumnHidden(column, false);
+    test.check(openscp::testsupport::waitUntil([&] {
+                   return table->columnWidth(kNameColumn) == 150 && room() < 0;
+               }),
+               "without room, the table should scroll instead: " +
+                   std::to_string(table->columnWidth(kNameColumn)));
+
+    dialog.resize(2400, dialog.height());
+    test.check(openscp::testsupport::waitUntil([&] {
+                   return table->columnWidth(kNameColumn) > 150 && room() == 0;
+               }),
+               "with room again, they should take it: " +
+                   std::to_string(table->columnWidth(kNameColumn)));
 }
 
 OPENSCP_TEST(benchmarkRowUpdates, test) {
