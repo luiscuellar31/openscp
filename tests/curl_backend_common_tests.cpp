@@ -1908,8 +1908,12 @@ OPENSCP_TEST(testFtpAsksTheServerForTheRootAndClosesWithoutWaiting, test) {
     test.checkWithError(rootFound && commands.size() > 1 &&
                             commands[commands.size() - 2] == "PWD",
                         "asking for the root should reach the server: ", error);
-    test.check(closing < std::chrono::seconds(5) && commands.back() == "QUIT",
+    test.check(closing < std::chrono::seconds(5),
                "closing should not wait for a silent server");
+    // libcurl 8.24 no longer sends it.
+    test.check(curl_version_info(CURLVERSION_NOW)->version_num >= 0x081800 ||
+                   commands.back() == "QUIT",
+               "closing should still say goodbye");
 }
 
 OPENSCP_TEST(testFtpFindsTheLinksThatAServerShowsAsFolders, test) {

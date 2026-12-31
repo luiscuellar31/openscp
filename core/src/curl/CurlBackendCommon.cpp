@@ -137,9 +137,9 @@ bool ensureCurlInitialized(std::string &err) {
 CurlEasySession::~CurlEasySession() {
     if (!handle_)
         return;
-    // Closing an FTP connection sends QUIT and waits for its answer, up to 30
-    // seconds when the server has gone silent. Without the reading side, it
-    // only sends it.
+    // Before libcurl 8.24, closing an FTP connection sends QUIT and waits for
+    // its answer, up to 30 seconds when the server has gone silent. Without the
+    // reading side, it only sends it.
     curl_socket_t socket = CURL_SOCKET_BAD;
     if (curl_easy_getinfo(handle_, CURLINFO_ACTIVESOCKET, &socket) ==
             CURLE_OK &&
