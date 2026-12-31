@@ -1803,8 +1803,6 @@ OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
                     form->fieldGrowthPolicy() ==
                         QFormLayout::AllNonFixedFieldsGrow &&
                     form->rowWrapPolicy() == QFormLayout::WrapLongRows &&
-                    form->labelAlignment().testFlag(Qt::AlignRight) &&
-                    form->labelAlignment().testFlag(Qt::AlignVCenter) &&
                     form->formAlignment().testFlag(Qt::AlignLeft) &&
                     form->formAlignment().testFlag(Qt::AlignTop);
 
@@ -2070,6 +2068,10 @@ OPENSCP_TEST(testSettingsLabelsAndFieldsShareAxes, test) {
     auto *sections = fixture.sections;
     auto *pages = fixture.pages;
     int sharedLabelWidth = -1;
+    // Where the system puts them, as the other forms do.
+    const Qt::Alignment labelSide = Qt::Alignment(dialog.style()->styleHint(
+                                        QStyle::SH_FormLayoutLabelAlignment)) |
+                                    Qt::AlignVCenter;
     int sharedFieldAxis = -1;
     int formLabelCount = 0;
     bool labelsShareAxis = true;
@@ -2110,9 +2112,7 @@ OPENSCP_TEST(testSettingsLabelsAndFieldsShareAxes, test) {
                     labelsShareAxis &&
                     qAbs(label->width() - sharedLabelWidth) <= 1 &&
                     label->minimumWidth() == label->maximumWidth() &&
-                    label->alignment().testFlag(Qt::AlignRight) &&
-                    label->alignment().testFlag(Qt::AlignVCenter) &&
-                    form->labelAlignment().testFlag(Qt::AlignVCenter);
+                    label->alignment() == labelSide;
                 QWidget *buddy = label->buddy();
                 labelBuddiesMatch =
                     labelBuddiesMatch && buddy &&
@@ -2134,7 +2134,6 @@ OPENSCP_TEST(testSettingsLabelsAndFieldsShareAxes, test) {
                             form->itemAt(labelRow, QFormLayout::FieldRole) &&
                         field->property("settingsFieldRole").toString() ==
                             QStringLiteral("compact") &&
-                        label->alignment().testFlag(Qt::AlignRight) &&
                         qAbs(fieldAxis - sharedFieldAxis) <= 4;
                 }
             }

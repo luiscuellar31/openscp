@@ -883,7 +883,6 @@ QFormLayout *SettingsDialog::addSection(QWidget *page,
     form->setProperty("settingsFormLayout", true);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
     form->setHorizontalSpacing(kFormSpacing);
     form->setVerticalSpacing(kFormSpacing);
@@ -968,7 +967,7 @@ void SettingsDialog::addLabeledRow(QFormLayout *target, QWidget *parent,
     auto *label = new QLabel(labelText, parent);
     label->setWordWrap(true);
     label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    label->setAlignment(target->labelAlignment() | Qt::AlignVCenter);
     label->setProperty("settingsFormLabel", true);
     label->setBuddy(buddy ? buddy : field);
     formLabels_.push_back(label);
