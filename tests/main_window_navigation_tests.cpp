@@ -3471,6 +3471,8 @@ OPENSCP_TEST(testTransferQueueUsesSupportedModelessWindowLifecycle, test) {
 
 int main(int argc, char **argv) {
     moveToSystemTrash = &TestTrash::take;
+    // Opening a saved site must not ask the real keyring of a Linux session.
+    qputenv("DBUS_SESSION_BUS_ADDRESS", "disabled:");
     QApplication application(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("OpenSCP-tests"));
     QApplication::setApplicationName(
