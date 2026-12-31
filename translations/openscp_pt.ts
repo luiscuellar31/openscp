@@ -766,22 +766,22 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1362"/>
         <source>scp.example.com</source>
-        <translation>scp.example.com</translation>
+        <translation>scp.exemplo.com</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1365"/>
         <source>ftp.example.com</source>
-        <translation>ftp.example.com</translation>
+        <translation>ftp.exemplo.com</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1368"/>
         <source>ftps.example.com</source>
-        <translation>ftps.example.com</translation>
+        <translation>ftps.exemplo.com</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1371"/>
         <source>webdav.example.com</source>
-        <translation>webdav.example.com</translation>
+        <translation>webdav.exemplo.com</translation>
     </message>
     <message>
         <source>Not available for the selected protocol.</source>
