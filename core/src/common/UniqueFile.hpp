@@ -38,7 +38,7 @@ inline std::FILE *openLocalFile(const std::string &path, const char *mode) {
 // The size and date of an open local file. Unlike a look-up by path, they
 // belong to the file actually opened.
 #ifdef _WIN32
-using LocalFileStatus = struct _stat64;
+using LocalFileStatus = struct ::_stat64;
 inline bool localFileStatus(std::FILE *file, LocalFileStatus &status) {
     return ::_fstat64(::_fileno(file), &status) == 0;
 }
