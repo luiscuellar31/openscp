@@ -7,6 +7,8 @@ BUILD_DIR="${BUILD_DIR:-${REPO_DIR}/build}"
 BUILD_TYPE="${BUILD_TYPE:-Release}"
 JOBS="${JOBS:-}"
 
+source "${REPO_DIR}/scripts/lib/cmake-build.sh"
+
 log() { printf "\033[1;34m[linux]\033[0m %s\n" "$*"; }
 die() { printf "\033[1;31m[err ]\033[0m %s\n" "$*" >&2; exit 1; }
 
@@ -24,7 +26,7 @@ Commands:
 Optional env vars:
   BUILD_DIR=/path/to/build             Default: build
   BUILD_TYPE=Release|Debug|...         Default: Release
-  JOBS=<number>                        Parallel build jobs
+  JOBS=<number>                        Parallel build jobs (default: CPU count)
   CMAKE_GENERATOR=Ninja|...            CMake generator
   CMAKE_PREFIX_PATH=/path/to/Qt        Qt installation prefix
   Qt6_DIR=/path/to/Qt6/lib/cmake/Qt6  Qt package directory
@@ -69,19 +71,8 @@ configure_project() {
 }
 
 build_app() {
-  local -a build_args=(
-    --build "$BUILD_DIR"
-    --target openscp
-  )
-
-  if [[ -n "$JOBS" ]]; then
-    build_args+=(--parallel "$JOBS")
-  else
-    build_args+=(--parallel)
-  fi
-
   log "Building OpenSCP"
-  cmake "${build_args[@]}"
+  cmake --build "$BUILD_DIR" --target openscp --parallel "$(build_jobs)"
 }
 
 resolve_app_path() {

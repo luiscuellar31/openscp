@@ -54,7 +54,7 @@ NavigationStore NavigationStore::forIniFile(const QString &filePath) {
 }
 
 QString NavigationStore::normalizeLocalPath(const QString &path) {
-    QString normalized = QDir::fromNativeSeparators(path.trimmed());
+    QString normalized = QDir::fromNativeSeparators(path);
     if (normalized.isEmpty())
         return {};
     normalized = QDir::cleanPath(normalized);
@@ -183,19 +183,29 @@ bool NavigationStore::decodeRecentServer(const QString &encoded,
     }
 
     if (label) {
-        QString endpoint = host;
-        if (static_cast<std::uint16_t>(port) !=
-            openscp::defaultPortForProtocol(protocol)) {
-            endpoint += QStringLiteral(":%1").arg(port);
-        }
-        if (!user.isEmpty())
-            endpoint = QStringLiteral("%1@%2").arg(user, endpoint);
-        *label = QStringLiteral("%1  %2").arg(
-            QString::fromLatin1(openscp::protocolDisplayName(protocol))
-                .toUpper(),
-            endpoint);
+        *label = describeServer(user, host, static_cast<std::uint16_t>(port),
+                                protocol);
     }
     return true;
+}
+
+QString NavigationStore::describeAccount(const QString &user,
+                                         const QString &host,
+                                         std::uint16_t port,
+                                         openscp::Protocol protocol) {
+    QString endpoint = host;
+    if (port != openscp::defaultPortForProtocol(protocol))
+        endpoint += QStringLiteral(":%1").arg(port);
+    return user.isEmpty() ? endpoint
+                          : QStringLiteral("%1@%2").arg(user, endpoint);
+}
+
+QString NavigationStore::describeServer(const QString &user,
+                                        const QString &host, std::uint16_t port,
+                                        openscp::Protocol protocol) {
+    return QStringLiteral("%1, %2").arg(
+        describeAccount(user, host, port, protocol),
+        QString::fromLatin1(openscp::protocolDisplayName(protocol)));
 }
 
 void NavigationStore::addRecentLocalPath(const QString &path) {
@@ -312,6 +322,16 @@ void NavigationStore::clearFavorites(Location location,
     finishSave(*settings);
 }
 
+void NavigationStore::forgetRemoteScope(const QString &remoteScope) {
+    const QString historyKey = historyKeyForScope(remoteScope);
+    if (historyKey.isEmpty())
+        return;
+    auto settings = createSettings();
+    settings->remove(historyKey);
+    settings->remove(favoritesKey(Location::Remote, remoteScope));
+    finishSave(*settings);
+}
+
 void NavigationStore::clearAllHistory() {
     auto settings = createSettings();
     settings->remove(settingskeys::kRecentLocalPaths);
@@ -367,11 +387,8 @@ QString NavigationStore::favoritesKey(Location location,
 }
 
 void NavigationStore::prependRecent(QStringList &values, const QString &value) {
-    const QString trimmed = value.trimmed();
-    if (trimmed.isEmpty())
-        return;
-    values.removeAll(trimmed);
-    values.prepend(trimmed);
+    values.removeAll(value);
+    values.prepend(value);
     while (values.size() > kMaximumRecentEntries)
         values.removeLast();
 }

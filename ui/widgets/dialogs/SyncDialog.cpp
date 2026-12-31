@@ -2,7 +2,12 @@
 #include "widgets/dialogs/SyncDialog.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/RowSelection.hpp"
+#include "logic/common/TimeUtils.hpp"
+#include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
+#include "widgets/common/Appearance.hpp"
+#include "widgets/common/StretchedColumns.hpp"
 
 #include <QAbstractItemView>
 #include <QAbstractTableModel>
@@ -12,6 +17,7 @@
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -19,11 +25,13 @@
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
+#include <QStyle>
 #include <QTableView>
 #include <QTextDocument>
 #include <QThreadPool>
@@ -53,7 +61,7 @@ QString actionText(SyncAction action) {
     case SyncAction::Conflict:
         return QCoreApplication::translate("SyncDialog", "Conflict");
     case SyncAction::Unknown:
-        return QCoreApplication::translate("SyncDialog", "Unknown");
+        return QCoreApplication::translate("SyncDialog", "Skip");
     }
     return {};
 }
@@ -72,6 +80,17 @@ QString entryTypeText(SyncEntryType type) {
     return {};
 }
 
+// As the panels show times, with seconds: the comparison tells times apart
+// by more than two seconds, which minutes alone would hide.
+QString comparisonTime(qint64 modifiedMs) {
+    const openscpui::ShortTimeStyle &style = openscpui::systemShortTimeStyle();
+    QString format = style.format;
+    if (!format.contains(QStringLiteral("ss")))
+        format.replace(QStringLiteral("mm"), QStringLiteral("mm:ss"));
+    return style.locale.toString(QDateTime::fromMSecsSinceEpoch(modifiedMs),
+                                 format);
+}
+
 QString entryMetadataText(const std::optional<SyncSnapshotEntry> &entry) {
     if (!entry)
         return QString::fromUtf8("—");
@@ -83,19 +102,23 @@ QString entryMetadataText(const std::optional<SyncSnapshotEntry> &entry) {
                                             "SyncDialog", "unknown size"));
     }
     if (entry->modifiedMs) {
-        details.push_back(QDateTime::fromMSecsSinceEpoch(*entry->modifiedMs)
-                              .toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
+        details.push_back(comparisonTime(*entry->modifiedMs));
     } else if (entry->type == SyncEntryType::File) {
         details.push_back(
             QCoreApplication::translate("SyncDialog", "unknown date"));
     }
     if (!entry->metadataReliable)
         details.push_back(
-            QCoreApplication::translate("SyncDialog", "unreliable metadata"));
+            QCoreApplication::translate("SyncDialog", "uncertain data"));
     if (!entry->checksumAlgorithm.isEmpty() && !entry->checksum.isEmpty())
         details.push_back(
-            QCoreApplication::translate("SyncDialog", "checksum available"));
-    return details.join(QStringLiteral(" · "));
+            QCoreApplication::translate("SyncDialog", "contents compared"));
+    return details.join(QStringLiteral(", "));
+}
+
+// An empty Include field means every file, as its placeholder says.
+QString includeFieldText(const QString &patterns) {
+    return patterns == QStringLiteral("**") ? QString() : patterns;
 }
 
 QString selectionKey(const SyncComparisonItem &item) {
@@ -167,9 +190,6 @@ class SyncComparisonTableModel final : public QAbstractTableModel {
                          entryMetadataText(item.destination), item.reason),
                 Qt::WhiteSpacePre);
         }
-        if (role == Qt::TextAlignmentRole && index.column() == ActionColumn) {
-            return static_cast<int>(Qt::AlignCenter);
-        }
         if (role == Qt::UserRole) {
             if (index.column() == ActionColumn)
                 return static_cast<int>(item.action);
@@ -184,12 +204,12 @@ class SyncComparisonTableModel final : public QAbstractTableModel {
             return QAbstractTableModel::headerData(section, orientation, role);
         switch (section) {
         case PathColumn:
-            return QCoreApplication::translate("SyncDialog", "Relative path");
+            return QCoreApplication::translate("SyncDialog", "Path");
         case SourceColumn:
-            return QCoreApplication::translate("SyncDialog", "Source metadata");
+            return QCoreApplication::translate("SyncDialog", "In the source");
         case DestinationColumn:
             return QCoreApplication::translate("SyncDialog",
-                                               "Destination metadata");
+                                               "In the destination");
         case ActionColumn:
             return QCoreApplication::translate("SyncDialog", "Action");
         case ReasonColumn:
@@ -292,84 +312,127 @@ SyncDialog::~SyncDialog() {
 }
 
 void SyncDialog::buildUi() {
-    setWindowTitle(tr("Compare and synchronize directories"));
+    setWindowTitle(tr("Compare and synchronize folders"));
     resize(1120, 680);
 
     auto *root = new QVBoxLayout(this);
 
-    auto *directionGroup = new QGroupBox(tr("Direction"), this);
+    auto *directionGroup = new QGroupBox(tr("Folders"), this);
     auto *directionLayout = new QFormLayout(directionGroup);
     directionCombo_ = new QComboBox(directionGroup);
-    directionCombo_->addItem(tr("Local → Remote"),
+    directionCombo_->addItem(tr("This computer → Server"),
                              static_cast<int>(SyncDirection::LocalToRemote));
-    directionCombo_->addItem(tr("Remote → Local"),
+    directionCombo_->addItem(tr("Server → This computer"),
                              static_cast<int>(SyncDirection::RemoteToLocal));
     directionLayout->addRow(tr("Copy direction"), directionCombo_);
     sourceRootLabel_ = new QLabel(directionGroup);
-    sourceRootLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     destinationRootLabel_ = new QLabel(directionGroup);
-    destinationRootLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    for (QLabel *label : {sourceRootLabel_, destinationRootLabel_}) {
+        // The server names the remote folder: show it as text, not markup.
+        label->setTextFormat(Qt::PlainText);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    }
     directionLayout->addRow(tr("Source"), sourceRootLabel_);
     directionLayout->addRow(tr("Destination"), destinationRootLabel_);
     root->addWidget(directionGroup);
 
     auto *filterGroup = new QGroupBox(tr("Filters"), this);
     auto *filterLayout = new QFormLayout(filterGroup);
+    filterLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     auto *presetRow = new QWidget(filterGroup);
     auto *presetLayout = new QHBoxLayout(presetRow);
     presetLayout->setContentsMargins(0, 0, 0, 0);
     presetCombo_ = new QComboBox(presetRow);
-    savePresetButton_ = new QPushButton(tr("Save preset…"), presetRow);
-    deletePresetButton_ = new QPushButton(tr("Delete preset"), presetRow);
+    presetCombo_->setAccessibleName(tr("Saved filter"));
+    savePresetButton_ = new QPushButton(tr("Save filter…"), presetRow);
+    deletePresetButton_ = new QPushButton(tr("Delete filter"), presetRow);
     presetLayout->addWidget(presetCombo_, 1);
     presetLayout->addWidget(savePresetButton_);
     presetLayout->addWidget(deletePresetButton_);
-    filterLayout->addRow(tr("Preset"), presetRow);
+    filterLayout->addRow(tr("Saved filter"), presetRow);
+    openscpui::centerRowLabels(*filterLayout);
 
+    const QString patternHelp =
+        QLatin1Char('\n') +
+        tr("The name of a folder covers everything in it.\n* stands for any "
+           "text in a name, ? for one character, and ** also for the folders "
+           "in between: photos/**/*.jpg\nUpper and lower case are different.");
     includeEdit_ = new QLineEdit(filterGroup);
-    includeEdit_->setPlaceholderText(tr("For example: **/*.cpp; assets/**"));
+    includeEdit_->setPlaceholderText(
+        tr("Everything, or for example: *.jpg; photos"));
     includeEdit_->setToolTip(
-        tr("Semicolon-separated glob patterns. *, ? and ** are supported."));
+        tr("Only what matches is compared. Separate several patterns with "
+           "semicolons.") +
+        patternHelp);
     filterLayout->addRow(tr("Include"), includeEdit_);
 
     excludeEdit_ = new QPlainTextEdit(filterGroup);
     excludeEdit_->setMaximumHeight(72);
     excludeEdit_->setPlaceholderText(
-        tr("One glob per line, or separate patterns with semicolons"));
+        tr("Nothing, or for example: *.tmp; backups"));
     excludeEdit_->setToolTip(
-        tr("Matching files, folders, and their descendants are omitted."));
+        tr("What matches is left out. Write one pattern per line, or separate "
+           "them with semicolons.") +
+        patternHelp);
     filterLayout->addRow(tr("Exclude"), excludeEdit_);
 
-    auto *filterFlags = new QWidget(filterGroup);
-    auto *filterFlagsLayout = new QHBoxLayout(filterFlags);
-    filterFlagsLayout->setContentsMargins(0, 0, 0, 0);
+    auto *filterFlagsLayout = new QGridLayout;
+    filterFlagsLayout->setHorizontalSpacing(20);
     includeHiddenCheck_ =
-        new QCheckBox(tr("Include hidden files"), filterFlags);
-    mirrorCheck_ = new QCheckBox(
-        tr("Mirror destination (preview extra-item deletions)"), filterFlags);
+        new QCheckBox(tr("Include hidden files"), filterGroup);
+    mirrorCheck_ =
+        new QCheckBox(tr("Delete what the source does not have"), filterGroup);
     mirrorCheck_->setToolTip(
-        tr("Destination-only items are kept unless mirror is enabled. "
-           "Executing mirror deletions always requires confirmation."));
-    filterFlagsLayout->addWidget(includeHiddenCheck_);
-    filterFlagsLayout->addWidget(mirrorCheck_);
-    filterFlagsLayout->addStretch(1);
-    filterLayout->addRow(QString(), filterFlags);
+        tr("If this is off, what is only in the destination stays there."));
+    // Kept out of the box's label, which the row is too narrow to show whole;
+    // it sits under that label's text.
+    auto *mirrorNote = new QLabel(
+        tr("Deleting is permanent, so OpenSCP asks first."), filterGroup);
+    mirrorNote->setForegroundRole(QPalette::PlaceholderText);
+    mirrorNote->setIndent(
+        style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, mirrorCheck_) +
+        style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr,
+                             mirrorCheck_));
+    filterFlagsLayout->addWidget(includeHiddenCheck_, 0, 0);
+    filterFlagsLayout->addWidget(mirrorCheck_, 0, 1);
+    filterFlagsLayout->addWidget(mirrorNote, 1, 1);
+    filterFlagsLayout->setColumnStretch(2, 1);
+    filterLayout->addRow(QString(), filterFlagsLayout);
     root->addWidget(filterGroup);
+
+    // macOS centers each form on its own. Both start at the left instead,
+    // with their labels as wide, so their fields form one column; a label
+    // keeps the side its platform puts it on.
+    int labelWidth = 0;
+    QList<QLabel *> labels;
+    for (QFormLayout *form : {directionLayout, filterLayout}) {
+        form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
+        for (int row = 0; row < form->rowCount(); ++row) {
+            QLayoutItem *item = form->itemAt(row, QFormLayout::LabelRole);
+            auto *label =
+                qobject_cast<QLabel *>(item ? item->widget() : nullptr);
+            if (!label)
+                continue;
+            label->setAlignment(form->labelAlignment() | Qt::AlignVCenter);
+            labels.push_back(label);
+            labelWidth = std::max(labelWidth, label->sizeHint().width());
+        }
+    }
+    for (QLabel *label : labels)
+        label->setMinimumWidth(labelWidth);
 
     auto *previewActions = new QHBoxLayout;
     auto *selectAllButton = new QPushButton(tr("Select all changes"), this);
     auto *selectNoneButton = new QPushButton(tr("Select none"), this);
-    checksumButton_ = new QPushButton(tr("Compare checksums…"), this);
+    checksumButton_ = new QPushButton(tr("Compare the contents…"), this);
     checksumButton_->setVisible(false);
     checksumButton_->setToolTip(
-        tr("Calculate checksums on demand for selected files."));
+        tr("Compares files by their contents (SHA-256), not only by size and "
+           "date.\nSelect some rows to compare only those."));
     previewActions->addWidget(selectAllButton);
     previewActions->addWidget(selectNoneButton);
     previewActions->addWidget(checksumButton_);
     previewActions->addStretch(1);
-    summaryLabel_ = new QLabel(this);
-    summaryLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    previewActions->addWidget(summaryLabel_);
     root->addLayout(previewActions);
 
     comparisonModel_ = new SyncComparisonTableModel(this);
@@ -378,17 +441,19 @@ void SyncDialog::buildUi() {
     sortProxy_->setSortRole(Qt::UserRole);
     sortProxy_->setDynamicSortFilter(false);
     previewTable_ = new QTableView(this);
+    previewTable_->setAccessibleName(windowTitle());
     previewTable_->setModel(sortProxy_);
     previewTable_->setAlternatingRowColors(true);
+    previewTable_->setShowGrid(false);
     previewTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     previewTable_->setSelectionMode(QAbstractItemView::ExtendedSelection);
     previewTable_->setSortingEnabled(true);
     previewTable_->sortByColumn(SyncComparisonTableModel::PathColumn,
                                 Qt::AscendingOrder);
     previewTable_->verticalHeader()->setVisible(false);
-    previewTable_->horizontalHeader()->setStretchLastSection(true);
-    previewTable_->horizontalHeader()->setSectionResizeMode(
-        SyncComparisonTableModel::PathColumn, QHeaderView::Stretch);
+    previewTable_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft |
+                                                           Qt::AlignVCenter);
+    previewTable_->horizontalHeader()->setHighlightSections(false);
     previewTable_->horizontalHeader()->setSectionResizeMode(
         SyncComparisonTableModel::SourceColumn, QHeaderView::ResizeToContents);
     previewTable_->horizontalHeader()->setSectionResizeMode(
@@ -396,12 +461,21 @@ void SyncDialog::buildUi() {
         QHeaderView::ResizeToContents);
     previewTable_->horizontalHeader()->setSectionResizeMode(
         SyncComparisonTableModel::ActionColumn, QHeaderView::ResizeToContents);
+    openscpui::stretchColumns(previewTable_->horizontalHeader(),
+                              {SyncComparisonTableModel::PathColumn,
+                               SyncComparisonTableModel::ReasonColumn});
     root->addWidget(previewTable_, 1);
 
     buttonBox_ = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttonBox_->button(QDialogButtonBox::Ok)->setText(tr("Synchronize"));
-    root->addWidget(buttonBox_);
+    // Beside the button that does it.
+    summaryLabel_ = new QLabel(this);
+    summaryLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    auto *footer = new QHBoxLayout;
+    footer->addWidget(summaryLabel_);
+    footer->addWidget(buttonBox_, 1);
+    root->addLayout(footer);
 
     rebuildTimer_ = new QTimer(this);
     rebuildTimer_->setSingleShot(true);
@@ -487,8 +561,8 @@ void SyncDialog::setChecksumAvailable(bool available) {
 void SyncDialog::setChecksumBusy(bool busy) {
     checksumBusy_ = busy;
     checksumButton_->setEnabled(checksumAvailable_ && !busy);
-    checksumButton_->setText(busy ? tr("Calculating checksums…")
-                                  : tr("Compare checksums…"));
+    checksumButton_->setText(busy ? tr("Comparing the contents…")
+                                  : tr("Compare the contents…"));
     if (buttonBox_ && buttonBox_->button(QDialogButtonBox::Ok)) {
         buttonBox_->button(QDialogButtonBox::Ok)
             ->setEnabled(!busy && !comparisonBusy_);
@@ -601,41 +675,51 @@ void SyncDialog::updateRootLabels() {
         return;
     const SyncDirection direction =
         static_cast<SyncDirection>(directionCombo_->currentData().toInt());
-    const QString local =
-        localRoot_.isEmpty() ? tr("(current local folder)") : localRoot_;
-    const QString remote =
-        remoteRoot_.isEmpty() ? tr("(current remote folder)") : remoteRoot_;
+    const QString local = localRoot_.isEmpty()
+                              ? tr("(current folder of this computer)")
+                              : localRoot_;
+    const QString remote = remoteRoot_.isEmpty()
+                               ? tr("(current folder of the server)")
+                               : remoteRoot_;
     const QString source =
         direction == SyncDirection::LocalToRemote ? local : remote;
     const QString destination =
         direction == SyncDirection::LocalToRemote ? remote : local;
     sourceRootLabel_->setText(source);
-    sourceRootLabel_->setToolTip(source);
+    sourceRootLabel_->setToolTip(
+        Qt::convertFromPlainText(source, Qt::WhiteSpacePre));
     destinationRootLabel_->setText(destination);
-    destinationRootLabel_->setToolTip(destination);
+    destinationRootLabel_->setToolTip(
+        Qt::convertFromPlainText(destination, Qt::WhiteSpacePre));
 }
 
 void SyncDialog::updateSummary() {
     if (!summaryLabel_ || !comparisonModel_)
         return;
 
-    qsizetype selectedChanges = 0;
-    qsizetype selectedCopies = 0;
+    qsizetype copies = 0;
+    qsizetype newFolders = 0;
+    qsizetype deletions = 0;
     qsizetype conflicts = 0;
-    qsizetype unknown = 0;
+    qsizetype skipped = 0;
     quint64 knownBytes = 0;
     qsizetype unknownSizes = 0;
     for (const SyncComparisonItem &item : comparisonModel_->items()) {
         if (item.action == SyncAction::Conflict)
             ++conflicts;
         else if (item.action == SyncAction::Unknown)
-            ++unknown;
+            ++skipped;
         if (!item.selected || !isSyncActionable(item.action))
             continue;
-        ++selectedChanges;
-        if (item.action != SyncAction::Copy)
+        if (item.action == SyncAction::CreateDirectory) {
+            ++newFolders;
             continue;
-        ++selectedCopies;
+        }
+        if (item.action != SyncAction::Copy) {
+            ++deletions;
+            continue;
+        }
+        ++copies;
         if (!item.source || !item.source->size) {
             ++unknownSizes;
         } else if (*item.source->size >
@@ -646,15 +730,25 @@ void SyncDialog::updateSummary() {
         }
     }
 
-    QString bytesText = formatByteSize(knownBytes);
-    if (unknownSizes > 0)
-        bytesText += tr(" + unknown sizes");
-    summaryLabel_->setText(QStringList{
-        tr("%n files", nullptr, pluralCount(selectedCopies)), bytesText,
-        tr("%n selected operations", nullptr, pluralCount(selectedChanges)),
-        tr("%n conflicts", nullptr, pluralCount(conflicts)),
-        tr("%n unknown", nullptr, pluralCount(unknown))}
-                               .join(QStringLiteral(" · ")));
+    QStringList parts;
+    if (copies > 0) {
+        parts << tr("%n files to copy", nullptr, pluralCount(copies));
+        if (unknownSizes == 0)
+            parts << formatByteSize(knownBytes);
+        else if (knownBytes > 0)
+            parts << tr("more than %1").arg(formatByteSize(knownBytes));
+    }
+    if (newFolders > 0)
+        parts << tr("%n folders to create", nullptr, pluralCount(newFolders));
+    if (deletions > 0)
+        parts << tr("%n items to delete", nullptr, pluralCount(deletions));
+    if (parts.isEmpty())
+        parts << tr("Nothing to synchronize");
+    if (conflicts > 0)
+        parts << tr("%n conflicts", nullptr, pluralCount(conflicts));
+    if (skipped > 0)
+        parts << tr("%n skipped", nullptr, pluralCount(skipped));
+    summaryLabel_->setText(parts.join(QStringLiteral(", ")));
 }
 
 void SyncDialog::syncOptionsFromControls() {
@@ -669,10 +763,8 @@ void SyncDialog::applyOptionsToControls() {
     const int directionIndex =
         directionCombo_->findData(static_cast<int>(options_.direction));
     directionCombo_->setCurrentIndex(directionIndex >= 0 ? directionIndex : 0);
-    QStringList includes = options_.includePatterns;
-    if (includes.isEmpty())
-        includes.push_back(QStringLiteral("**"));
-    includeEdit_->setText(includes.join(QStringLiteral("; ")));
+    includeEdit_->setText(
+        includeFieldText(options_.includePatterns.join(QStringLiteral("; "))));
     excludeEdit_->setPlainText(
         options_.excludePatterns.join(QLatin1Char('\n')));
     includeHiddenCheck_->setChecked(options_.includeHidden);
@@ -684,7 +776,7 @@ void SyncDialog::applyOptionsToControls() {
 void SyncDialog::loadPresets() {
     applyingControls_ = true;
     presetCombo_->clear();
-    presetCombo_->addItem(tr("Custom"));
+    presetCombo_->addItem(tr("None"));
 
     openscpui::AppSettings settings;
     const QVariantList presets =
@@ -709,7 +801,7 @@ void SyncDialog::saveCurrentPreset() {
     if (presetCombo_->currentIndex() > 0)
         defaultName = presetCombo_->currentText();
     const QString name =
-        QInputDialog::getText(this, tr("Save filter preset"), tr("Preset name"),
+        QInputDialog::getText(this, tr("Save filter"), tr("Name"),
                               QLineEdit::Normal, defaultName, &accepted)
             .trimmed();
     if (!accepted || name.isEmpty())
@@ -754,10 +846,9 @@ void SyncDialog::deleteCurrentPreset() {
     if (presetCombo_->currentIndex() <= 0)
         return;
     const QString name = presetCombo_->currentText();
-    if (QMessageBox::question(this, tr("Delete filter preset"),
-                              tr("Delete the preset “%1”?").arg(name),
-                              QMessageBox::Yes | QMessageBox::Cancel,
-                              QMessageBox::Cancel) != QMessageBox::Yes) {
+    if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Delete filter"),
+                           tr("Delete the filter “%1”?").arg(name),
+                           tr("Delete"))) {
         return;
     }
 
@@ -790,8 +881,7 @@ void SyncDialog::applySelectedPreset(int index) {
 
     applyingControls_ = true;
     includeEdit_->setText(
-        preset.value(QStringLiteral("include"), QStringLiteral("**"))
-            .toString());
+        includeFieldText(preset.value(QStringLiteral("include")).toString()));
     excludeEdit_->setPlainText(
         preset.value(QStringLiteral("exclude")).toString());
     includeHiddenCheck_->setChecked(
@@ -817,7 +907,7 @@ void SyncDialog::selectAllActionable(bool selected) {
 void SyncDialog::requestChecksums() {
     QSet<QString> paths;
     const QModelIndexList selectedRows =
-        previewTable_->selectionModel()->selectedRows();
+        openscpui::selectedRows(*previewTable_);
     for (const QModelIndex &proxyIndex : selectedRows) {
         const QModelIndex sourceIndex = sortProxy_->mapToSource(proxyIndex);
         if (!sourceIndex.isValid() ||
@@ -854,26 +944,20 @@ void SyncDialog::acceptRequested() {
         return;
     const SyncExecutionPlan plan = executionPlan();
     if (plan.empty()) {
-        QMessageBox::information(
+        UiAlerts::information(
             this, tr("Nothing to synchronize"),
-            tr("Select at least one proposed change before continuing."));
+            tr("Select at least one change in the “Action” column."));
         return;
     }
 
-    if (plan.requiresMirrorConfirmation) {
-        QMessageBox confirmation(
-            QMessageBox::Warning, tr("Confirm mirror deletions"),
-            tr("Mirror will permanently delete %n destination items shown "
-               "in the preview. Copies do not protect deleted extras.",
+    if (plan.requiresMirrorConfirmation &&
+        !UiAlerts::confirm(
+            this, QMessageBox::Warning, tr("Delete at the destination"),
+            tr("Permanently delete %n items at the destination?\n\nThey do not "
+               "exist in the source. The preview shows which ones they are.",
                nullptr, pluralCount(plan.deletes.size())),
-            QMessageBox::NoButton, this);
-        QPushButton *executeButton = confirmation.addButton(
-            tr("Execute mirror"), QMessageBox::AcceptRole);
-        QPushButton *cancelButton = confirmation.addButton(QMessageBox::Cancel);
-        confirmation.setDefaultButton(cancelButton);
-        confirmation.exec();
-        if (confirmation.clickedButton() != executeButton)
-            return;
+            tr("Delete and synchronize"))) {
+        return;
     }
 
     QDialog::accept();

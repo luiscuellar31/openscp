@@ -5,13 +5,13 @@ builds. Community builds may use different baselines.
 
 | Target | Supported baseline | How it is checked |
 | --- | --- | --- |
-| macOS `.app` / `.dmg` (arm64 and x86_64) | macOS 13.0+ | Qt 6.11.2 and pinned non-Qt dependencies are built for 13.0; every bundled Mach-O is checked before upload. |
+| macOS `.app` / `.dmg` (arm64 and x86_64) | macOS 13.0+ | Qt 6.11.3 and pinned non-Qt dependencies are built for 13.0; every bundled Mach-O is checked before upload. |
 | Linux AppImage x86_64 | glibc 2.34+ | Built in a digest-pinned Rocky Linux 9 container; all bundled ELF objects are audited for `GLIBC_*` and `GLIBCXX_*`. |
 | Linux AppImage aarch64 | glibc 2.39+ (Ubuntu 24.04 baseline) | Built on the Ubuntu 24.04 arm64 runner and audited before upload. |
 | Native Linux source build | Ubuntu 22.04 toolchain and newer | CMake configure, hardening, build, and unit tests run on Ubuntu 22.04 in CI. Other distributions are community-supported. |
 | Snap x86_64 (built in CI, not published yet) | `core24` plus the declared content runtime | Runtime-managed; it does not inherit the host's Qt or glibc in the same way as a native build. |
 | Flatpak | Manifest's KDE runtime branch | Runtime-managed and independent of most host libraries. |
-| Windows setup and MSI (x64) | Windows 10 1809+ and Windows 11 | Built with MSVC against Qt 6.11.2 and the libraries vcpkg builds at a pinned baseline. Every staged binary is checked for ASLR and DEP, and `OpenSCP.exe` for Control Flow Guard and CET too; the release job installs both packages and starts OpenSCP, without the Qt SDK in reach, before upload. |
+| Windows setup and MSI (x64) | Windows 10 1809+ and Windows 11 | Built with MSVC against Qt 6.11.3 and the libraries vcpkg builds at a pinned baseline. Every staged binary is checked for ASLR and DEP, and `OpenSCP.exe` for Control Flow Guard and CET too; the release job installs both packages and starts OpenSCP, without the Qt SDK in reach, before upload. |
 
 ## Protocol availability by build
 
@@ -40,7 +40,7 @@ these limits fails without returning partial entries, even when its XML is
 otherwise valid. This can affect unusually large or complex directory
 listings.
 
-Official self-contained releases use Qt 6.11.2. Community builds intentionally
+Official self-contained releases use Qt 6.11.3. Community builds intentionally
 remain free to compile against another compatible Qt 6; set
 `OPENSCP_ENFORCE_RECOMMENDED_QT_VERSION=ON` only when reproducing the official
 artifact policy.
@@ -97,7 +97,7 @@ warns before their first run. Compared with macOS and Linux:
   when the packaging computer has one installed.
 - `OPENSCP_FORTIFY_SOURCE_LEVEL=AUTO` selects level 3 when the libc and compiler
   fully support it and safely falls back to level 2 otherwise.
-- Release workflows enforce Qt 6.11.2 for the self-contained macOS, AppImage
+- Release workflows enforce Qt 6.11.3 for the self-contained macOS, AppImage
   and Windows artifacts.
 
 These baselines may be raised in a future major or minor release, but must not

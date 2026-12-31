@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "widgets/platform/PlatformPathActions.hpp"
 #include "widgets/platform/PlatformPathActions_p.hpp"
@@ -6,10 +7,10 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QTemporaryDir>
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
 using openscpui::detail::collapseTargetsToDirectories;
 using openscpui::detail::groupRevealedFilesByFolder;
 using openscpui::detail::PathActionKind;
@@ -26,8 +27,7 @@ bool writeFile(const QString &path) {
 }
 
 OPENSCP_TEST(testResolvesExistingFileToReveal, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     const QString filePath = QDir(root.path()).filePath("report.txt");
     test.check(writeFile(filePath), "the fixture file should be created");
 
@@ -39,8 +39,7 @@ OPENSCP_TEST(testResolvesExistingFileToReveal, test) {
 }
 
 OPENSCP_TEST(testResolvesExistingDirectoryToOpenFolder, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
 
     const auto target = resolveRevealTarget(root.path());
     test.check(target.kind == PathActionKind::OpenFolder,
@@ -50,8 +49,7 @@ OPENSCP_TEST(testResolvesExistingDirectoryToOpenFolder, test) {
 }
 
 OPENSCP_TEST(testResolvesMissingPathToNearestExistingAncestor, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     const QString missing =
         QDir(root.path()).filePath("absent/deeper/still/missing.bin");
 
@@ -89,16 +87,14 @@ OPENSCP_TEST(testRejectsEmptyPaths, test) {
     test.check(openscpui::PlatformPathActions::openFolder(QString()).failed(),
                "opening an empty folder path should fail without dispatching");
 
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     test.check(openscpui::PlatformPathActions::openFile(root.path()).failed(),
                "openFile should reject directories without dispatching");
 }
 
 #if defined(Q_OS_UNIX)
 OPENSCP_TEST(testPreservesWhitespaceInFileNames, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     const QString filePath =
         QDir(root.path()).filePath(QStringLiteral(" report .txt "));
     test.check(writeFile(filePath),
@@ -112,8 +108,7 @@ OPENSCP_TEST(testPreservesWhitespaceInFileNames, test) {
 }
 
 OPENSCP_TEST(testResolvesBrokenSymbolicLinkToReveal, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     const QString missingTarget =
         QDir(root.path()).filePath(QStringLiteral("missing-target"));
     const QString linkPath =
@@ -132,8 +127,7 @@ OPENSCP_TEST(testResolvesBrokenSymbolicLinkToReveal, test) {
 #endif
 
 OPENSCP_TEST(testMissingPathSearchIsNotDepthLimited, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
 
     QString missing = root.path();
     for (int index = 0; index < 80; ++index)
@@ -148,8 +142,7 @@ OPENSCP_TEST(testMissingPathSearchIsNotDepthLimited, test) {
 }
 
 OPENSCP_TEST(testBatchDeduplicatesRepeatedDestinations, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     const QString filePath = QDir(root.path()).filePath("archive.tar");
     test.check(writeFile(filePath), "the fixture file should be created");
 
@@ -161,8 +154,7 @@ OPENSCP_TEST(testBatchDeduplicatesRepeatedDestinations, test) {
 }
 
 OPENSCP_TEST(testBatchDropsFoldersAlreadyCoveredByRevealedFiles, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     const QString filePath = QDir(root.path()).filePath("notes.md");
     test.check(writeFile(filePath), "the fixture file should be created");
 
@@ -174,8 +166,7 @@ OPENSCP_TEST(testBatchDropsFoldersAlreadyCoveredByRevealedFiles, test) {
 }
 
 OPENSCP_TEST(testBatchKeepsUnrelatedFolders, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     QDir rootDir(root.path());
     test.check(rootDir.mkpath(QStringLiteral("sibling")),
                "the sibling directory should be created");
@@ -189,8 +180,7 @@ OPENSCP_TEST(testBatchKeepsUnrelatedFolders, test) {
 }
 
 OPENSCP_TEST(testRevealedFilesAreGroupedByFolder, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     QDir rootDir(root.path());
     test.check(rootDir.mkpath(QStringLiteral("other")),
                "the second folder should be created");
@@ -215,8 +205,7 @@ OPENSCP_TEST(testRevealedFilesAreGroupedByFolder, test) {
 }
 
 OPENSCP_TEST(testCollapseGroupsFilesByParentDirectory, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "the fixture directory should be created");
+    TemporaryDir root;
     QDir rootDir(root.path());
     const QString first = rootDir.filePath("one.txt");
     const QString second = rootDir.filePath("two.txt");

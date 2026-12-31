@@ -194,7 +194,7 @@ Windows 10 version 1809 or later, or Windows 11, on x64, with:
 - Visual Studio 2022 or its Build Tools with the **Desktop development with
   C++** workload, which brings MSVC, the Windows SDK, CMake, and Ninja;
 - Qt 6 for MSVC 2022 64-bit from the Qt installer, with Qt SVG and the Qt
-  Linguist tools; official artifacts use Qt 6.11.2; and
+  Linguist tools; official artifacts use Qt 6.11.3; and
 - a clone of [vcpkg](https://github.com/microsoft/vcpkg). On the first
   configure, `vcpkg.json` makes it build libssh2, OpenSSL, libcurl, and
   tinyxml2 as static libraries for the `x64-windows-static-md` triplet, at the
@@ -209,7 +209,7 @@ take Qt from `QT_PREFIX` or `Qt6_DIR`, otherwise from the newest
 
 ```powershell
 $env:VCPKG_ROOT = 'C:\path\to\vcpkg'
-$env:QT_PREFIX = 'C:\Qt\6.11.2\msvc2022_64'
+$env:QT_PREFIX = 'C:\Qt\6.11.3\msvc2022_64'
 ```
 
 ### Development build

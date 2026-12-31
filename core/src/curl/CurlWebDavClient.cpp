@@ -9,14 +9,8 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cerrno>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <limits>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -52,7 +46,6 @@ SessionOptions defaultWebDavOptions() {
 }
 
 using curlcommon::ensureCurlInitialized;
-using curlcommon::parseUnsignedDec;
 using curlcommon::toLowerAscii;
 using curlcommon::trimAscii;
 
@@ -89,9 +82,13 @@ std::string normalizeRemoteDirPath(std::string path) {
 std::string buildWebDavUrl(const SessionOptions &opt,
                            const std::string &remotePath,
                            bool collection = false) {
-    const std::string host = curlcommon::normalizeHostAuthorityForUrl(opt.host);
+    // nginx compares the host of a Destination header in lower case. The zone
+    // of an IPv6 address, after its '%', keeps its case.
+    const std::string host = curlcommon::normalizeHostAuthorityForUrl(
+        opt.host.find('%') == std::string::npos ? toLowerAscii(opt.host)
+                                                : opt.host);
     std::string serverPath =
-        curlcommon::webDavServerPath(opt.webdav_base_path, remotePath);
+        curlcommon::serverPathBelow(opt.webdav_base_path, remotePath);
     if (collection && serverPath.back() != '/')
         serverPath.push_back('/');
     const std::string path = curlcommon::encodeUrlPath(serverPath);
@@ -135,6 +132,13 @@ bool configureCommonCurlHandle(CURL *curl, const SessionOptions &opt,
     if (!curlcommon::configureBaseCurlHandle(curl, "WebDAV", true, std::nullopt,
                                              err))
         return false;
+    // Keeps the server's cookies in memory for as long as the handle lives.
+    // Nextcloud checks the password again, which can take a second, on every
+    // request without its session cookie.
+    if (curl_easy_setopt(curl, CURLOPT_COOKIEFILE, "") != CURLE_OK) {
+        err = "Could not configure WebDAV cookies.";
+        return false;
+    }
     const WebDavScheme webDavScheme = normalizeWebDavScheme(opt.webdav_scheme);
     const curlcommon::CurlUrlScheme urlScheme =
         webDavScheme == WebDavScheme::Https ? curlcommon::CurlUrlScheme::Https
@@ -228,8 +232,13 @@ bool performTextRequestOnce(CURL *curl, const SessionOptions &opt,
         interrupted,
         false};
     curlcommon::BoundedStringSink responseSink{&response.body};
+    const std::chrono::seconds replyLimit = request.method == "PROPFIND"
+                                                ? curlcommon::kStallLimit
+                                                : curlcommon::kChangeReplyLimit;
     const bool configured =
         (curl_easy_setopt(curl, CURLOPT_URL, url.c_str()) == CURLE_OK) &&
+        (curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME,
+                          static_cast<long>(replyLimit.count())) == CURLE_OK) &&
         (curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST,
                           request.method.c_str()) == CURLE_OK) &&
         (curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION,
@@ -301,8 +310,8 @@ bool redirectsToCollectionUrl(CURL *curl, const SessionOptions &opt,
                CURLE_OK &&
            redirectUrl &&
            curlcommon::isWebDavCollectionRedirect(
-               redirectUrl, curlcommon::webDavServerPath(opt.webdav_base_path,
-                                                         request.remotePath));
+               redirectUrl, curlcommon::serverPathBelow(opt.webdav_base_path,
+                                                        request.remotePath));
 }
 
 bool performTextRequest(CURL *curl, const SessionOptions &opt,
@@ -793,8 +802,9 @@ bool CurlWebDavClient::put(
     const auto &connection = operation.connection();
     const SessionOptions &opt = *connection.options;
 
-    const std::string remotePartial =
-        partialPathFor(normalizeRemotePath(remote));
+    const std::string remotePartial = partialPathFor(
+        normalizeRemotePath(remote),
+        uploadPartialSuffix(opt.protocol, opt.scp_transfer_mode));
     curlcommon::ActiveDestinationLease destinationLease(
         webDavDestinationKey(opt, remote));
     curlcommon::ActiveDestinationLease partialLease(
@@ -820,11 +830,16 @@ bool CurlWebDavClient::put(
             [&](CURL *curl, std::FILE *file, curl_off_t fileSize,
                 curlcommon::TransferProgressContext &progressContext,
                 std::string &configurationError) {
+                progressContext.replyLimit =
+                    curlcommon::uploadReplyLimit(fileSize);
                 return configureCommonCurlHandle(curl, opt, basicAuthPinned_,
                                                  configurationError) &&
                        curlcommon::configureFileUpload(curl, file, fileSize,
                                                        progressContext,
                                                        configurationError) &&
+                       // The progress context keeps the time instead.
+                       curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 0L) ==
+                           CURLE_OK &&
                        curl_easy_setopt(curl, CURLOPT_URL, uploadUrl.c_str()) ==
                            CURLE_OK &&
                        curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "PUT") ==
@@ -907,18 +922,12 @@ bool CurlWebDavClient::put(
 
 bool CurlWebDavClient::exists(const std::string &remote_path, bool &isDir,
                               std::string &err) {
-    err.clear();
+    isDir = false;
     FileInfo info{};
-    const bool ok = stat(remote_path, info, err);
-    if (ok) {
-        isDir = info.is_dir;
-        return true;
-    }
-    if (err.empty()) {
-        isDir = false;
+    if (!stat(remote_path, info, err))
         return false;
-    }
-    return false;
+    isDir = info.is_dir;
+    return true;
 }
 
 bool CurlWebDavClient::stat(const std::string &remote_path, FileInfo &info,
@@ -1000,29 +1009,6 @@ bool CurlWebDavClient::chmod(const std::string &remote_path, std::uint32_t mode,
     (void)remote_path;
     (void)mode;
     const bool ok = unsupportedWebDavOperation("chmod", err);
-    setLastOperationError(RemoteErrorKind::Unsupported, err);
-    return ok;
-}
-
-bool CurlWebDavClient::chown(const std::string &remote_path, std::uint32_t uid,
-                             std::uint32_t gid, std::string &err) {
-    clearLastOperationError();
-    (void)remote_path;
-    (void)uid;
-    (void)gid;
-    const bool ok = unsupportedWebDavOperation("chown", err);
-    setLastOperationError(RemoteErrorKind::Unsupported, err);
-    return ok;
-}
-
-bool CurlWebDavClient::setTimes(const std::string &remote_path,
-                                std::uint64_t atime, std::uint64_t mtime,
-                                std::string &err) {
-    clearLastOperationError();
-    (void)remote_path;
-    (void)atime;
-    (void)mtime;
-    const bool ok = unsupportedWebDavOperation("timestamp updates", err);
     setLastOperationError(RemoteErrorKind::Unsupported, err);
     return ok;
 }

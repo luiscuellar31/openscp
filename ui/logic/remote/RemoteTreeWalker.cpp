@@ -32,10 +32,30 @@ bool shouldAbort(RemoteTreeWalker::Control control,
     return true;
 }
 
+// Whether a folder can be entered. Reports it as skipped when it is a link, and
+// as not listed when the server gives no answer.
+bool canEnter(openscp::RemoteClient &client, RemoteTreeWalker::Entry &folder,
+              const RemoteTreeWalker::Callbacks &callbacks,
+              RemoteTreeWalker::Result &result) {
+    std::string error;
+    folder.isSymlink = client.isLink(folder.path.toStdString(), error);
+    if (folder.isSymlink) {
+        ++result.statistics.skippedSymlinks;
+        (void)shouldAbort(invokeCallback(callbacks.onSkippedSymlink, folder),
+                          result);
+    } else if (!error.empty()) {
+        (void)shouldAbort(callbacks.onListError
+                              ? callbacks.onListError(folder, error)
+                              : RemoteTreeWalker::Control::Abort,
+                          result);
+    }
+    return !folder.isSymlink && error.empty();
+}
+
 // Reports the entries of one listed directory and hands subdirectories to
 // pushDirectory. Returns false when the walk must stop (canceled or aborted).
 bool visitEntries(
-    const RemoteTreeWalker::Entry &directory,
+    openscp::RemoteClient &client, const RemoteTreeWalker::Entry &directory,
     const std::vector<openscp::FileInfo> &entries,
     const RemoteTreeWalker::Options &options,
     const RemoteTreeWalker::Callbacks &callbacks,
@@ -97,14 +117,17 @@ bool visitEntries(
             }
             continue;
         }
-
-        const Control entryControl = invokeCallback(callbacks.onEntry, entry);
-        if (shouldAbort(entryControl, result))
-            return false;
-        if (!info.is_dir || entry.isSymlink ||
-            entryControl == Control::SkipChildren) {
+        if (options.skipLinksShownAsFolders && info.is_dir &&
+            !entry.isSymlink && !canEnter(client, entry, callbacks, result)) {
+            if (result.aborted)
+                return false;
             continue;
         }
+
+        if (shouldAbort(invokeCallback(callbacks.onEntry, entry), result))
+            return false;
+        if (!info.is_dir || entry.isSymlink)
+            continue;
 
         const bool depthReached =
             options.depthPolicy == RemoteTreeWalker::DepthPolicy::IncludeLimit
@@ -135,6 +158,13 @@ RemoteTreeWalker::walk(const QString &rootPath, const Options &options,
     root.path = normalizeRemotePath(rootPath);
     root.info.is_dir = true;
     root.isRoot = true;
+
+    Result refused;
+    if (options.skipLinksShownAsFolders &&
+        !canEnter(client_, root, callbacks, refused)) {
+        refused.completed = !refused.aborted;
+        return refused;
+    }
 
     const bool canListInParallel =
         options.openListingConnection && options.maxListingConnections > 0 &&
@@ -174,7 +204,7 @@ RemoteTreeWalker::walkSerial(Entry root, const Options &options,
             invokeCallback(callbacks.onEnterDirectory, frame.directory);
         if (shouldAbort(enterControl, result))
             return result;
-        if (enterControl == Control::SkipChildren)
+        if (enterControl == Control::SkipDirectory)
             continue;
 
         std::vector<openscp::FileInfo> entries;
@@ -191,8 +221,6 @@ RemoteTreeWalker::walkSerial(Entry root, const Options &options,
         }
 
         ++result.statistics.directoriesListed;
-        if (frame.directory.isRoot)
-            result.rootListed = true;
         if (shouldAbort(
                 invokeCallback(callbacks.onDirectoryListed, frame.directory),
                 result)) {
@@ -202,8 +230,8 @@ RemoteTreeWalker::walkSerial(Entry root, const Options &options,
         if (callbacks.onLeaveDirectory)
             stack.push_back({frame.directory, true});
 
-        if (!visitEntries(frame.directory, entries, options, callbacks, result,
-                          [&stack](Entry directory) {
+        if (!visitEntries(client_, frame.directory, entries, options, callbacks,
+                          result, [&stack](Entry directory) {
                               stack.push_back({std::move(directory), false});
                           })) {
             return result;
@@ -234,6 +262,7 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
         std::deque<Listing> completed;
         std::size_t inFlight = 0;
         bool stopping = false;
+        std::stop_source connecting;
         std::vector<openscp::RemoteClient *> connectedHelpers;
     };
 
@@ -247,7 +276,8 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
     const auto helperLoop = [&shared, &options] {
         std::string connectError;
         std::unique_ptr<openscp::RemoteClient> client =
-            options.openListingConnection(connectError);
+            options.openListingConnection(shared.connecting.get_token(),
+                                          connectError);
         if (!client)
             return;
         {
@@ -277,10 +307,13 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
             listing.ok = client->list(listing.directory.path.toStdString(),
                                       listing.entries, listing.error);
             const bool connectionLost = !listing.ok && !client->isConnected();
+            // A folder that runs out of time does so on any connection.
+            const bool timedOut = client->lastOperationError().kind ==
+                                  openscp::RemoteErrorKind::Timeout;
             {
                 std::lock_guard lock(shared.mutex);
                 --shared.inFlight;
-                if (connectionLost) {
+                if (connectionLost && !timedOut) {
                     // Not the directory's fault: give it back for another
                     // connection to list.
                     shared.pending.push_front(std::move(listing.directory));
@@ -309,6 +342,7 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
             {
                 std::lock_guard lock(shared.mutex);
                 shared.stopping = true;
+                (void)shared.connecting.request_stop();
                 for (openscp::RemoteClient *client : shared.connectedHelpers)
                     client->interrupt();
             }
@@ -374,22 +408,20 @@ RemoteTreeWalker::walkParallel(Entry root, const Options &options,
         }
 
         ++result.statistics.directoriesListed;
-        if (listing->directory.isRoot)
-            result.rootListed = true;
         if (shouldAbort(
                 invokeCallback(callbacks.onDirectoryListed, listing->directory),
                 result)) {
             return result;
         }
-        if (!visitEntries(listing->directory, listing->entries, options,
-                          callbacks, result, [&shared](Entry directory) {
-                              {
-                                  std::lock_guard lock(shared.mutex);
-                                  shared.pending.push_back(
-                                      std::move(directory));
-                              }
-                              shared.changed.notify_one();
-                          })) {
+        if (!visitEntries(
+                client_, listing->directory, listing->entries, options,
+                callbacks, result, [&shared](Entry directory) {
+                    {
+                        std::lock_guard lock(shared.mutex);
+                        shared.pending.push_back(std::move(directory));
+                    }
+                    shared.changed.notify_one();
+                })) {
             return result;
         }
     }

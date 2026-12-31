@@ -7,6 +7,7 @@
 #if defined(OPENSCP_DEMO_MODE) && OPENSCP_DEMO_MODE
 #include "logic/demo/DemoData.hpp"
 #endif
+#include "widgets/common/AppStyle.hpp"
 
 #include <QApplication>
 #include <QDir>
@@ -17,7 +18,16 @@
 #include <QStandardPaths>
 #include <QTranslator>
 
+#include <csignal>
+
 int main(int argc, char *argv[]) {
+#ifndef Q_OS_WIN
+    // Writing to a connection that the server has closed must fail, not end
+    // the program. libcurl leaves this to us, and before 7.87 it does write to
+    // one as it closes an FTPS session. A handler, unlike SIG_IGN, does not
+    // pass on to the programs that OpenSCP opens.
+    std::signal(SIGPIPE, [](int) {});
+#endif
     QApplication app(argc, argv);
 #if defined(OPENSCP_DEMO_MODE) && OPENSCP_DEMO_MODE
     QCoreApplication::setApplicationName("OpenSCP Demo");
@@ -35,7 +45,8 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationVersion(
         QStringLiteral(OPENSCP_APP_VERSION));
 
-    // Theme: use system default (no overrides)
+    // The colors, light or dark, stay the system's.
+    QApplication::setStyle(openscpui::createAppStyle());
 
     // Load translation if available (supports resources and disk)
     openscpui::AppSettings settings;

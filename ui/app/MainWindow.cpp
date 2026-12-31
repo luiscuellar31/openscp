@@ -3,15 +3,18 @@
 #include "app/MainWindow.hpp"
 
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/KeepAwake.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/connections/SessionController.hpp"
 #include "logic/navigation/NavigationScope.hpp"
 #include "logic/navigation/PaneController.hpp"
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/persistence/SecretStore.hpp"
+#include "logic/remote/LocalTreeDiscovery.hpp"
 #include "logic/remote/RemoteActionController.hpp"
 #include "logic/remote/RemoteModel.hpp"
 #include "logic/remote/RemoteOperationController.hpp"
@@ -22,6 +25,7 @@
 #include "widgets/common/AppIcon.hpp"
 #include "widgets/common/FocusTraversalController.hpp"
 #include "widgets/common/InputModalityTracker.hpp"
+#include "widgets/common/PaletteIcon.hpp"
 #include "widgets/common/ToolbarKeyboardNavigation.hpp"
 #include "widgets/dialogs/AboutDialog.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
@@ -32,7 +36,10 @@
 #include "widgets/files/DragAwareTreeView.hpp"
 #include "widgets/navigation/OpenPathDialog.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/navigation/PlacesDialogs.hpp"
+#include "widgets/navigation/SavedSiteList.hpp"
 #include "widgets/platform/PlatformFilePicker.hpp"
+#include "widgets/transfers/TransferStrip.hpp"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -40,9 +47,7 @@
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
-#include <QDialogButtonBox>
 #include <QDir>
-#include <QFileInfo>
 #include <QFont>
 #include <QGuiApplication>
 #include <QHeaderView>
@@ -50,30 +55,24 @@
 #include <QItemSelectionModel>
 #include <QKeySequence>
 #include <QLabel>
-#include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollBar>
-#include <QShortcut>
 #include <QShowEvent>
 #include <QSize>
 #include <QSizePolicy>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
-#include <QStyle>
-#include <QTabWidget>
 #include <QThreadPool>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUrl>
-#include <QVBoxLayout>
 
-#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -83,104 +82,45 @@
 
 namespace {
 
-constexpr int kPanelSplitterHandleWidth = 8;
+#ifdef Q_OS_MACOS
+// Without an end the icon would bounce until OpenSCP is opened.
+constexpr int kFinishedAlertMs = 2000;
+#else
+constexpr int kFinishedAlertMs = 0;
+#endif
 
-QIcon mainWindowActionIcon(const char *name) {
-    return QIcon(QStringLiteral(":/assets/icons/") + QLatin1String(name));
+QIcon mainWindowActionIcon(const char *name, int count = 0) {
+    return openscpui::paletteIcon(
+        QStringLiteral(":/assets/icons/") + QLatin1String(name), count);
 }
 
-void setActionIconAndTooltip(QAction *action, const QIcon &icon) {
-    if (!action)
-        return;
-    action->setIcon(icon);
-    // iconText() leaves out the "&" that marks a menu's access key.
-    action->setToolTip(action->iconText());
-}
-
-void bindActionToPanelShortcut(QAction *action, QWidget *panel,
-                               const QKeySequence &shortcut) {
-    if (!action)
-        return;
-    action->setShortcut(shortcut);
-    action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    if (panel)
-        panel->addAction(action);
-}
-
-QListWidget *createNavigationTabList(QTabWidget *tabs, const QString &title) {
-    if (!tabs)
-        return nullptr;
-    auto *list = new QListWidget(tabs);
-    list->setSelectionMode(QAbstractItemView::SingleSelection);
-    list->setAlternatingRowColors(true);
-    list->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
-    tabs->addTab(list, title);
-    return list;
-}
-
-void addDisabledListPlaceholder(QListWidget *list, const QString &text) {
-    if (!list)
-        return;
-    auto *item = new QListWidgetItem(text, list);
-    item->setFlags(Qt::NoItemFlags);
-}
-
-bool listHasUserData(QListWidget *list) {
-    if (!list)
-        return false;
-    for (int row = 0; row < list->count(); ++row) {
-        if (!list->item(row)->data(Qt::UserRole).toString().isEmpty())
-            return true;
+// As wide as the longest word needs: the bar looks even, and nothing in it
+// moves when Disconnect takes the place of Connect.
+void makeButtonsEquallyWide(const QToolBar *toolbar) {
+    QList<QToolButton *> buttons;
+    int widest = 0;
+    for (QAction *action : toolbar->actions()) {
+        if (auto *button =
+                qobject_cast<QToolButton *>(toolbar->widgetForAction(action))) {
+            buttons.append(button);
+            widest = qMax(widest, button->sizeHint().width());
+        }
     }
-    return false;
+    for (QToolButton *button : buttons)
+        button->setMinimumWidth(widest);
 }
 
-void configurePanelTreeView(QTreeView *view, QAbstractItemModel *model,
-                            const QModelIndex &rootIndex) {
-    if (!view || !model)
-        return;
-    view->setModel(model);
-    view->setExpandsOnDoubleClick(false);
-    view->setRootIndex(rootIndex);
-    view->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    view->setSelectionBehavior(QAbstractItemView::SelectRows);
-    // Every row is one line. Otherwise each listing makes the view measure
-    // all of its rows, which stalls big folders where it scrolls by pixel, as
-    // on macOS.
-    view->setUniformRowHeights(true);
-    view->setSortingEnabled(true);
-    view->sortByColumn(0, Qt::AscendingOrder);
-    view->header()->setStretchLastSection(true);
-    view->setColumnWidth(0, 280);
-    view->setDragEnabled(true);
-}
-
-void configurePanelDropTarget(QTreeView *view, QObject *eventFilterOwner) {
-    if (!view)
-        return;
-    view->setAcceptDrops(true);
-    view->setDragDropMode(QAbstractItemView::DragDrop);
-    view->viewport()->setAcceptDrops(true);
-    view->setDefaultDropAction(Qt::CopyAction);
-    if (eventFilterOwner)
-        view->viewport()->installEventFilter(eventFilterOwner);
-}
-
-QToolBar *createPaneIconToolbar(const QString &title, QWidget *parent) {
-    auto *bar = new QToolBar(title, parent);
-    bar->setIconSize(QSize(18, 18));
-    bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    return bar;
-}
-
-bool focusWithinWidget(QWidget *focus, QWidget *root) {
-    if (!focus || !root)
+bool isActiveTransfer(const TransferTask &task) {
+    switch (task.status) {
+    case TransferTask::Status::Queued:
+    case TransferTask::Status::Running:
+    case TransferTask::Status::Paused:
+    case TransferTask::Status::WaitingForConnection:
+    case TransferTask::Status::RetryWaiting:
+        return true;
+    default:
         return false;
-    for (QWidget *cur = focus; cur != nullptr; cur = cur->parentWidget()) {
-        if (cur == root)
-            return true;
     }
-    return false;
 }
 
 void setEvenPanelSizes(QSplitter *splitter, int referenceWidth) {
@@ -188,27 +128,6 @@ void setEvenPanelSizes(QSplitter *splitter, int referenceWidth) {
         return;
     const int halfWidth = qMax(220, referenceWidth / 2);
     splitter->setSizes({halfWidth, halfWidth});
-}
-
-QString formatConnectionElapsed(qint64 totalSeconds) {
-    if (totalSeconds < 0)
-        totalSeconds = 0;
-    const qint64 hours = totalSeconds / 3600;
-    const qint64 minutes = (totalSeconds % 3600) / 60;
-    const qint64 seconds = totalSeconds % 60;
-    return QStringLiteral("%1:%2:%3")
-        .arg(hours, 2, 10, QLatin1Char('0'))
-        .arg(minutes, 2, 10, QLatin1Char('0'))
-        .arg(seconds, 2, 10, QLatin1Char('0'));
-}
-
-QString trimNavigationLabel(const QString &raw, int maxLen = 96) {
-    QString out = raw.simplified();
-    if (out.size() <= maxLen)
-        return out;
-    if (maxLen <= 3)
-        return out.left(maxLen);
-    return out.left(maxLen - 3) + QStringLiteral("...");
 }
 
 } // namespace
@@ -222,9 +141,13 @@ MainWindow::~MainWindow() {
     updates_ = nullptr;
     hostKeyPromptCoordinator_.cancel();
     sessionHealthMonitor_.stop();
+    // The focus still moves while the base class closes the window.
+    disconnect(qApp, nullptr, this, nullptr);
     if (sessionController_)
         sessionController_->requestConnectionCancellation();
     cancelLocalUploadDiscoveries();
+    // Each one takes itself out of the set when it goes.
+    qDeleteAll(activeLocalUploadDiscoveries_.values());
     if (remoteScanCancelRequested_)
         remoteScanCancelRequested_->store(true);
     if (transferMgr_)
@@ -259,8 +182,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
                 },
                 Qt::QueuedConnection);
         });
-    // A label of its own, since the message that follows each save, as
-    // "Left: …" after a navigation, would replace a status message at once.
+    // A label of its own, which the next status message cannot replace.
     navigationStore_.setSaveFailureHandler([self](const QString &error) {
         if (!self)
             return;
@@ -277,428 +199,32 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     });
     sessionController_ = new openscpui::SessionController(this);
     paneController_ = new openscpui::PaneController(this);
-    const QString home = preferredLocalHomePath();
-    initializePanels(home);
+    const QString rightFolder =
+        savedLocalFolder(openscpui::settingskeys::kMainWindowRightFolder);
+    rightShowsLocalFolder_ = !rightFolder.isEmpty();
+    initializePanels(closestLocalFolder(savedLocalFolder(
+                         openscpui::settingskeys::kMainWindowLeftFolder)),
+                     closestLocalFolder(rightFolder));
     initializeMainToolbar();
+    initializeFileToolbar();
     initializeMenuBarActions();
     initializePanelInteractions();
     initializeRuntimeState();
     initializeUpdates();
 }
 
-void MainWindow::initializePanels(const QString &home) {
-    // Models
-    leftModel_ = new QFileSystemModel(this);
-    rightLocalModel_ = new QFileSystemModel(this);
-
-    leftModel_->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot |
-                          QDir::AllDirs);
-    rightLocalModel_->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot |
-                                QDir::AllDirs);
-    // On Windows a shortcut would otherwise show the name of the entry it
-    // leads to, and one to a folder would be dragged as that folder.
-    leftModel_->setResolveSymlinks(false);
-    rightLocalModel_->setResolveSymlinks(false);
-
-    // Initial paths: local home (fallback to root if HOME is unavailable)
-    leftModel_->setRootPath(home);
-    rightLocalModel_->setRootPath(home);
-
-    // Views
-    leftView_ = new DragAwareTreeView(this);
-    rightView_ = new DragAwareTreeView(this);
-    leftView_->setObjectName(QStringLiteral("leftFileView"));
-    rightView_->setObjectName(QStringLiteral("rightFileView"));
-
-    configurePanelTreeView(leftView_, leftModel_, leftModel_->index(home));
-    configurePanelTreeView(rightView_, rightLocalModel_,
-                           rightLocalModel_->index(home));
-    configurePanelDropTarget(rightView_, this);
-    configurePanelDropTarget(leftView_, this);
-
-    // Central splitter with two panes
-    mainSplitter_ = new QSplitter(this);
-    mainSplitter_->setHandleWidth(
-        qMax(kPanelSplitterHandleWidth, mainSplitter_->handleWidth()));
-    auto *leftPane = new QWidget(this);
-    auto *rightPane = new QWidget(this);
-
-    // Keep the path visually flat while allowing direct navigation through
-    // each parent segment. Manual entry lives in a dedicated dialog.
-    leftPath_ = new openscpui::PathNavigationBar(openscpui::PathFlavor::Local,
-                                                 home, leftPane);
-    rightPath_ = new openscpui::PathNavigationBar(openscpui::PathFlavor::Local,
-                                                  home, rightPane);
-    leftPath_->setObjectName(QStringLiteral("leftPathNavigationBar"));
-    rightPath_->setObjectName(QStringLiteral("rightPathNavigationBar"));
-    connect(leftPath_, &openscpui::PathNavigationBar::pathRequested, this,
-            [this](const QString &path) { setLeftRoot(path); });
-    connect(rightPath_, &openscpui::PathNavigationBar::pathRequested, this,
-            [this](const QString &path) {
-                if (rightIsRemote_)
-                    setRightRemoteRoot(path);
-                else
-                    setRightRoot(path);
-            });
-    connect(leftPath_, &openscpui::PathNavigationBar::openDialogRequested, this,
-            [this] { showOpenPathDialog(false); });
-    connect(rightPath_, &openscpui::PathNavigationBar::openDialogRequested,
-            this, [this] { showOpenPathDialog(true); });
-
-    auto *leftLayout = new QVBoxLayout(leftPane);
-    auto *rightLayout = new QVBoxLayout(rightPane);
-    leftLayout->setContentsMargins(0, 0, 0, 0);
-    rightLayout->setContentsMargins(0, 0, 0, 0);
-
-    // Right content stack:
-    // - index 0: standard file tree view (local/SFTP)
-    // - index 1: SCP transfer-only panel (no remote listing)
-    rightContentStack_ = new QStackedWidget(rightPane);
-    rightContentStack_->addWidget(rightView_);
-    scpTransferPanel_ = new QWidget(rightPane);
-    auto *scpLay = new QVBoxLayout(scpTransferPanel_);
-    scpLay->setContentsMargins(12, 12, 12, 12);
-    scpLay->setSpacing(8);
-    scpModeHintLabel_ = new QLabel(
-        tr("This protocol works in transfer-only mode.\nUse the remote path "
-           "above as the target folder for uploads.\nFor downloads, choose a "
-           "remote file path explicitly."),
-        scpTransferPanel_);
-    scpModeHintLabel_->setWordWrap(true);
-    scpQuickUploadBtn_ =
-        new QPushButton(tr("Upload local files…"), scpTransferPanel_);
-    scpQuickDownloadBtn_ =
-        new QPushButton(tr("Download remote file…"), scpTransferPanel_);
-    scpQuickUploadBtn_->setObjectName(QStringLiteral("scpQuickUploadButton"));
-    scpQuickDownloadBtn_->setObjectName(
-        QStringLiteral("scpQuickDownloadButton"));
-    scpLay->addWidget(scpModeHintLabel_);
-    scpLay->addWidget(scpQuickUploadBtn_);
-    scpLay->addWidget(scpQuickDownloadBtn_);
-    scpLay->addStretch(1);
-    connect(scpQuickUploadBtn_, &QPushButton::clicked, this,
-            &MainWindow::uploadViaDialog);
-    connect(scpQuickDownloadBtn_, &QPushButton::clicked, this,
-            &MainWindow::downloadRightToLeft);
-    rightContentStack_->addWidget(scpTransferPanel_);
-    rightContentStack_->setCurrentWidget(rightView_);
-
-    // Left pane sub‑toolbar
-    leftPaneBar_ = createPaneIconToolbar(QStringLiteral("LeftBar"), leftPane);
-    leftPaneBar_->setObjectName(QStringLiteral("leftPaneToolbar"));
-    // Helper for icons from local resources
-    auto resIcon = [](const char *fname) -> QIcon {
-        return QIcon(QStringLiteral(":/assets/icons/") + QLatin1String(fname));
-    };
-    auto leftSearchLabel = [this]() {
-        return rightIsRemote_ ? tr("Local panel") : tr("Local panel - left");
-    };
-    auto rightSearchLabel = [this]() {
-        return rightIsRemote_ ? tr("Remote panel") : tr("Local panel - right");
-    };
-    // Left sub-toolbar: navigation/favorites, then file operations.
-    actUpLeft_ = leftPaneBar_->addAction(tr("Up"), this, &MainWindow::goUpLeft);
-    setActionIconAndTooltip(actUpLeft_, resIcon("action-go-up.svg"));
-    // Button "Open left folder" next to Up
-    actChooseLeft_ = leftPaneBar_->addAction(tr("Open &left folder"), this,
-                                             &MainWindow::chooseLeftDir);
-    setActionIconAndTooltip(actChooseLeft_, resIcon("action-open-folder.svg"));
-    actHomeLeft_ =
-        leftPaneBar_->addAction(tr("Home"), this, &MainWindow::goHomeLeft);
-    setActionIconAndTooltip(actHomeLeft_, resIcon("action-go-home.svg"));
-    actFavoriteToggleLeft_ =
-        leftPaneBar_->addAction(tr("Add current path to favorites"), this,
-                                [this] { toggleCurrentFavorite(false); });
-    actFavoriteToggleLeft_->setObjectName(
-        QStringLiteral("leftFavoriteToggleAction"));
-    actFavoriteToggleLeft_->setCheckable(true);
-    setActionIconAndTooltip(actFavoriteToggleLeft_,
-                            resIcon("action-favorite-inactive.svg"));
-    actSearchLeft_ = leftPaneBar_->addAction(
-        tr("Search items"), this, [this, leftSearchLabel] {
-            searchItemsInCurrentFolder(leftView_, leftSearchLabel());
-        });
-    setActionIconAndTooltip(actSearchLeft_, resIcon("action-search-item.svg"));
-    leftPaneBar_->addSeparator();
-    actCopyF5_ =
-        leftPaneBar_->addAction(tr("Copy"), this, &MainWindow::copyLeftToRight);
-    setActionIconAndTooltip(actCopyF5_, resIcon("action-copy.svg"));
-    // Shortcut F5 on left panel (scope: left view and its children)
-    bindActionToPanelShortcut(actCopyF5_, leftView_, QKeySequence(Qt::Key_F5));
-    actMoveF6_ =
-        leftPaneBar_->addAction(tr("Move"), this, &MainWindow::moveLeftToRight);
-    setActionIconAndTooltip(actMoveF6_, resIcon("action-move-to-right.svg"));
-    // Shortcut F6 on left panel
-    bindActionToPanelShortcut(actMoveF6_, leftView_, QKeySequence(Qt::Key_F6));
-    actDelete_ = leftPaneBar_->addAction(tr("Delete"), this,
-                                         &MainWindow::deleteFromLeft);
-    setActionIconAndTooltip(actDelete_, resIcon("action-delete.svg"));
-    bindActionToPanelShortcut(actDelete_, leftView_,
-                              QKeySequence(Qt::Key_Delete));
-    // Action: copy from right panel to left (remote/local -> left)
-    actCopyRight_ = new QAction(tr("Copy to left panel"), this);
-    connect(actCopyRight_, &QAction::triggered, this,
-            &MainWindow::copyRightToLeft);
-    setActionIconAndTooltip(
-        actCopyRight_, QIcon(QLatin1String(":/assets/icons/action-copy.svg")));
-    // Action: move from right panel to left
-    actMoveRight_ = new QAction(tr("Move to left panel"), this);
-    connect(actMoveRight_, &QAction::triggered, this,
-            &MainWindow::moveRightToLeft);
-    setActionIconAndTooltip(
-        actMoveRight_,
-        QIcon(QLatin1String(":/assets/icons/action-move-to-left.svg")));
-    // Additional local actions (also in toolbar)
-    actNewDirLeft_ = new QAction(tr("New folder"), this);
-    connect(actNewDirLeft_, &QAction::triggered, this, &MainWindow::newDirLeft);
-    actRenameLeft_ = new QAction(tr("Rename"), this);
-    connect(actRenameLeft_, &QAction::triggered, this,
-            &MainWindow::renameLeftSelected);
-    actNewFileLeft_ = new QAction(tr("New file"), this);
-    connect(actNewFileLeft_, &QAction::triggered, this,
-            &MainWindow::newFileLeft);
-    setActionIconAndTooltip(actRenameLeft_, resIcon("action-rename.svg"));
-    setActionIconAndTooltip(actNewDirLeft_, resIcon("action-new-folder.svg"));
-    setActionIconAndTooltip(actNewFileLeft_, resIcon("action-new-file.svg"));
-    // Shortcuts (left panel scope)
-    bindActionToPanelShortcut(actRenameLeft_, leftView_,
-                              QKeySequence(Qt::Key_F2));
-    bindActionToPanelShortcut(actNewDirLeft_, leftView_,
-                              QKeySequence(Qt::Key_F9));
-    bindActionToPanelShortcut(actNewFileLeft_, leftView_,
-                              QKeySequence(Qt::Key_F10));
-    leftPaneBar_->addAction(actRenameLeft_);
-    leftPaneBar_->addAction(actNewFileLeft_);
-    leftPaneBar_->addAction(actNewDirLeft_);
-    openscpui::configureToolbarKeyboardNavigation(leftPaneBar_);
-    leftLayout->addWidget(leftPaneBar_);
-
-    // Left panel: toolbar -> flat path bar -> view
-    leftLayout->addWidget(leftPath_);
-    leftLayout->addWidget(leftView_);
-
-    // Right pane sub‑toolbar
-    rightPaneBar_ =
-        createPaneIconToolbar(QStringLiteral("RightBar"), rightPane);
-    rightPaneBar_->setObjectName(QStringLiteral("rightPaneToolbar"));
-    actUpRight_ =
-        rightPaneBar_->addAction(tr("Up"), this, &MainWindow::goUpRight);
-    setActionIconAndTooltip(actUpRight_, resIcon("action-go-up.svg"));
-    // Button "Open right folder" next to Up
-    actChooseRight_ = rightPaneBar_->addAction(tr("Open &right folder"), this,
-                                               &MainWindow::chooseRightDir);
-    setActionIconAndTooltip(actChooseRight_, resIcon("action-open-folder.svg"));
-    actHomeRight_ =
-        rightPaneBar_->addAction(tr("Home"), this, &MainWindow::goHomeRight);
-    setActionIconAndTooltip(actHomeRight_, resIcon("action-go-home.svg"));
-    actFavoriteToggleRight_ =
-        rightPaneBar_->addAction(tr("Add current path to favorites"), this,
-                                 [this] { toggleCurrentFavorite(true); });
-    actFavoriteToggleRight_->setObjectName(
-        QStringLiteral("rightFavoriteToggleAction"));
-    actFavoriteToggleRight_->setCheckable(true);
-    setActionIconAndTooltip(actFavoriteToggleRight_,
-                            resIcon("action-favorite-inactive.svg"));
-    actSearchRight_ = rightPaneBar_->addAction(
-        tr("Search items"), this, [this, rightSearchLabel] {
-            searchItemsInCurrentFolder(rightView_, rightSearchLabel());
-        });
-    setActionIconAndTooltip(actSearchRight_, resIcon("action-search-item.svg"));
-
-    // Right navigation also exposes global local favorites until a remote
-    // session switches this panel to its connection-scoped favorites.
-    // Right panel actions (create first, then add in requested order)
-    actDownloadF7_ = new QAction(tr("Download"), this);
-    connect(actDownloadF7_, &QAction::triggered, this,
-            &MainWindow::downloadRightToLeft);
-    actDownloadF7_->setEnabled(false); // starts disabled on local
-    setActionIconAndTooltip(actDownloadF7_, resIcon("action-download.svg"));
-
-    actUploadRight_ = new QAction(tr("Upload…"), this);
-    connect(actUploadRight_, &QAction::triggered, this,
-            &MainWindow::uploadViaDialog);
-    setActionIconAndTooltip(actUploadRight_, resIcon("action-upload.svg"));
-    // Shortcut F8 on right panel to upload via dialog (remote only)
-    bindActionToPanelShortcut(actUploadRight_, rightView_,
-                              QKeySequence(Qt::Key_F8));
-
-    actRefreshRight_ = new QAction(tr("Refresh"), this);
-    connect(actRefreshRight_, &QAction::triggered, this,
-            &MainWindow::refreshRightRemotePanel);
-    setActionIconAndTooltip(actRefreshRight_, resIcon("action-refresh.svg"));
-
-    actOpenTerminalRight_ = new QAction(tr("Open in terminal"), this);
-    connect(actOpenTerminalRight_, &QAction::triggered, this,
-            &MainWindow::openRightRemoteTerminal);
-    setActionIconAndTooltip(actOpenTerminalRight_,
-                            resIcon("action-open-terminal.svg"));
-
-    actNewDirRight_ = new QAction(tr("New folder"), this);
-    connect(actNewDirRight_, &QAction::triggered, this,
-            &MainWindow::newDirRight);
-    actRenameRight_ = new QAction(tr("Rename"), this);
-    connect(actRenameRight_, &QAction::triggered, this,
-            &MainWindow::renameRightSelected);
-    actDeleteRight_ = new QAction(tr("Delete"), this);
-    connect(actDeleteRight_, &QAction::triggered, this,
-            &MainWindow::deleteRightSelected);
-    actNewFileRight_ = new QAction(tr("New file"), this);
-    connect(actNewFileRight_, &QAction::triggered, this,
-            &MainWindow::newFileRight);
-    setActionIconAndTooltip(actNewDirRight_, resIcon("action-new-folder.svg"));
-    setActionIconAndTooltip(actRenameRight_, resIcon("action-rename.svg"));
-    setActionIconAndTooltip(actDeleteRight_, resIcon("action-delete.svg"));
-    setActionIconAndTooltip(actNewFileRight_, resIcon("action-new-file.svg"));
-    // Shortcuts (right panel scope)
-    bindActionToPanelShortcut(actRenameRight_, rightView_,
-                              QKeySequence(Qt::Key_F2));
-    bindActionToPanelShortcut(actNewDirRight_, rightView_,
-                              QKeySequence(Qt::Key_F9));
-    bindActionToPanelShortcut(actNewFileRight_, rightView_,
-                              QKeySequence(Qt::Key_F10));
-
-    // Order: Copy, Move, Delete, Rename, New folder, then
-    // Download/Upload/Refresh
-    rightPaneBar_->addSeparator();
-    // Toolbar buttons with generic texts (Copy/Move)
-    actCopyRightTb_ = new QAction(tr("Copy"), this);
-    connect(actCopyRightTb_, &QAction::triggered, this,
-            &MainWindow::copyRightToLeft);
-    actMoveRightTb_ = new QAction(tr("Move"), this);
-    connect(actMoveRightTb_, &QAction::triggered, this,
-            &MainWindow::moveRightToLeft);
-    setActionIconAndTooltip(actCopyRightTb_, resIcon("action-copy.svg"));
-    setActionIconAndTooltip(actMoveRightTb_,
-                            resIcon("action-move-to-left.svg"));
-    // Shortcuts F5/F6 on right panel (scope: right view)
-    bindActionToPanelShortcut(actCopyRightTb_, rightView_,
-                              QKeySequence(Qt::Key_F5));
-    bindActionToPanelShortcut(actMoveRightTb_, rightView_,
-                              QKeySequence(Qt::Key_F6));
-    rightPaneBar_->addAction(actCopyRightTb_);
-    rightPaneBar_->addAction(actMoveRightTb_);
-    rightPaneBar_->addAction(actDeleteRight_);
-    rightPaneBar_->addAction(actRenameRight_);
-    rightPaneBar_->addAction(actNewFileRight_);
-    rightPaneBar_->addAction(actNewDirRight_);
-    rightPaneBar_->addSeparator();
-    rightPaneBar_->addAction(actDownloadF7_);
-    rightPaneBar_->addAction(actUploadRight_);
-    rightPaneBar_->addSeparator();
-    rightPaneBar_->addAction(actRefreshRight_);
-    rightPaneBar_->addAction(actOpenTerminalRight_);
-    openscpui::configureToolbarKeyboardNavigation(rightPaneBar_);
-    // Delete shortcut also on right panel (limited to right panel widget)
-    if (actDeleteRight_) {
-        bindActionToPanelShortcut(actDeleteRight_, rightView_,
-                                  QKeySequence(Qt::Key_Delete));
-    }
-    // Keyboard shortcut F7 on right panel: only acts when remote and with
-    // selection
-    if (rightView_) {
-        auto *scF7 = new QShortcut(QKeySequence(Qt::Key_F7), rightView_);
-        scF7->setContext(Qt::WidgetWithChildrenShortcut);
-        connect(scF7, &QShortcut::activated, this, [this] {
-            if (!rightIsRemote_)
-                return; // only when remote
-            auto sel = rightView_->selectionModel();
-            if (!sel || sel->selectedRows(kNameColumn).isEmpty()) {
-                statusBar()->showMessage(tr("Select items to download"), 2000);
-                return;
-            }
-            downloadRightToLeft();
-        });
-    }
-    // Ctrl+F / Cmd+F: open search dialog for the focused panel.
-    auto *scFind = new QShortcut(QKeySequence::Find, this);
-    scFind->setContext(Qt::WindowShortcut);
-    connect(scFind, &QShortcut::activated, this,
-            [this, leftSearchLabel, rightSearchLabel] {
-                QWidget *focus = QApplication::focusWidget();
-                const bool inRightPanel =
-                    focusWithinWidget(focus, rightView_) ||
-                    focusWithinWidget(focus, rightPath_) ||
-                    focusWithinWidget(focus, rightPaneBar_);
-                if (inRightPanel) {
-                    searchItemsInCurrentFolder(rightView_, rightSearchLabel());
-                    return;
-                }
-
-                const bool inLeftPanel = focusWithinWidget(focus, leftView_) ||
-                                         focusWithinWidget(focus, leftPath_) ||
-                                         focusWithinWidget(focus, leftPaneBar_);
-                if (inLeftPanel) {
-                    searchItemsInCurrentFolder(leftView_, leftSearchLabel());
-                    return;
-                }
-
-                if (rightIsRemote_)
-                    searchItemsInCurrentFolder(rightView_, rightSearchLabel());
-                else
-                    searchItemsInCurrentFolder(leftView_, leftSearchLabel());
-            });
-
-    const auto openFocusedPath = [this] {
-        QWidget *focus = QApplication::focusWidget();
-        const bool inRightPanel = focusWithinWidget(focus, rightView_) ||
-                                  focusWithinWidget(focus, rightPath_) ||
-                                  focusWithinWidget(focus, rightPaneBar_);
-        if (inRightPanel) {
-            rightPath_->requestOpenDialog();
-            return;
-        }
-        leftPath_->requestOpenDialog();
-    };
-    auto *scEditPath =
-        new QShortcut(QKeySequence(QStringLiteral("Ctrl+L")), this);
-    scEditPath->setContext(Qt::WindowShortcut);
-    connect(scEditPath, &QShortcut::activated, this, openFocusedPath);
-#ifdef Q_OS_MACOS
-    auto *scEditPathMac =
-        new QShortcut(QKeySequence(QStringLiteral("Meta+L")), this);
-    scEditPathMac->setContext(Qt::WindowShortcut);
-    connect(scEditPathMac, &QShortcut::activated, this, openFocusedPath);
-#endif
-    auto *scOpenPath = new QShortcut(QKeySequence(QKeySequence::Open), this);
-    scOpenPath->setContext(Qt::WindowShortcut);
-    connect(scOpenPath, &QShortcut::activated, this, openFocusedPath);
-    // Disable strictly-remote actions at startup
-    if (actDownloadF7_)
-        actDownloadF7_->setEnabled(false);
-    actUploadRight_->setEnabled(false);
-    if (actRefreshRight_)
-        actRefreshRight_->setEnabled(false);
-    if (actOpenTerminalRight_)
-        actOpenTerminalRight_->setEnabled(false);
-    if (actNewFileRight_)
-        actNewFileRight_->setEnabled(false);
-
-    // Right panel: toolbar -> flat path bar -> view
-    rightLayout->addWidget(rightPaneBar_);
-    rightLayout->addWidget(rightPath_);
-    rightLayout->addWidget(rightContentStack_);
-
-    // Mount panes into the splitter
-    mainSplitter_->addWidget(leftPane);
-    mainSplitter_->addWidget(rightPane);
-    setCentralWidget(mainSplitter_);
-}
-
 void MainWindow::initializeMainToolbar() {
+    // The menu of a right click would only offer to hide the toolbar.
+    setContextMenuPolicy(Qt::NoContextMenu);
     mainToolbar_ = addToolBar("Main");
     auto *mainToolbar = mainToolbar_;
     mainToolbar->setObjectName("mainToolbar");
-    mainToolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    mainToolbar->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
     mainToolbar->setMovable(false);
-    // Keep the system default size for the main toolbar and make sub‑toolbars
-    // slightly smaller
-    const int mainIconPx = mainToolbar->style()->pixelMetric(
-        QStyle::PM_ToolBarIconSize, nullptr, mainToolbar);
-    const int subIconPx =
-        qMax(16, mainIconPx - 4); // sub‑toolbars slightly smaller
-    leftPaneBar_->setIconSize(QSize(subIconPx, subIconPx));
-    rightPaneBar_->setIconSize(QSize(subIconPx, subIconPx));
-    // Copy/move/delete actions now live in the left sub‑toolbar
+    // On macOS the toolbar shares the title bar, as in Finder; Qt advises
+    // against it only for OpenGL content and movable toolbars.
+    setUnifiedTitleAndToolBarOnMac(true);
+    mainToolbar->setIconSize(QSize(32, 32));
     // The File menu shares these actions. Their tooltips use iconText(),
     // which leaves out the "&" of the menu's access key.
     actConnect_ = mainToolbar->addAction(tr("&Connect"), this,
@@ -706,29 +232,14 @@ void MainWindow::initializeMainToolbar() {
     actConnect_->setObjectName(QStringLiteral("connectAction"));
     actConnect_->setIcon(mainWindowActionIcon("action-connect.svg"));
     actConnect_->setToolTip(actConnect_->iconText());
-    mainToolbar->addSeparator();
     actDisconnect_ = mainToolbar->addAction(tr("&Disconnect"), this,
                                             &MainWindow::disconnectRemote);
     actDisconnect_->setIcon(mainWindowActionIcon("action-disconnect.svg"));
     actDisconnect_->setToolTip(actDisconnect_->iconText());
     actDisconnect_->setEnabled(false);
 
-    auto setTextBesideIcon = [mainToolbar](QAction *action,
-                                           const QString &text) {
-        if (!mainToolbar || !action)
-            return;
-        if (QWidget *widget = mainToolbar->widgetForAction(action)) {
-            if (auto *button = qobject_cast<QToolButton *>(widget)) {
-                button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-                button->setText(text);
-            }
-        }
-    };
-    // Show text to the LEFT of the icon for Connect/Disconnect buttons only
-    setTextBesideIcon(actConnect_, tr("Connect"));
-    setTextBesideIcon(actDisconnect_, tr("Disconnect"));
-    mainToolbar->addSeparator();
-    actSites_ = mainToolbar->addAction(tr("Sa&ved sites"), [this] {
+    actSites_ = new QAction(tr("Sa&ved sites"), this);
+    connect(actSites_, &QAction::triggered, this, [this] {
         // Raise the open Site Manager: the main window refreshes only that one.
         if (siteManager_) {
             siteManager_->show();
@@ -740,7 +251,9 @@ void MainWindow::initializeMainToolbar() {
         SiteManagerDialog dlg(this);
         siteManager_ = &dlg;
         bool connectionStarted = false;
-        if (dlg.exec() == QDialog::Accepted) {
+        const bool connects = dlg.exec() == QDialog::Accepted;
+        refreshSavedSites();
+        if (connects) {
             SiteEntry site;
             if (dlg.selectedSite(site)) {
                 startSavedSiteConnect(site);
@@ -752,37 +265,57 @@ void MainWindow::initializeMainToolbar() {
     });
     actSites_->setIcon(mainWindowActionIcon("action-open-saved-sites.svg"));
     actSites_->setToolTip(actSites_->iconText());
+    // While a connection is made or closed, the saved sites cannot start
+    // another one. The focus they had when it started is back with them, unless
+    // it went somewhere else.
+    connect(actConnect_, &QAction::enabledChanged, this, [this](bool enabled) {
+        if (enabled)
+            openscpui::enableRestoringFocus(savedSites_, showsSavedSites());
+        else
+            savedSites_->setEnabled(false);
+    });
+    mainToolbar->addSeparator();
+    // Moving files is what the window is for, so it comes right after the
+    // connection.
+    actUpload_ = mainToolbar->addAction(
+        mainWindowActionIcon("action-upload.svg"), tr("Upload"), this,
+        &MainWindow::copyLeftToRight);
+    actUpload_->setObjectName(QStringLiteral("uploadAction"));
+    actDownload_ = mainToolbar->addAction(
+        mainWindowActionIcon("action-download.svg"), tr("Download"));
+    actDownload_->setObjectName(QStringLiteral("downloadAction"));
+    connect(actDownload_, &QAction::triggered, this, [this] {
+        // SCP lists no files, so it asks for the path of one.
+        if (isScpTransferMode())
+            downloadRightToLeft();
+        else
+            copyRightToLeft();
+    });
+    actSync_ =
+        mainToolbar->addAction(tr("S&ync"), this, &MainWindow::showSyncDialog);
+    actSync_->setIcon(mainWindowActionIcon("action-sync.svg"));
     mainToolbar->addSeparator();
     actShowQueue_ = mainToolbar->addAction(tr("&Transfers"),
                                            [this] { showTransferQueue(); });
     actShowQueue_->setIcon(
         mainWindowActionIcon("action-open-transfer-queue.svg"));
     actShowQueue_->setToolTip(actShowQueue_->iconText());
-    mainToolbar->addSeparator();
-    actSync_ =
-        mainToolbar->addAction(tr("S&ync"), this, &MainWindow::showSyncDialog);
-    actSync_->setIcon(mainWindowActionIcon("action-refresh.svg"));
-    actSync_->setToolTip(tr("Compare and synchronize the current folders"));
-    actSync_->setEnabled(false);
-    mainToolbar->addSeparator();
+    // History, favorites and settings go to the far right.
+    {
+        QWidget *spacer = new QWidget(this);
+        spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        mainToolbar->addWidget(spacer);
+    }
     actShowHistory_ = mainToolbar->addAction(tr("&History"), this,
                                              &MainWindow::showHistoryMenu);
     actShowHistory_->setIcon(mainWindowActionIcon("action-open-history.svg"));
     actShowHistory_->setToolTip(actShowHistory_->iconText());
-    mainToolbar->addSeparator();
     actShowFavorites_ = mainToolbar->addAction(
         tr("&Favorites"), this, &MainWindow::showFavoritesDialog);
     actShowFavorites_->setObjectName(QStringLiteral("showFavoritesAction"));
     actShowFavorites_->setIcon(
         mainWindowActionIcon("action-open-favorites.svg"));
     actShowFavorites_->setToolTip(actShowFavorites_->iconText());
-
-    // Show text beside icon for Sites and Queue too
-    setTextBesideIcon(actSites_, tr("Saved sites"));
-    setTextBesideIcon(actShowQueue_, tr("Transfers"));
-    setTextBesideIcon(actSync_, tr("Sync"));
-    setTextBesideIcon(actShowHistory_, tr("History"));
-    setTextBesideIcon(actShowFavorites_, tr("Favorites"));
 
     // Global shortcut to open the transfer queue
     actShowQueue_->setShortcut(QKeySequence(Qt::Key_F12));
@@ -810,30 +343,28 @@ void MainWindow::initializeMainToolbar() {
         this->addAction(actToggleFs);
     }
 
-    // Separator to the right of the history/favorites navigation group
-    mainToolbar->addSeparator();
-
-    // Spacer to push next action to the far right
-    {
-        QWidget *spacer = new QWidget(this);
-        spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-        mainToolbar->addWidget(spacer);
-    }
-
-    // Visual separator before the right-side buttons
-    mainToolbar->addSeparator();
-    // About button (to the left of Settings)
-    actAboutToolbar_ = mainToolbar->addAction(
-        mainWindowActionIcon("action-open-about-us.svg"), tr("About OpenSCP"),
-        this, &MainWindow::showAboutDialog);
-    if (actAboutToolbar_)
-        actAboutToolbar_->setToolTip(actAboutToolbar_->text());
-    // Settings button (far right)
+    // About is in the menus.
     actPrefsToolbar_ = mainToolbar->addAction(
         mainWindowActionIcon("action-open-settings.svg"), tr("Settings"), this,
         &MainWindow::showSettingsDialog);
-    actPrefsToolbar_->setToolTip(actPrefsToolbar_->text());
+    makeButtonsEquallyWide(mainToolbar);
     openscpui::configureToolbarKeyboardNavigation(mainToolbar);
+}
+
+void MainWindow::updateTransfersButton() {
+    if (!actShowQueue_)
+        return;
+    const int count = static_cast<int>(activeTransferIds_.size());
+    const QString text =
+        count == 0 ? tr("Transfers") : tr("Transfers (%1)").arg(count);
+    if (actShowQueue_->toolTip() == text)
+        return;
+    // The number goes on the icon: in the button's words, it would not fit in
+    // the width that the whole bar shares.
+    actShowQueue_->setIcon(
+        mainWindowActionIcon("action-open-transfer-queue.svg", count));
+    actShowQueue_->setToolTip(text);
+    mainToolbar_->widgetForAction(actShowQueue_)->setAccessibleName(text);
 }
 
 bool MainWindow::focusNextPrevChild(bool next) {
@@ -841,21 +372,18 @@ bool MainWindow::focusNextPrevChild(bool next) {
     const auto appendToolbar = [&order](QToolBar *toolbar) {
         order.append(openscpui::toolbarKeyboardFocusWidgets(toolbar));
     };
-    const auto appendPath = [&order](openscpui::PathNavigationBar *path) {
-        if (!path)
-            return;
-        order.push_back(path->keyboardFocusTarget());
-    };
 
     appendToolbar(mainToolbar_);
+    appendToolbar(fileToolbar_);
     appendToolbar(leftPaneBar_);
-    appendPath(leftPath_);
     order.push_back(leftView_);
+    order.push_back(showSitesButton_);
     appendToolbar(rightPaneBar_);
-    appendPath(rightPath_);
     order.push_back(rightView_);
     order.push_back(scpQuickUploadBtn_);
     order.push_back(scpQuickDownloadBtn_);
+    order.append(savedSites_->keyboardFocusWidgets());
+    order.append(transferStrip_->keyboardFocusWidgets());
 
     QWidget *current = QApplication::focusWidget();
     if (focusTraversalController_ &&
@@ -879,14 +407,16 @@ void MainWindow::initializeMenuBarActions() {
     actPrefs_->setMenuRole(QAction::PreferencesRole);
     // The platform's standard shortcuts, such as Cmd+, and Cmd+Q on macOS.
     // Qt has none for these on Windows, nor for settings under GNOME; there
-    // they get Ctrl+, and Ctrl+Q.
+    // they get Ctrl+, and Ctrl+Q. Qt 6.10 gives settings a key of their own
+    // that few keyboards have.
     const auto standardShortcutsOr = [](QKeySequence::StandardKey key,
                                         const QString &fallback) {
-        const QList<QKeySequence> standard = QKeySequence::keyBindings(key);
-        return standard.isEmpty()
-                   ? QList<QKeySequence>{QKeySequence::fromString(
-                         fallback, QKeySequence::PortableText)}
-                   : standard;
+        QList<QKeySequence> shortcuts = QKeySequence::keyBindings(key);
+        if (shortcuts.isEmpty() ||
+            shortcuts.first() == QKeySequence(Qt::Key_Settings))
+            shortcuts.prepend(
+                QKeySequence::fromString(fallback, QKeySequence::PortableText));
+        return shortcuts;
     };
     actPrefs_->setObjectName(QStringLiteral("settingsAction"));
     actPrefs_->setShortcuts(standardShortcutsOr(QKeySequence::Preferences,
@@ -974,7 +504,7 @@ void MainWindow::initializePanelInteractions() {
     if (rightView_->selectionModel()) {
         connect(rightView_->selectionModel(),
                 &QItemSelectionModel::selectionChanged, this,
-                [this] { updateDeleteShortcutEnables(); });
+                [this] { refreshActionStates(); });
     }
 
     // Context menu on left pane (local)
@@ -986,7 +516,7 @@ void MainWindow::initializePanelInteractions() {
     if (leftView_->selectionModel()) {
         connect(leftView_->selectionModel(),
                 &QItemSelectionModel::selectionChanged, this,
-                [this] { updateDeleteShortcutEnables(); });
+                [this] { refreshActionStates(); });
     }
 }
 
@@ -997,10 +527,12 @@ void MainWindow::initializeRuntimeState() {
     }
     QDir().mkpath(downloadDir_);
 
-    initializeConnectionSessionIndicators();
-    statusBar()->showMessage(tr("Ready"));
-    setWindowTitle(tr("OpenSCP — local/local (click Connect for remote)"));
+    initializeStatusBar();
+    setWindowTitle(QStringLiteral("OpenSCP"));
     resize(1100, 650);
+    // Smaller, the panels and toolbars stop being usable; this still fits a
+    // 1024×600 screen.
+    setMinimumSize(760, 480);
     refreshLeftPathNavigation();
     refreshRightPathNavigation();
     restoreMainWindowUiState();
@@ -1030,35 +562,25 @@ void MainWindow::initializeRuntimeState() {
         if (remoteOps_)
             remoteOps_->cancel(jobId);
     };
-    healthCallbacks.periodicReason = [] { return tr("periodic"); };
-    healthCallbacks.resumeReason = [](qint64 inactiveSeconds) {
-        return tr("resume (%1s)").arg(inactiveSeconds);
+    healthCallbacks.probeFailed = [this](const openscp::RemoteError &error) {
+        // A dropped connection is opened again, or sessionLost says that it
+        // could not be; a server that never answers ends the session.
+        if (!rightIsRemote_ || !sessionController_->hasSession() ||
+            sessionController_->isDisconnecting() ||
+            !remoteOps_->hasRequestedSession() ||
+            error.kind != openscp::RemoteErrorKind::Timeout) {
+            return;
+        }
+        UiAlerts::warning(this, tr("Connection lost"),
+                          tr("The server no longer answers, so OpenSCP "
+                             "disconnects."));
+        // It can end by another way while the alert is open.
+        if (!sessionController_->hasSession())
+            return;
+        connectionWasLost_ = true;
+        if (!disconnectRemote())
+            connectionWasLost_ = false;
     };
-    healthCallbacks.probeSucceeded =
-        [this](const openscpui::SessionHealthMonitor::ProbeContext &context) {
-            if (context.forced && !context.reason.isEmpty()) {
-                statusBar()->showMessage(
-                    tr("Remote session validated (%1)").arg(context.reason),
-                    2500);
-            }
-        };
-    healthCallbacks.probeFailed =
-        [this](const openscpui::SessionHealthMonitor::ProbeContext &context,
-               const QString &error) {
-            if (!rightIsRemote_ || !sessionController_->hasSession() ||
-                sessionController_->isDisconnecting() ||
-                !isLikelyRemoteTransportError(error)) {
-                return;
-            }
-            UiAlerts::warning(
-                this, tr("Connection lost"),
-                tr("The remote session no longer responds (%1).\n"
-                   "OpenSCP will disconnect to avoid inconsistent "
-                   "operations.\n%2")
-                    .arg(context.reason,
-                         shortRemoteError(error, tr("Transport error."))));
-            disconnectRemote();
-        };
     sessionHealthMonitor_.setCallbacks(std::move(healthCallbacks));
 
     remoteActionController_ = new openscpui::RemoteActionController(this);
@@ -1068,22 +590,26 @@ void MainWindow::initializeRuntimeState() {
     remoteActionContext.operations = remoteOps_;
     remoteActionContext.isSessionActive = [this] { return rightIsRemote_; };
     remoteActionContext.refreshPath = [this](const QString &path) {
-        requestRemoteListing(path, true);
+        // Whoever opened another folder meanwhile stays there.
+        if (rightRemoteModel_ && rightRemoteModel_->rootPath() == path)
+            requestRemoteListing(path, true);
     };
     remoteActionContext.remoteActivitySucceeded = [this] {
         sessionHealthMonitor_.recordActivity();
     };
-    remoteActionContext.requestPermissions = [this](std::uint32_t currentMode,
-                                                    bool isDirectory)
+    remoteActionContext.actionEnded =
+        [this](const openscpui::ActionReport &report) { reportAction(report); };
+    remoteActionContext.requestPermissions =
+        [this](const QString &path, std::uint32_t currentMode, bool isDirectory)
         -> std::optional<
             openscpui::RemoteActionController::PermissionSelection> {
-        PermissionsDialog dialog(this);
+        PermissionsDialog dialog(path, isDirectory, this);
         dialog.setMode(currentMode);
         if (dialog.exec() != QDialog::Accepted)
             return std::nullopt;
         openscpui::RemoteActionController::PermissionSelection selection;
         selection.mode = dialog.mode();
-        selection.recursive = dialog.recursive() && isDirectory;
+        selection.recursive = dialog.recursive();
         return selection;
     };
     remoteActionController_->setContext(std::move(remoteActionContext));
@@ -1091,9 +617,12 @@ void MainWindow::initializeRuntimeState() {
             [this](const RemoteOperationController::StatResult &result) {
                 if (!uploadStatJobs_.remove(result.result.job.id) ||
                     !rightIsRemote_ || !rightRemoteModel_ ||
-                    rightRemoteModel_->isLoading()) {
+                    rightRemoteModel_->isLoading() ||
+                    !sessionController_->options()) {
                     return;
                 }
+                const openscp::SessionOptions &options =
+                    *sessionController_->options();
                 const QString root = rightRemoteModel_->rootPath();
                 const QString name = result.path.section(QLatin1Char('/'), -1);
                 // The controller runs one job at a time, so a listing that
@@ -1107,7 +636,10 @@ void MainWindow::initializeRuntimeState() {
                 // another case on a server that ignores case, and the
                 // permissions an FTP server without MLST leaves out of a stat.
                 const QString partialName =
-                    partialPathFor(result.path).section(QLatin1Char('/'), -1);
+                    partialPathFor(result.path, openscp::uploadPartialSuffix(
+                                                    options.protocol,
+                                                    options.scp_transfer_mode))
+                        .section(QLatin1Char('/'), -1);
                 if (result.result.outcome !=
                         RemoteOperationController::Outcome::Succeeded ||
                     !result.found || (result.info.mode & 07777u) == 0 ||
@@ -1132,7 +664,8 @@ void MainWindow::initializeRuntimeState() {
             if (result.result.outcome !=
                 RemoteOperationController::Outcome::Succeeded) {
                 remoteRefreshPending_ = false;
-                if (activeRemoteListIsInitial_ &&
+                const bool sessionLost = !remoteOps_->hasRequestedSession();
+                if (!sessionLost && activeRemoteListIsInitial_ &&
                     !initialRemoteFallbackAttempted_ &&
                     requestedRemotePath_ != QStringLiteral("/")) {
                     initialRemoteFallbackAttempted_ = true;
@@ -1142,27 +675,27 @@ void MainWindow::initializeRuntimeState() {
                 rightRemoteModel_->clearLoading();
                 openscpui::enableRestoringFocus(
                     rightView_, std::exchange(remoteViewHadFocus_, false));
+                // The user is told once, by the handler of sessionLost.
+                if (sessionLost)
+                    return;
                 statusBar()->showMessage(
-                    tr("Remote folder unavailable. The session remains "
-                       "connected; use Refresh to retry."),
+                    tr("The folder could not be opened, but you are still "
+                       "connected. Use “Refresh” to try again."),
                     7000);
-                UiAlerts::warning(this, tr("Remote error"),
-                                  tr("Could not open the remote folder.\n%1")
-                                      .arg(result.result.error));
+                UiAlerts::warning(
+                    this, tr("Server"),
+                    tr("Could not open the folder on the server.\n%1")
+                        .arg(result.result.error));
                 return;
             }
 
-            std::vector<openscp::FileInfo> entries;
-            entries.reserve(static_cast<std::size_t>(result.entries.size()));
-            for (const auto &entry : result.entries)
-                entries.push_back(entry.info);
             // The view stayed usable during a refresh, so keep the selection
             // and scroll position it has now.
             QSet<QString> selectedNames;
             int scrollValue = 0;
             if (activeRemoteListIsRefresh_ && rightView_->selectionModel()) {
                 const QModelIndexList selected =
-                    rightView_->selectionModel()->selectedRows(kNameColumn);
+                    openscpui::selectedRows(*rightView_);
                 for (const QModelIndex &index : selected) {
                     const QString name = rightRemoteModel_->nameAt(index);
                     if (!name.isEmpty())
@@ -1171,7 +704,7 @@ void MainWindow::initializeRuntimeState() {
                 if (rightView_->verticalScrollBar())
                     scrollValue = rightView_->verticalScrollBar()->value();
             }
-            rightRemoteModel_->setEntries(result.path, entries);
+            rightRemoteModel_->setEntries(result.path, result.entries);
             if (statusBar()->currentMessage() == remoteListingMessage_)
                 statusBar()->clearMessage();
             openscpui::enableRestoringFocus(
@@ -1216,6 +749,26 @@ void MainWindow::initializeRuntimeState() {
             if (std::exchange(remoteRefreshPending_, false))
                 requestRemoteListing(requestedRemotePath_, true);
         });
+    connect(remoteOps_, &RemoteOperationController::sessionLost, this,
+            [this](const QString &reason) {
+                if (!rightIsRemote_ || !sessionController_->hasSession() ||
+                    sessionController_->isDisconnecting())
+                    return;
+                UiAlerts::warning(
+                    this, tr("Connection lost"),
+                    tr("The connection to the server was lost and could not be "
+                       "opened again.\n%1")
+                        .arg(connectionProblem(reason)));
+                if (!sessionController_->hasSession())
+                    return;
+                connectionWasLost_ = true;
+                if (disconnectRemote())
+                    return;
+                connectionWasLost_ = false;
+                // Whoever stays, for the transfers, gets another try.
+                if (sessionController_->hasSession())
+                    remoteOps_->keepSession();
+            });
     connect(remoteOps_, &RemoteOperationController::healthCheckCompleted, this,
             [this](const RemoteOperationController::HealthResult &result) {
                 using HealthOutcome =
@@ -1236,28 +789,32 @@ void MainWindow::initializeRuntimeState() {
                     break;
                 }
                 (void)sessionHealthMonitor_.completeProbe(
-                    result.result.job.id, outcome, result.result.error);
+                    result.result.job.id, outcome, result.result.remoteError);
             });
 
     // Transfer queue
     transferMgr_ = new TransferManager(this);
     connect(transferMgr_, &TransferManager::persistenceWarning, this,
             [this](const QString &warning) {
-                statusBar()->showMessage(warning, 8000);
                 UiAlerts::warning(this, tr("Transfer queue"), warning);
             });
     connect(transferMgr_, &TransferManager::transfersWaitingForConnection, this,
             [this](const QString &error) {
-                statusBar()->showMessage(
-                    tr("Transfers are waiting: no connection to the server "
-                       "could be opened (%1). Resume them once it is "
-                       "reachable.")
-                        .arg(shortRemoteError(error, tr("Transport error."))),
-                    0);
+                reportAction({tr("The transfers wait until you resume them"),
+                              openscpui::ActionResult::Failed,
+                              tr("Could not connect to the server.\n%1")
+                                  .arg(connectionProblem(error))});
             });
+    createTransferStrip();
     (void)transferMgr_->enablePersistence();
     // A single cold snapshot seeds the delta-based UI observer at startup.
-    transferUiController_.initialize(transferMgr_->tasksSnapshot());
+    const QVector<TransferTask> restoredTasks = transferMgr_->tasksSnapshot();
+    transferUiController_.initialize(restoredTasks);
+    for (const TransferTask &task : restoredTasks) {
+        if (isActiveTransfer(task))
+            activeTransferIds_.insert(task.taskId, task.batchId);
+    }
+    updateTransfersButton();
     // Uploads in a batch finish close together, so the visible folder is
     // updated once they stop finishing rather than after each one.
     uploadRefreshTimer_ = new QTimer(this);
@@ -1283,6 +840,13 @@ void MainWindow::initializeRuntimeState() {
                 uploadStatJobs_.insert(job);
         }
     });
+    // Nothing runs for a moment between two files, so the work is over once
+    // the queue has been quiet for a while.
+    transferActivityTimer_ = new QTimer(this);
+    transferActivityTimer_->setSingleShot(true);
+    transferActivityTimer_->setInterval(2000);
+    connect(transferActivityTimer_, &QTimer::timeout, this,
+            &MainWindow::followTransferActivity);
     connect(transferMgr_, &TransferManager::tasksAdded, this,
             [this](const QVector<quint64> &ids) {
                 handleTransferUiUpdate(ids, {});
@@ -1306,10 +870,11 @@ void MainWindow::initializeRuntimeState() {
     }
     initializeSyncCoordinator();
 
-    // Startup cleanup (deferred): remove old staging batches if
-    // autoCleanStaging is enabled
+    // Startup cleanup (deferred): remove what has expired, and old staging
+    // batches if autoCleanStaging is enabled
     QTimer::singleShot(0, this, [] {
         openscpui::AppSettings settings;
+        openscpui::removeExpiredInsecureTransportConfirmations(settings);
         const bool autoClean =
             settings.value(openscpui::settingskeys::kAutoCleanStaging, true)
                 .toBool();
@@ -1334,41 +899,28 @@ void MainWindow::initializeRuntimeState() {
     // Warn if insecure storage is active (non‑Apple only when explicitly
     // enabled)
     if (SecretStore::insecureFallbackActive()) {
-        auto *warn = new QLabel(
-            tr("Warning: unencrypted secrets storage active (fallback)"), this);
+        auto *warn =
+            new QLabel(tr("Passwords are saved without encryption"), this);
         QFont warningFont = warn->font();
         warningFont.setBold(true);
         warn->setFont(warningFont);
         warn->setContentsMargins(6, 2, 6, 2);
         warn->setToolTip(
-            tr("You are using unencrypted credentials storage enabled via "
-               "environment variable. Disable "
-               "OPENSCP_ENABLE_INSECURE_FALLBACK to hide this warning."));
+            tr("This system has no secure storage, so they go to a file that "
+               "other programs can read.\nTo stop, turn this off in Settings, "
+               "Security:\n%1\nIf you set the variable "
+               "OPENSCP_ENABLE_INSECURE_FALLBACK, remove it too.")
+                .arg(QCoreApplication::translate(
+                    "SettingsDialog",
+                    "Save passwords without encryption if the system has no "
+                    "secure storage (not recommended)")));
         warn->setAccessibleDescription(warn->toolTip());
         statusBar()->addPermanentWidget(warn, 0);
     }
 
     // Apply user preferences (hidden files, click mode, etc.)
     applyPreferences();
-    updateDeleteShortcutEnables();
-
-    // Startup preferences
-    {
-        openscpui::AppSettings settings;
-        openSiteManagerOnStartup_ =
-            settings
-                .value(openscpui::settingskeys::kUiShowConnectionOnStart, true)
-                .toBool();
-        openSiteManagerOnDisconnect_ =
-            settings
-                .value(openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect,
-                       true)
-                .toBool();
-        if (openSiteManagerOnStartup_ && !QCoreApplication::closingDown() &&
-            !sessionController_->hasSession()) {
-            QTimer::singleShot(0, this, [this] { showSiteManagerNonModal(); });
-        }
-    }
+    refreshActionStates();
 }
 
 void MainWindow::rebuildContextMenu(QMenu *menu,
@@ -1395,72 +947,8 @@ void MainWindow::rebuildContextMenu(QMenu *menu,
         menu->removeAction(actions.back());
 }
 
-void MainWindow::initializeConnectionSessionIndicators() {
-    if (!statusBar())
-        return;
-
-    if (!connectionTypeLabel_) {
-        connectionTypeLabel_ = new QLabel(this);
-        connectionTypeLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        connectionTypeLabel_->setMinimumWidth(
-            connectionTypeLabel_->fontMetrics().horizontalAdvance(
-                tr("Type: HttpConnect")) +
-            12);
-        connectionTypeLabel_->setToolTip(
-            tr("Active connection method for this session"));
-        statusBar()->addPermanentWidget(connectionTypeLabel_);
-    }
-
-    if (!connectionElapsedLabel_) {
-        connectionElapsedLabel_ = new QLabel(this);
-        connectionElapsedLabel_->setAlignment(Qt::AlignRight |
-                                              Qt::AlignVCenter);
-        connectionElapsedLabel_->setMinimumWidth(
-            connectionElapsedLabel_->fontMetrics().horizontalAdvance(
-                tr("Session: 000:00:00")) +
-            12);
-        connectionElapsedLabel_->setToolTip(
-            tr("Elapsed time for the current connection session"));
-        statusBar()->addPermanentWidget(connectionElapsedLabel_);
-    }
-
-    connectionStatusCoordinator_.setRenderCallback(
-        [this](
-            const openscpui::ConnectionStatusCoordinator::Snapshot &snapshot) {
-            if (connectionTypeLabel_) {
-                const QString typeLabel =
-                    snapshot.connected ? snapshot.connectionType : tr("None");
-                const bool insecure =
-                    !activeSecurityWarning_.trimmed().isEmpty();
-                connectionTypeLabel_->setText(
-                    insecure ? tr("Type: %1 • UNSAFE").arg(typeLabel)
-                             : tr("Type: %1").arg(typeLabel));
-                QFont connectionTypeFont = connectionTypeLabel_->font();
-                connectionTypeFont.setBold(insecure);
-                connectionTypeLabel_->setFont(connectionTypeFont);
-                connectionTypeLabel_->setToolTip(
-                    insecure ? activeSecurityWarning_
-                             : tr("Active connection method for this session"));
-                connectionTypeLabel_->setAccessibleDescription(
-                    connectionTypeLabel_->toolTip());
-            }
-
-            if (connectionElapsedLabel_) {
-                connectionElapsedLabel_->setText(
-                    snapshot.connected ? tr("Session: %1")
-                                             .arg(formatConnectionElapsed(
-                                                 snapshot.elapsedSeconds))
-                                       : tr("Session: --:--:--"));
-            }
-        });
-    resetConnectionSessionIndicators();
-}
-
 void MainWindow::startConnectionSessionIndicators(
     const QString &connectionType) {
-    if (!connectionTypeLabel_ || !connectionElapsedLabel_)
-        initializeConnectionSessionIndicators();
-
     const QString normalizedType = connectionType.trimmed();
     connectionStatusCoordinator_.start(
         normalizedType.isEmpty() ? tr("Unknown") : normalizedType);
@@ -1501,11 +989,14 @@ void MainWindow::restoreFocusAfterDialog(
         }
 
         const auto *tracker = openscpui::inputModalityTracker();
-        if (tracker && tracker->isKeyboardActive() && mainToolbar_ &&
-            actConnect_) {
-            if (QWidget *connectButton =
-                    mainToolbar_->widgetForAction(actConnect_)) {
-                connectButton->setFocus(Qt::OtherFocusReason);
+        if (tracker && tracker->isKeyboardActive()) {
+            // While connected, "Disconnect" has the place of "Connect", and
+            // the next Enter would end the connection.
+            QWidget *next = mainToolbar_->widgetForAction(actConnect_);
+            if (rightIsRemote_)
+                next = rightPanelActive_ ? rightView_ : leftView_;
+            if (next && next->isVisibleTo(this) && next->isEnabled()) {
+                next->setFocus(Qt::OtherFocusReason);
                 return;
             }
         }
@@ -1564,11 +1055,12 @@ void MainWindow::closeEvent(QCloseEvent *e) {
         return;
     }
     if (localFsJobsInFlight_.load() > 0) {
-        if (UiAlerts::question(
-                this, tr("Local copies running"),
-                tr("Local copies or moves are still running. Stop them and "
-                   "quit?\n\nWhat they did not finish stays as it was.")) !=
-            QMessageBox::Yes) {
+        if (!UiAlerts::confirm(
+                this, QMessageBox::NoIcon, tr("Still working"),
+                tr("OpenSCP is still copying, moving or deleting files on this "
+                   "computer.\n\nIf you stop it, what is already done is not "
+                   "undone, and the rest stays as it was."),
+                tr("Stop and quit"))) {
             e->ignore();
             return;
         }
@@ -1589,7 +1081,6 @@ void MainWindow::resetMainWindowLayoutToDefaults() {
     {
         openscpui::AppSettings settings;
         settings.remove(openscpui::settingskeys::kMainWindowGeometry);
-        settings.remove(openscpui::settingskeys::kMainWindowState);
         settings.remove(openscpui::settingskeys::kMainWindowSplitterState);
         settings.remove(openscpui::settingskeys::kMainWindowLeftHeaderState);
         settings.remove(openscpui::settingskeys::kMainWindowRightHeaderLocal);
@@ -1603,30 +1094,28 @@ void MainWindow::resetMainWindowLayoutToDefaults() {
     resize(1100, 650);
     setEvenPanelSizes(mainSplitter_, width());
 
-    if (leftView_) {
-        if (leftView_->header())
-            leftView_->header()->setStretchLastSection(true);
-        leftView_->setColumnWidth(0, 280);
-    }
-    if (rightView_) {
-        if (rightIsRemote_) {
-            if (rightView_->header())
-                rightView_->header()->setStretchLastSection(false);
-            rightView_->setColumnWidth(0, 300);
-            rightView_->setColumnWidth(1, 120);
-            rightView_->setColumnWidth(2, 180);
-            rightView_->setColumnWidth(3, 120);
-        } else {
-            if (rightView_->header())
-                rightView_->header()->setStretchLastSection(true);
-            rightView_->setColumnWidth(0, 280);
-        }
-    }
+    applyDefaultPanelColumns(leftView_, false);
+    // A classic SCP session keeps the local model in this panel.
+    applyDefaultPanelColumns(rightView_, rightRemoteModel_ != nullptr);
 
-    statusBar()->showMessage(tr("Window layout restored to defaults"), 3500);
+    reportAction({tr("Restored the window layout")});
 }
 
-void MainWindow::saveRightHeaderState(bool remoteMode) const {
+void MainWindow::saveRightHeaderState() const {
+    if (!rightView_ || !rightView_->header())
+        return;
+    openscpui::AppSettings settings;
+    // In a classic SCP session the view still has the local columns.
+    const QString key =
+        rightRemoteModel_
+            ? QString::fromLatin1(
+                  openscpui::settingskeys::kMainWindowRightHeaderRemote)
+            : QString::fromLatin1(
+                  openscpui::settingskeys::kMainWindowRightHeaderLocal);
+    settings.setValue(key, rightView_->header()->saveState());
+}
+
+void MainWindow::restoreRightHeaderState(bool remoteMode) {
     if (!rightView_ || !rightView_->header())
         return;
     openscpui::AppSettings settings;
@@ -1635,36 +1124,31 @@ void MainWindow::saveRightHeaderState(bool remoteMode) const {
                          openscpui::settingskeys::kMainWindowRightHeaderRemote)
                    : QString::fromLatin1(
                          openscpui::settingskeys::kMainWindowRightHeaderLocal);
-    settings.setValue(key, rightView_->header()->saveState());
-}
-
-bool MainWindow::restoreRightHeaderState(bool remoteMode) {
-    if (!rightView_ || !rightView_->header())
-        return false;
-    openscpui::AppSettings settings;
-    const QString key =
-        remoteMode ? QString::fromLatin1(
-                         openscpui::settingskeys::kMainWindowRightHeaderRemote)
-                   : QString::fromLatin1(
-                         openscpui::settingskeys::kMainWindowRightHeaderLocal);
-    const QByteArray state = settings.value(key).toByteArray();
-    if (state.isEmpty())
-        return false;
-    return rightView_->header()->restoreState(state);
+    rightView_->header()->restoreState(settings.value(key).toByteArray());
+    // The window can have another width now.
+    if (auto *files = qobject_cast<DragAwareTreeView *>(rightView_))
+        files->fitNameColumn();
 }
 
 void MainWindow::saveMainWindowUiState() const {
     openscpui::AppSettings settings;
     settings.setValue(openscpui::settingskeys::kMainWindowGeometry,
                       saveGeometry());
-    settings.setValue(openscpui::settingskeys::kMainWindowState, saveState());
     if (mainSplitter_)
         settings.setValue(openscpui::settingskeys::kMainWindowSplitterState,
                           mainSplitter_->saveState());
     if (leftView_ && leftView_->header())
         settings.setValue(openscpui::settingskeys::kMainWindowLeftHeaderState,
                           leftView_->header()->saveState());
-    saveRightHeaderState(rightIsRemote_);
+    saveRightHeaderState();
+    if (settings.value(openscpui::settingskeys::kUiReopenLocalFolders, false)
+            .toBool()) {
+        settings.setValue(openscpui::settingskeys::kMainWindowLeftFolder,
+                          leftModel_->rootPath());
+        settings.setValue(openscpui::settingskeys::kMainWindowRightFolder,
+                          rightShowsLocalFolder_ ? rightLocalModel_->rootPath()
+                                                 : QString());
+    }
     settings.sync();
 }
 
@@ -1677,10 +1161,6 @@ void MainWindow::restoreMainWindowUiState() {
         restoreGeometry(geometry);
         restoredWindowGeometry_ = true;
     }
-    const QByteArray winState =
-        settings.value(openscpui::settingskeys::kMainWindowState).toByteArray();
-    if (!winState.isEmpty())
-        restoreState(winState);
     if (mainSplitter_) {
         const QByteArray splitterState =
             settings.value(openscpui::settingskeys::kMainWindowSplitterState)
@@ -1715,26 +1195,39 @@ void MainWindow::refreshRightPathNavigation() {
     refreshFavoriteToggleAction(actFavoriteToggleRight_, path, rightIsRemote_);
 }
 
-void MainWindow::searchItemsInCurrentFolder(QTreeView *view,
-                                            const QString &panelLabel) {
-    if (!paneController_)
-        return;
+void MainWindow::searchPanel(bool right) {
     openscpui::PaneController::SearchContext context;
     context.dialogParent = this;
     context.statusBar = statusBar();
-    context.view = view;
+    context.view = right ? rightView_ : leftView_;
     context.remoteModel = rightRemoteModel_;
     context.remoteOperations = remoteOps_;
-    context.panelLabel = panelLabel;
-    context.localBasePath = view == leftView_
-                                ? (leftPath_ ? leftPath_->path() : QString())
-                                : (rightPath_ ? rightPath_->path() : QString());
-    context.isRemote = view == rightView_ && rightIsRemote_;
+    context.localBasePath = (right ? rightPath_ : leftPath_)->path();
+    context.isRemote = right && rightIsRemote_;
     context.includeHidden = prefShowHidden_;
     context.remoteActivitySucceeded = [this] {
         sessionHealthMonitor_.recordActivity();
     };
     paneController_->search(context);
+}
+
+void MainWindow::followTransferActivity() {
+    // With this many tasks waiting, maybe for a paused queue, a scan may be
+    // held, so then only the ones that run tell.
+    const bool scanning = activeTransferIds_.size() < kScanResumesBelow &&
+                          (remoteScanInProgress_.load() ||
+                           !activeLocalUploadDiscoveries_.isEmpty());
+    const bool busy = transferUiController_.transfersRunning() || scanning;
+    if (busy) {
+        transferActivityTimer_->start();
+    } else {
+        transferUiController_.endReport(
+            {activeTransferIds_.cbegin(), activeTransferIds_.cend()});
+        updateFreeSpace();
+        if (prefAlertWhenFinished_ && !QApplication::activeWindow())
+            QApplication::alert(this, kFinishedAlertMs);
+    }
+    openscpui::keepComputerAwake(busy && prefKeepAwake_);
 }
 
 void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
@@ -1747,6 +1240,17 @@ void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
         rightRemoteModel_ ? rightRemoteModel_->rootPath() : QString();
     const QVector<TransferTask> upserts =
         transferMgr_->tasksSnapshot(upsertIds);
+    if (activeTransferIds_.isEmpty())
+        transferUiController_.startNewReport();
+    for (const TransferTask &task : upserts) {
+        if (isActiveTransfer(task))
+            activeTransferIds_.insert(task.taskId, task.batchId);
+        else
+            activeTransferIds_.remove(task.taskId);
+    }
+    for (quint64 taskId : removedIds)
+        activeTransferIds_.remove(taskId);
+    updateTransfersButton();
     const openscpui::TransferUiUpdate update = transferUiController_.observe(
         upserts, removedIds, rightIsRemote_ && rightRemoteModel_, remoteRoot,
         [this](const QString &name) {
@@ -1755,12 +1259,20 @@ void MainWindow::handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                     name.startsWith(QLatin1Char('.'))) ||
                    rightRemoteModel_->hasEntry(name);
         });
-    if (!update.completionMessage.isEmpty())
-        statusBar()->showMessage(update.completionMessage, 5000);
-    for (const QString &localPath : update.completedDownloadPathsToOpen) {
-        openLocalPathWithPreference(localPath);
-        statusBar()->showMessage(tr("Downloaded: ") + localPath, 5000);
+    if (rightIsRemote_)
+        transferStrip_->observe(upserts, removedIds);
+    // Those that a disconnection stops are not what was done last.
+    if (!update.report.text.isEmpty() &&
+        !sessionController_->isDisconnecting()) {
+        reportAction(update.report);
+        transferStrip_->setOutcome(update.report);
+        // A short one can end without having been seen running.
+        transferActivityTimer_->start();
     }
+    if (transferUiController_.transfersRunning())
+        followTransferActivity();
+    for (const QString &localPath : update.completedDownloadPathsToOpen)
+        openLocalPathWithPreference(localPath);
     for (const QString &path : update.uploadsInRemoteRoot)
         uploadedRemoteRows_.insert(path);
     uploadRefreshNeedsListing_ =
@@ -1776,27 +1288,6 @@ bool MainWindow::isScpTransferMode() const {
     const openscp::ProtocolCapabilities caps =
         openscp::capabilitiesForProtocol(options->protocol);
     return (caps.can_upload || caps.can_download) && !caps.can_list;
-}
-
-void MainWindow::activateScpTransferModeUi(bool enabled) {
-    if (!rightContentStack_ || !rightView_)
-        return;
-    if (enabled && scpTransferPanel_) {
-        rightContentStack_->setCurrentWidget(scpTransferPanel_);
-        if (rightPath_) {
-            if (rightPath_->path().trimmed().isEmpty())
-                rightPath_->setPath(QStringLiteral("/"));
-        }
-        if (scpModeHintLabel_) {
-            scpModeHintLabel_->setText(
-                tr("This protocol works in transfer-only mode.\n"
-                   "Uploads use the remote folder path above.\n"
-                   "Downloads require entering a remote file path."));
-        }
-        return;
-    }
-
-    rightContentStack_->setCurrentWidget(rightView_);
 }
 
 void MainWindow::applyPreferences() {
@@ -1818,8 +1309,11 @@ void MainWindow::applyPreferences() {
         openBehaviorMode = QStringLiteral("ask");
     }
     prefOpenBehaviorMode_ = openBehaviorMode;
+    prefDeleteToTrash_ =
+        settings.value(openscpui::settingskeys::kUiLocalDeleteMode)
+            .toString() != QStringLiteral("permanent");
     prefShowQueueOnEnqueue_ =
-        settings.value(openscpui::settingskeys::kUiShowQueueOnEnqueue, true)
+        settings.value(openscpui::settingskeys::kUiShowQueueOnEnqueue, false)
             .toBool();
     prefNoHostVerificationTtlMin_ =
         openscpui::effectiveNoHostVerificationTtlMinutes(settings);
@@ -1860,12 +1354,6 @@ void MainWindow::applyPreferences() {
             historyShortcutText, QKeySequence::PortableText));
         actShowHistory_->setShortcutContext(Qt::ApplicationShortcut);
     }
-    // Keep Site Manager auto-open preference up to date
-    openSiteManagerOnDisconnect_ =
-        settings
-            .value(openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect,
-                   true)
-            .toBool();
     // Windows, and the Dock on macOS, show the chosen icon while running.
     QApplication::setWindowIcon(
         openscpui::appIcon(openscpui::savedAppIconStyle(settings)));
@@ -1929,7 +1417,21 @@ void MainWindow::applyTransferPreferences() {
         0, settings.value(openscpui::settingskeys::kTransferGlobalSpeedKbps, 0)
                .toInt());
     transferMgr_->setMaxConcurrent(maxConcurrent);
-    transferMgr_->setGlobalSpeedLimitKBps(globalSpeed);
+    // The queue's window can set another limit for this run, which saving some
+    // other setting should not undo.
+    if (std::exchange(prefGlobalSpeedKBps_, globalSpeed) != globalSpeed)
+        transferMgr_->setGlobalSpeedLimitKBps(globalSpeed);
+    prefExistingFilePolicy_ = storedExistingFilePolicy(settings);
+    prefSkipSystemFiles_ =
+        settings.value(openscpui::settingskeys::kTransferSkipSystemFiles, false)
+            .toBool();
+    prefKeepAwake_ =
+        settings.value(openscpui::settingskeys::kTransferKeepAwake, false)
+            .toBool();
+    prefAlertWhenFinished_ =
+        settings
+            .value(openscpui::settingskeys::kTransferAlertWhenFinished, false)
+            .toBool();
     applyLocalFileDurabilityPreference();
     if (transferDlg_)
         QMetaObject::invokeMethod(transferDlg_, "refresh",
@@ -1988,7 +1490,7 @@ void MainWindow::showOpenPathDialog(bool rightPane) {
                                                  remoteScope)) {
                     navigationStore_.toggleFavorite(location, normalized,
                                                     remoteScope);
-                    statusBar()->showMessage(tr("Favorite added"), 2500);
+                    reportFavorite(normalized, true);
                 }
                 refreshFavoritesActions();
                 refreshDialogFavorites();
@@ -2007,7 +1509,7 @@ void MainWindow::showOpenPathDialog(bool rightPane) {
             navigationStore_.toggleFavorite(location, normalized, remoteScope);
             refreshFavoritesActions();
             refreshDialogFavorites();
-            statusBar()->showMessage(tr("Favorite removed"), 2500);
+            reportFavorite(normalized, false);
         });
 
     if (dialog.exec() != QDialog::Accepted)
@@ -2017,7 +1519,7 @@ void MainWindow::showOpenPathDialog(bool rightPane) {
     if (remote)
         setRightRemoteRoot(selectedPath);
     else if (rightPane)
-        setRightRoot(selectedPath);
+        openRightFolder(selectedPath);
     else
         setLeftRoot(selectedPath);
 }
@@ -2028,8 +1530,8 @@ void MainWindow::toggleCurrentFavorite(bool rightPane) {
                                  : openscpui::NavigationStore::Location::Local;
     const QString remoteScope = remote ? remoteNavigationScope() : QString();
     if (remote && remoteScope.isEmpty()) {
-        statusBar()->showMessage(
-            tr("Connect to a remote server to use remote favorites"), 3500);
+        statusBar()->showMessage(tr("Connect to a server to see its favorites"),
+                                 3500);
         return;
     }
 
@@ -2047,8 +1549,15 @@ void MainWindow::toggleCurrentFavorite(bool rightPane) {
     const bool added = navigationStore_.toggleFavorite(
         location, normalizedCurrent, remoteScope);
     refreshFavoritesActions();
-    statusBar()->showMessage(
-        added ? tr("Favorite added") : tr("Favorite removed"), 2500);
+    reportFavorite(normalizedCurrent, added);
+}
+
+void MainWindow::reportFavorite(const QString &path, bool added) {
+    const QString folder = QFileInfo(path).fileName();
+    const QString name = folder.isEmpty() ? path : folder;
+    reportAction({added ? tr("Added %1 to Favorites").arg(name)
+                        : tr("Removed %1 from Favorites").arg(name),
+                  openscpui::ActionResult::Done, path});
 }
 
 void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
@@ -2061,14 +1570,12 @@ void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
                                  : openscpui::NavigationStore::Location::Local;
     const QString remoteScope = remote ? remoteNavigationScope() : QString();
     if (remote && remoteScope.isEmpty()) {
-        favoriteAction->setChecked(false);
         favoriteAction->setEnabled(false);
         favoriteAction->setIcon(
             mainWindowActionIcon("action-favorite-inactive.svg"));
-        favoriteAction->setText(
-            tr("Connect to a remote server to use remote favorites"));
+        favoriteAction->setText(tr("Connect to a server to see its favorites"));
         favoriteAction->setToolTip(
-            tr("Connect to a remote server to use remote favorites"));
+            tr("Connect to a server to see its favorites"));
         return;
     }
 
@@ -2076,22 +1583,20 @@ void MainWindow::refreshFavoriteToggleAction(QAction *favoriteAction,
         remote ? openscpui::NavigationStore::normalizeRemotePath(currentPath)
                : openscpui::NavigationStore::normalizeLocalPath(currentPath);
     if (normalizedCurrent.isEmpty()) {
-        favoriteAction->setChecked(false);
         favoriteAction->setEnabled(false);
         favoriteAction->setIcon(
             mainWindowActionIcon("action-favorite-inactive.svg"));
-        favoriteAction->setText(tr("Add current path to favorites"));
-        favoriteAction->setToolTip(tr("Add current path to favorites"));
+        favoriteAction->setText(tr("Add this folder to favorites"));
+        favoriteAction->setToolTip(tr("Add this folder to favorites"));
         return;
     }
 
     const bool currentIsFavorite =
         navigationStore_.isFavorite(location, normalizedCurrent, remoteScope);
     const QString actionText = currentIsFavorite
-                                   ? tr("Remove current path from favorites")
-                                   : tr("Add current path to favorites");
+                                   ? tr("Remove this folder from favorites")
+                                   : tr("Add this folder to favorites");
     favoriteAction->setEnabled(true);
-    favoriteAction->setChecked(currentIsFavorite);
     favoriteAction->setIcon(mainWindowActionIcon(
         currentIsFavorite ? "action-favorite-active.svg"
                           : "action-favorite-inactive.svg"));
@@ -2116,556 +1621,129 @@ void MainWindow::addRecentServer(const openscp::SessionOptions &opt) {
     navigationStore_.addRecentServer(opt);
 }
 
-void MainWindow::showFavoritesDialog() {
-    QWidget *focusBeforeDialog = QApplication::focusWidget();
+void MainWindow::showPlaces(openscpui::PlacesDialog &dialog,
+                            const QString &needsConnection) {
+    using openscpui::PlacesDialog;
+    using Place = PlacesDialog::Place;
+    std::optional<Place> chosen;
+    QString value;
+    connect(&dialog, &PlacesDialog::favoritesChanged, this,
+            &MainWindow::refreshFavoritesActions);
+    connect(&dialog, &PlacesDialog::statusMessage, statusBar(),
+            &QStatusBar::showMessage);
+    connect(&dialog, &PlacesDialog::openRequested, this,
+            [&](Place place, const QString &requested) {
+                // The session can end while the dialog is open.
+                if (place == Place::RemoteFolder && !rightIsRemote_) {
+                    statusBar()->showMessage(needsConnection, 3500);
+                    return;
+                }
+                if (place == Place::Server && rightIsRemote_) {
+                    statusBar()->showMessage(tr("Disconnect from this server "
+                                                "before you open another one."),
+                                             4000);
+                    return;
+                }
+                chosen = place;
+                value = requested;
+                dialog.accept();
+            });
+    dialog.exec();
+    if (!chosen)
+        return;
 
-    QDialog dlg(this);
-    dlg.setObjectName(QStringLiteral("favoritesDialog"));
-    dlg.setWindowTitle(tr("Favorites"));
-    dlg.resize(640, 420);
-    dlg.setMinimumSize(520, 340);
-
-    auto *layout = new QVBoxLayout(&dlg);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(8);
-
-    auto *tabs = new QTabWidget(&dlg);
-    tabs->setObjectName(QStringLiteral("favoritesTabs"));
-    layout->addWidget(tabs, 1);
-
-    auto *localList = createNavigationTabList(tabs, tr("Local"));
-    auto *remoteList = createNavigationTabList(tabs, tr("Remote"));
-    localList->setObjectName(QStringLiteral("localFavoritesList"));
-    remoteList->setObjectName(QStringLiteral("remoteFavoritesList"));
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-    auto *openBtn =
-        buttons->addButton(tr("Open selected"), QDialogButtonBox::ActionRole);
-    auto *removeBtn = buttons->addButton(tr("Remove from favorites"),
-                                         QDialogButtonBox::ActionRole);
-    auto *clearBtn =
-        buttons->addButton(tr("Clear favorites"), QDialogButtonBox::ActionRole);
-    openBtn->setObjectName(QStringLiteral("openFavoriteButton"));
-    removeBtn->setObjectName(QStringLiteral("removeFavoriteButton"));
-    clearBtn->setObjectName(QStringLiteral("clearFavoritesButton"));
-    layout->addWidget(buttons);
-
-    auto activeList = [tabs, localList, remoteList]() -> QListWidget * {
-        return tabs->currentIndex() == 1 ? remoteList : localList;
-    };
-    auto currentRemoteScope = [this]() {
-        return rightIsRemote_ ? remoteNavigationScope() : QString();
-    };
-    auto updateActions = [=]() {
-        QListWidget *list = activeList();
-        const bool remote = tabs->currentIndex() == 1;
-        const bool remoteAvailable = !remote || !currentRemoteScope().isEmpty();
-        const QString selected =
-            list && list->currentItem()
-                ? list->currentItem()->data(Qt::UserRole).toString()
-                : QString();
-        const bool hasSelection =
-            remoteAvailable && !selected.trimmed().isEmpty();
-        openBtn->setEnabled(hasSelection);
-        removeBtn->setEnabled(hasSelection);
-        clearBtn->setEnabled(remoteAvailable && listHasUserData(list));
-    };
-
-    auto populate = [=, this]() {
-        localList->clear();
-        remoteList->clear();
-
-        const QStringList localPaths = navigationStore_.favorites(
-            openscpui::NavigationStore::Location::Local);
-        for (const QString &rawPath : localPaths) {
-            const QString path =
-                openscpui::NavigationStore::normalizeLocalPath(rawPath);
-            if (path.isEmpty())
-                continue;
-            auto *item = new QListWidgetItem(
-                trimNavigationLabel(QDir::toNativeSeparators(path)), localList);
-            item->setToolTip(path);
-            item->setData(Qt::UserRole, path);
-        }
-        if (!listHasUserData(localList))
-            addDisabledListPlaceholder(localList, tr("No favorites"));
-
-        const QString remoteScope = currentRemoteScope();
-        if (remoteScope.isEmpty()) {
-            addDisabledListPlaceholder(
-                remoteList,
-                tr("Connect to a remote server to use remote favorites"));
-        } else {
-            const QStringList remotePaths = navigationStore_.favorites(
-                openscpui::NavigationStore::Location::Remote, remoteScope);
-            for (const QString &rawPath : remotePaths) {
-                const QString path =
-                    openscpui::NavigationStore::normalizeRemotePath(rawPath);
-                if (path.isEmpty())
-                    continue;
-                auto *item =
-                    new QListWidgetItem(trimNavigationLabel(path), remoteList);
-                item->setToolTip(path);
-                item->setData(Qt::UserRole, path);
-            }
-            if (!listHasUserData(remoteList))
-                addDisabledListPlaceholder(remoteList, tr("No favorites"));
-        }
-
-        updateActions();
-    };
-
-    auto openSelected = [&, focusBeforeDialog]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString path = list->currentItem()->data(Qt::UserRole).toString();
-        if (path.trimmed().isEmpty())
-            return;
-
-        if (tabs->currentIndex() == 1) {
-            if (!rightIsRemote_ || currentRemoteScope().isEmpty()) {
-                statusBar()->showMessage(
-                    tr("Connect to a remote server to use remote favorites"),
-                    3500);
-                return;
-            }
-            setRightRemoteRoot(path);
-        } else {
-            const bool inRightPanel =
-                focusWithinWidget(focusBeforeDialog, rightView_) ||
-                focusWithinWidget(focusBeforeDialog, rightPath_) ||
-                focusWithinWidget(focusBeforeDialog, rightPaneBar_);
-            if (!rightIsRemote_ && inRightPanel)
-                setRightRoot(path);
-            else
-                setLeftRoot(path);
-        }
-        dlg.accept();
-    };
-
-    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    connect(openBtn, &QPushButton::clicked, &dlg, openSelected);
-    connect(removeBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString path = list->currentItem()->data(Qt::UserRole).toString();
-        const bool remote = tabs->currentIndex() == 1;
-        const QString remoteScope = remote ? currentRemoteScope() : QString();
-        if (path.isEmpty() || (remote && remoteScope.isEmpty()))
-            return;
-
-        const auto location = remote
-                                  ? openscpui::NavigationStore::Location::Remote
-                                  : openscpui::NavigationStore::Location::Local;
-        if (!navigationStore_.isFavorite(location, path, remoteScope)) {
-            populate();
-            return;
-        }
-        navigationStore_.toggleFavorite(location, path, remoteScope);
-        refreshFavoritesActions();
-        statusBar()->showMessage(tr("Favorite removed"), 2500);
-        populate();
-    });
-    connect(clearBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        const bool remote = tabs->currentIndex() == 1;
-        const QString remoteScope = remote ? currentRemoteScope() : QString();
-        if (remote && remoteScope.isEmpty())
-            return;
-        if (UiAlerts::question(this, tr("Clear favorites"),
-                               tr("Remove all favorites in this section?"),
-                               QMessageBox::Yes | QMessageBox::No,
-                               QMessageBox::No) != QMessageBox::Yes) {
-            return;
-        }
-
-        navigationStore_.clearFavorites(
-            remote ? openscpui::NavigationStore::Location::Remote
-                   : openscpui::NavigationStore::Location::Local,
-            remoteScope);
-        refreshFavoritesActions();
-        populate();
-    });
-
-    for (QListWidget *list : {localList, remoteList}) {
-        connect(list, &QListWidget::itemDoubleClicked, &dlg,
-                [openSelected](QListWidgetItem *) { openSelected(); });
-        connect(list, &QListWidget::currentRowChanged, &dlg,
-                [updateActions](int) { updateActions(); });
+    switch (*chosen) {
+    case Place::LocalFolder:
+        if (!rightIsRemote_ && rightPanelActive_)
+            openRightFolder(value);
+        else
+            setLeftRoot(value);
+        break;
+    case Place::RemoteFolder:
+        setRightRemoteRoot(value);
+        break;
+    case Place::Server: {
+        openscp::SessionOptions preset;
+        if (openscpui::NavigationStore::decodeRecentServer(value, &preset))
+            openConnectDialogWithPreset(preset);
+        break;
     }
-    connect(tabs, &QTabWidget::currentChanged, &dlg,
-            [updateActions](int) { updateActions(); });
+    }
+}
 
-    populate();
-    dlg.exec();
+void MainWindow::showFavoritesDialog() {
+    openscpui::FavoritesDialog dialog(
+        navigationStore_, rightIsRemote_ ? remoteNavigationScope() : QString(),
+        this);
+    showPlaces(dialog, tr("Connect to a server to see its favorites"));
 }
 
 void MainWindow::showHistoryMenu() {
-    QWidget *focusBeforeDialog = QApplication::focusWidget();
-
-    QDialog dlg(this);
-    dlg.setWindowTitle(tr("History"));
-    dlg.resize(720, 460);
-    dlg.setMinimumSize(560, 360);
-
-    auto *layout = new QVBoxLayout(&dlg);
-    layout->setContentsMargins(12, 12, 12, 12);
-    layout->setSpacing(8);
-
-    auto *tabs = new QTabWidget(&dlg);
-    layout->addWidget(tabs, 1);
-
-    auto *localList = createNavigationTabList(tabs, tr("Recent local paths"));
-    auto *remoteList = createNavigationTabList(tabs, tr("Recent remote paths"));
-    auto *serverList = createNavigationTabList(tabs, tr("Recent servers"));
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-    auto *openBtn =
-        buttons->addButton(tr("Open selected"), QDialogButtonBox::ActionRole);
-    auto *favoriteBtn = buttons->addButton(tr("Add to favorites"),
-                                           QDialogButtonBox::ActionRole);
-    auto *clearBtn =
-        buttons->addButton(tr("Clear history"), QDialogButtonBox::ActionRole);
-    layout->addWidget(buttons);
-
-    auto activeList = [tabs, localList, remoteList,
-                       serverList]() -> QListWidget * {
-        switch (tabs->currentIndex()) {
-        case 0:
-            return localList;
-        case 1:
-            return remoteList;
-        case 2:
-            return serverList;
-        default:
-            return nullptr;
-        }
-    };
-
-    struct ResolvedHistorySelection {
-        openscpui::NavigationStore::Location location;
-        QString normalized;
-        QString remoteScope;
-    };
-    auto resolveSelection =
-        [tabs, this](
-            const QString &value) -> std::optional<ResolvedHistorySelection> {
-        const bool localPath = tabs->currentIndex() == 0;
-        const bool remotePath = tabs->currentIndex() == 1;
-        if (!localPath && !remotePath)
-            return std::nullopt;
-
-        const auto location =
-            localPath ? openscpui::NavigationStore::Location::Local
-                      : openscpui::NavigationStore::Location::Remote;
-        const QString remoteScope =
-            remotePath ? remoteNavigationScope() : QString();
-        if (remotePath && remoteScope.isEmpty())
-            return std::nullopt;
-
-        const QString normalized =
-            localPath ? openscpui::NavigationStore::normalizeLocalPath(value)
-                      : openscpui::NavigationStore::normalizeRemotePath(value);
-        if (normalized.isEmpty())
-            return std::nullopt;
-        return ResolvedHistorySelection{location, normalized, remoteScope};
-    };
-
-    auto updateActions = [=, this]() {
-        if (!openBtn)
-            return;
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem()) {
-            openBtn->setEnabled(false);
-            if (favoriteBtn) {
-                favoriteBtn->setEnabled(false);
-                favoriteBtn->setText(tr("Add to favorites"));
-            }
-            return;
-        }
-        const QString value =
-            list->currentItem()->data(Qt::UserRole).toString();
-        openBtn->setEnabled(!value.trimmed().isEmpty());
-        if (!favoriteBtn)
-            return;
-
-        const auto selection = resolveSelection(value);
-        if (!selection) {
-            favoriteBtn->setEnabled(false);
-            favoriteBtn->setText(tr("Add to favorites"));
-            return;
-        }
-
-        const bool alreadyFavorite = navigationStore_.isFavorite(
-            selection->location, selection->normalized, selection->remoteScope);
-        favoriteBtn->setEnabled(true);
-        favoriteBtn->setText(alreadyFavorite ? tr("Remove from favorites")
-                                             : tr("Add to favorites"));
-    };
-
-    auto populate = [=, this]() {
-        localList->clear();
-        remoteList->clear();
-        serverList->clear();
-
-        const QStringList localPaths = navigationStore_.recentLocalPaths();
-        const QStringList remotePaths =
-            navigationStore_.recentRemotePaths(remoteNavigationScope());
-        const QStringList recentServers = navigationStore_.recentServers();
-
-        bool hasEntries = false;
-
-        for (const QString &rawPath : localPaths) {
-            const QString normalized =
-                openscpui::NavigationStore::normalizeLocalPath(rawPath);
-            if (normalized.isEmpty())
-                continue;
-            auto *item = new QListWidgetItem(
-                trimNavigationLabel(QDir::toNativeSeparators(normalized)),
-                localList);
-            item->setToolTip(normalized);
-            item->setData(Qt::UserRole, normalized);
-            hasEntries = true;
-        }
-        if (localList->count() == 0)
-            addDisabledListPlaceholder(localList, tr("No recent history"));
-
-        for (const QString &rawPath : remotePaths) {
-            const QString normalized =
-                openscpui::NavigationStore::normalizeRemotePath(rawPath);
-            if (normalized.isEmpty())
-                continue;
-            auto *item = new QListWidgetItem(trimNavigationLabel(normalized),
-                                             remoteList);
-            item->setToolTip(normalized);
-            item->setData(Qt::UserRole, normalized);
-            hasEntries = true;
-        }
-        if (remoteList->count() == 0)
-            addDisabledListPlaceholder(remoteList, tr("No recent history"));
-
-        for (const QString &encoded : recentServers) {
-            openscp::SessionOptions preset;
-            QString label;
-            if (!openscpui::NavigationStore::decodeRecentServer(
-                    encoded, &preset, &label)) {
-                continue;
-            }
-            auto *item =
-                new QListWidgetItem(trimNavigationLabel(label), serverList);
-            item->setToolTip(label);
-            item->setData(Qt::UserRole, encoded);
-            hasEntries = true;
-        }
-        if (serverList->count() == 0)
-            addDisabledListPlaceholder(serverList, tr("No recent history"));
-
-        if (clearBtn)
-            clearBtn->setEnabled(hasEntries);
-        updateActions();
-    };
-
-    auto openSelected = [&, focusBeforeDialog]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString value =
-            list->currentItem()->data(Qt::UserRole).toString();
-        if (value.trimmed().isEmpty())
-            return;
-
-        switch (tabs->currentIndex()) {
-        case 0: {
-            const bool inRightPanel =
-                focusWithinWidget(focusBeforeDialog, rightView_) ||
-                focusWithinWidget(focusBeforeDialog, rightPath_) ||
-                focusWithinWidget(focusBeforeDialog, rightPaneBar_);
-            if (!rightIsRemote_ && inRightPanel)
-                setRightRoot(value);
-            else
-                setLeftRoot(value);
-            dlg.accept();
-            break;
-        }
-        case 1:
-            if (!rightIsRemote_) {
-                statusBar()->showMessage(tr("Connect to a remote server to "
-                                            "open remote path history."),
-                                         3500);
-                return;
-            }
-            setRightRemoteRoot(value);
-            dlg.accept();
-            break;
-        case 2: {
-            if (rightIsRemote_) {
-                statusBar()->showMessage(
-                    tr("Disconnect the current remote session before opening "
-                       "another server."),
-                    4000);
-                return;
-            }
-            openscp::SessionOptions preset;
-            if (!openscpui::NavigationStore::decodeRecentServer(value, &preset,
-                                                                nullptr)) {
-                return;
-            }
-            dlg.accept();
-            openConnectDialogWithPreset(preset);
-            break;
-        }
-        default:
-            break;
-        }
-    };
-
-    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    connect(openBtn, &QPushButton::clicked, &dlg, openSelected);
-    connect(favoriteBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        QListWidget *list = activeList();
-        if (!list || !list->currentItem())
-            return;
-        const QString value =
-            list->currentItem()->data(Qt::UserRole).toString();
-        const auto selection = resolveSelection(value);
-        if (!selection)
-            return;
-
-        const bool added = navigationStore_.toggleFavorite(
-            selection->location, selection->normalized, selection->remoteScope);
-        refreshFavoritesActions();
-        statusBar()->showMessage(
-            added ? tr("Favorite added") : tr("Favorite removed"), 2500);
-        updateActions();
-    });
-    connect(clearBtn, &QPushButton::clicked, &dlg, [=, this]() {
-        const auto ret = QMessageBox::question(
-            this, tr("Clear history"),
-            tr("Remove all recent paths and servers from history?"),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (ret != QMessageBox::Yes)
-            return;
-        navigationStore_.clearAllHistory();
-        statusBar()->showMessage(tr("History cleared"), 3000);
-        populate();
-    });
-
-    for (QListWidget *list : {localList, remoteList, serverList}) {
-        connect(list, &QListWidget::itemDoubleClicked, &dlg,
-                [openSelected](QListWidgetItem *) { openSelected(); });
-        connect(list, &QListWidget::currentRowChanged, &dlg,
-                [updateActions](int) { updateActions(); });
-    }
-    connect(tabs, &QTabWidget::currentChanged, &dlg,
-            [updateActions](int) { updateActions(); });
-
-    populate();
-    dlg.exec();
+    openscpui::HistoryDialog dialog(navigationStore_, remoteNavigationScope(),
+                                    this);
+    showPlaces(dialog, tr("Connect to a server to open its recent folders."));
 }
 
-void MainWindow::updateDeleteShortcutEnables() {
+bool MainWindow::canGoUpRight() const {
+    if (!rightIsRemote_)
+        return canGoUpLocally(rightPath_->path());
+    const QString path = normalizeRemotePath(
+        rightRemoteModel_ ? rightRemoteModel_->rootPath() : rightPath_->path());
+    return !path.isEmpty() && path != QLatin1String("/");
+}
+
+void MainWindow::refreshActionStates() {
+    // It runs whenever a panel's folder or selection changes.
+    schedulePanelSummary();
+    const auto enable = [](QAction *action, bool enabled) {
+        if (action)
+            action->setEnabled(enabled);
+    };
     // The panes select whole rows, so any selection is a row selection, and
     // asking for the selected rows would walk the whole selection.
-    auto hasColSel = [&](QTreeView *treeView) -> bool {
-        return treeView && treeView->selectionModel() &&
-               treeView->selectionModel()->hasSelection();
+    const auto hasSelection = [](const QTreeView *view) {
+        return view && view->selectionModel() &&
+               view->selectionModel()->hasSelection();
     };
-    const bool leftHasSel = hasColSel(leftView_);
-    const bool rightHasSel = hasColSel(rightView_);
+    // SCP transfers files without listing them.
     const bool scpMode = isScpTransferMode();
-    const bool rightWrite =
-        (!rightIsRemote_) || (rightIsRemote_ && rightRemoteMutationsSupported_);
 
-    // Left: enable according to selection (exception: Up)
-    if (actCopyF5_)
-        actCopyF5_->setEnabled(leftHasSel);
-    if (actMoveF6_)
-        actMoveF6_->setEnabled(leftHasSel && !scpMode);
-    if (actDelete_)
-        actDelete_->setEnabled(leftHasSel);
-    if (actRenameLeft_)
-        actRenameLeft_->setEnabled(leftHasSel);
-    if (actNewDirLeft_)
-        actNewDirLeft_->setEnabled(true); // always enabled on local
-    if (actNewFileLeft_)
-        actNewFileLeft_->setEnabled(true); // always enabled on local
-    if (actUpLeft_)
-        actUpLeft_->setEnabled(
-            canGoUpLocally(leftPath_ ? leftPath_->path() : QString()));
+    const bool leftSelected = hasSelection(leftView_);
+    // The saved sites take no files.
+    const bool rightTakesFiles = !showsSavedSites();
+    enable(actCopyF5_, leftSelected && rightTakesFiles);
+    enable(actMoveF6_, leftSelected && rightTakesFiles && !scpMode);
+    enable(actDelete_, leftSelected);
+    enable(actRenameLeft_, leftSelected);
+    enable(actUpLeft_, canGoUpLocally(leftPath_->path()));
 
-    // Right: enable according to selection + permissions (exceptions: Up,
-    // Upload, Download)
-    if (scpMode) {
-        if (actCopyRightTb_)
-            actCopyRightTb_->setEnabled(false);
-        if (actMoveRightTb_)
-            actMoveRightTb_->setEnabled(false);
-        if (actDeleteRight_)
-            actDeleteRight_->setEnabled(false);
-        if (actRenameRight_)
-            actRenameRight_->setEnabled(false);
-        if (actNewDirRight_)
-            actNewDirRight_->setEnabled(false);
-        if (actNewFileRight_)
-            actNewFileRight_->setEnabled(false);
-        if (actUploadRight_)
-            actUploadRight_->setEnabled(true);
-        if (actDownloadF7_)
-            actDownloadF7_->setEnabled(true);
-        if (actRefreshRight_)
-            actRefreshRight_->setEnabled(false);
-        if (actOpenTerminalRight_)
-            actOpenTerminalRight_->setEnabled(true);
-        if (actSearchRight_)
-            actSearchRight_->setEnabled(false);
-        if (actMoveRight_)
-            actMoveRight_->setEnabled(false);
-        if (actCopyRight_)
-            actCopyRight_->setEnabled(false);
-        if (actUpRight_) {
-            const QString cur = normalizeRemotePath(
-                rightPath_ ? rightPath_->path() : QString());
-            actUpRight_->setEnabled(cur != "/");
-        }
-        return;
-    }
+    // The files of this computer take every operation, and those of a server
+    // the ones that its protocol has.
+    const bool local = !rightIsRemote_;
+    const openscp::ProtocolCapabilities caps =
+        sessionController_->capabilities();
+    const auto remote = openscpui::RemoteActionController::availability(
+        caps, remoteTakesChanges());
+    const bool rightSelected = !scpMode && hasSelection(rightView_);
+    enable(actCopyRight_, rightSelected);
+    enable(actMoveRight_, rightSelected && (local || remote.canMoveToLocal));
+    enable(actDeleteRight_, rightSelected && (local || remote.canDelete));
+    enable(actRenameRight_, rightSelected && (local || remote.canRename));
+    enable(actNewDirRight_, local || remote.canCreateDirectory);
+    enable(actNewFileRight_, local || remote.canCreateFile);
+    enable(actSearchRight_, !scpMode);
+    enable(actUpRight_, canGoUpRight());
 
-    if (actCopyRightTb_)
-        actCopyRightTb_->setEnabled(rightHasSel);
-    if (actMoveRightTb_)
-        actMoveRightTb_->setEnabled(rightHasSel && rightWrite);
-    if (actDeleteRight_)
-        actDeleteRight_->setEnabled(rightHasSel && rightWrite);
-    if (actRenameRight_)
-        actRenameRight_->setEnabled(rightHasSel && rightWrite);
-    if (actNewDirRight_)
-        actNewDirRight_->setEnabled(
-            rightWrite); // enabled if local or remote is writable
-    if (actNewFileRight_)
-        actNewFileRight_->setEnabled(rightWrite);
-    if (actUploadRight_)
-        actUploadRight_->setEnabled(
-            rightIsRemote_ && rightRemoteMutationsSupported_); // exception
-    if (actDownloadF7_)
-        actDownloadF7_->setEnabled(
-            rightIsRemote_); // exception: enabled without selection
-    if (actRefreshRight_)
-        actRefreshRight_->setEnabled(
-            rightIsRemote_); // exception: enabled without selection
-    if (actOpenTerminalRight_)
-        actOpenTerminalRight_->setEnabled(
-            rightIsRemote_ && sessionController_->options().has_value());
-    if (actSearchRight_)
-        actSearchRight_->setEnabled(true);
-    if (actUpRight_) {
-        QString cur = rightRemoteModel_ ? rightRemoteModel_->rootPath()
-                                        : rightPath_->path();
-        if (rightIsRemote_) {
-            cur = normalizeRemotePath(cur);
-            actUpRight_->setEnabled(!cur.isEmpty() && cur != "/");
-        } else {
-            actUpRight_->setEnabled(canGoUpLocally(cur));
-        }
-    }
+    const bool takesUploads = scpMode || remote.canUpload;
+    enable(actUploadRight_, takesUploads);
+    enable(actUpload_, takesUploads && leftSelected);
+    // Without a selection it downloads the whole folder.
+    enable(actDownloadF7_, rightIsRemote_);
+    enable(actDownload_, scpMode || (rightIsRemote_ && rightSelected));
+    enable(actRefreshRight_, local ? !showsSavedSites() : !scpMode);
+    enable(actOpenTerminalRight_,
+           rightIsRemote_ && sessionController_->options().has_value());
+    enable(actSync_,
+           rightIsRemote_ && !scpMode && caps.can_upload && caps.can_download);
+    refreshToolbars();
 }

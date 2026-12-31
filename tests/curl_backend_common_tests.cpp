@@ -3,6 +3,8 @@
 #include "TestHarness.hpp"
 #include "common/UniqueFile.hpp"
 #include "curl/CurlBackendCommon.hpp"
+#include "curl/CurlListingParser.hpp"
+#include "libssh2/detail/Libssh2InputSafety.hpp"
 #include "openscp/RemotePath.hpp"
 #if OPENSCP_HAS_CURL_FTP
 #include "curl/CurlFtpClient.hpp"
@@ -36,7 +38,10 @@
 #include <openssl/x509v3.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <chrono>
+#include <clocale>
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
@@ -45,6 +50,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <new>
 #include <optional>
@@ -181,6 +187,38 @@ OPENSCP_TEST(testHostValidation, test) {
         "control characters must be rejected in hosts");
 }
 
+// Qt sets the user's locale. In the UTF-8 one of macOS, <cctype> takes the
+// bytes of accented characters for letters and spaces: "é" went unencoded into
+// a URL, and names lost a final "à".
+OPENSCP_TEST(testAccentedNamesDoNotDependOnTheLocale, test) {
+    const std::string previous = std::setlocale(LC_CTYPE, nullptr);
+    for (const char *locale : {"C", "UTF-8", "C.UTF-8", "en_US.UTF-8"}) {
+        if (!std::setlocale(LC_CTYPE, locale))
+            continue;
+        const std::string in = std::string(" with the locale ") + locale;
+        test.check(openscp::curlcommon::encodeUrlPath("/caf\xc3\xa9 1.txt") ==
+                       "/caf%C3%A9%201.txt",
+                   "an accented name should be encoded in a URL" + in);
+        test.check(
+            openscp::curlcommon::trimAscii(" vol\xc3\xa0 ") == "vol\xc3\xa0" &&
+                openscp::curlcommon::toLowerAscii("\xc3\x89T") == "\xc3\x89t",
+            "only ASCII spaces and letters should change" + in);
+        std::string error;
+        test.checkWithError(openscp::curlcommon::validateUrlHost(
+                                "vol\xc3\xa0.example", "Host", error) &&
+                                openscp::libssh2detail::validateEndpointHost(
+                                    "vol\xc3\xa0.example", "Host", error),
+                            "an accented host should be accepted" + in + ": ",
+                            error);
+        std::vector<openscp::FileInfo> files;
+        (void)openscp::curlparser::parseFtpListListing(
+            "09-12-21  10:00AM                 5 vol\xc3\xa0\r\n", files);
+        test.check(files.size() == 1 && files.front().name == "vol\xc3\xa0",
+                   "a listed name should keep its last character" + in);
+    }
+    std::setlocale(LC_CTYPE, previous.c_str());
+}
+
 #ifdef _WIN32
 OPENSCP_TEST(testWindowsLibcurlEncodesInternationalizedHosts, test) {
     // vcpkg.json builds libcurl with WinIDN. Without it, a host such as
@@ -253,18 +291,18 @@ OPENSCP_TEST(testCurlSlistKeepsEveryItemInOrder, test) {
 
 OPENSCP_TEST(testFtpCommandRoot, test) {
     using openscp::curlcommon::encodeFtpUrlPath;
-    using openscp::curlcommon::ftpCommandPath;
+    using openscp::curlcommon::serverPathBelow;
 
-    test.check(ftpCommandPath("/", "/workspace/file.txt") ==
+    test.check(serverPathBelow("/", "/workspace/file.txt") ==
                    "/workspace/file.txt",
                "FTP commands should preserve paths for a root login");
     test.check(
-        ftpCommandPath("/srv/ftp/alice", "/workspace/file.txt") ==
+        serverPathBelow("/srv/ftp/alice", "/workspace/file.txt") ==
             "/srv/ftp/alice/workspace/file.txt",
         "FTP commands should resolve logical paths below the login root");
-    test.check(ftpCommandPath("/srv/ftp/alice/", "/") == "/srv/ftp/alice",
+    test.check(serverPathBelow("/srv/ftp/alice/", "/") == "/srv/ftp/alice",
                "FTP logical root should resolve to the PWD login directory");
-    test.check(ftpCommandPath("srv\\ftp\\alice", "../release/./file") ==
+    test.check(serverPathBelow("srv\\ftp\\alice", "../release/./file") ==
                    "/srv/ftp/alice/release/file",
                "FTP PWD roots and relative paths should share canonical "
                "normalization");
@@ -290,19 +328,19 @@ OPENSCP_TEST(testRemotePathNormalization, test) {
 }
 
 OPENSCP_TEST(testWebDavPaths, test) {
+    using openscp::curlcommon::serverPathBelow;
     using openscp::curlcommon::webDavLogicalPath;
-    using openscp::curlcommon::webDavServerPath;
 
-    test.check(webDavServerPath("remote.php/dav/./files/alice/",
-                                "projects/../release") ==
+    test.check(serverPathBelow("remote.php/dav/./files/alice/",
+                               "projects/../release") ==
                    "/remote.php/dav/files/alice/release",
                "WebDAV bases and relative paths should compose canonically");
-    test.check(webDavServerPath("/", "/release") == "/release",
+    test.check(serverPathBelow("/", "/release") == "/release",
                "a root WebDAV base should preserve logical paths");
     const std::string copiedBase =
         openscp::webDavBasePathFromText("/files/john%40example.com");
     test.check(openscp::curlcommon::encodeUrlPath(
-                   webDavServerPath(copiedBase, "/notes.txt")) ==
+                   serverPathBelow(copiedBase, "/notes.txt")) ==
                    "/files/john%40example.com/notes.txt",
                "a base copied from a URL should be encoded only once");
     std::string copiedLogical;
@@ -519,6 +557,30 @@ OPENSCP_TEST(testProgressCallbackContainsExceptions, test) {
                    "an exception from a transfer callback should stop the "
                    "transfer without leaving the callback");
     }
+}
+
+OPENSCP_TEST(testUploadLimitsLeaveOutTheWaitOfASpeedLimit, test) {
+    // The queue's speed limit waits inside the progress callback, for more
+    // than a minute at a few KB/s.
+    openscp::curlcommon::TransferProgressContext context;
+    context.progressCb = [](std::size_t, std::size_t) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    };
+    context.preferUploadCounters = true;
+    context.replyLimit = openscp::curlcommon::kStallLimit;
+    context.lastDone = 5;
+    context.lastAdvance = std::chrono::steady_clock::now() -
+                          openscp::curlcommon::kStallLimit +
+                          std::chrono::milliseconds(100);
+    const auto report = [&context] {
+        return openscp::curlcommon::transferProgressCallback(&context, 0, 0, 10,
+                                                             5);
+    };
+    test.check(report() == 0 && report() == 0 && !context.timedOut,
+               "the wait of a speed limit should not count as a stall");
+    context.lastAdvance -= openscp::curlcommon::kStallLimit;
+    test.check(report() == 1 && context.timedOut,
+               "an upload that does not advance should still end");
 }
 
 OPENSCP_TEST(testCurlFailuresNameTheirCause, test) {
@@ -970,7 +1032,11 @@ TlsTestServerIdentity makeTlsTestServerIdentity() {
     char *pemData = nullptr;
     const long pemLength = BIO_get_mem_data(pem.get(), &pemData);
     identity.context.reset(SSL_CTX_new(TLS_server_method()));
+    // SSL_accept writes the session tickets last. A client that closes right
+    // after the handshake makes that write fail on Windows, with an error that
+    // OpenSSL does not ignore, and the handshake would count as failed.
     if (!identity.context ||
+        SSL_CTX_set_num_tickets(identity.context.get(), 0) != 1 ||
         SSL_CTX_use_certificate(identity.context.get(), certificate.get()) !=
             1 ||
         SSL_CTX_use_PrivateKey(identity.context.get(), key.get()) != 1) {
@@ -1328,8 +1394,8 @@ OPENSCP_TEST(testWebDavDownloadsKeepTheBytesTheServerSent, test) {
 
 #ifndef _WIN32
 OPENSCP_TEST(testWebDavDownloadsToANameAtTheLengthLimit, test) {
-    // With ".part" added, a name of 251 to 255 bytes passed the limit of a
-    // name, so its download failed at once.
+    // With the suffix of its partial file added, a name near the limit passed
+    // it, so its download failed at once.
     const std::string multistatus =
         "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\"><d:response>"
         "<d:href>/</d:href><d:propstat><d:prop><d:resourcetype>"
@@ -1391,6 +1457,184 @@ OPENSCP_TEST(testWebDavDownloadsToANameAtTheLengthLimit, test) {
 }
 #endif
 
+// A WebDAV server that keeps the names of its files and, like Nextcloud,
+// refuses those that end in ".part" and sets a session cookie.
+struct FakeWebDavServer {
+    std::set<std::string> files;
+    std::vector<std::string> requests;
+
+    void serve(curl_socket_t socket) {
+        for (std::string request = readHttpRequest(socket); !request.empty();
+             request = readHttpRequest(socket)) {
+            requests.push_back(request);
+            sendReply(socket, answer(request));
+        }
+    }
+
+    private:
+    std::string answer(const std::string &request) {
+        const std::string noContent = "\r\nContent-Length: 0\r\n\r\n";
+        const std::size_t target = request.find(' ') + 1;
+        const std::string path =
+            request.substr(target, request.find(' ', target) - target);
+        if (request.starts_with("PUT ")) {
+            if (path.ends_with(".part"))
+                return "HTTP/1.1 400 Bad Request" + noContent;
+            files.insert(path);
+            return "HTTP/1.1 201 Created" + noContent;
+        }
+        if (request.starts_with("MOVE ")) {
+            const std::string field = "\r\nDestination: http://";
+            const std::size_t host = request.find(field) + field.size();
+            const std::size_t destination = request.find('/', host);
+            if (files.erase(path) == 0)
+                return "HTTP/1.1 404 Not Found" + noContent;
+            files.insert(request.substr(
+                destination, request.find("\r\n", destination) - destination));
+            return "HTTP/1.1 201 Created" + noContent;
+        }
+        if (path != "/" && !files.contains(path))
+            return "HTTP/1.1 404 Not Found" + noContent;
+        const std::string body =
+            "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\">"
+            "<d:response><d:href>" +
+            path + "</d:href><d:propstat><d:prop><d:resourcetype>" +
+            (path == "/" ? "<d:collection/>" : "") +
+            "</d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status>"
+            "</d:propstat></d:response></d:multistatus>";
+        return "HTTP/1.1 207 Multi-Status\r\n"
+               "Set-Cookie: session=1; Path=/\r\n"
+               "Content-Type: application/xml\r\nContent-Length: " +
+               std::to_string(body.size()) + "\r\n\r\n" + body;
+    }
+};
+
+openscp::SessionOptions plainWebDavOptions(std::uint16_t port) {
+    openscp::SessionOptions options;
+    options.protocol = openscp::Protocol::WebDav;
+    options.webdav_scheme = openscp::WebDavScheme::Http;
+    options.host = "127.0.0.1";
+    options.port = port;
+    options.username = "user";
+    options.password = "secret";
+    return options;
+}
+
+OPENSCP_TEST(testWebDavUploadsWhereNextcloudRefusesPartNames, test) {
+    openscp::testsupport::IntegrationTempDir directory;
+    const std::filesystem::path local = directory.path() / "report.pdf";
+    std::ofstream(local) << "report";
+    FakeWebDavServer webDav;
+    std::string error;
+    bool uploaded = false;
+    {
+        LoopbackServer server(
+            [&](curl_socket_t socket) { webDav.serve(socket); });
+        openscp::CurlWebDavClient client;
+        test.checkWithError(
+            client.connect(plainWebDavOptions(server.port()), error),
+            "the WebDAV client should connect: ", error);
+        uploaded =
+            client.put(local.string(), "/report.pdf", error, {}, {}, false);
+    }
+    test.checkWithError(uploaded && webDav.files ==
+                                        std::set<std::string>{"/report.pdf"},
+                        "the upload should end in its file alone: ", error);
+    // Without its cookie, Nextcloud checks the password on every request.
+    test.check(webDav.requests.size() > 1 &&
+                   std::all_of(webDav.requests.begin() + 1,
+                               webDav.requests.end(),
+                               [](const std::string &request) {
+                                   return request.find("Cookie: session=1") !=
+                                          std::string::npos;
+                               }),
+               "the requests after the first should carry the server's cookie");
+}
+
+OPENSCP_TEST(testWebDavMovesNameTheirHostInLowerCase, test) {
+    // nginx refuses a Destination whose host has capital letters.
+    FakeWebDavServer webDav;
+    webDav.files.insert("/old");
+    std::string error;
+    bool renamed = false;
+    {
+        LoopbackServer server(
+            [&](curl_socket_t socket) { webDav.serve(socket); });
+        openscp::SessionOptions options = plainWebDavOptions(server.port());
+        options.host = "LocalHost";
+        openscp::CurlWebDavClient client;
+        test.checkWithError(client.connect(options, error),
+                            "the WebDAV client should connect: ", error);
+        renamed = client.rename("/old", "/new", error, false);
+    }
+    test.checkWithError(
+        renamed && webDav.requests.back().find(
+                       "Destination: http://localhost:") != std::string::npos,
+        "the Destination of a rename should have its host in lower case: ",
+        error);
+}
+
+OPENSCP_TEST(testUploadsWaitForTheServerToStoreThem, test) {
+    // A server that took more than a minute to store an upload it already had
+    // was given up on, and sent the whole file again, three times.
+    using namespace std::chrono_literals;
+    using openscp::curlcommon::kStallLimit;
+    using openscp::curlcommon::TransferProgressContext;
+    using openscp::curlcommon::uploadReplyLimit;
+    test.check(uploadReplyLimit(1000) == kStallLimit &&
+                   uploadReplyLimit(2'000'000'000) == kStallLimit + 6min &&
+                   uploadReplyLimit(20'000'000'000'000) == 24h,
+               "the wait for the answer should grow with the file, up to a "
+               "day");
+
+    const auto gaveUp = [](curl_off_t sent, std::chrono::seconds quiet) {
+        TransferProgressContext context;
+        context.preferUploadCounters = true;
+        context.replyLimit = 5min;
+        context.lastDone = sent;
+        context.lastAdvance = std::chrono::steady_clock::now() - quiet;
+        const bool aborted = openscp::curlcommon::transferProgressCallback(
+                                 &context, 0, 0, 100, sent) != 0;
+        return aborted && context.timedOut;
+    };
+    test.check(!gaveUp(50, kStallLimit - 5s) && gaveUp(50, kStallLimit),
+               "an upload with bytes left should stop after a minute without "
+               "sending any");
+    test.check(!gaveUp(100, 5min - 5s) && gaveUp(100, 5min),
+               "an upload sent whole should wait for its answer longer");
+
+    openscp::testsupport::IntegrationTempDir directory;
+    const std::filesystem::path local = directory.path() / "slow.bin";
+    std::ofstream(local) << "slow";
+    std::string error;
+    openscp::RemoteError failure;
+    bool uploaded = true;
+    {
+        // Reads the request and never answers.
+        LoopbackServer server([](curl_socket_t socket) {
+            while (!readHttpRequest(socket).empty()) {
+            }
+        });
+        openscp::curlcommon::CurlEasySession session;
+        test.check(session.initialize(error), "a CURL handle should start");
+        const std::string url =
+            "http://127.0.0.1:" + std::to_string(server.port()) + "/slow.bin";
+        uploaded = openscp::curlcommon::uploadFromLocalFile(
+            session.get(), local.string(), {}, {}, nullptr, "WebDAV upload",
+            [&](CURL *curl, std::FILE *file, curl_off_t size,
+                TransferProgressContext &context, std::string &setupError) {
+                context.replyLimit = 1s;
+                return openscp::curlcommon::configureFileUpload(
+                           curl, file, size, context, setupError) &&
+                       curl_easy_setopt(curl, CURLOPT_URL, url.c_str()) ==
+                           CURLE_OK;
+            },
+            {}, {}, failure, error);
+    }
+    test.check(!uploaded && failure.kind == openscp::RemoteErrorKind::Timeout,
+               "an answer that never comes should be a timeout, got: " + error);
+}
+
 OPENSCP_TEST(testVerifiedWebDavRefusesAnUntrustedCertificate, test) {
     // Without a CA file, curl checks the trusted roots of the system, which
     // on Windows come from its certificate store, not from OpenSSL.
@@ -1436,9 +1680,9 @@ std::string readPlainLine(curl_socket_t socket) {
     return line;
 }
 
-// Serves an FTP control connection: greets, takes any login, answers PWD and
-// QUIT, and answers every other command with what `answer` returns for it,
-// or with 502 when that is empty.
+// Serves an FTP control connection: greets, takes any login, answers QUIT, and
+// answers every other command with what `answer` returns for it, or with 502
+// when that is empty. Without an answer of its own, PWD gets the root.
 void serveFakeFtp(
     curl_socket_t socket,
     const std::function<std::string(const std::string &)> &answer) {
@@ -1449,15 +1693,17 @@ void serveFakeFtp(
             sendReply(socket, "331 password\r\n");
         } else if (line.starts_with("PASS ")) {
             sendReply(socket, "230 logged in\r\n");
-        } else if (line == "PWD") {
-            sendReply(socket, "257 \"/\" is the current directory\r\n");
         } else if (line == "QUIT") {
             sendReply(socket, "221 bye\r\n");
             return;
         } else {
             const std::string reply = answer(line);
-            sendReply(socket,
-                      reply.empty() ? "502 not implemented\r\n" : reply);
+            if (!reply.empty())
+                sendReply(socket, reply);
+            else if (line == "PWD")
+                sendReply(socket, "257 \"/\" is the current directory\r\n");
+            else
+                sendReply(socket, "502 not implemented\r\n");
         }
     }
 }
@@ -1620,6 +1866,130 @@ OPENSCP_TEST(testFtpInterruptStopsLaterOperationsUntilCleared, test) {
                "operations should run again once the interrupt is cleared");
 }
 
+OPENSCP_TEST(testFtpAsksTheServerForTheRootAndClosesWithoutWaiting, test) {
+    // The health check of a session at "/" never asked the server, and
+    // closing a connection whose server had gone silent took half a minute.
+    std::vector<std::string> commands;
+    bool rootFound = false;
+    std::string error;
+    std::chrono::steady_clock::duration closing{};
+    {
+        std::atomic<bool> closed{false};
+        LoopbackServer server([&](curl_socket_t socket) {
+            sendReply(socket, "220 test\r\n");
+            for (std::string line = readPlainLine(socket); !line.empty();
+                 line = readPlainLine(socket)) {
+                commands.push_back(line);
+                if (line == "QUIT")
+                    break;
+                sendReply(socket, line.starts_with("USER ") ? "331 password\r\n"
+                                  : line == "PWD" ? "257 \"/\" is here\r\n"
+                                                  : "230 done\r\n");
+            }
+            while (!closed.load())
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        });
+        openscp::SessionOptions options;
+        options.protocol = openscp::Protocol::Ftp;
+        options.host = "127.0.0.1";
+        options.port = server.port();
+        options.username = "user";
+        options.password = "secret";
+        openscp::CurlFtpClient client(openscp::Protocol::Ftp);
+        test.checkWithError(client.connect(options, error),
+                            "the FTP server should accept the login: ", error);
+        openscp::FileInfo root;
+        rootFound = client.stat("/", root, error) && root.is_dir;
+        const auto start = std::chrono::steady_clock::now();
+        client.disconnect();
+        closing = std::chrono::steady_clock::now() - start;
+        closed.store(true);
+    }
+    test.checkWithError(rootFound && commands.size() > 1 &&
+                            commands[commands.size() - 2] == "PWD",
+                        "asking for the root should reach the server: ", error);
+    test.check(closing < std::chrono::seconds(5),
+               "closing should not wait for a silent server");
+    // libcurl 8.24 no longer sends it.
+    test.check(curl_version_info(CURLVERSION_NOW)->version_num >= 0x081800 ||
+                   commands.back() == "QUIT",
+               "closing should still say goodbye");
+}
+
+OPENSCP_TEST(testFtpFindsTheLinksThatAServerShowsAsFolders, test) {
+    // Where the server is after entering each folder.
+    std::map<std::string, std::string> places{
+        {"/home/user", "/home/user"},
+        {"/home/user/site", "/home/user/site"},
+        {"/home/user/www", "/home/user/public_html"},
+        {"/home/user/www/img", "/home/user/public_html/img"},
+        {"/home/user/share", "/home/user/share/"},
+        {"/home/user/say \"hi\"", "/home/user/say \"\"hi\"\""},
+        {"/home/user/say \"no\"", "/home/user/say \"no\""},
+        {"/home/user/hidden", ""}};
+    std::string place = "/home/user";
+    std::vector<std::string> unexpected;
+    const auto answer = [&](const std::string &line) -> std::string {
+        if (line == "PWD") {
+            return place.empty() ? "502 not implemented\r\n"
+                                 : "257 \"" + place + "\" is here\r\n";
+        }
+        if (line.starts_with("CWD ")) {
+            std::string folder = line.substr(4);
+            if (!folder.starts_with('/'))
+                folder = "/home/user/" + folder;
+            const auto found = places.find(folder);
+            if (found == places.end())
+                return "550 Permission denied\r\n";
+            place = found->second;
+            return "250 ok\r\n";
+        }
+        unexpected.push_back(line);
+        return {};
+    };
+    struct Case {
+        const char *path;
+        bool link;
+        bool fails;
+    };
+    constexpr Case cases[] = {
+        {"/site", false, false},       {"/www", true, false},
+        {"/www/img", false, false},    {"/say \"hi\"", false, false},
+        {"/say \"no\"", false, false}, {"/hidden", false, false},
+        {"/share", false, false},      {"/", false, false},
+        {"/locked", false, true},      {"/www", true, false},
+    };
+    {
+        LoopbackServer server(
+            [&](curl_socket_t socket) {
+                place = "/home/user";
+                serveFakeFtp(socket, answer);
+            },
+            true);
+        test.check(server.listening(), "the FTP server should listen");
+        openscp::SessionOptions options;
+        options.protocol = openscp::Protocol::Ftp;
+        options.host = "127.0.0.1";
+        options.port = server.port();
+        options.username = "user";
+        options.password = "secret";
+        openscp::CurlFtpClient client(openscp::Protocol::Ftp);
+        std::string error;
+        test.checkWithError(client.connect(options, error),
+                            "the FTP server should accept the login: ", error);
+        for (const Case &item : cases) {
+            test.check(client.isLink(item.path, error) == item.link &&
+                           error.empty() != item.fails,
+                       std::string(item.path) + " should " +
+                           (item.link ? "" : "not ") + "be a link: " + error);
+        }
+        client.disconnect();
+    }
+    test.check(unexpected.empty(),
+               "asking should change nothing on the server: " +
+                   (unexpected.empty() ? "" : unexpected.front()));
+}
+
 OPENSCP_TEST(testFtpReplacesAFileWhereRntoRefusesTo, test) {
     // IIS refuses RNTO over a file, so the old one is moved aside first. A
     // pause that came just then left it aside, with nothing in its place, and
@@ -1726,7 +2096,7 @@ OPENSCP_TEST(testCurlTransportPolicy, test) {
     };
 
     for (const AllowedCase &allowed : allowedCases) {
-        session.reset();
+        curl_easy_reset(session.get());
         error.clear();
         const bool protocolConfigured = configureAllowedProtocol(
             session.get(), allowed.scheme, "test", error);
@@ -1764,7 +2134,7 @@ OPENSCP_TEST(testCurlTransportPolicy, test) {
                    "the selected URL scheme should reach socket setup");
     }
 
-    session.reset();
+    curl_easy_reset(session.get());
     error.clear();
     const bool restricted = configureAllowedProtocol(
         session.get(), CurlUrlScheme::Https, "test", error);

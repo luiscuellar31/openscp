@@ -48,12 +48,6 @@ class Libssh2ScpClient : public RemoteClient {
     bool chmod(const std::string &remote_path, std::uint32_t mode,
                std::string &err) override;
 
-    bool chown(const std::string &remote_path, std::uint32_t uid,
-               std::uint32_t gid, std::string &err) override;
-
-    bool setTimes(const std::string &remote_path, std::uint64_t atime,
-                  std::uint64_t mtime, std::string &err) override;
-
     bool mkdir(const std::string &remote_dir, std::string &err,
                unsigned int mode = 0755) override;
 
@@ -98,6 +92,8 @@ class Libssh2ScpClient : public RemoteClient {
     // Only these session options outlive connect(): the fallback reuses the
     // delegate's authenticated session, so no credentials are kept here.
     ScpTransferMode transferMode_ = ScpTransferMode::Auto;
+    // Set once this connection cannot ask libssh2 for another SCP transfer.
+    bool scpUnavailable_ = false;
     LocalFileDurability localFileDurability_ =
         LocalFileDurability::FileAndDirectory;
 };

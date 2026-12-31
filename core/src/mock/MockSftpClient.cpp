@@ -92,8 +92,6 @@ ProtocolCapabilities MockSftpClient::capabilities() const {
     result.can_rename = true;
     result.can_read_metadata = true;
     result.can_set_permissions = true;
-    result.can_set_ownership = true;
-    result.can_set_timestamps = true;
     return result;
 }
 
@@ -239,42 +237,6 @@ bool MockSftpClient::chmod(const std::string &remote_path, std::uint32_t mode,
         return fail(RemoteErrorKind::NotFound,
                     "Mock remote path not found: " + path, err);
     entry->second.mode = mode;
-    succeed(err);
-    return true;
-}
-
-bool MockSftpClient::chown(const std::string &remote_path, std::uint32_t uid,
-                           std::uint32_t gid, std::string &err) {
-    if (!requireConnection(err))
-        return false;
-    const std::string path = normalizeRemotePath(remote_path);
-    std::lock_guard<std::mutex> lock(state_->mutex);
-    const auto entry = state_->entries.find(path);
-    if (entry == state_->entries.end())
-        return fail(RemoteErrorKind::NotFound,
-                    "Mock remote path not found: " + path, err);
-    // (uint32_t)-1 leaves that id unchanged, as in POSIX chown.
-    if (uid != static_cast<std::uint32_t>(-1))
-        entry->second.uid = uid;
-    if (gid != static_cast<std::uint32_t>(-1))
-        entry->second.gid = gid;
-    succeed(err);
-    return true;
-}
-
-bool MockSftpClient::setTimes(const std::string &remote_path,
-                              std::uint64_t atime, std::uint64_t mtime,
-                              std::string &err) {
-    (void)atime; // FileInfo currently exposes only modification time.
-    if (!requireConnection(err))
-        return false;
-    const std::string path = normalizeRemotePath(remote_path);
-    std::lock_guard<std::mutex> lock(state_->mutex);
-    const auto entry = state_->entries.find(path);
-    if (entry == state_->entries.end())
-        return fail(RemoteErrorKind::NotFound,
-                    "Mock remote path not found: " + path, err);
-    entry->second.mtime = mtime;
     succeed(err);
     return true;
 }

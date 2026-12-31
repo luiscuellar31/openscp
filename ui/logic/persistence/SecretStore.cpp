@@ -125,16 +125,6 @@ SecretStore::setSecret(const QString &key, const openscp::SecureString &value) {
                 QStringLiteral("Could not build Keychain entry")};
     }
 
-    // Accessibility policy based on user preference (default: less restrictive
-    // OFF)
-    openscpui::AppSettings settings;
-    const bool restrictive =
-        settings.value(openscpui::settingskeys::kMacKeychainRestrictive, false)
-            .toBool();
-    CFTypeRef chosenAttr = restrictive
-                               ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-                               : kSecAttrAccessibleAfterFirstUnlock;
-
     // Query to locate the existing item
     CFMutableDictionaryRef query = CFDictionaryCreateMutable(
         kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks,
@@ -161,15 +151,12 @@ SecretStore::setSecret(const QString &key, const openscp::SecureString &value) {
                 QStringLiteral("Could not allocate Keychain attributes")};
     }
     CFDictionarySetValue(attrs, kSecValueData, data);
-    CFDictionarySetValue(attrs, kSecAttrAccessible, chosenAttr);
     OSStatus st = SecItemUpdate(query, attrs);
 
     OSStatus finalStatus = st;
     if (st == errSecItemNotFound) {
         // Create new item
         CFDictionarySetValue(query, kSecValueData, data);
-        // Accessibility according to preference
-        CFDictionarySetValue(query, kSecAttrAccessible, chosenAttr);
         finalStatus = SecItemAdd(query, nullptr);
     }
 
@@ -473,6 +460,66 @@ const SecretSchema *openscp_schema() {
     return &schema;
 }
 
+bool desktopIsKde() {
+    return qEnvironmentVariable("XDG_CURRENT_DESKTOP")
+        .contains(QLatin1String("KDE"));
+}
+
+// Asks the session bus something about a service; false when it says no or
+// fails.
+bool askBus(GDBusConnection *bus, const char *method, GVariant *arguments,
+            const char *replyType) {
+    GVariant *reply = g_dbus_connection_call_sync(
+        bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+        "org.freedesktop.DBus", method, arguments, G_VARIANT_TYPE(replyType),
+        G_DBUS_CALL_FLAGS_NONE, -1, nullptr, nullptr);
+    if (!reply)
+        return false;
+    GVariant *value = g_variant_get_child_value(reply, 0);
+    const bool yes = !g_variant_is_of_type(value, G_VARIANT_TYPE_BOOLEAN) ||
+                     g_variant_get_boolean(value);
+    g_variant_unref(value);
+    g_variant_unref(reply);
+    return yes;
+}
+
+// KDE's wallet is a keyring that the bus does not know how to start under that
+// name, so until another program started it, nothing could be read or saved.
+void startKdeWallet() {
+    static bool tried = false;
+    if (tried || !desktopIsKde())
+        return;
+    tried = true;
+    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+    if (!bus)
+        return;
+    constexpr const char *kKeyring = "org.freedesktop.secrets";
+    // The first one also covers a keyring that is running, or another one.
+    for (const char *service : {kKeyring, "org.kde.secretservicecompat",
+                                "org.kde.kwalletd6", "org.kde.kwalletd5"}) {
+        if (!askBus(bus, "StartServiceByName",
+                    g_variant_new("(su)", service, 0U), "(u)"))
+            continue;
+        // It takes the name of the keyring just after its own. A wallet too
+        // old to be a keyring never does.
+        for (int wait = 0; wait < 50; ++wait) {
+            if (askBus(bus, "NameHasOwner", g_variant_new("(s)", kKeyring),
+                       "(b)"))
+                break;
+            g_usleep(20'000);
+        }
+        break;
+    }
+    g_object_unref(bus);
+}
+
+// Whether the system has no keyring, so nothing can be saved in one. In KDE it
+// is a failure: its wallet did not start.
+bool systemHasNoKeyring(const GError *error) {
+    return g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) &&
+           !desktopIsKde();
+}
+
 } // namespace
 
 SecretStore::PersistResult
@@ -483,6 +530,7 @@ SecretStore::setSecret(const QString &key, const openscp::SecureString &value) {
     }
     QByteArray keyUtf8 = key.toUtf8();
     GError *gerr = nullptr;
+    startKdeWallet();
     const gboolean ok = secret_password_store_sync(
         openscp_schema(), SECRET_COLLECTION_DEFAULT, "OpenSCP secret",
         value.c_str(), nullptr, &gerr, "key", keyUtf8.constData(), nullptr);
@@ -502,12 +550,16 @@ SecretStore::LoadResult SecretStore::getSecret(const QString &key) const {
                 QStringLiteral("Secret key is empty")};
     QByteArray keyUtf8 = key.toUtf8();
     GError *gerr = nullptr;
+    startKdeWallet();
     gchar *pw = secret_password_lookup_sync(
         openscp_schema(), nullptr, &gerr, "key", keyUtf8.constData(), nullptr);
     if (!pw) {
         if (gerr) {
+            const bool noKeyring = systemHasNoKeyring(gerr);
             const QString detail = QString::fromUtf8(gerr->message);
             g_error_free(gerr);
+            if (noKeyring)
+                return {LoadStatus::Missing, {}, {}};
             return {LoadStatus::BackendError, {}, detail};
         }
         return {LoadStatus::Missing, {}, {}};
@@ -533,11 +585,15 @@ SecretStore::DeleteResult SecretStore::removeSecret(const QString &key) {
                 QStringLiteral("Secret key is empty")};
     QByteArray keyUtf8 = key.toUtf8();
     GError *gerr = nullptr;
+    startKdeWallet();
     const gboolean removed = secret_password_clear_sync(
         openscp_schema(), nullptr, &gerr, "key", keyUtf8.constData(), nullptr);
     if (gerr) {
+        const bool noKeyring = systemHasNoKeyring(gerr);
         const QString detail = QString::fromUtf8(gerr->message);
         g_error_free(gerr);
+        if (noKeyring)
+            return {DeleteStatus::Missing, {}};
         return {DeleteStatus::BackendError, detail};
     }
     return {removed ? DeleteStatus::Removed : DeleteStatus::Missing, {}};

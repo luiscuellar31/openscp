@@ -11,6 +11,7 @@
 #include <QtGlobal>
 
 #include <cstdint>
+#include <vector>
 
 namespace openscp::remote_operation {
 Q_NAMESPACE
@@ -27,7 +28,6 @@ enum class JobKind : quint8 {
     Delete,
     Chmod,
     HealthCheck,
-    Search,
     Traverse,
     Checksum,
 };
@@ -72,6 +72,7 @@ struct RemoteEntry {
 struct TraversalOptions {
     bool includeHidden = true;
     bool skipSymlinks = true;
+    bool skipLinksShownAsFolders = false; // See RemoteTreeWalker::Options.
     int maxDepth = 32;
     int batchSize = 250;
 };
@@ -88,7 +89,6 @@ struct StatRequest {
 struct MkdirRequest {
     QString path;
     unsigned int mode = 0755;
-    bool recursive = false;
 };
 
 struct CreateFileRequest {
@@ -121,17 +121,8 @@ struct HealthCheckRequest {
     QString path = QStringLiteral("/");
 };
 
-struct SearchRequest {
-    QString rootPath = QStringLiteral("/");
-    QString query;
-    Qt::CaseSensitivity caseSensitivity = Qt::CaseInsensitive;
-    bool includeDirectories = true;
-    TraversalOptions traversal;
-};
-
 struct TraverseRequest {
     QString rootPath = QStringLiteral("/");
-    bool includeDirectories = true;
     TraversalOptions traversal;
 };
 
@@ -140,18 +131,10 @@ struct ChecksumRequest {
     QString algorithm = QStringLiteral("SHA-256");
 };
 
-struct SessionState {
-    SessionGeneration generation = 0;
-    bool available = false;
-    Protocol protocol = Protocol::Sftp;
-    ProtocolCapabilities capabilities;
-};
-
 struct Progress {
     JobKey job;
     QString currentPath;
     quint64 visitedEntries = 0;
-    quint64 matchedEntries = 0;
     quint64 affectedEntries = 0;
     quint64 failedEntries = 0;
     quint64 processedBytes = 0;
@@ -161,7 +144,7 @@ struct Progress {
 struct ListResult {
     ResultHeader result;
     QString path;
-    QVector<RemoteEntry> entries;
+    std::vector<FileInfo> entries;
 };
 
 struct StatResult {
@@ -180,8 +163,6 @@ struct MutationResult {
 
 struct HealthResult {
     ResultHeader result;
-    bool connected = false;
-    bool roundTripSucceeded = false;
 };
 
 struct ChecksumResult {
@@ -196,13 +177,11 @@ struct ChecksumResult {
 struct EntryBatch {
     JobKey job;
     QVector<RemoteEntry> entries;
-    bool finalBatch = false;
 };
 
 struct Completion {
     ResultHeader result;
     quint64 visitedEntries = 0;
-    quint64 matchedEntries = 0;
     quint64 affectedEntries = 0;
     quint64 failedEntries = 0;
     quint64 skippedSymlinks = 0;
@@ -217,7 +196,6 @@ struct Completion {
 Q_DECLARE_METATYPE(openscp::remote_operation::JobKey)
 Q_DECLARE_METATYPE(openscp::remote_operation::ResultHeader)
 Q_DECLARE_METATYPE(openscp::remote_operation::RemoteEntry)
-Q_DECLARE_METATYPE(openscp::remote_operation::SessionState)
 Q_DECLARE_METATYPE(openscp::remote_operation::Progress)
 Q_DECLARE_METATYPE(openscp::remote_operation::ListResult)
 Q_DECLARE_METATYPE(openscp::remote_operation::StatResult)

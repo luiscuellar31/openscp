@@ -17,18 +17,18 @@ Windows.
 ## Features
 
 - **Two panels:** local and remote files side by side, with flat clickable
-  paths, an Open Directory dialog, history, favorites, search, and
-  drag-and-drop.
+  paths, a Go to Folder dialog, history, favorites, search, and drag-and-drop.
 - **Protocols:** SFTP, SCP, FTP, FTPS, and WebDAV. The Flatpak bundle has SFTP
   and SCP only; see the
   [protocol matrix](docs/PLATFORM_COMPATIBILITY.md#protocol-availability-by-build).
 - **Transfers:** a persistent queue with parallel workers, pause, resume,
-  retry, conflict policies, bandwidth limits, and resumable `.part` files.
+  retry, conflict policies, bandwidth limits, and resumable partial files.
 - **Saved sites:** passwords kept in the Keychain on macOS, Secret
   Service/libsecret on Linux, and with DPAPI encryption on Windows.
-- **Server identity:** strict, accept-new, or explicitly disabled SSH host-key
-  verification. Keys that `known_hosts` marks `@revoked` are refused, as OpenSSH
-  does. FTPS and HTTPS WebDAV without certificate verification still check the
+- **Server identity:** SSH host keys are checked against `known_hosts`. OpenSCP
+  asks before it trusts a new server, or only accepts known ones if you prefer,
+  and refuses a key that changed or that is marked `@revoked`, as OpenSSH does.
+  FTPS and HTTPS WebDAV without certificate verification still check the
   server's public key, which you trust on the first connection.
 - **Proxies:** SOCKS5, HTTP CONNECT, and SSH jump hosts where the protocol
   allows it.
@@ -215,6 +215,7 @@ troubleshooting, see [Building OpenSCP](docs/BUILDING.md).
 - [Accessibility testing](docs/ACCESSIBILITY.md)
 - [Contributing and translations](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
+- [Privacy policy](PRIVACY.md)
 - [Licensing](docs/LICENSING.md)
 
 ## Roadmap

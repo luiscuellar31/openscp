@@ -13,6 +13,7 @@
 #include <memory>
 #include <mutex>
 #include <set>
+#include <stop_token>
 #include <string>
 #include <thread>
 #include <vector>
@@ -34,6 +35,8 @@ struct TreeState {
     int connectedHelpers = 0;
     int interruptedHelpers = 0;
     int helperListsToDrop = 0;
+    openscp::RemoteErrorKind helperDropKind =
+        openscp::RemoteErrorKind::Connection;
     bool blockHelperLists = false;
     int blockedHelperLists = 0;
     std::chrono::milliseconds listDelay{3};
@@ -86,6 +89,7 @@ class TreeClient final : public openscp::MockSftpClient {
                 --state_->activeLists;
                 dropped_ = true;
                 error = "Connection lost";
+                setLastOperationError(state_->helperDropKind, error);
                 return false;
             }
             if (helper_ && state_->blockHelperLists) {
@@ -142,7 +146,8 @@ RemoteTreeWalker::Options parallelOptions(std::shared_ptr<TreeState> state) {
     options.maxListingConnections = 3;
     options.parallelDelay = std::chrono::milliseconds(0);
     options.openListingConnection =
-        [state](std::string &) -> std::unique_ptr<openscp::RemoteClient> {
+        [state](std::stop_token,
+                std::string &) -> std::unique_ptr<openscp::RemoteClient> {
         return connectedClient(state, true);
     };
     return options;
@@ -279,6 +284,7 @@ OPENSCP_TEST(testParallelWalkWithoutExtraConnections, test) {
     std::atomic_int attempts{0};
     options.openListingConnection =
         [&attempts](
+            std::stop_token,
             std::string &error) -> std::unique_ptr<openscp::RemoteClient> {
         ++attempts;
         error = "Too many connections";
@@ -316,6 +322,50 @@ OPENSCP_TEST(testLostExtraConnectionRequeuesDirectory, test) {
     test.check(result.completed && listErrors == 0 && entries.size() == 119,
                "a directory whose extra connection dropped should be listed "
                "again elsewhere");
+}
+
+OPENSCP_TEST(testTimedOutDirectoryIsNotListedAgain, test) {
+    // It would keep one connection after another waiting.
+    const auto state = std::make_shared<TreeState>();
+    state->helperListsToDrop = 1;
+    state->helperDropKind = openscp::RemoteErrorKind::Timeout;
+    const auto client = connectedClient(state, false);
+    RemoteTreeWalker walker(*client);
+    RemoteTreeWalker::Callbacks callbacks;
+    std::vector<std::string> failed;
+    callbacks.onListError = [&failed](const RemoteTreeWalker::Entry &directory,
+                                      const std::string &) {
+        failed.push_back(directory.path.toStdString());
+        return RemoteTreeWalker::Control::Continue;
+    };
+    const RemoteTreeWalker::Result result =
+        walker.walk(QStringLiteral("/"), parallelOptions(state), callbacks);
+    test.check(result.completed && failed.size() == 1 &&
+                   !state->listCounts.contains(failed.front()),
+               "a directory that ran out of time should be reported once");
+}
+
+OPENSCP_TEST(testWalkEndStopsOpeningConnections, test) {
+    const auto state = std::make_shared<TreeState>();
+    const auto client = connectedClient(state, false);
+    RemoteTreeWalker walker(*client);
+    RemoteTreeWalker::Options options = parallelOptions(state);
+    options.openListingConnection =
+        [&state](std::stop_token stop,
+                 std::string &) -> std::unique_ptr<openscp::RemoteClient> {
+        std::condition_variable_any wake;
+        std::unique_lock lock(state->mutex);
+        wake.wait_for(lock, stop, std::chrono::seconds(10),
+                      [] { return false; });
+        return nullptr;
+    };
+    const auto startedAt = Clock::now();
+    const RemoteTreeWalker::Result result =
+        walker.walk(QStringLiteral("/"), options, {});
+    test.check(result.completed &&
+                   Clock::now() - startedAt < std::chrono::seconds(5),
+               "a finished walk should not wait for connections that are "
+               "still opening");
 }
 
 } // namespace

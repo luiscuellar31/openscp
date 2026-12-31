@@ -8,21 +8,20 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QSet>
-#include <QTemporaryDir>
+#include <QStringList>
 #include <QThread>
 #include <QTimer>
 
 #include <algorithm>
 #include <chrono>
-#include <functional>
 #include <utility>
 
 namespace {
 
-bool spinUntil(const std::function<bool()> &predicate, int timeoutMs = 5000) {
-    return openscp::testsupport::spinUntil(predicate, timeoutMs);
-}
+using openscp::testsupport::TemporaryDir;
+using openscp::testsupport::waitUntil;
 
 bool writeFile(const QString &path, QByteArray contents = "x") {
     QFile file(path);
@@ -32,8 +31,7 @@ bool writeFile(const QString &path, QByteArray contents = "x") {
 }
 
 OPENSCP_TEST(testBatchesEmptyFoldersAndEventLoop, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "temporary discovery root should initialize");
+    TemporaryDir root;
     test.check(QDir().mkpath(root.filePath("empty")),
                "empty directory fixture should initialize");
     test.check(QDir().mkpath(root.filePath("nested/deeper")),
@@ -63,7 +61,7 @@ OPENSCP_TEST(testBatchesEmptyFoldersAndEventLoop, test) {
     QTimer::singleShot(0, &discovery, [&] { eventLoopAdvanced = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }), "discovery should finish");
+    test.check(waitUntil([&] { return finished; }), "discovery should finish");
     test.check(eventLoopAdvanced, "discovery must not block the Qt event loop");
     test.check(maximumBatchSize <= 250,
                "default discovery batches must contain at most 250 items");
@@ -89,7 +87,7 @@ OPENSCP_TEST(testBatchesEmptyFoldersAndEventLoop, test) {
 }
 
 OPENSCP_TEST(testRootsInsideAcceptedRootsAreSkipped, test) {
-    QTemporaryDir root;
+    TemporaryDir root;
     const QString folder = root.filePath(QStringLiteral("dir"));
     const QString sibling = root.filePath(QStringLiteral("dir2"));
     test.check(QDir().mkpath(folder + QStringLiteral("/sub")) &&
@@ -116,7 +114,7 @@ OPENSCP_TEST(testRootsInsideAcceptedRootsAreSkipped, test) {
         &discovery, &LocalTreeDiscovery::finished, &discovery,
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }), "discovery should finish");
+    test.check(waitUntil([&] { return finished; }), "discovery should finish");
 
     QStringList paths;
     for (const auto &entry : entries)
@@ -132,8 +130,7 @@ OPENSCP_TEST(testRootsInsideAcceptedRootsAreSkipped, test) {
 }
 
 OPENSCP_TEST(testIncrementalDescentAndCancellation, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "incremental root should initialize");
+    TemporaryDir root;
     for (int index = 0; index < 128; ++index) {
         const QString path = root.filePath(QStringLiteral("dir-%1").arg(index));
         test.check(QDir().mkpath(path) &&
@@ -164,7 +161,7 @@ OPENSCP_TEST(testIncrementalDescentAndCancellation, test) {
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return canceled; }),
+    test.check(waitUntil([&] { return canceled; }),
                "cancel during incremental descent should stop open iterators");
     test.check(!finished && entries.size() == 3 && finalCounters.itemCount == 3,
                "cancel at a batch boundary must prevent further enumeration");
@@ -178,8 +175,7 @@ OPENSCP_TEST(testIncrementalDescentAndCancellation, test) {
 }
 
 OPENSCP_TEST(testCancellation, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "cancellation root should initialize");
+    TemporaryDir root;
     for (int index = 0; index < 100; ++index) {
         test.check(
             writeFile(root.filePath(QStringLiteral("file-%1").arg(index))),
@@ -203,15 +199,14 @@ OPENSCP_TEST(testCancellation, test) {
         [&](const LocalTreeDiscoveryCounters &) { canceled = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return canceled; }),
+    test.check(waitUntil([&] { return canceled; }),
                "cancel should stop discovery and emit canceled");
     test.check(batches < 101,
                "cancel should prevent the remaining entries from batching");
 }
 
 OPENSCP_TEST(testLargeTreeConfirmationAndDepthCounters, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "limit root should initialize");
+    TemporaryDir root;
     test.check(QDir().mkpath(root.filePath("a/b/c")),
                "depth fixture should initialize");
     test.check(writeFile(root.filePath("one")) &&
@@ -245,7 +240,7 @@ OPENSCP_TEST(testLargeTreeConfirmationAndDepthCounters, test) {
                      });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "confirmed large discovery should continue");
     test.check(confirmations == 1,
                "large-tree confirmation should be requested only once");
@@ -262,8 +257,7 @@ OPENSCP_TEST(testLargeTreeConfirmationAndDepthCounters, test) {
 }
 
 OPENSCP_TEST(testBackpressureHysteresis, test) {
-    QTemporaryDir root;
-    test.check(root.isValid(), "backpressure root should initialize");
+    TemporaryDir root;
     for (int index = 0; index < 20; ++index) {
         test.check(
             writeFile(root.filePath(QStringLiteral("file-%1").arg(index))),
@@ -289,7 +283,7 @@ OPENSCP_TEST(testBackpressureHysteresis, test) {
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
 
     discovery.start(options);
-    test.check(spinUntil([&] { return batches >= 2; }),
+    test.check(waitUntil([&] { return batches >= 2; }),
                "backpressure fixture should produce initial batches");
     QElapsedTimer pauseTimer;
     pauseTimer.start();
@@ -300,15 +294,15 @@ OPENSCP_TEST(testBackpressureHysteresis, test) {
     test.check(batches == 2 && !finished,
                "reaching the high watermark should pause further discovery");
     discovery.setPendingTaskCount(0);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "dropping below the low watermark should resume discovery");
     test.check(batches > 2,
                "resumed discovery should deliver remaining batches");
 }
 
 OPENSCP_TEST(testZeroDepthAndEmptyRoots, test) {
-    QTemporaryDir root;
-    test.check(root.isValid() && QDir().mkpath(root.filePath("empty")) &&
+    TemporaryDir root;
+    test.check(QDir().mkpath(root.filePath("empty")) &&
                    QDir().mkpath(root.filePath("nonempty")) &&
                    writeFile(root.filePath("nonempty/.hidden")),
                "depth-zero fixtures should initialize");
@@ -330,7 +324,7 @@ OPENSCP_TEST(testZeroDepthAndEmptyRoots, test) {
                          finished = true;
                      });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "depth-zero discovery should finish");
     test.check(entries.size() == 2 && finalCounters.itemCount == 2 &&
                    finalCounters.depthLimits == 1 &&
@@ -345,10 +339,9 @@ OPENSCP_TEST(testZeroDepthAndEmptyRoots, test) {
 }
 
 OPENSCP_TEST(testHiddenEntriesSymlinkDirectoryAndByteLimit, test) {
-    QTemporaryDir root;
-    QTemporaryDir outside;
-    test.check(root.isValid() && outside.isValid() &&
-                   QDir().mkpath(root.filePath(".empty")) &&
+    TemporaryDir root;
+    TemporaryDir outside;
+    test.check(QDir().mkpath(root.filePath(".empty")) &&
                    writeFile(root.filePath(".hidden"), "hello") &&
                    writeFile(outside.filePath("excluded")),
                "hidden-entry fixtures should initialize");
@@ -381,7 +374,7 @@ OPENSCP_TEST(testHiddenEntriesSymlinkDirectoryAndByteLimit, test) {
                          finished = true;
                      });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "hidden-entry discovery should finish after confirmation");
     test.check(
         confirmations == 1 && entries.size() == 3 &&
@@ -392,20 +385,63 @@ OPENSCP_TEST(testHiddenEntriesSymlinkDirectoryAndByteLimit, test) {
                    "directory symlinks must be skipped rather than descended");
 }
 
+OPENSCP_TEST(testSystemFilesCanBeLeftOut, test) {
+    TemporaryDir root;
+    const QString site = root.filePath("site");
+    const QString chosen = root.filePath(".DS_Store");
+    test.check(QDir().mkpath(site + "/img") && writeFile(chosen) &&
+                   writeFile(site + "/.DS_Store") &&
+                   writeFile(site + "/index.html") &&
+                   writeFile(site + "/img/Thumbs.db") &&
+                   writeFile(site + "/img/Desktop.ini") &&
+                   writeFile(site + "/img/photo.jpg"),
+               "the folder with system files should be created");
+    for (const bool skip : {false, true}) {
+        LocalTreeDiscovery discovery;
+        LocalTreeDiscoveryOptions options;
+        options.roots = {{site}, {chosen}};
+        options.skipSystemFiles = skip;
+        bool finished = false;
+        quint64 skipped = 0;
+        QStringList names;
+        QObject::connect(&discovery, &LocalTreeDiscovery::batchReady,
+                         &discovery, [&](const LocalTreeDiscoveryBatch &batch) {
+                             for (const auto &entry : batch.entries)
+                                 names << QFileInfo(entry.localPath).fileName();
+                         });
+        QObject::connect(&discovery, &LocalTreeDiscovery::finished, &discovery,
+                         [&](const LocalTreeDiscoveryCounters &counters) {
+                             skipped = counters.skippedSystemFiles;
+                             finished = true;
+                         });
+        discovery.start(options);
+        test.check(waitUntil([&] { return finished; }),
+                   "a folder with system files should be scanned");
+        names.sort();
+        const QStringList expected =
+            skip ? QStringList{".DS_Store", "img", "index.html", "photo.jpg",
+                               "site"}
+                 : QStringList{".DS_Store", ".DS_Store", "Desktop.ini",
+                               "Thumbs.db", "img",       "index.html",
+                               "photo.jpg", "site"};
+        test.check(names == expected && skipped == (skip ? 3U : 0U),
+                   "only the option should leave system files out: " +
+                       names.join(QStringLiteral(" ")).toStdString());
+    }
+}
+
 #ifdef Q_OS_WIN
 OPENSCP_TEST(testWindowsShortcutsAreDiscoveredAsFiles, test) {
     // Qt's isDir(), size() and canonicalFilePath() describe the entry a
     // shortcut leads to; uploads take the shortcut as the file it is.
-    QTemporaryDir root;
-    QTemporaryDir outside;
+    TemporaryDir root;
+    TemporaryDir outside;
     const QString folderShortcut = root.filePath("folder.lnk");
     const QString fileShortcut = root.filePath("file.lnk");
-    test.check(
-        root.isValid() && outside.isValid() &&
-            writeFile(outside.filePath("big.txt"), QByteArray(5000, 'x')) &&
-            QFile::link(outside.path(), folderShortcut) &&
-            QFile::link(outside.filePath("big.txt"), fileShortcut),
-        "shortcut fixtures should initialize");
+    test.check(writeFile(outside.filePath("big.txt"), QByteArray(5000, 'x')) &&
+                   QFile::link(outside.path(), folderShortcut) &&
+                   QFile::link(outside.filePath("big.txt"), fileShortcut),
+               "shortcut fixtures should initialize");
     const auto ownSize = [](const QString &path) {
         QFile file(path);
         return file.open(QIODevice::ReadOnly) ? quint64(file.size()) : 0;
@@ -426,7 +462,7 @@ OPENSCP_TEST(testWindowsShortcutsAreDiscoveredAsFiles, test) {
         &discovery, &LocalTreeDiscovery::finished, &discovery,
         [&](const LocalTreeDiscoveryCounters &) { finished = true; });
     discovery.start(options);
-    test.check(spinUntil([&] { return finished; }),
+    test.check(waitUntil([&] { return finished; }),
                "shortcut discovery should finish");
     const auto typeAndSize = [&](int rootIndex, const QString &path) {
         for (const LocalTreeDiscoveryEntry &entry : entries) {

@@ -1,7 +1,7 @@
 # Build settings shared by scripts\windows.ps1 and scripts\package\windows.ps1.
 # Dot-source it after setting $RepoDir and $LogPrefix.
 
-$RecommendedQtVersion = '6.11.2'
+$RecommendedQtVersion = '6.11.3'
 $QtCompilerDir = 'msvc2022_64'
 
 function Write-Log([string]$Message) {

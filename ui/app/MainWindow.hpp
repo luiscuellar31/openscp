@@ -1,5 +1,6 @@
 // Declaration of the main window and its state/actions.
 #pragma once
+#include "logic/common/ActionReport.hpp"
 #include "logic/connections/ConnectionStatusCoordinator.hpp"
 #include "logic/connections/HostKeyPromptCoordinator.hpp"
 #include "logic/connections/SessionHealthMonitor.hpp"
@@ -10,6 +11,7 @@
 #include <QAction>
 #include <QDir>
 #include <QFileSystemModel>
+#include <QHash>
 #include <QMainWindow>
 #include <QPair>
 #include <QPointer>
@@ -36,19 +38,27 @@ struct SyncSnapshotEntry;
 namespace openscpui {
 class FocusTraversalController;
 class PaneController;
+class PanelHeader;
+class PanelWarning;
 class PathNavigationBar;
+class PlacesDialog;
 class PlatformFilePicker;
 struct PathActionResult;
 class RemoteActionController;
+class SavedSiteList;
 class SessionController;
+class StatusCell;
+class TransferStrip;
 class UpdateController;
 class MacUpdater;
 struct UpdateRelease;
 } // namespace openscpui
+struct LocalFsPair;
 struct SiteEntry;  // fwd
 class QModelIndex; // fwd for slot signatures
 class QFileInfo;
 class QToolBar;       // fwd
+class QToolButton;    // fwd
 class QMenu;          // fwd
 class QEvent;         // fwd for eventFilter
 class QCloseEvent;    // fwd for closeEvent
@@ -90,6 +100,8 @@ class MainWindow : public QMainWindow {
     void goHomeRight();             // Go to home/root (right)
     void goHomeLeft();              // Go to local home (left)
     void openRightRemoteTerminal(); // Open SSH terminal at current right path
+    void refreshLeftPanel();
+    void refreshRightPanel();
     void refreshRightRemotePanel(); // Refresh current remote folder (right)
     void showHistoryMenu();         // Show recent routes/servers
     void showFavoritesDialog();     // Browse and manage saved paths
@@ -128,14 +140,36 @@ class MainWindow : public QMainWindow {
     };
     struct SavedSiteContext {
         QString siteId;
+        QString siteName;
         QString initialLocalPath;
         QString initialRemotePath = QStringLiteral("/");
         bool rememberLastPaths = false;
     };
 
-    void updateDeleteShortcutEnables();
-    void initializePanels(const QString &homePath);
+    // The only place that decides which panel actions are enabled. Whatever
+    // changes a panel's mode, folder or selection calls it.
+    void refreshActionStates();
+    bool canGoUpRight() const;
+    void initializePanels(const QString &leftFolder,
+                          const QString &rightFolder);
+    void createLeftPanelActions();
+    void createRightPanelActions();
+    void createPanelShortcuts();
+    // With a view, `shortcut` runs it while the focus is there.
+    QAction *createPanelAction(const QString &text, const char *icon,
+                               void (MainWindow::*run)() = nullptr,
+                               QTreeView *view = nullptr,
+                               const QKeySequence &shortcut = {});
+    QWidget *createScpTransferPanel();
+    openscpui::SavedSiteList *createSavedSiteList();
+    // Adds a panel made of these parts, from top to bottom.
+    void addPanel(const QList<QWidget *> &parts);
+    void createTransferStrip();
     void initializeMainToolbar();
+    void initializeFileToolbar();
+    // Follows the connection, the selection and the panel in use.
+    void refreshToolbars();
+    void initializeStatusBar();
     void initializeMenuBarActions();
     void initializePanelInteractions();
     void initializeRuntimeState();
@@ -152,7 +186,9 @@ class MainWindow : public QMainWindow {
                              QVector<SyncSnapshotEntry> &localSnapshot,
                              QVector<SyncSnapshotEntry> &remoteSnapshot);
     bool isScpTransferMode() const;
-    void activateScpTransferModeUi(bool enabled);
+    // The right panel has them until there is a connection, unless the user
+    // opened a folder of this computer in it.
+    bool showsSavedSites() const;
     void showOpenPathDialog(bool rightPane);
     void applyPreferences();
     // Remote state (a single active session)
@@ -165,11 +201,25 @@ class MainWindow : public QMainWindow {
     openscpui::NavigationStore navigationStore_;
 
     void setLeftRoot(const QString &path);
-    void setRightRoot(const QString &path);       // local
+    void setRightRoot(const QString &path); // local
+    // Shows a folder of this computer in the right panel.
+    void openRightFolder(const QString &path);
+    void showRightLocalFolder(bool show);
+    // Shows again the folder of each local panel, or the closest one above it
+    // when it is gone, as after deleting the folder that the other one shows.
+    void reloadLocalPanels();
+    // Qt drops the folder of a panel from its model when a list of the folder
+    // above that was read before this one existed arrives late, or when a
+    // hidden folder changes. The panel then shows the whole disk.
+    void reopenLostLocalFolders();
     void setRightRemoteRoot(const QString &path); // remote
     bool createLocalDirectory(const QDir &base, const QString &name);
     bool createLocalFile(const QDir &base, const QString &name);
     bool renameLocalSelectedEntry(const QFileInfo &selectedFileInfo);
+    void warnMissingFolder(const QString &title, const QString &path);
+    // Says that nothing could be created at `path`, or renamed to it, and why.
+    void reportLocalNameFailure(const QString &text, const QString &path,
+                                const QString &problem);
     void requestRemoteListing(const QString &path, bool refresh,
                               bool initialLoad = false);
 
@@ -182,25 +232,37 @@ class MainWindow : public QMainWindow {
     QTreeView *leftView_ = nullptr;
     QTreeView *rightView_ = nullptr;
     QStackedWidget *rightContentStack_ = nullptr;
+    openscpui::SavedSiteList *savedSites_ = nullptr;
+    // Back from a folder of this computer to the saved sites.
+    QToolButton *showSitesButton_ = nullptr;
     QWidget *scpTransferPanel_ = nullptr;
-    QLabel *scpModeHintLabel_ = nullptr;
     QPushButton *scpQuickUploadBtn_ = nullptr;
     QPushButton *scpQuickDownloadBtn_ = nullptr;
 
     openscpui::PathNavigationBar *leftPath_ = nullptr;
     openscpui::PathNavigationBar *rightPath_ = nullptr;
+    // Whose files each panel shows, over it, and what it holds, under it.
+    openscpui::PanelHeader *leftHeader_ = nullptr;
+    openscpui::PanelHeader *rightHeader_ = nullptr;
+    // Why the connection of the right panel is not secure.
+    openscpui::PanelWarning *securityWarning_ = nullptr;
+    QLabel *leftFooter_ = nullptr;
+    QLabel *rightFooter_ = nullptr;
     QSplitter *mainSplitter_ = nullptr;
 
     // Actions
     QAction *actChooseLeft_ = nullptr;
     QAction *actChooseRight_ = nullptr;
-    QAction *actCopyF5_ = nullptr;
-    QAction *actCopyRight_ = nullptr; // Copy from right (remote) panel to left
-    QAction *actMoveRight_ = nullptr; // Move from right panel to left
-    QAction *actMoveF6_ = nullptr;
+    QAction *actCopyF5_ = nullptr;    // left panel to right
+    QAction *actMoveF6_ = nullptr;    // left panel to right
+    QAction *actCopyRight_ = nullptr; // right panel to left
+    QAction *actMoveRight_ = nullptr; // right panel to left
     QAction *actDelete_ = nullptr;
     QAction *actConnect_ = nullptr;
     QAction *actDisconnect_ = nullptr;
+    // What is selected, between this computer and the server.
+    QAction *actUpload_ = nullptr;
+    QAction *actDownload_ = nullptr;
     QAction *actDownloadF7_ = nullptr;
     QAction *actUploadRight_ = nullptr;
     QAction *actRefreshRight_ = nullptr;
@@ -212,21 +274,28 @@ class MainWindow : public QMainWindow {
     QAction *actNewDirRight_ = nullptr;
     QAction *actNewFileRight_ = nullptr;
     QAction *actRenameRight_ = nullptr;
-    QAction *actDeleteRight_ = nullptr; // remote
-    QAction *actNewDirLeft_ = nullptr;  // local (left)
-    QAction *actNewFileLeft_ = nullptr; // local (left)
-    QAction *actRenameLeft_ = nullptr;  // local (left)
-    QAction *actCopyRightTb_ = nullptr; // right toolbar: Copy (generic text)
-    QAction *actMoveRightTb_ = nullptr; // right toolbar: Move (generic text)
+    QAction *actDeleteRight_ = nullptr;
+    QAction *actNewDirLeft_ = nullptr;
+    QAction *actNewFileLeft_ = nullptr;
+    QAction *actRenameLeft_ = nullptr;
 
     // Sub-toolbar actions
-    QAction *actUpLeft_ = nullptr; // back left
+    QAction *actUpLeft_ = nullptr;
     QAction *actHomeLeft_ = nullptr;
-    QAction *actUpRight_ = nullptr; // back right
+    QAction *actUpRight_ = nullptr;
     QAction *actHomeRight_ = nullptr;
 
     // Sub-toolbars
     QToolBar *mainToolbar_ = nullptr;
+    // What can be done with the files of the panel in use, and which one it is.
+    QToolBar *fileToolbar_ = nullptr;
+    QLabel *fileToolbarPlace_ = nullptr;
+    struct FileCommand {
+        QAction *shown = nullptr;
+        QAction *left = nullptr;
+        QAction *right = nullptr;
+    };
+    QVector<FileCommand> fileCommands_;
     QToolBar *leftPaneBar_ = nullptr;
     QToolBar *rightPaneBar_ = nullptr;
     QMenu *rightContextMenu_ = nullptr;
@@ -235,13 +304,13 @@ class MainWindow : public QMainWindow {
     // Transfer queue
     class TransferManager *transferMgr_ = nullptr;
     class TransferQueueDialog *transferDlg_ = nullptr;
+    openscpui::TransferStrip *transferStrip_ = nullptr;
     QAction *actShowQueue_ = nullptr;
     QAction *actShowHistory_ = nullptr;
     QAction *actShowFavorites_ = nullptr;
     QAction *actSync_ = nullptr;
     QAction *actSites_ = nullptr;        // site manager
-    QAction *actPrefsToolbar_ = nullptr; // settings button (right toolbar)
-    QAction *actAboutToolbar_ = nullptr; // about button (right toolbar)
+    QAction *actPrefsToolbar_ = nullptr; // settings button
 
     // Top menu
     QMenu *appMenu_ = nullptr;  // OpenSCP
@@ -260,15 +329,28 @@ class MainWindow : public QMainWindow {
         const openscpui::HostKeyPromptCoordinator::Prompt &prompt);
     void onTofuFinished(int dialogResult);
     bool consumeTofuDialogDecision(int result);
-    void showSiteManagerNonModal();
-    void maybeOpenSiteManagerAfterModal();
     void restoreFocusAfterDialog(const QPointer<QWidget> &previousFocus);
     bool
     confirmInsecureHostPolicyForSession(const openscp::SessionOptions &opt);
     void updateHostPolicyRiskBanner();
-    void initializeConnectionSessionIndicators();
     void startConnectionSessionIndicators(const QString &connectionType);
     void resetConnectionSessionIndicators();
+    void updateTransfersButton();
+    void applyDefaultPanelColumns(QTreeView *view, bool remote);
+    QAction *addPanelMenuButton(QToolBar *bar, QTreeView *view,
+                                void (MainWindow::*showMenu)(const QPoint &));
+    void setActivePanel(bool right);
+    // As in "user@host", and the name of its saved site when it has one.
+    QString connectedAccount() const;
+    QString connectedServerName() const;
+    void updateRightPanel();
+    void refreshSavedSites();
+    void updateFreeSpace();
+    // Leaves in the status bar what was done last, and when.
+    void reportAction(const openscpui::ActionReport &report);
+    void followPanelModel(QAbstractItemModel *model);
+    void schedulePanelSummary();
+    QString panelSummary(const QTreeView &view) const;
     void showTransferQueue();
     void maybeShowTransferQueue();
     void openLocalPathWithPreference(const QString &localPath);
@@ -280,18 +362,22 @@ class MainWindow : public QMainWindow {
     void addRecentServer(const openscp::SessionOptions &opt);
     QString remoteNavigationScope() const;
     void toggleCurrentFavorite(bool rightPane);
+    void reportFavorite(const QString &path, bool added);
     void refreshFavoriteToggleAction(QAction *action,
                                      const QString &currentPath, bool remote);
     void refreshFavoritesActions();
+    // Shows the favorites or the history and opens what the user picks.
+    // `needsConnection` says why a remote folder cannot open without one.
+    void showPlaces(openscpui::PlacesDialog &dialog,
+                    const QString &needsConnection);
     void applyTransferPreferences();
     void applyLocalFileDurabilityPreference();
     static QString
     defaultDownloadDirFromSettings(const class QSettings &settings);
 
     // Helpers for connecting and wiring up the remote UI
-    bool startRemoteConnection(
-        openscp::SessionOptions opt,
-        std::optional<PendingSiteSaveRequest> saveRequest = std::nullopt);
+    bool startRemoteConnection(openscp::SessionOptions opt);
+    void connectToSavedSite(SiteEntry site);
     void startSavedSiteConnect(const SiteEntry &site);
     void persistActiveSitePaths();
     bool validateConnectionStart(const openscp::SessionOptions &opt);
@@ -300,13 +386,11 @@ class MainWindow : public QMainWindow {
     void configureConnectionCallbacks(openscp::SessionOptions &opt);
     void launchConnectionWorker(
         openscp::SessionOptions opt, const openscp::SessionOptions &uiOpt,
-        std::optional<PendingSiteSaveRequest> saveRequest,
         const std::shared_ptr<std::atomic<bool>> &cancelFlag);
     void finalizeConnection(bool connectionOk, const QString &errorText,
                             openscp::RemoteClient *controlClient,
                             const openscp::ProtocolCapabilities &capabilities,
                             const openscp::SessionOptions &uiOpt,
-                            std::optional<PendingSiteSaveRequest> saveRequest,
                             bool canceledByUser);
     quint64 beginDisconnectFlow();
     void applyDisconnectLocalUiState();
@@ -314,20 +398,36 @@ class MainWindow : public QMainWindow {
     void scheduleDisconnectWatchdog(quint64 disconnectSeq);
     void applyRemoteConnectedUI(const openscp::SessionOptions &opt);
     void maybePersistQuickConnectSite(const openscp::SessionOptions &opt,
-                                      const PendingSiteSaveRequest &req,
-                                      bool connectionEstablished);
-    struct LocalFsPair {
-        QString sourcePath;
-        QString targetPath;
-    };
-    static QVector<LocalFsPair>
-    toLocalFsPairs(const QVector<QPair<QString, QString>> &pairs);
-    void runLocalFsSelection(const QModelIndexList &rows,
-                             QFileSystemModel *sourceModel,
+                                      const PendingSiteSaveRequest &req);
+    // The entries at those rows. Read them before asking anything: the folder
+    // can change while a question is open, and its rows are then others.
+    static QVector<QFileInfo> localEntries(const QFileSystemModel *model,
+                                           const QModelIndexList &rows);
+    void runLocalFsSelection(const QVector<QFileInfo> &sources,
                              const QDir &destination, bool deleteSource);
-    // Deletes local entries on the local pool, never through a link, and
-    // reports the result; closing the window waits for it as for copies.
-    void runLocalDelete(const QStringList &paths);
+    // One operation on local entries. `step` runs on the local pool with the
+    // index of each path, and the rest on the UI thread.
+    struct LocalFsJob {
+        openscpui::EntryOperation operation = openscpui::EntryOperation::Copy;
+        QString title;
+        QString label;
+        QStringList paths;
+        // How many others were left out before it started.
+        int skipped = 0;
+        std::function<bool(qsizetype index, QString &error,
+                           const std::function<bool()> &shouldCancel)>
+            step;
+        std::function<void(bool allSucceeded, bool canceled)> onFinished;
+    };
+    // Shows its progress, which can cancel it, and then its result; closing
+    // the window waits for it.
+    void runLocalFsJob(const LocalFsJob &job);
+    // Asks, naming what would go, and moves the entries of one local folder to
+    // the Trash or deletes them, as Settings say. What the Trash does not take
+    // is only deleted after a second question.
+    void runLocalDelete(const QVector<QFileInfo> &entries);
+    // Asks `question` and deletes the entries at `paths` for good.
+    void deleteLocalEntries(const QStringList &paths, const QString &question);
     // `onFinished` runs on the UI thread once the job ends, told whether
     // every pair succeeded.
     void
@@ -341,29 +441,41 @@ class MainWindow : public QMainWindow {
     };
     void runRemoteDownloadPrescan(const QVector<RemoteDownloadSeed> &seeds,
                                   int initialSkipped, bool moveSources = false);
+    // Downloads those rows of the remote panel, leaving out the names that
+    // this computer cannot store. Without a destination, it asks for one once
+    // it has read the rows: see localEntries().
+    void downloadRemoteRows(const QModelIndexList &rows,
+                            std::optional<QDir> destination,
+                            bool moveSources = false);
+    std::optional<QDir> chooseDownloadFolder();
     void startLocalUploadDiscovery(
         const QVector<QPair<QString, QString>> &localRemoteRoots,
-        bool moveSources, bool dragAndDrop = false);
+        bool moveSources);
     void cancelLocalUploadDiscoveries();
-    void searchItemsInCurrentFolder(QTreeView *view, const QString &panelLabel);
+    void searchPanel(bool right);
     void rebuildContextMenu(QMenu *menu,
                             const QVector<QAction *> &entries) const;
     void refreshLeftPathNavigation();
     void refreshRightPathNavigation();
     void restoreMainWindowUiState();
     void saveMainWindowUiState() const;
-    void saveRightHeaderState(bool remoteMode) const;
-    bool restoreRightHeaderState(bool remoteMode);
+    void saveRightHeaderState() const;
+    void restoreRightHeaderState(bool remoteMode);
+    // Acts on the start and the end of the work of the queue.
+    void followTransferActivity();
     void handleTransferUiUpdate(const QVector<quint64> &upsertIds,
                                 const QVector<quint64> &removedIds);
-    bool isLikelyRemoteTransportError(const QString &rawError) const;
     QString preferredLocalHomePath() const;
+    // Where a local panel was when the window closed, if Settings asks to start
+    // there.
+    QString savedLocalFolder(const char *key) const;
+    // `path`, or the closest folder above it that exists.
+    QString closestLocalFolder(QString path) const;
 
-    // Capability-derived mutation state. Actual path permissions are checked by
-    // the requested operation without mutating the server as a probe.
-    bool rightRemoteMutationsSupported_ = false;
-    void updateRemoteMutationCapability();
-    void applyRemoteMutationActions();
+    // Whether the protocol can change the server's files. The permissions of
+    // a path are left to each operation: probing them with a temporary folder
+    // would change the server.
+    bool remoteTakesChanges() const;
 
     bool firstShow_ = true;
     bool restoredWindowGeometry_ = false;
@@ -378,7 +490,14 @@ class MainWindow : public QMainWindow {
     bool prefShowHidden_ = false;
     bool prefSingleClick_ = false;
     QString prefOpenBehaviorMode_ = QStringLiteral("ask"); // ask|reveal|open
-    bool prefShowQueueOnEnqueue_ = true;
+    bool prefDeleteToTrash_ = true;
+    bool prefShowQueueOnEnqueue_ = false;
+    TransferConflictPolicy prefExistingFilePolicy_ =
+        TransferConflictPolicy::Ask;
+    bool prefSkipSystemFiles_ = false;
+    bool prefKeepAwake_ = false;
+    bool prefAlertWhenFinished_ = false;
+    int prefGlobalSpeedKBps_ = 0;
     int prefNoHostVerificationTtlMin_ = 15;
     QMetaObject::Connection leftClickConn_;
     QMetaObject::Connection rightClickConn_;
@@ -389,20 +508,29 @@ class MainWindow : public QMainWindow {
     std::future<void> transferCleanupFuture_;
     QPointer<class QMessageBox> tofuBox_;
     QPointer<class QWidget> siteManager_;
-    bool openSiteManagerOnDisconnect_ = true;
-    bool openSiteManagerOnStartup_ = true;
-    bool pendingOpenSiteManager_ = false;
     bool pendingCloseAfterDisconnect_ = false;
     bool sessionNoHostVerification_ = false;
     QString activeSecurityWarning_;
-    QLabel *hostPolicyRiskLabel_ = nullptr;
-    QLabel *connectionTypeLabel_ = nullptr;
-    QLabel *connectionElapsedLabel_ = nullptr;
+    // The server of the session that ends, and whether it was lost.
+    QString disconnectingFrom_;
+    bool connectionWasLost_ = false;
+    // The status bar.
+    openscpui::StatusCell *lastActionCell_ = nullptr;
+    openscpui::StatusCell *protocolCell_ = nullptr;
+    openscpui::StatusCell *connectionTimeCell_ = nullptr;
+    // The panel used last, which has the color of its side.
+    bool rightPanelActive_ = false;
+    bool rightShowsLocalFolder_ = false;
+    bool panelSummaryScheduled_ = false;
+    bool askingFreeSpace_ = false;
+    // The unfinished transfers, which the Transfers button counts, with the
+    // batch of each one.
+    QHash<quint64, quint64> activeTransferIds_;
     // Connection progress dialog (non-modal), to avoid blocking TOFU
     QPointer<class QProgressDialog> connectProgress_;
     bool connectProgressDimmed_ = false;
     std::atomic<int> localFsJobsInFlight_{0};
-    // Local copies and moves stop at their next entry once this is set, as
+    // Local operations stop at their next entry once this is set, as
     // closing the window asks.
     std::shared_ptr<std::atomic_bool> localFsCanceled_ =
         std::make_shared<std::atomic_bool>(false);
@@ -416,7 +544,11 @@ class MainWindow : public QMainWindow {
     QSet<LocalTreeDiscovery *> activeLocalUploadDiscoveries_;
     std::shared_ptr<std::atomic<bool>> remoteScanCancelRequested_;
     std::atomic<bool> remoteScanInProgress_{false};
+    // A scan held because too many of its tasks waited goes on once fewer than
+    // these do.
+    static constexpr int kScanResumesBelow = 1000;
     QTimer *uploadRefreshTimer_ = nullptr;
+    QTimer *transferActivityTimer_ = nullptr;
     // Uploads that finished in the visible remote folder since its last
     // update, and whether one of them added a folder, which takes a listing.
     QSet<QString> uploadedRemoteRows_;
@@ -428,8 +560,8 @@ class MainWindow : public QMainWindow {
     // The remote view had the keyboard focus when a listing disabled it.
     bool remoteViewHadFocus_ = false;
     QString requestedRemotePath_;
-    // Shown with no timeout while a folder is listed; a successful listing
-    // removes it unless another message has replaced it.
+    // Shown with no timeout once a folder takes a while to list; a successful
+    // listing removes it unless another message has replaced it.
     QString remoteListingMessage_;
     bool activeRemoteListIsRefresh_ = false;
     bool activeRemoteListIsInitial_ = false;

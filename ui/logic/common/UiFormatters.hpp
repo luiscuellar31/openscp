@@ -1,4 +1,4 @@
-// Shared, locale-independent formatting for sizes and transfer rates.
+// Shared formatting for sizes, percentages, transfer rates and times.
 #pragma once
 
 #include <QString>
@@ -7,8 +7,14 @@
 #include <limits>
 #include <type_traits>
 
+// In kB, MB or GB, as the user's language writes them.
 [[nodiscard]] QString formatByteSize(quint64 bytes);
+// With every byte counted.
+[[nodiscard]] QString formatExactByteSize(quint64 bytes);
+[[nodiscard]] QString formatPercent(int percent);
 [[nodiscard]] QString formatTransferRate(double kibibytesPerSecond);
+// A negative time is not known.
+[[nodiscard]] QString formatTimeLeft(int seconds);
 
 // tr() takes the count that picks a plural form as an int; a larger count
 // reads as the largest.

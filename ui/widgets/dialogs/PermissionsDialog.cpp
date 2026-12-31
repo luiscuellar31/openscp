@@ -6,75 +6,70 @@
 #include <QDialogButtonBox>
 #include <QGridLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QSignalBlocker>
+#include <QVBoxLayout>
 
-PermissionsDialog::PermissionsDialog(QWidget *parent)
-    : QDialog(parent), ur_(nullptr), uw_(nullptr), ux_(nullptr), gr_(nullptr),
-      gw_(nullptr), gx_(nullptr), or_(nullptr), ow_(nullptr), ox_(nullptr),
-      recursive_(nullptr) {
+PermissionsDialog::PermissionsDialog(const QString &path, bool isDirectory,
+                                     QWidget *parent)
+    : QDialog(parent) {
     setWindowTitle(tr("Change permissions"));
-    auto *lay = new QGridLayout(this);
-    lay->addWidget(new QLabel(tr("User")), 0, 1);
-    lay->addWidget(new QLabel(tr("Group")), 0, 2);
-    lay->addWidget(new QLabel(tr("Others")), 0, 3);
+    auto *outer = new QVBoxLayout(this);
+    auto *pathLabel = new QLabel(path, this);
+    pathLabel->setTextFormat(Qt::PlainText);
+    pathLabel->setWordWrap(true);
+    outer->addWidget(pathLabel);
+    auto *lay = new QGridLayout;
+    outer->addLayout(lay);
+    const QString classes[]{tr("Owner"), tr("Group"), tr("Others")};
+    const QString rights[]{tr("Read"), tr("Write"), tr("Execute")};
+    for (int column = 0; column < 3; ++column)
+        lay->addWidget(new QLabel(classes[column]), 0, column + 1);
+    for (int row = 0; row < 3; ++row) {
+        lay->addWidget(new QLabel(rights[row]), row + 1, 0);
+        for (int column = 0; column < 3; ++column) {
+            auto *box = new QCheckBox(this);
+            // Its label is split between its row and its column.
+            box->setAccessibleName(
+                QStringLiteral("%1: %2").arg(classes[column], rights[row]));
+            connect(box, &QCheckBox::toggled, this,
+                    &PermissionsDialog::updateOctalPreviewAndPreset);
+            lay->addWidget(box, row + 1, column + 1);
+            boxes_[column * 3 + row] = box;
+        }
+    }
 
-    lay->addWidget(new QLabel(tr("Read")), 1, 0);
-    ur_ = new QCheckBox(this);
-    gr_ = new QCheckBox(this);
-    or_ = new QCheckBox(this);
-    lay->addWidget(ur_, 1, 1);
-    lay->addWidget(gr_, 1, 2);
-    lay->addWidget(or_, 1, 3);
-
-    lay->addWidget(new QLabel(tr("Write")), 2, 0);
-    uw_ = new QCheckBox(this);
-    gw_ = new QCheckBox(this);
-    ow_ = new QCheckBox(this);
-    lay->addWidget(uw_, 2, 1);
-    lay->addWidget(gw_, 2, 2);
-    lay->addWidget(ow_, 2, 3);
-
-    lay->addWidget(new QLabel(tr("Execute")), 3, 0);
-    ux_ = new QCheckBox(this);
-    gx_ = new QCheckBox(this);
-    ox_ = new QCheckBox(this);
-    lay->addWidget(ux_, 3, 1);
-    lay->addWidget(gx_, 3, 2);
-    lay->addWidget(ox_, 3, 3);
-
-    lay->addWidget(new QLabel(tr("Preset")), 4, 0);
+    auto *presetLabel = new QLabel(tr("Common choices"));
+    lay->addWidget(presetLabel, 4, 0);
     presets_ = new QComboBox(this);
     presets_->addItem(tr("Custom"), -1);
-    presets_->addItem(tr("File (644)"), 0644);
-    presets_->addItem(tr("Executable file (755)"), 0755);
-    presets_->addItem(tr("Private (600)"), 0600);
-    presets_->addItem(tr("Private directory (700)"), 0700);
-    presets_->addItem(tr("Shared (664)"), 0664);
-    presets_->addItem(tr("Shared directory (775)"), 0775);
+    if (isDirectory) {
+        presets_->addItem(tr("Normal folder (755)"), 0755);
+        presets_->addItem(tr("Private folder (700)"), 0700);
+        presets_->addItem(tr("Shared folder (775)"), 0775);
+    } else {
+        presets_->addItem(tr("Normal file (644)"), 0644);
+        presets_->addItem(tr("Program (755)"), 0755);
+        presets_->addItem(tr("Private file (600)"), 0600);
+        presets_->addItem(tr("Shared file (664)"), 0664);
+    }
+    presetLabel->setBuddy(presets_);
     lay->addWidget(presets_, 4, 1, 1, 3);
 
     octalPreview_ = new QLabel(this);
     lay->addWidget(octalPreview_, 5, 0, 1, 4);
 
-    recursive_ = new QCheckBox(tr("Apply recursively to subfolders"), this);
+    recursive_ = new QCheckBox(tr("Also apply to everything inside"), this);
+    recursive_->setVisible(isDirectory);
     lay->addWidget(recursive_, 6, 0, 1, 4);
 
     auto *dialogButtons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    // Says what accepting does; it still closes the dialog, as OK did.
+    dialogButtons->button(QDialogButtonBox::Ok)->setText(tr("Apply"));
     lay->addWidget(dialogButtons, 7, 0, 1, 4);
     connect(dialogButtons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(dialogButtons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-
-    auto onFlagsChanged = [this](bool) { updateOctalPreviewAndPreset(); };
-    connect(ur_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(uw_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(ux_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(gr_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(gw_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(gx_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(or_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(ow_, &QCheckBox::toggled, this, onFlagsChanged);
-    connect(ox_, &QCheckBox::toggled, this, onFlagsChanged);
 
     connect(presets_, &QComboBox::currentIndexChanged, this, [this](int) {
         const QVariant v = presets_->currentData();
@@ -90,40 +85,19 @@ PermissionsDialog::PermissionsDialog(QWidget *parent)
 }
 
 void PermissionsDialog::setMode(unsigned int modeValue) {
-    const QSignalBlocker b1(ur_), b2(uw_), b3(ux_), b4(gr_), b5(gw_), b6(gx_),
-        b7(or_), b8(ow_), b9(ox_);
-    ur_->setChecked(modeValue & 0400);
-    uw_->setChecked(modeValue & 0200);
-    ux_->setChecked(modeValue & 0100);
-    gr_->setChecked(modeValue & 0040);
-    gw_->setChecked(modeValue & 0020);
-    gx_->setChecked(modeValue & 0010);
-    or_->setChecked(modeValue & 0004);
-    ow_->setChecked(modeValue & 0002);
-    ox_->setChecked(modeValue & 0001);
+    for (int bit = 0; bit < 9; ++bit) {
+        const QSignalBlocker guard(boxes_[bit]);
+        boxes_[bit]->setChecked(modeValue & (0400u >> bit));
+    }
     updateOctalPreviewAndPreset();
 }
 
 unsigned int PermissionsDialog::mode() const {
     unsigned int modeValue = 0;
-    if (ur_->isChecked())
-        modeValue |= 0400;
-    if (uw_->isChecked())
-        modeValue |= 0200;
-    if (ux_->isChecked())
-        modeValue |= 0100;
-    if (gr_->isChecked())
-        modeValue |= 0040;
-    if (gw_->isChecked())
-        modeValue |= 0020;
-    if (gx_->isChecked())
-        modeValue |= 0010;
-    if (or_->isChecked())
-        modeValue |= 0004;
-    if (ow_->isChecked())
-        modeValue |= 0002;
-    if (ox_->isChecked())
-        modeValue |= 0001;
+    for (int bit = 0; bit < 9; ++bit) {
+        if (boxes_[bit]->isChecked())
+            modeValue |= 0400u >> bit;
+    }
     return modeValue;
 }
 
@@ -132,10 +106,10 @@ bool PermissionsDialog::recursive() const {
 }
 
 void PermissionsDialog::updateOctalPreviewAndPreset() {
-    const unsigned int modeValue = mode() & 0777;
+    const unsigned int modeValue = mode();
     if (octalPreview_) {
         octalPreview_->setText(
-            tr("Octal mode: %1")
+            tr("In numbers: %1")
                 .arg(QString("%1").arg(modeValue, 3, 8, QLatin1Char('0'))));
     }
     if (presets_) {

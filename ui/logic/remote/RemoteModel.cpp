@@ -3,14 +3,11 @@
 
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/TimeUtils.hpp"
+#include "logic/common/UiFormatters.hpp"
 
-#include <QApplication>
-#include <QFileIconProvider>
-#include <QFileInfo>
+#include <QCollator>
+#include <QLocale>
 #include <QMimeData>
-#include <QMimeDatabase>
-#include <QMimeType>
-#include <QStyle>
 #include <QVariant>
 
 #include <algorithm>
@@ -18,47 +15,6 @@
 #include <numeric>
 
 namespace {
-
-QIcon remoteFolderIcon() {
-    QIcon themed = QIcon::fromTheme(QStringLiteral("folder"));
-    if (!themed.isNull())
-        return themed;
-    return QApplication::style()
-               ? QApplication::style()->standardIcon(QStyle::SP_DirIcon)
-               : QIcon();
-}
-
-QIcon remoteFileIcon() {
-    QIcon themed = QIcon::fromTheme(QStringLiteral("text-x-generic"));
-    if (!themed.isNull())
-        return themed;
-    return QApplication::style()
-               ? QApplication::style()->standardIcon(QStyle::SP_FileIcon)
-               : QIcon();
-}
-
-QIcon remoteLinkIcon() {
-    QIcon themed = QIcon::fromTheme(QStringLiteral("emblem-symbolic-link"));
-    if (!themed.isNull())
-        return themed;
-    return QApplication::style()
-               ? QApplication::style()->standardIcon(QStyle::SP_FileLinkIcon)
-               : QIcon();
-}
-
-QIcon iconFromMimeTheme(const QString &name) {
-    static QMimeDatabase mimeDb;
-    const QMimeType mt =
-        mimeDb.mimeTypeForFile(name, QMimeDatabase::MatchExtension);
-    if (!mt.isValid())
-        return QIcon();
-
-    QIcon icon = QIcon::fromTheme(mt.iconName());
-    if (icon.isNull() && !mt.genericIconName().isEmpty()) {
-        icon = QIcon::fromTheme(mt.genericIconName());
-    }
-    return icon;
-}
 
 QString permissionText(bool isDir, bool isLink, quint32 mode) {
     QString permissions(10, '-');
@@ -86,7 +42,6 @@ QString permissionText(bool isDir, bool isLink, quint32 mode) {
 } // namespace
 
 RemoteModel::RemoteModel(QObject *parent) : QAbstractTableModel(parent) {
-    iconCache_.setMaxCost(128);
 }
 
 int RemoteModel::rowCount(const QModelIndex &parent) const {
@@ -95,60 +50,6 @@ int RemoteModel::rowCount(const QModelIndex &parent) const {
     if (loading_)
         return 1;
     return static_cast<int>(items_.size());
-}
-
-QIcon RemoteModel::iconForRemoteEntry(const Item &item) const {
-    const QString currentTheme = QIcon::themeName();
-    if (cachedIconTheme_ != currentTheme) {
-        iconCache_.clear();
-        cachedIconTheme_ = currentTheme;
-    }
-
-    QString key;
-    if (item.isLink) {
-        key = QStringLiteral("__link");
-    } else if (item.isDir) {
-        key = QStringLiteral("__dir");
-    } else {
-        const QString ext = QFileInfo(item.name).completeSuffix().toLower();
-        key = ext.isEmpty() ? QStringLiteral("__file")
-                            : QStringLiteral("ext:") + ext;
-    }
-
-    if (const QIcon *cached = iconCache_.object(key))
-        return *cached;
-
-    QIcon icon;
-#ifdef Q_OS_MAC
-    static QFileIconProvider provider;
-    if (item.isDir) {
-        icon = provider.icon(QFileIconProvider::Folder);
-    } else if (!item.isLink) {
-        const QString ext = QFileInfo(item.name).completeSuffix().toLower();
-        QString probeName = QStringLiteral("remote-entry");
-        if (!ext.isEmpty())
-            probeName += QStringLiteral(".") + ext;
-        icon = provider.icon(QFileInfo(probeName));
-    }
-#endif
-    if (icon.isNull() && item.isLink) {
-        icon = remoteLinkIcon();
-    }
-    if (icon.isNull() && item.isDir) {
-        icon = remoteFolderIcon();
-    }
-    if (icon.isNull() && !item.isDir && !item.isLink) {
-        icon = iconFromMimeTheme(item.name);
-    }
-    if (icon.isNull() && !item.isDir && !item.isLink) {
-        icon = remoteFileIcon();
-    }
-    if (icon.isNull()) {
-        icon = remoteFileIcon();
-    }
-
-    iconCache_.insert(key, new QIcon(icon));
-    return icon;
 }
 
 QVariant RemoteModel::data(const QModelIndex &index, int role) const {
@@ -163,52 +64,53 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
     if (!entry)
         return {};
     const Item &item = *entry;
-    if (role == Qt::DecorationRole && index.column() == 0) {
-        return iconForRemoteEntry(item);
-    }
+    if (role == Qt::DecorationRole && index.column() == 0 && iconFor_)
+        return iconFor_(item.name, item.isDir, item.isLink);
+    // Sizes line up at their end, as in the local panel.
+    if (role == Qt::TextAlignmentRole && index.column() == 1)
+        return static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter);
+    if (role == openscpui::kShortDateRole && index.column() == 2 &&
+        item.mtime > 0)
+        return openscpui::localShortDate(
+            QDateTime::fromSecsSinceEpoch(static_cast<qint64>(item.mtime)));
     if (role == Qt::DisplayRole) {
         switch (index.column()) {
-        case 0: {
-            QString suffix;
-            if (item.isLink)
-                suffix = "@";
-            else if (item.isDir)
-                suffix = "/";
-            return item.name + suffix;
-        }
+        case 0:
+            // The icon tells a folder or a link, as in the local panel.
+            return item.name;
         case 1:
             if (item.isDir)
                 return QVariant();
             if (!item.hasSize)
                 return QStringLiteral("—");
-            return locale_.formattedDataSize(static_cast<qint64>(item.size), 1,
-                                             QLocale::DataSizeIecFormat);
+            return formatByteSize(item.size);
         case 2:
             if (item.mtime > 0)
                 return openscpui::localShortTime(item.mtime);
             else
                 return QVariant();
         case 3:
-            return item.permissions;
+            return permissionText(item.isDir, item.isLink, item.mode);
         default:
             break;
         }
     }
+    // For screen readers, which cannot see the icon.
+    if (role == Qt::AccessibleDescriptionRole && index.column() == 0 &&
+        item.isDir)
+        return tr("Folder");
     if (role == Qt::ToolTipRole) {
         if (item.isDir)
             return tr("Folder");
         if (!item.hasSize) {
-            return tr("Size: unknown (not provided by the server)");
+            return tr("The server does not say its size");
         }
-        QString tip = tr("File");
-        const QString human = locale_.formattedDataSize(
-            static_cast<qint64>(item.size), 1, QLocale::DataSizeIecFormat);
-        const QString bytes =
-            locale_.toString(static_cast<qulonglong>(item.size));
-        tip += QString(" • %1 (%2 bytes)").arg(human, bytes);
+        QStringList details{tr("File"), formatByteSize(item.size)};
+        if (item.size >= 1024)
+            details << formatExactByteSize(item.size);
         if (item.mtime > 0)
-            tip += " • " + openscpui::localShortTime(item.mtime);
-        return tip;
+            details << openscpui::localShortTime(item.mtime);
+        return details.join(QStringLiteral(", "));
     }
     return {};
 }
@@ -253,7 +155,7 @@ void RemoteModel::setEntries(const QString &path,
     items_ = std::move(nextItems);
     currentPath_ = normalizeRemotePath(path);
     endResetModel();
-    emit rootPathLoaded(currentPath_, true, QString());
+    emit rootPathLoaded(currentPath_);
 }
 
 void RemoteModel::upsertEntry(const openscp::FileInfo &info) {
@@ -280,11 +182,8 @@ void RemoteModel::upsertEntry(const openscp::FileInfo &info) {
 RemoteModel::Item RemoteModel::itemFor(const QString &name,
                                        const openscp::FileInfo &info) {
     const bool isLink = (info.mode & 0120000u) == 0120000u;
-    return {name,          info.is_dir,
-            isLink,        info.size,
-            info.has_size, info.mtime,
-            info.mode,     info.uid,
-            info.gid,      permissionText(info.is_dir, isLink, info.mode)};
+    return {name,          info.is_dir, isLink,   info.size,
+            info.has_size, info.mtime,  info.mode};
 }
 
 bool RemoteModel::hasEntry(const QString &name,
@@ -298,7 +197,20 @@ bool RemoteModel::hasEntry(const QString &name,
 std::vector<std::size_t> RemoteModel::sortedRows(const std::vector<Item> &items,
                                                  int column,
                                                  Qt::SortOrder order) const {
-    auto ascendingLess = [column](const Item &leftItem, const Item &rightItem) {
+    // As Qt sorts the names of the local panel: file2 goes before file10.
+    QCollator collator;
+    collator.setNumericMode(true);
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    // The C locale would put every capital letter first.
+    if (collator.locale() == QLocale::c())
+        collator.setLocale(QLocale(QLocale::English));
+    std::vector<QCollatorSortKey> nameKeys;
+    nameKeys.reserve(items.size());
+    for (const Item &item : items)
+        nameKeys.push_back(collator.sortKey(item.name));
+    const auto ascendingLess = [&](std::size_t left, std::size_t right) {
+        const Item &leftItem = items[left];
+        const Item &rightItem = items[right];
         switch (column) {
         case 1:
             if (leftItem.size != rightItem.size)
@@ -315,8 +227,7 @@ std::vector<std::size_t> RemoteModel::sortedRows(const std::vector<Item> &items,
         default:
             break;
         }
-        const int byName = QString::compare(leftItem.name, rightItem.name,
-                                            Qt::CaseInsensitive);
+        const int byName = nameKeys[left].compare(nameKeys[right]);
         if (byName != 0)
             return byName < 0;
         return leftItem.name < rightItem.name;
@@ -325,13 +236,11 @@ std::vector<std::size_t> RemoteModel::sortedRows(const std::vector<Item> &items,
     std::vector<std::size_t> rows(items.size());
     std::iota(rows.begin(), rows.end(), std::size_t{0});
     std::stable_sort(rows.begin(), rows.end(),
-                     [&](std::size_t leftRow, std::size_t rightRow) {
-                         const Item &leftItem = items[leftRow];
-                         const Item &rightItem = items[rightRow];
-                         if (leftItem.isDir != rightItem.isDir)
-                             return leftItem.isDir;
-                         return asc ? ascendingLess(leftItem, rightItem)
-                                    : ascendingLess(rightItem, leftItem);
+                     [&](std::size_t left, std::size_t right) {
+                         if (items[left].isDir != items[right].isDir)
+                             return items[left].isDir;
+                         return asc ? ascendingLess(left, right)
+                                    : ascendingLess(right, left);
                      });
     return rows;
 }
@@ -377,7 +286,11 @@ quint64 RemoteModel::sizeAt(const QModelIndex &index) const {
 
 QVariant RemoteModel::headerData(int section, Qt::Orientation orientation,
                                  int role) const {
-    if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
+    if (orientation != Qt::Horizontal)
+        return {};
+    if (role == Qt::TextAlignmentRole && section == 1)
+        return static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter);
+    if (role != Qt::DisplayRole)
         return {};
     switch (section) {
     case 0:
@@ -385,7 +298,7 @@ QVariant RemoteModel::headerData(int section, Qt::Orientation orientation,
     case 1:
         return tr("Size");
     case 2:
-        return tr("Date");
+        return tr("Modified");
     case 3:
         return tr("Permissions");
     default:

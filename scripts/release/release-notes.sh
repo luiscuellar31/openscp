@@ -21,15 +21,19 @@ die() {
   exit 1
 }
 
-# Turns a commit description into a sentence: single spaces and a capital
-# first letter.
+# Turns a commit description into a sentence: single spaces, a capital first
+# letter, and any @name in backticks. GitHub reads a bare @name as a mention:
+# it notifies that account and lists it among the release's contributors.
 sentence() {
   local -a words
   read -r -a words <<<"$1"
   local text="${words[*]}"
   local first
   first="$(printf '%s' "${text:0:1}" | tr '[:lower:]' '[:upper:]')"
-  printf '%s' "${first}${text:1}"
+  # shortcut: an @name inside a longer code span gets backticks of its own;
+  # split the text at its backticks if a subject ever writes one.
+  printf '%s' "${first}${text:1}" |
+    sed -E 's/(^|[^[:alnum:]_`])(@[[:alnum:]][[:alnum:]/-]*)/\1`\2`/g'
 }
 
 # Prints "1 fix" or "3 fixes".

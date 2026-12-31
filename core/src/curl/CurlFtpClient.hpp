@@ -20,9 +20,6 @@ class CurlFtpClient : public RemoteClient {
     ~CurlFtpClient() override;
 
     Protocol protocol() const override { return protocol_; }
-    ProtocolCapabilities capabilities() const override {
-        return capabilitiesForProtocol(protocol_);
-    }
 
     bool connect(const SessionOptions &opt, std::string &err) override;
     void disconnect() override;
@@ -52,18 +49,16 @@ class CurlFtpClient : public RemoteClient {
     bool chmod(const std::string &remote_path, std::uint32_t mode,
                std::string &err) override;
 
-    bool chown(const std::string &remote_path, std::uint32_t uid,
-               std::uint32_t gid, std::string &err) override;
-
-    bool setTimes(const std::string &remote_path, std::uint64_t atime,
-                  std::uint64_t mtime, std::string &err) override;
-
     bool mkdir(const std::string &remote_dir, std::string &err,
                unsigned int mode = 0755) override;
 
     bool removeFile(const std::string &remote_path, std::string &err) override;
 
     bool removeDir(const std::string &remote_dir, std::string &err) override;
+
+    bool isLink(const std::string &remote_path, std::string &err) override;
+
+    bool removeLink(const std::string &remote_path, std::string &err) override;
 
     bool rename(const std::string &from, const std::string &to,
                 std::string &err, bool overwrite = false) override;

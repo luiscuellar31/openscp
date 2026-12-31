@@ -1,0 +1,3 @@
+2250-Listing /archive
+ type=dir;sizd=64;modify=20260102030405;UNIX.mode=0755; /archive
+250 End

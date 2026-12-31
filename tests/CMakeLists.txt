@@ -135,6 +135,10 @@ target_include_directories(openscp_sync_coordinator_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/core/src)
 target_include_directories(openscp_remote_tree_walker_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/core/src)
+target_include_directories(openscp_pane_controller_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/core/src)
+target_include_directories(openscp_remote_action_controller_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/core/src)
 
 openscp_add_test(openscp_platform_path_actions_tests
     SOURCES platform_path_actions_tests.cpp
@@ -173,6 +177,11 @@ openscp_add_test(openscp_app_icon_tests
     LINK_LIBRARIES openscp_ui_widgets
 )
 
+openscp_add_test(openscp_app_style_tests
+    SOURCES app_style_tests.cpp
+    LINK_LIBRARIES openscp_ui_widgets
+)
+
 openscp_add_test(openscp_site_manager_dialog_tests
     SOURCES site_manager_dialog_tests.cpp
     LINK_LIBRARIES openscp_ui_widgets
@@ -192,10 +201,19 @@ openscp_add_test(openscp_accessibility_widget_tests
 )
 openscp_add_test(openscp_transfer_queue_dialog_tests
     SOURCES transfer_queue_dialog_tests.cpp
+    INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/core/src
+    LINK_LIBRARIES openscp_ui_widgets
+)
+openscp_add_test(openscp_transfer_strip_tests
+    SOURCES transfer_strip_tests.cpp
     LINK_LIBRARIES openscp_ui_widgets
 )
 openscp_add_test(openscp_sync_dialog_tests
     SOURCES sync_dialog_tests.cpp
+    LINK_LIBRARIES openscp_ui_widgets
+)
+openscp_add_test(openscp_places_dialogs_tests
+    SOURCES places_dialogs_tests.cpp
     LINK_LIBRARIES openscp_ui_widgets
 )
 openscp_add_test(openscp_main_window_navigation_tests
@@ -205,7 +223,9 @@ openscp_add_test(openscp_main_window_navigation_tests
 target_include_directories(openscp_main_window_navigation_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/core/src)
 set_tests_properties(openscp_main_window_navigation_tests PROPERTIES TIMEOUT 60)
-if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
+# On a real screen macOS shows message boxes as alerts of its own, which a test
+# cannot answer, and gives the keyboard to one window at a time.
+if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows|Darwin)$")
     set(OPENSCP_OFFSCREEN_ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     if(WIN32)
         # On Windows the offscreen platform reads fonts from a folder, not
@@ -215,16 +235,25 @@ if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
             "QT_QPA_FONTDIR=${OPENSCP_WINDOWS_FONT_DIR}")
     endif()
     set_tests_properties(
+        openscp_pane_controller_tests
+        openscp_remote_action_controller_tests
         openscp_app_icon_tests
         openscp_site_manager_dialog_tests
         openscp_connection_dialog_tests
         openscp_authentication_input_tests
         openscp_accessibility_widget_tests
         openscp_transfer_queue_dialog_tests
+        openscp_transfer_strip_tests
         openscp_sync_dialog_tests
+        openscp_places_dialogs_tests
         openscp_main_window_navigation_tests
         PROPERTIES
         ENVIRONMENT "${OPENSCP_OFFSCREEN_ENVIRONMENT}")
+    # Only the real platform draws the controls of macOS that this one checks.
+    if(NOT APPLE)
+        set_tests_properties(openscp_app_style_tests PROPERTIES
+            ENVIRONMENT "${OPENSCP_OFFSCREEN_ENVIRONMENT}")
+    endif()
 endif()
 
 openscp_add_test(openscp_sync_comparison_tests

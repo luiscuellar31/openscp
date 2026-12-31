@@ -19,7 +19,11 @@
 #include "widgets/dialogs/AuthenticationInput.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
+#include "widgets/files/DragAwareTreeView.hpp"
+#include "widgets/files/FileIcons.hpp"
+#include "widgets/files/PanelHeader.hpp"
 #include "widgets/navigation/PathNavigationBar.hpp"
+#include "widgets/transfers/TransferStrip.hpp"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -28,7 +32,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFont>
-#include <QHeaderView>
+#include <QFontDatabase>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
@@ -39,6 +43,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStringList>
+#include <QStyle>
 #include <QThreadPool>
 #include <QTimer>
 #include <QUuid>
@@ -243,17 +248,10 @@ void refreshOpenSiteManagerWidget(QPointer<QWidget> siteManager) {
 // Opens the session's later connections: transfer workers, listing helpers,
 // and a reopened control connection. The options carry no interactive
 // callbacks, so those connections never prompt.
-// Reopens the control connection for RemoteOperationController.
-auto controlConnectionFactory(openscp::SessionOptions options) {
-    return [options = std::move(options)](std::string &error) {
-        return openscp::CreateConnectedClient(options, error);
-    };
-}
-
 auto sessionConnectionFactory(openscp::SessionOptions options) {
     return [options = std::move(options)](std::stop_token stop,
                                           std::string &error) {
-        // The manager stops a worker's handshake when the session goes away.
+        // Stops a handshake that nobody waits for any more.
         openscp::SessionOptions workerOptions = options;
         workerOptions.connection_stop_token = std::move(stop);
         return openscp::CreateConnectedClient(workerOptions, error);
@@ -272,49 +270,12 @@ openscp::LocalFileDurability configuredLocalFileDurability() {
 
 } // namespace
 
-bool MainWindow::isLikelyRemoteTransportError(const QString &rawError) const {
-    const QString lower = rawError.trimmed().toLower();
-    if (lower.isEmpty())
-        return false;
-
-    // Permission/auth/path problems should not trigger reconnect logic.
-    if (lower.contains("permission denied") || lower.contains("read-only") ||
-        lower.contains("no such file") || lower.contains("not found") ||
-        lower.contains("auth fail") || lower.contains("authentication failed"))
-        return false;
-
-    static const QStringList markers = {
-        QStringLiteral("socket send"),
-        QStringLiteral("socket recv"),
-        QStringLiteral("socket error"),
-        QStringLiteral("session disconnected"),
-        QStringLiteral("channel closed"),
-        QStringLiteral("connection lost"),
-        QStringLiteral("connection reset"),
-        QStringLiteral("connection aborted"),
-        QStringLiteral("broken pipe"),
-        QStringLiteral("transport endpoint is not connected"),
-        QStringLiteral("end of file"),
-        QStringLiteral("timeout"),
-        QStringLiteral("timed out"),
-        QStringLiteral("rc=-7"),  // LIBSSH2_ERROR_SOCKET_SEND
-        QStringLiteral("rc=-34"), // LIBSSH2_ERROR_SOCKET_RECV
-        QStringLiteral("rc=-37"), // LIBSSH2_ERROR_CHANNEL_CLOSED
-        QStringLiteral("rc=-13"), // LIBSSH2_ERROR_SOCKET_DISCONNECT
-    };
-    for (const QString &marker : markers) {
-        if (lower.contains(marker))
-            return true;
-    }
-    return false;
-}
-
 void MainWindow::openConnectDialogWithPreset(
     const std::optional<openscp::SessionOptions> &preset) {
     ConnectionDialog dlg(this);
     dlg.setQuickConnectSaveOptionsVisible(true);
     if (preset.has_value())
-        dlg.setOptions(*preset);
+        dlg.setRecentServer(*preset);
     if (dlg.exec() != QDialog::Accepted)
         return;
     auto sessionOptions = dlg.options();
@@ -342,21 +303,14 @@ void MainWindow::openConnectDialogWithPreset(
                 .toBool();
     }
     if (hasTransportSelectionConflict(sessionOptions)) {
-        UiAlerts::warning(
-            this, tr("Invalid transport configuration"),
-            tr("Proxy and SSH jump host cannot be used together in the same "
-               "connection.\nChoose only one transport method."));
-        statusBar()->showMessage(
-            tr("Connection canceled: invalid transport configuration"), 5000);
+        UiAlerts::warning(this, tr("Proxy and jump host"),
+                          tr("A proxy and an SSH jump host cannot be used at "
+                             "the same time.\nChoose only one of them."));
         return;
     }
-    if (saveRequest.has_value()) {
-        maybePersistQuickConnectSite(sessionOptions, *saveRequest, false);
-        // Already persisted on request; connection lifecycle no longer needs to
-        // do it.
-        saveRequest.reset();
-    }
-    startRemoteConnection(sessionOptions, saveRequest);
+    if (saveRequest.has_value())
+        maybePersistQuickConnectSite(sessionOptions, *saveRequest);
+    startRemoteConnection(sessionOptions);
 }
 
 void MainWindow::connectRemote() {
@@ -365,13 +319,14 @@ void MainWindow::connectRemote() {
 
 // Tear down the current remote session and restore local mode.
 quint64 MainWindow::beginDisconnectFlow() {
+    disconnectingFrom_ = connectedServerName();
     sessionHealthMonitor_.stop();
     hostKeyPromptCoordinator_.cancel();
     const quint64 disconnectSeq = sessionController_->beginDisconnect();
     transferCleanupInProgress_ = (transferMgr_ != nullptr);
     transferCleanupStartedAtMs_ =
         transferCleanupInProgress_ ? QDateTime::currentMSecsSinceEpoch() : 0;
-    saveRightHeaderState(true);
+    saveRightHeaderState();
     if (actDisconnect_)
         actDisconnect_->setEnabled(false);
     if (actConnect_) {
@@ -395,10 +350,8 @@ quint64 MainWindow::beginDisconnectFlow() {
 }
 
 void MainWindow::applyDisconnectLocalUiState() {
-    auto setActionEnabled = [](QAction *action, bool enabled) {
-        if (action)
-            action->setEnabled(enabled);
-    };
+    if (auto *remoteView = qobject_cast<DragAwareTreeView *>(rightView_))
+        remoteView->cancelDragPreparation();
     if (remoteOps_) {
         if (activeRemoteListJob_ != 0)
             remoteOps_->cancel(activeRemoteListJob_);
@@ -418,66 +371,43 @@ void MainWindow::applyDisconnectLocalUiState() {
     // transfer workers unwind in the background.
     if (rightRemoteModel_) {
         setPanelModel(rightView_, rightLocalModel_);
+        rightView_->setAccessibleName(tr("Local panel - right"));
         if (rightView_->selectionModel()) {
             connect(rightView_->selectionModel(),
                     &QItemSelectionModel::selectionChanged, this,
-                    [this] { updateDeleteShortcutEnables(); });
+                    [this] { refreshActionStates(); });
         }
         delete rightRemoteModel_;
         rightRemoteModel_ = nullptr;
     }
     rightIsRemote_ = false;
-    activateScpTransferModeUi(false);
+    updateRightPanel();
     transferUiController_.reset();
+    transferStrip_->clear();
     uploadRefreshTimer_->stop();
     uploadedRemoteRows_.clear();
     uploadRefreshNeedsListing_ = false;
     uploadStatJobs_.clear();
+    applyDefaultPanelColumns(rightView_, false);
     restoreRightHeaderState(false);
-    if (QDir(rightPath_->path()).exists()) {
-        setRightRoot(rightPath_->path());
-    } else {
-        setRightRoot(QDir::homePath());
-    }
-    rightRemoteMutationsSupported_ = false;
+    // Back to the folder from before connecting. The path field still has the
+    // server's, which can be a folder of this computer too, such as "/".
+    setRightRoot(closestLocalFolder(rightLocalModel_->rootPath()));
     sessionController_->clearOptions();
     sessionNoHostVerification_ = false;
     updateHostPolicyRiskBanner();
-    setActionEnabled(actDownloadF7_, false);
-    setActionEnabled(actUploadRight_, false);
-    setActionEnabled(actRefreshRight_, false);
-    setActionEnabled(actOpenTerminalRight_, false);
-    setActionEnabled(actSync_, false);
-    // Local mode: re-enable local actions on the right panel
-    setActionEnabled(actNewDirRight_, true);
-    setActionEnabled(actNewFileRight_, true);
-    setActionEnabled(actRenameRight_, true);
-    setActionEnabled(actDeleteRight_, true);
-    setActionEnabled(actMoveRight_, true);
-    setActionEnabled(actMoveRightTb_, true);
-    setActionEnabled(actCopyRightTb_, true);
-    if (actChooseRight_) {
-        actChooseRight_->setIcon(
-            QIcon(QLatin1String(":/assets/icons/action-open-folder.svg")));
+    if (actChooseRight_)
         actChooseRight_->setEnabled(true);
-        actChooseRight_->setToolTip(actChooseRight_->iconText());
-    }
-    if (rightView_)
-        openscpui::enableRestoringFocus(
-            rightView_, std::exchange(remoteViewHadFocus_, false));
-    setWindowTitle(tr("OpenSCP — local/local"));
-    updateDeleteShortcutEnables();
+    openscpui::enableRestoringFocus(rightView_,
+                                    std::exchange(remoteViewHadFocus_, false) &&
+                                        !showsSavedSites());
+    setWindowTitle(QStringLiteral("OpenSCP"));
+    refreshActionStates();
 }
 
 void MainWindow::scheduleDisconnectWatchdog(quint64 disconnectSeq) {
     constexpr int kDisconnectWatchdogMs = 25000;
     QTimer::singleShot(kDisconnectWatchdogMs, this, [this, disconnectSeq]() {
-        if (!sessionController_->isCurrentDisconnect(disconnectSeq))
-            return;
-        statusBar()->showMessage(
-            tr("Disconnect timeout reached; forcing local mode while cleanup "
-               "continues"),
-            5000);
         completeDisconnectRemote(disconnectSeq, true);
     });
 }
@@ -527,7 +457,7 @@ bool MainWindow::runDisconnectTransferCleanupAsync(quint64 disconnectSeq) {
                             self->actConnect_->setToolTip(
                                 self->actConnect_->iconText());
                         self->statusBar()->showMessage(
-                            tr("Background transfer cleanup finished"), 3000);
+                            tr("The last transfers have stopped"), 3000);
                     }
                 }
                 self->completeDisconnectRemote(disconnectSeq, false);
@@ -557,10 +487,9 @@ bool MainWindow::disconnectRemote() {
         if (!activeTaskIds.isEmpty()) {
             QMessageBox choice(this);
             UiAlerts::configure(choice);
-            choice.setIcon(QMessageBox::Question);
             choice.setWindowTitle(tr("Transfers are still active"));
-            choice.setText(tr("%n transfers are still active for this session.",
-                              nullptr, pluralCount(activeTaskIds.size())));
+            choice.setText(tr("%n transfers have not finished.", nullptr,
+                              pluralCount(activeTaskIds.size())));
             choice.setInformativeText(
                 tr("Choose whether to keep their progress for the next "
                    "connection, cancel them, or stay connected."));
@@ -609,15 +538,15 @@ void MainWindow::persistActiveSitePaths() {
     if (leftView_ && leftModel_) {
         const QModelIndex rootIndex = leftView_->rootIndex();
         if (rootIndex.isValid())
-            localPath = leftModel_->filePath(rootIndex).trimmed();
+            localPath = leftModel_->filePath(rootIndex);
     }
     if (localPath.isEmpty() && leftPath_)
-        localPath = leftPath_->path().trimmed();
+        localPath = leftPath_->path();
     QString remotePath;
     if (rightRemoteModel_)
-        remotePath = rightRemoteModel_->rootPath().trimmed();
+        remotePath = rightRemoteModel_->rootPath();
     if (remotePath.isEmpty() && rightPath_)
-        remotePath = rightPath_->path().trimmed();
+        remotePath = rightPath_->path();
     if (remotePath.isEmpty())
         remotePath = QStringLiteral("/");
 
@@ -655,70 +584,22 @@ void MainWindow::completeDisconnectRemote(quint64 disconnectSeq, bool forced) {
         actConnect_->setToolTip(actConnect_->iconText());
     }
 
-    // Per spec: non‑modal Site Manager after disconnect (if enabled), without
-    // blocking UI
     sessionController_->finishDisconnect(disconnectSeq);
+    using openscpui::ActionResult;
+    if (std::exchange(connectionWasLost_, false))
+        reportAction(
+            {tr("The connection to %1 was lost").arg(disconnectingFrom_),
+             ActionResult::Failed});
+    else
+        reportAction({tr("Disconnected from %1").arg(disconnectingFrom_)});
     if (forced) {
-        statusBar()->showMessage(
-            tr("Disconnected (transfer cleanup still finishing in background)"),
-            5000);
-    } else {
-        statusBar()->showMessage(tr("Disconnected"), 3000);
+        statusBar()->showMessage(tr("Disconnected. Some transfers are still "
+                                    "stopping in the background."),
+                                 5000);
     }
     if (pendingCloseAfterDisconnect_) {
         pendingCloseAfterDisconnect_ = false;
         QTimer::singleShot(0, this, [this] { close(); });
-        return;
-    }
-    if (!QCoreApplication::closingDown() && openSiteManagerOnDisconnect_) {
-        QTimer::singleShot(0, this, [this] { showSiteManagerNonModal(); });
-    }
-}
-
-void MainWindow::showSiteManagerNonModal() {
-    if (QApplication::activeModalWidget()) {
-        pendingOpenSiteManager_ = true;
-        QObject *modal = QApplication::activeModalWidget();
-        if (modal)
-            connect(modal, &QObject::destroyed, this,
-                    &MainWindow::maybeOpenSiteManagerAfterModal,
-                    Qt::UniqueConnection);
-        return; // don't open underneath a modal
-    }
-    if (siteManager_) {
-        siteManager_->show();
-        siteManager_->raise();
-        siteManager_->activateWindow();
-        return;
-    }
-    auto *dlg = new SiteManagerDialog(this);
-    QPointer<QWidget> previousFocus = QApplication::focusWidget();
-    if (previousFocus && previousFocus->window() != this)
-        previousFocus.clear();
-    siteManager_ = dlg;
-    dlg->setAttribute(Qt::WA_DeleteOnClose, true);
-    connect(dlg, &QObject::destroyed, this, [this] { siteManager_.clear(); });
-    connect(dlg, &QDialog::finished, this,
-            [this, dlg, previousFocus](int dialogResult) {
-                if (dialogResult == QDialog::Accepted && dlg) {
-                    SiteEntry site;
-                    if (dlg->selectedSite(site))
-                        startSavedSiteConnect(site);
-                } else {
-                    restoreFocusAfterDialog(previousFocus);
-                }
-            });
-    QTimer::singleShot(0, dlg, [dlg] {
-        dlg->show();
-        dlg->raise();
-        dlg->activateWindow();
-    });
-}
-
-void MainWindow::maybeOpenSiteManagerAfterModal() {
-    if (!QApplication::activeModalWidget() && pendingOpenSiteManager_) {
-        pendingOpenSiteManager_ = false;
-        QTimer::singleShot(0, this, [this] { showSiteManagerNonModal(); });
     }
 }
 
@@ -750,8 +631,10 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
                    : (unverifiedTls ? QStringLiteral("tls-unverified")
                                     : QStringLiteral("ssh-unverified")));
     const QString allowKey =
-        QString("Security/insecureTransportConfirmedUntilUtc/%1/%2:%3")
-            .arg(riskKey, hostKey, QString::number(static_cast<int>(opt.port)));
+        QStringLiteral("%1/%2/%3:%4")
+            .arg(QLatin1String(
+                     openscpui::settingskeys::kInsecureTransportConfirmations),
+                 riskKey, hostKey, QString::number(static_cast<int>(opt.port)));
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     openscpui::AppSettings settings;
     const qint64 allowedUntil = settings.value(allowKey, 0).toLongLong();
@@ -760,38 +643,38 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
 
     const QString warningText =
         unencrypted
-            ? tr("This connection does not encrypt credentials, file names, "
-                 "or file contents. Anyone able to observe the network may "
-                 "read or modify them.\n\n"
-                 "Continue only for a trusted network or legacy server?")
+            ? tr("This connection is not encrypted.\n\nAnyone who can watch "
+                 "the network could read or change your password, your files "
+                 "and their names. Connect only on a network you trust.")
             : (unverifiedTls
-                   ? tr("TLS encryption is enabled, but the server "
-                        "certificate will not be verified. This allows "
-                        "server impersonation and man-in-the-middle "
-                        "attacks.\n\nContinue at your own risk?")
-                   : tr("The SSH host key will not be verified. This allows "
-                        "server impersonation and man-in-the-middle "
-                        "attacks.\n\nContinue at your own risk?"));
-    const auto first = UiAlerts::warning(
-        this,
-        unencrypted ? tr("Insecure connection") : tr("Critical security risk"),
-        warningText, QMessageBox::Yes | QMessageBox::Cancel,
-        QMessageBox::Cancel);
-    if (first != QMessageBox::Yes)
+                   ? tr("The certificate of the server will not be "
+                        "checked.\n\nThe connection is encrypted, but someone "
+                        "could pose as the server and read or change "
+                        "everything you send and receive.")
+                   : tr("The identity of the server will not be "
+                        "checked.\n\nSomeone could pose as the server and read "
+                        "or change everything you send and receive."));
+    if (!UiAlerts::confirm(this, QMessageBox::Warning,
+                           unencrypted ? tr("Insecure connection")
+                                       : tr("Security risk"),
+                           warningText, tr("Connect anyway")))
         return false;
 
     if (!unencrypted) {
         const QString token = QStringLiteral("UNSAFE");
         bool inputAccepted = false;
         const QString entered =
-            QInputDialog::getText(this, tr("Additional confirmation required"),
+            QInputDialog::getText(this, tr("Confirm the risk"),
                                   tr("To confirm, type exactly %1").arg(token),
                                   QLineEdit::Normal, QString(), &inputAccepted)
                 .trimmed();
-        if (!inputAccepted || entered != token) {
-            UiAlerts::information(
-                this, tr("Connection canceled"),
-                tr("Risk confirmation was not completed correctly."));
+        if (!inputAccepted)
+            return false;
+        if (entered != token) {
+            UiAlerts::information(this, tr("Connection canceled"),
+                                  tr("OpenSCP did not connect, because %1 was "
+                                     "not typed.")
+                                      .arg(token));
             return false;
         }
     }
@@ -804,33 +687,15 @@ bool MainWindow::confirmInsecureHostPolicyForSession(
     const QDateTime expLocal =
         QDateTime::fromSecsSinceEpoch(newUntil).toLocalTime();
     statusBar()->showMessage(
-        tr("Temporary security exception active until %1")
+        tr("This warning will not be shown again for this server until %1")
             .arg(QLocale().toString(expLocal, QLocale::ShortFormat)),
         8000);
     return true;
 }
 
 void MainWindow::updateHostPolicyRiskBanner() {
-    const bool show =
-        rightIsRemote_ && !activeSecurityWarning_.trimmed().isEmpty();
-    if (!show) {
-        if (hostPolicyRiskLabel_)
-            hostPolicyRiskLabel_->hide();
-        return;
-    }
-    if (!hostPolicyRiskLabel_) {
-        hostPolicyRiskLabel_ = new QLabel(this);
-        QFont warningFont = hostPolicyRiskLabel_->font();
-        warningFont.setBold(true);
-        hostPolicyRiskLabel_->setFont(warningFont);
-        statusBar()->addPermanentWidget(hostPolicyRiskLabel_);
-    }
-    hostPolicyRiskLabel_->setText(activeSecurityWarning_);
-    hostPolicyRiskLabel_->setToolTip(
-        tr("This security exception applies only to the current session."));
-    hostPolicyRiskLabel_->setAccessibleDescription(
-        hostPolicyRiskLabel_->toolTip());
-    hostPolicyRiskLabel_->show();
+    securityWarning_->setText(rightIsRemote_ ? activeSecurityWarning_
+                                             : QString());
 }
 
 QString MainWindow::defaultDownloadDirFromSettings(const QSettings &settings) {
@@ -874,43 +739,32 @@ void MainWindow::showHostKeyPrompt(
     tofuBox_ = box;
     box->setAttribute(Qt::WA_DeleteOnClose, true);
     box->setWindowModality(Qt::WindowModal);
-    box->setIcon(QMessageBox::Question);
-    box->setWindowTitle(tr("Confirm SSH fingerprint"));
-    QString text;
-    if (prompt.kind ==
-        openscpui::HostKeyPromptCoordinator::KeyKind::TlsPublicKey) {
-        box->setWindowTitle(tr("Confirm TLS public key"));
-        if (prompt.keyChanged) {
-            box->setIcon(QMessageBox::Warning);
-            text = tr("The TLS public key of %1 has changed.\nNew "
-                      "fingerprint: %2\n\nSomeone may be intercepting the "
-                      "connection, or the server may have a new key. Trust "
-                      "the new key only if you expected this change.")
-                       .arg(prompt.host, prompt.fingerprint);
-        } else {
-            text = tr("Connect to %1\nThe server certificate is not "
-                      "verified for this connection.\nPublic key "
-                      "fingerprint: %2\n\nTrust this key? Later "
-                      "connections will refuse any other key.")
-                       .arg(prompt.host, prompt.fingerprint);
-        }
-    } else if (!prompt.canSave) {
-        text = (tr("Connect to %1\nAlgorithm: %2\nFingerprint: "
-                   "%3\n\nFingerprint cannot be saved. Connection "
-                   "allowed only this time."))
-                   .arg(prompt.host, prompt.algorithm, prompt.fingerprint);
+    const openscpui::HostKeyPromptText text = openscpui::hostKeyPromptText(
+        prompt, QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
+    box->setWindowTitle(text.title);
+    if (text.warning) {
+        box->setIcon(QMessageBox::Warning);
     } else {
-        text = (tr("Connect to %1\nAlgorithm: %2\nFingerprint: "
-                   "%3\n\nTrust and save to known_hosts?"))
-                   .arg(prompt.host, prompt.algorithm, prompt.fingerprint);
+        // The app's icon, as macOS alerts show it, rather than the old "?".
+        const int iconSize = box->style()->pixelMetric(
+            QStyle::PM_MessageBoxIconSize, nullptr, box);
+        box->setIconPixmap(windowIcon().pixmap(iconSize));
     }
-    box->setText(text);
-    box->addButton(prompt.canSave ? tr("Trust") : tr("Connect without saving"),
+    box->setText(text.question);
+    box->setInformativeText(text.details);
+    // The fingerprint is there to compare or copy.
+    for (QLabel *label : box->findChildren<QLabel *>()) {
+        if (label->text() != text.details)
+            continue;
+        label->setTextFormat(Qt::RichText);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse |
+                                       Qt::TextSelectableByKeyboard);
+    }
+    box->addButton(prompt.canSave ? tr("Trust and connect")
+                                  : tr("Connect without saving"),
                    QMessageBox::YesRole);
-    QPushButton *cancelButton =
-        box->addButton(tr("Cancel"), QMessageBox::RejectRole);
-    if (prompt.keyChanged)
-        box->setDefaultButton(cancelButton);
+    box->setDefaultButton(
+        box->addButton(tr("Cancel"), QMessageBox::RejectRole));
     connect(box, &QMessageBox::finished, this, &MainWindow::onTofuFinished);
     QTimer::singleShot(0, box, [box] {
         box->open();
@@ -937,16 +791,10 @@ bool MainWindow::consumeTofuDialogDecision(int result) {
 }
 
 void MainWindow::onTofuFinished(int dialogResult) {
-    const auto prompt = hostKeyPromptCoordinator_.pendingPrompt();
     const bool accept = consumeTofuDialogDecision(dialogResult);
-    if (prompt && !prompt->canSave && accept) {
-        statusBar()->showMessage(
-            tr("Could not save fingerprint; allowing one-time connection"),
-            5000);
-    } else if (!accept) {
-        statusBar()->showMessage(
-            tr("Connection cancelled: fingerprint not accepted"), 5000);
-    }
+    // Whoever declines the server cancels the connection: no error.
+    if (!accept)
+        sessionController_->requestConnectionCancellation();
     const bool resumedProgress = (connectProgressDimmed_ && connectProgress_);
     if (resumedProgress) {
         connectProgress_->setEnabled(true);
@@ -965,64 +813,50 @@ bool MainWindow::validateConnectionStart(const openscp::SessionOptions &opt) {
             (transferCleanupStartedAtMs_ > 0)
                 ? static_cast<int>((nowMs - transferCleanupStartedAtMs_) / 1000)
                 : 0;
-        statusBar()->showMessage(
-            tr("Please wait: previous transfer cleanup is still running (%1s)")
-                .arg(elapsedSec),
-            4000);
+        statusBar()->showMessage(tr("Please wait: the transfers of the last "
+                                    "connection are still stopping (%1 s)")
+                                     .arg(elapsedSec),
+                                 4000);
         return false;
     }
     if (sessionController_->isConnecting()) {
-        statusBar()->showMessage(tr("A connection is already in progress"),
-                                 3000);
+        statusBar()->showMessage(tr("OpenSCP is already connecting"), 3000);
         return false;
     }
     if (rightIsRemote_ || sessionController_->hasSession()) {
-        statusBar()->showMessage(tr("An active remote session already exists"),
-                                 3000);
+        statusBar()->showMessage(
+            tr("There is already a connection to a server"), 3000);
         return false;
     }
     const QString protocol = protocolDisplayLabel(opt.protocol);
     const openscp::ProtocolCapabilities caps =
         openscp::capabilitiesForProtocol(opt.protocol);
-    auto cancelWithWarning = [this](const QString &message,
-                                    const QString &statusMessage) {
-        UiAlerts::warning(this, tr("Unsupported transport"), message);
-        statusBar()->showMessage(statusMessage, 5000);
+    const auto refuse = [this](const QString &message) {
+        UiAlerts::warning(this, tr("Not available with this protocol"),
+                          message);
         return false;
     };
     if (!caps.implemented || (!caps.can_upload && !caps.can_download)) {
-        UiAlerts::information(
-            this, tr("Protocol not available"),
-            tr("%1 support is not implemented yet.").arg(protocol));
-        statusBar()->showMessage(
-            tr("Connection canceled: unsupported protocol %1").arg(protocol),
-            5000);
+        UiAlerts::information(this, tr("Protocol not available"),
+                              tr("OpenSCP cannot use %1 yet.").arg(protocol));
         return false;
     }
     if (hasConfiguredJumpHost(opt) && !caps.supports_jump_host) {
-        return cancelWithWarning(
-            tr("SSH jump host is not available for %1.").arg(protocol),
-            tr("Connection canceled: SSH jump host is not supported for %1")
-                .arg(protocol));
+        return refuse(tr("%1 cannot use an SSH jump host.").arg(protocol));
     }
     if (opt.proxy_type != openscp::ProxyType::None && !caps.supports_proxy) {
-        return cancelWithWarning(
-            tr("Proxy settings are not available for %1.").arg(protocol),
-            tr("Connection canceled: proxy is not supported for %1")
-                .arg(protocol));
+        return refuse(tr("%1 cannot use a proxy.").arg(protocol));
     }
     if (hasTransportSelectionConflict(opt)) {
         UiAlerts::warning(
-            this, tr("Invalid transport configuration"),
-            tr("Proxy and SSH jump host cannot be used together in the same "
-               "connection.\nEdit the site and keep only one transport."));
-        statusBar()->showMessage(
-            tr("Connection canceled: invalid transport configuration"), 5000);
+            this, tr("Proxy and jump host"),
+            tr("A proxy and an SSH jump host cannot be used at the same "
+               "time.\nEdit the site and keep only one of them."));
         return false;
     }
     if (!confirmInsecureHostPolicyForSession(opt)) {
-        statusBar()->showMessage(
-            tr("Connection canceled: security exception not confirmed"), 5000);
+        reportAction(
+            {tr("Connection canceled"), openscpui::ActionResult::Canceled});
         return false;
     }
     return true;
@@ -1100,18 +934,18 @@ void MainWindow::configureConnectionCallbacks(openscp::SessionOptions &opt) {
             return openscp::KbdIntPromptResult::Cancelled;
         responses.clear();
         responses.reserve(prompts.size());
-        const QString instructionSuffix =
-            instruction.empty()
-                ? QString()
-                : QStringLiteral(" — ") + QString::fromStdString(instruction);
+        // What the server says before it asks, such as where the code is.
+        QString instructions = QString::fromStdString(instruction).trimmed();
+        if (!instructions.isEmpty())
+            instructions += QLatin1String("\n\n");
 
         for (const openscp::KbdIntPrompt &prompt : prompts) {
             if (stopToken.stop_requested())
                 return openscp::KbdIntPromptResult::Cancelled;
-            QString title = tr("Information required") + instructionSuffix;
+            QString title = tr("Information required");
             switch (openscp::classifyKbdIntPrompt(prompt)) {
             case openscp::KbdIntPromptKind::OneTimeCode:
-                title = tr("Verification code required") + instructionSuffix;
+                title = tr("Verification code required");
                 break;
             case openscp::KbdIntPromptKind::Password:
                 title = tr("Password required");
@@ -1123,9 +957,19 @@ void MainWindow::configureConnectionCallbacks(openscp::SessionOptions &opt) {
             // A prompt the server hides is a secret, whatever it says.
             QString answer;
             if (!openscpui::requestAuthenticationInput(
-                    self, stopToken, title, QString::fromStdString(prompt.text),
+                    self, stopToken, title,
+                    instructions + QString::fromStdString(prompt.text),
                     prompt.echo ? QLineEdit::Normal : QLineEdit::Password,
                     answer)) {
+                // Whoever does not answer cancels the connection: no error.
+                QMetaObject::invokeMethod(
+                    self,
+                    [self] {
+                        if (self)
+                            self->sessionController_
+                                ->requestConnectionCancellation();
+                    },
+                    Qt::QueuedConnection);
                 return openscp::KbdIntPromptResult::Cancelled;
             }
             QByteArray bytes = answer.toUtf8();
@@ -1140,7 +984,6 @@ void MainWindow::configureConnectionCallbacks(openscp::SessionOptions &opt) {
 
 void MainWindow::launchConnectionWorker(
     openscp::SessionOptions opt, const openscp::SessionOptions &uiOpt,
-    std::optional<PendingSiteSaveRequest> saveRequest,
     const std::shared_ptr<std::atomic<bool>> &cancelFlag) {
     QPointer<MainWindow> self(this);
     // Called on the worker; the user answers on the UI thread.
@@ -1162,8 +1005,8 @@ void MainWindow::launchConnectionWorker(
             std::move(prompt), stopToken);
     };
     QThreadPool::globalInstance()->start([self, opt = std::move(opt),
-                                          uiOpt = uiOpt, saveRequest,
-                                          cancelFlag, confirmTlsKey]() mutable {
+                                          uiOpt = uiOpt, cancelFlag,
+                                          confirmTlsKey]() mutable {
         bool connectionSucceeded = false;
         bool canceledByUser = false;
         std::string connectionError;
@@ -1181,6 +1024,23 @@ void MainWindow::launchConnectionWorker(
             } else {
                 // Later connections of the session require the same key.
                 uiOpt.tls_pinned_public_key = opt.tls_pinned_public_key;
+                // They ask nothing, so they get the SSH key that the user
+                // trusts for this session only.
+                if (opt.hostkey_confirm_cb) {
+                    opt.hostkey_confirm_cb =
+                        [&uiOpt, confirm = opt.hostkey_confirm_cb](
+                            const std::string &host, std::uint16_t port,
+                            const std::string &algorithm,
+                            const std::string &fingerprint, bool canSave) {
+                            const bool accepted = confirm(host, port, algorithm,
+                                                          fingerprint, canSave);
+                            if (accepted && !canSave) {
+                                uiOpt.accepted_hostkey_fingerprint =
+                                    fingerprint;
+                            }
+                            return accepted;
+                        };
+                }
                 connectedOwner =
                     openscp::CreateConnectedClient(opt, connectionError);
                 connectionSucceeded = static_cast<bool>(connectedOwner);
@@ -1225,7 +1085,7 @@ void MainWindow::launchConnectionWorker(
         QMetaObject::invokeMethod(
             qApp,
             [self, connectionSucceeded, connectionErrorText, owner,
-             capabilities, uiOpt, saveRequest, canceledByUser,
+             capabilities, uiOpt, canceledByUser,
              stopToken = opt.connection_stop_token]() {
                 if (!self)
                     return;
@@ -1237,16 +1097,23 @@ void MainWindow::launchConnectionWorker(
                     connectionSucceeded && !canceled,
                     canceled ? QStringLiteral("Connection canceled by user")
                              : connectionErrorText,
-                    owner->release(), capabilities, uiOpt, saveRequest,
-                    canceled);
+                    owner->release(), capabilities, uiOpt, canceled);
             },
             Qt::QueuedConnection);
     });
 }
 
+void MainWindow::connectToSavedSite(SiteEntry site) {
+    openscp::SessionOptions options;
+    SiteManagerDialog::optionsForConnection(site, options, this);
+    site.opt = std::move(options);
+    startSavedSiteConnect(site);
+}
+
 void MainWindow::startSavedSiteConnect(const SiteEntry &site) {
     SavedSiteContext context;
     context.siteId = site.siteId;
+    context.siteName = site.name;
     context.initialLocalPath = site.initialLocalPath;
     context.initialRemotePath = site.initialRemotePath.trimmed().isEmpty()
                                     ? QStringLiteral("/")
@@ -1257,9 +1124,7 @@ void MainWindow::startSavedSiteConnect(const SiteEntry &site) {
         pendingSavedSiteContext_.reset();
 }
 
-bool MainWindow::startRemoteConnection(
-    openscp::SessionOptions opt,
-    std::optional<PendingSiteSaveRequest> saveRequest) {
+bool MainWindow::startRemoteConnection(openscp::SessionOptions opt) {
     opt.local_file_durability = configuredLocalFileDurability();
     if (!validateConnectionStart(opt))
         return false;
@@ -1273,8 +1138,7 @@ bool MainWindow::startRemoteConnection(
 
     if (openscp::capabilitiesForProtocol(opt.protocol).supports_known_hosts)
         configureConnectionCallbacks(opt);
-    launchConnectionWorker(std::move(opt), uiOpt, std::move(saveRequest),
-                           cancelFlag);
+    launchConnectionWorker(std::move(opt), uiOpt, cancelFlag);
     return true;
 }
 
@@ -1292,16 +1156,15 @@ void MainWindow::applyLocalFileDurabilityPreference() {
     sessionController_->setOptions(options);
     transferMgr_->setConnectionFactory(
         sessionConnectionFactory(options),
-        openscp::uploadsUsePartialFile(options.protocol,
-                                       options.scp_transfer_mode));
+        openscp::uploadPartialSuffix(options.protocol,
+                                     options.scp_transfer_mode));
 }
 
 void MainWindow::finalizeConnection(
     bool connectionOk, const QString &errorText,
     openscp::RemoteClient *controlClient,
     const openscp::ProtocolCapabilities &capabilities,
-    const openscp::SessionOptions &uiOpt,
-    std::optional<PendingSiteSaveRequest> saveRequest, bool canceledByUser) {
+    const openscp::SessionOptions &uiOpt, bool canceledByUser) {
     std::unique_ptr<openscp::RemoteClient> controlGuard(controlClient);
     if (connectProgress_) {
         // close() would emit canceled() and cancel a connection that has
@@ -1316,17 +1179,24 @@ void MainWindow::finalizeConnection(
         actSites_->setEnabled(true);
 
     if (!connectionOk) {
+        QString server = pendingSavedSiteContext_
+                             ? pendingSavedSiteContext_->siteName.trimmed()
+                             : QString();
+        if (server.isEmpty())
+            server = QString::fromStdString(uiOpt.host);
         pendingSavedSiteContext_.reset();
         if (actConnect_ && !rightIsRemote_)
             actConnect_->setEnabled(true);
-        if (canceledByUser)
-            statusBar()->showMessage(tr("Connection canceled"), 4000);
-        else {
+        using openscpui::ActionResult;
+        if (canceledByUser) {
+            reportAction({tr("Connection canceled"), ActionResult::Canceled});
+        } else {
+            const QString reason = connectionProblem(errorText);
+            reportAction({tr("Could not connect to %1").arg(server),
+                          ActionResult::Failed, reason});
             UiAlerts::critical(
                 this, tr("Connection error"),
-                tr("Could not connect to the server.\n%1")
-                    .arg(shortRemoteError(
-                        errorText, tr("Check host, port, and credentials."))));
+                tr("Could not connect to the server.\n%1").arg(reason));
         }
         return;
     }
@@ -1340,19 +1210,18 @@ void MainWindow::finalizeConnection(
         openscp::capabilitiesForProtocol(uiOpt.protocol).supports_known_hosts &&
         (uiOpt.known_hosts_policy == openscp::KnownHostsPolicy::Off);
     if (uiOpt.protocol == openscp::Protocol::Ftp) {
-        activeSecurityWarning_ = tr("Insecure: FTP traffic is not encrypted");
+        activeSecurityWarning_ = tr("Not secure: FTP is not encrypted");
     } else if (uiOpt.protocol == openscp::Protocol::WebDav &&
                uiOpt.webdav_scheme == openscp::WebDavScheme::Http) {
-        activeSecurityWarning_ =
-            tr("Insecure: WebDAV HTTP traffic is not encrypted");
+        activeSecurityWarning_ = tr("Not secure: HTTP is not encrypted");
     } else if ((uiOpt.protocol == openscp::Protocol::Ftps &&
                 !uiOpt.ftps_verify_peer) ||
                (uiOpt.protocol == openscp::Protocol::WebDav &&
                 uiOpt.webdav_scheme == openscp::WebDavScheme::Https &&
                 !uiOpt.webdav_verify_peer)) {
-        activeSecurityWarning_ = tr("Risk: TLS certificate is not verified");
+        activeSecurityWarning_ = tr("Risk: the certificate is not checked");
     } else if (sessionNoHostVerification_) {
-        activeSecurityWarning_ = tr("Risk: SSH host key is not verified");
+        activeSecurityWarning_ = tr("Risk: the server is not checked");
     } else {
         activeSecurityWarning_.clear();
     }
@@ -1360,7 +1229,7 @@ void MainWindow::finalizeConnection(
     if (remoteOps_) {
         if (controlGuard) {
             remoteOps_->installSession(std::move(controlGuard),
-                                       controlConnectionFactory(uiOpt));
+                                       sessionConnectionFactory(uiOpt));
         } else {
             remoteOps_->clearSession();
         }
@@ -1373,21 +1242,16 @@ void MainWindow::finalizeConnection(
     }
     applyRemoteConnectedUI(uiOpt);
     if (rightIsRemote_ && activeSavedSiteContext_) {
-        const QString initialLocal =
-            activeSavedSiteContext_->initialLocalPath.trimmed();
+        const QString initialLocal = activeSavedSiteContext_->initialLocalPath;
         if (!initialLocal.isEmpty() && QDir(initialLocal).exists())
             setLeftRoot(initialLocal);
     } else {
         activeSavedSiteContext_.reset();
     }
-    if (rightIsRemote_ && saveRequest.has_value()) {
-        maybePersistQuickConnectSite(uiOpt, *saveRequest, true);
-    }
 }
 
 void MainWindow::maybePersistQuickConnectSite(
-    const openscp::SessionOptions &opt, const PendingSiteSaveRequest &req,
-    bool connectionEstablished) {
+    const openscp::SessionOptions &opt, const PendingSiteSaveRequest &req) {
     QuickSitesLoadResult loadedSites = loadSavedSitesForQuickConnect();
     QVector<SiteEntry> sites = std::move(loadedSites.sites);
 
@@ -1421,145 +1285,91 @@ void MainWindow::maybePersistQuickConnectSite(
     if (created || loadedSites.needsSave) {
         const auto siteSaveResult = saveSavedSitesForQuickConnect(sites);
         if (!siteSaveResult.ok) {
-            UiAlerts::warning(this, tr("Site not saved"), siteSaveResult.error);
-            statusBar()->showMessage(connectionEstablished
-                                         ? tr("Connected. Site was not saved.")
-                                         : tr("Site was not saved."),
-                                     6000);
+            UiAlerts::warning(this, tr("Site not saved"),
+                              tr("The site could not be saved.\n%1")
+                                  .arg(siteSaveResult.error));
+            statusBar()->showMessage(tr("The site was not saved"), 6000);
             return;
         }
         refreshOpenSiteManagerWidget(siteManager_);
-    }
-
-    if (!req.saveCredentials) {
-        const QString statusMessage =
-            connectionEstablished
-                ? (created ? tr("Connected. Site saved.")
-                           : tr("Connected. Site already exists."))
-                : (created ? tr("Site saved.") : tr("Site already exists."));
-        statusBar()->showMessage(statusMessage, 5000);
-        return;
+        refreshSavedSites();
     }
 
     const SiteEntry &target = sites[matchIndex];
+    if (!req.saveCredentials) {
+        statusBar()->showMessage(
+            created
+                ? tr("The site was saved")
+                : tr("That site was already saved as “%1”").arg(target.name),
+            5000);
+        return;
+    }
+
     SiteCredentialRepository credentials;
     const SiteCredentialOperationResult saveResult =
-        credentials.save(target, opt);
+        created ? credentials.saveNew(target, opt)
+                : credentials.save(target, opt);
     const QStringList issues = saveResult.issueMessages();
     const bool anyCredentialStored = saveResult.anyCredentialHandled;
 
     if (!issues.isEmpty()) {
-        UiAlerts::warning(this, tr("Saved sites"),
-                          tr("The site was saved, but some credentials "
-                             "could not be saved:\n%1")
-                              .arg(issues.join("\n")));
+        UiAlerts::warning(
+            this, tr("Passwords not saved"),
+            tr("Could not save all the passwords of this site.\n%1")
+                .arg(issues.join("\n")));
     }
 
     const QString statusMessage =
-        connectionEstablished
-            ? (created ? (anyCredentialStored
-                              ? tr("Connected. Site and credentials saved.")
-                              : tr("Connected. Site saved."))
-                       : (anyCredentialStored
-                              ? tr("Connected. Credentials updated.")
-                              : tr("Connected. Site already exists.")))
-            : (created
-                   ? (anyCredentialStored ? tr("Site and credentials saved.")
-                                          : tr("Site saved."))
-                   : (anyCredentialStored ? tr("Credentials updated.")
-                                          : tr("Site already exists.")));
+        created
+            ? (anyCredentialStored ? tr("The site and its passwords were saved")
+                                   : tr("The site was saved"))
+            : (anyCredentialStored
+                   ? tr("The passwords of “%1” were updated").arg(target.name)
+                   : tr("That site was already saved as “%1”")
+                         .arg(target.name));
     statusBar()->showMessage(statusMessage, 5000);
 }
 
 // Switch UI into remote mode and wire models/actions for the right pane.
 void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
-    saveRightHeaderState(rightIsRemote_);
+    saveRightHeaderState();
     if (rightRemoteModel_) {
         setPanelModel(rightView_, rightLocalModel_);
         delete rightRemoteModel_;
         rightRemoteModel_ = nullptr;
     }
 
-    const openscp::ProtocolCapabilities caps =
-        openscp::capabilitiesForProtocol(opt.protocol);
-    const bool transferOnlyMode = !caps.can_list;
-    const auto applyConnectedActions = [this, &caps](bool browsable) {
-        const auto enable = [](QAction *action, bool enabled) {
-            if (action)
-                action->setEnabled(enabled);
-        };
-        enable(actConnect_, false);
-        enable(actDisconnect_, true);
-        enable(actDownloadF7_, true);
-        enable(actUploadRight_, true);
-        enable(actRefreshRight_, browsable);
-        enable(actOpenTerminalRight_, true);
-        enable(actSearchRight_, browsable);
-        enable(actSync_, browsable && caps.can_upload && caps.can_download);
-        enable(actNewDirRight_, browsable);
-        enable(actNewFileRight_, browsable);
-        enable(actRenameRight_, browsable);
-        enable(actDeleteRight_, browsable);
-        if (!browsable) {
-            enable(actMoveRight_, false);
-            enable(actMoveRightTb_, false);
-            enable(actCopyRightTb_, false);
-        }
-        if (actChooseRight_) {
-            actChooseRight_->setIcon(QIcon(
-                QLatin1String(":/assets/icons/action-open-folder-remote.svg")));
-            actChooseRight_->setEnabled(false);
-            actChooseRight_->setToolTip(tr("Not available in remote mode"));
-        }
-    };
-    const auto finishConnectedUi = [this, &opt] {
-        const QString activeProtocol = protocolDisplayLabel(opt.protocol);
-        startConnectionSessionIndicators(activeProtocol);
-        statusBar()->showMessage(
-            tr("Connected (%1) to %2")
-                .arg(activeProtocol, QString::fromStdString(opt.host)),
-            4000);
-        addRecentServer(opt);
-        setWindowTitle(tr("OpenSCP — local/remote (%1)").arg(activeProtocol));
-        updateHostPolicyRiskBanner();
-        sessionHealthMonitor_.start();
-    };
     // Establish navigation identity before the initial listing emits history
     // updates or builds scoped favorite menus.
     sessionController_->setOptions(opt);
 
-    if (!transferOnlyMode) {
+    const bool canList =
+        openscp::capabilitiesForProtocol(opt.protocol).can_list;
+    if (canList) {
         rightRemoteModel_ = new RemoteModel(this);
+        rightRemoteModel_->setIcons(openscpui::fileIcon);
+        followPanelModel(rightRemoteModel_);
         rightRemoteModel_->setShowHidden(prefShowHidden_);
         connect(rightRemoteModel_, &RemoteModel::rootPathLoaded, this,
-                [this](const QString &path, bool loadOk, const QString &error) {
-                    Q_UNUSED(error);
+                [this](const QString &path) {
                     if (!rightRemoteModel_)
-                        return;
-                    if (!loadOk)
                         return;
                     rightPath_->setPath(path);
                     addRecentRemotePath(path);
                     refreshRightPathNavigation();
-                    if (rightIsRemote_) {
-                        updateRemoteMutationCapability();
-                        updateDeleteShortcutEnables();
-                    }
+                    if (rightIsRemote_)
+                        refreshActionStates();
                 });
-        activateScpTransferModeUi(false);
         setPanelModel(rightView_, rightRemoteModel_);
+        rightView_->setAccessibleName(tr("Remote panel"));
         if (rightView_->selectionModel()) {
             connect(rightView_->selectionModel(),
                     &QItemSelectionModel::selectionChanged, this,
-                    [this] { updateDeleteShortcutEnables(); });
+                    [this] { refreshActionStates(); });
         }
-        rightView_->header()->setStretchLastSection(false);
-        if (!restoreRightHeaderState(true)) {
-            rightView_->setColumnWidth(0, 300);
-            rightView_->setColumnWidth(1, 120);
-            rightView_->setColumnWidth(2, 180);
-            rightView_->setColumnWidth(3, 120);
-        }
+        // The header keeps the local panel's hidden and moved columns.
+        applyDefaultPanelColumns(rightView_, true);
+        restoreRightHeaderState(true);
         rightView_->setSortingEnabled(true);
         rightView_->sortByColumn(0, Qt::AscendingOrder);
         const QString initialRemotePath =
@@ -1569,42 +1379,48 @@ void MainWindow::applyRemoteConnectedUI(const openscp::SessionOptions &opt) {
                                 ? QStringLiteral("/")
                                 : initialRemotePath);
         rightIsRemote_ = true;
-        sessionController_->setOptions(opt);
-        transferUiController_.reset();
-        if (transferMgr_) {
-            transferMgr_->setSessionIdentity(remoteNavigationScope());
-            transferMgr_->setDownloadOrigin(openscpui::downloadOriginUrl(opt));
-            transferMgr_->setConnectionFactory(
-                sessionConnectionFactory(opt),
-                openscp::uploadsUsePartialFile(opt.protocol,
-                                               opt.scp_transfer_mode));
-        }
-        requestRemoteListing(rightPath_->path(), false, true);
-        applyConnectedActions(true);
-        finishConnectedUi();
-        updateRemoteMutationCapability();
-        updateDeleteShortcutEnables();
-        return;
+    } else {
+        setPanelModel(rightView_, rightLocalModel_);
+        rightPath_->setPath(QStringLiteral("/"));
+        rightIsRemote_ = true;
+        addRecentRemotePath(QStringLiteral("/"));
+        refreshRightPathNavigation();
     }
 
-    setPanelModel(rightView_, rightLocalModel_);
-    rightPath_->setPath(QStringLiteral("/"));
-    rightIsRemote_ = true;
-    sessionController_->setOptions(opt);
-    addRecentRemotePath(QStringLiteral("/"));
-    activateScpTransferModeUi(true);
     transferUiController_.reset();
-    refreshRightPathNavigation();
-    rightRemoteMutationsSupported_ = false;
     if (transferMgr_) {
         transferMgr_->setSessionIdentity(remoteNavigationScope());
         transferMgr_->setDownloadOrigin(openscpui::downloadOriginUrl(opt));
         transferMgr_->setConnectionFactory(
             sessionConnectionFactory(opt),
-            openscp::uploadsUsePartialFile(opt.protocol,
-                                           opt.scp_transfer_mode));
+            openscp::uploadPartialSuffix(opt.protocol, opt.scp_transfer_mode));
     }
-    applyConnectedActions(false);
-    finishConnectedUi();
-    updateDeleteShortcutEnables();
+    if (canList) {
+        // The site was chosen in the list that its files replace.
+        remoteViewHadFocus_ = remoteViewHadFocus_ || !focusWidget();
+        requestRemoteListing(rightPath_->path(), false, true);
+    }
+
+    if (actConnect_)
+        actConnect_->setEnabled(false);
+    if (actDisconnect_)
+        actDisconnect_->setEnabled(true);
+    if (actChooseRight_)
+        actChooseRight_->setEnabled(false);
+
+    const QString activeProtocol = protocolDisplayLabel(opt.protocol);
+    startConnectionSessionIndicators(activeProtocol);
+    const QString server = connectedServerName();
+    const QString account = connectedAccount();
+    reportAction({tr("Connected to %1").arg(server),
+                  openscpui::ActionResult::Done,
+                  server == account ? QString() : account});
+    addRecentServer(opt);
+    updateRightPanel();
+    // The server comes first, since the Dock, Alt+Tab and the taskbar cut
+    // long titles; the protocol is in the status bar.
+    setWindowTitle(QStringLiteral("%1 - OpenSCP").arg(server));
+    updateHostPolicyRiskBanner();
+    sessionHealthMonitor_.start();
+    refreshActionStates();
 }

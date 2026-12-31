@@ -63,7 +63,9 @@ OPENSCP_TEST(testServerPromptShowsAsText, test) {
     parent.show();
     std::stop_source cancellation;
     QString answer;
-    const QString prompt = QStringLiteral("<b>OpenSCP</b> needs your password");
+    const QString prompt =
+        QStringLiteral("<b>OpenSCP</b> needs your password. ") +
+        QStringLiteral("Ask the support desk for it. ").repeated(12).trimmed();
     auto request = std::async(std::launch::async, [&] {
         return openscpui::requestAuthenticationInput(
             &parent, cancellation.get_token(), QStringLiteral("Authentication"),
@@ -81,6 +83,8 @@ OPENSCP_TEST(testServerPromptShowsAsText, test) {
     test.check(presented && shown == prompt,
                "the server's prompt should show as the text it is: " +
                    shown.toStdString());
+    test.check(dialog && dialog->width() < 700,
+               "a long prompt should not widen its dialog");
     cancellation.request_stop();
     (void)openscp::testsupport::waitUntil([&] {
         return request.wait_for(std::chrono::milliseconds(0)) ==

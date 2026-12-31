@@ -5,9 +5,11 @@
 #include "logic/remote/RemoteModel.hpp"
 
 #include <QCoreApplication>
+#include <QIcon>
 #include <QItemSelectionModel>
 #include <QMimeData>
 #include <QPersistentModelIndex>
+#include <QStringList>
 #include <QUrl>
 
 #include <cstdint>
@@ -34,14 +36,11 @@ OPENSCP_TEST(testLoadingAndReplacement, test) {
     RemoteModel model;
     int loadSignals = 0;
     QString loadedPath;
-    QObject::connect(
-        &model, &RemoteModel::rootPathLoaded,
-        [&](const QString &path, bool ok, const QString &error) {
-            ++loadSignals;
-            loadedPath = path;
-            test.check(ok && error.isEmpty(),
-                       "successful data replacement should report success");
-        });
+    QObject::connect(&model, &RemoteModel::rootPathLoaded,
+                     [&](const QString &path) {
+                         ++loadSignals;
+                         loadedPath = path;
+                     });
 
     model.setLoading(QStringLiteral("//incoming/./nightly"));
     test.check(model.isLoading() && model.rowCount() == 1,
@@ -68,6 +67,19 @@ OPENSCP_TEST(testLoadingAndReplacement, test) {
     test.check(model.nameAt(model.index(0, 0)) == QStringLiteral("folder") &&
                    model.isDir(model.index(0, 0)),
                "directories should sort before files");
+    // It showed "folder/", as ls -F does; the icon tells a folder.
+    test.check(model.data(model.index(0, 0), Qt::DisplayRole).toString() ==
+                   QStringLiteral("folder"),
+               "a folder should show its name as the local panel does");
+    test.check(
+        model.data(model.index(0, 0), Qt::AccessibleDescriptionRole)
+                    .toString() == QStringLiteral("Folder") &&
+            !model.data(model.index(1, 0), Qt::AccessibleDescriptionRole)
+                 .isValid(),
+        "a screen reader should tell a folder, which only the icon shows");
+    test.check(model.data(model.index(1, 1), Qt::TextAlignmentRole).toInt() ==
+                   static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter),
+               "sizes should line up at their end, as in the local panel");
     test.check(model.data(model.index(0, 3), Qt::DisplayRole).toString() ==
                    QStringLiteral("drwxr-xr-x"),
                "permission text should preserve the remote mode");
@@ -80,6 +92,29 @@ OPENSCP_TEST(testLoadingAndReplacement, test) {
                "unknown sizes should have an explicit display value");
     test.check(model.flags(model.index(2, 0)).testFlag(Qt::ItemIsDragEnabled),
                "loaded entries should be draggable");
+}
+
+OPENSCP_TEST(testEntriesAskForTheIconOfTheirKind, test) {
+    RemoteModel model;
+    model.setEntries(
+        QStringLiteral("/srv"),
+        {entry("current", true, 0, false, 1'700'000'000, 0120777),
+         entry("site.html", false, 10, true, 1'700'000'000, 0100644)});
+    test.check(!model.data(model.index(0, 0), Qt::DecorationRole).isValid(),
+               "a model without icons should show none");
+
+    QStringList asked;
+    model.setIcons([&asked](const QString &name, bool isDir, bool isLink) {
+        asked << QStringLiteral("%1 %2 %3").arg(name).arg(isDir).arg(isLink);
+        return QIcon();
+    });
+    for (int row = 0; row < model.rowCount(); ++row) {
+        for (int column = 0; column < model.columnCount(); ++column)
+            (void)model.data(model.index(row, column), Qt::DecorationRole);
+    }
+    test.check(asked == QStringList{QStringLiteral("current 1 1"),
+                                    QStringLiteral("site.html 0 0")},
+               "only the name should have an icon, of a link or a folder");
 }
 
 OPENSCP_TEST(testFilteringSortingAndMimeData, test) {
@@ -114,6 +149,21 @@ QStringList namesInRowOrder(const RemoteModel &model) {
     for (int row = 0; row < model.rowCount(); ++row)
         names.push_back(model.nameAt(model.index(row, 0)));
     return names;
+}
+
+OPENSCP_TEST(testNamesSortAsInTheLocalPanel, test) {
+    RemoteModel model;
+    model.setEntries(QStringLiteral("/"),
+                     {entry("photo10.jpg", false, 1, true, 0, 0100644),
+                      entry("Photo1.jpg", false, 1, true, 0, 0100644),
+                      entry("photo2.jpg", false, 1, true, 0, 0100644),
+                      entry("album", false, 1, true, 0, 0100644)});
+    test.check(namesInRowOrder(model) ==
+                   QStringList{QStringLiteral("album"),
+                               QStringLiteral("Photo1.jpg"),
+                               QStringLiteral("photo2.jpg"),
+                               QStringLiteral("photo10.jpg")},
+               "names should sort by their numbers and whatever their case");
 }
 
 OPENSCP_TEST(testSortingKeepsSelectionOnItsEntries, test) {
@@ -199,7 +249,7 @@ OPENSCP_TEST(testAnUploadedEntryTakesItsPlaceWithoutAListing, test) {
                "a hidden entry should stay out while hidden entries do");
 }
 
-OPENSCP_TEST(testLargeListingsReusePrecomputedDisplayData, test) {
+OPENSCP_TEST(testLargeListingsShowTheirData, test) {
     RemoteModel model;
     std::vector<openscp::FileInfo> entries;
     entries.reserve(10'000);
@@ -220,7 +270,7 @@ OPENSCP_TEST(testLargeListingsReusePrecomputedDisplayData, test) {
         test.check(
             model.data(model.index(row, 3), Qt::DisplayRole).toString() ==
                 QStringLiteral("-rw-r-----"),
-            "large listings should reuse precomputed permissions");
+            "large listings should show their permissions");
     }
 }
 

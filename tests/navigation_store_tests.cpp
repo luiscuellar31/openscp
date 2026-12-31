@@ -1,19 +1,17 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/navigation/NavigationStore.hpp"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
-#include <QTemporaryDir>
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
+
 OPENSCP_TEST(testScopedFavorites, test) {
-    QTemporaryDir directory;
-    test.check(directory.isValid(),
-               "scoped favorites should have a temporary settings directory");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     auto store = openscpui::NavigationStore::forIniFile(
         directory.filePath(QStringLiteral("navigation.ini")));
     using Location = openscpui::NavigationStore::Location;
@@ -48,11 +46,7 @@ OPENSCP_TEST(testScopedFavorites, test) {
 }
 
 OPENSCP_TEST(testRecentHistory, test) {
-    QTemporaryDir directory;
-    test.check(directory.isValid(),
-               "recent history should have a temporary settings directory");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     auto store = openscpui::NavigationStore::forIniFile(
         directory.filePath(QStringLiteral("navigation.ini")));
     for (int index = 0; index < 25; ++index) {
@@ -66,6 +60,11 @@ OPENSCP_TEST(testRecentHistory, test) {
                "the newest path should appear first");
     test.check(store.recentRemotePaths(QStringLiteral("server-b")).isEmpty(),
                "history should be isolated by connection scope");
+    const QString spaced = QStringLiteral("/ends in a space ");
+    store.addRecentRemotePath(QStringLiteral("server-a"), spaced);
+    test.check(store.recentRemotePaths(QStringLiteral("server-a")).first() ==
+                   spaced,
+               "a recent folder should keep the spaces of its name");
 
     store.clearAllHistory();
     test.check(store.recentRemotePaths(QStringLiteral("server-a")).isEmpty(),
@@ -75,11 +74,7 @@ OPENSCP_TEST(testRecentHistory, test) {
 OPENSCP_TEST(testFailedSavesAreReportedOnceUntilOneWorks, test) {
     // A path or favorite that could not be saved was dropped in silence and
     // missing at the next start.
-    QTemporaryDir directory;
-    test.check(directory.isValid(),
-               "save failures should have a temporary settings directory");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     const QString blocker = directory.filePath(QStringLiteral("blocker"));
     const auto blockFolder = [&blocker] {
         QFile file(blocker);
@@ -147,8 +142,9 @@ OPENSCP_TEST(testServerRoundTripDoesNotPersistSecrets, test) {
                "round trip");
     test.check(!decoded.password.has_value(),
                "decoded history must never manufacture credentials");
-    test.check(label.contains(QStringLiteral("alice@dav.example:8443")),
-               "the user-facing endpoint label should remain descriptive");
+    test.check(label == QStringLiteral("alice@dav.example:8443, WebDAV"),
+               "the label should name the server, then its protocol: " +
+                   label.toStdString());
 
     const QString incomplete =
         QStringLiteral("protocol=webdav&host=dav.example&port=443&user=alice");

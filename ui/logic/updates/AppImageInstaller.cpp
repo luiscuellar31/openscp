@@ -46,9 +46,8 @@ bool sameContents(const struct stat &a, const struct stat &b) {
 bool installAppImageUpdate(const QString &original, const QString &download,
                            const UpdateArtifact &artifact, QString &error) {
     error = QCoreApplication::translate(
-        "UpdateController",
-        "Could not safely replace the AppImage. The current "
-        "image has been preserved.");
+        "UpdateController", "The AppImage could not be replaced without risk, "
+                            "so it was left as it was.");
 #ifdef Q_OS_LINUX
     if (!QFileInfo(original).isAbsolute() || artifact.size <= 0 ||
         artifact.size > kMaximumUpdateSize || artifact.sha256.size() != 32)
@@ -177,8 +176,8 @@ bool installAppImageUpdate(const QString &original, const QString &download,
     if (::fsync(directory.value) != 0) {
         error = QCoreApplication::translate(
             "UpdateController",
-            "The update was installed, but syncing its folder failed. The "
-            "previous image is available as .previous.");
+            "The disk did not confirm the change. If OpenSCP does not open "
+            "later, use the previous AppImage.");
         return true;
     }
     error.clear();

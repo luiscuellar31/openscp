@@ -1,13 +1,20 @@
 // Sync dialog tests: how the folder comparison reaches the preview.
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "widgets/dialogs/SyncDialog.hpp"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDialogButtonBox>
 #include <QEvent>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLayoutItem>
+#include <QLineEdit>
+#include <QLocale>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTableView>
@@ -60,7 +67,8 @@ QPushButton *synchronizeButton(const SyncDialog &dialog) {
 
 QCheckBox *mirrorCheck(const SyncDialog &dialog) {
     for (QCheckBox *check : dialog.findChildren<QCheckBox *>()) {
-        if (check->text().startsWith(QStringLiteral("Mirror destination")))
+        if (check->text().startsWith(
+                QStringLiteral("Delete what the source does not have")))
             return check;
     }
     return nullptr;
@@ -68,7 +76,7 @@ QCheckBox *mirrorCheck(const SyncDialog &dialog) {
 
 QComboBox *directionCombo(const SyncDialog &dialog) {
     for (QComboBox *combo : dialog.findChildren<QComboBox *>()) {
-        if (combo->findText(QStringLiteral("Remote → Local")) >= 0)
+        if (combo->findText(QStringLiteral("Server → This computer")) >= 0)
             return combo;
     }
     return nullptr;
@@ -81,6 +89,77 @@ OPENSCP_TEST(testComparisonWithoutSnapshotsIsReadyAtOnce, test) {
     QPushButton *synchronize = synchronizeButton(dialog);
     test.check(synchronize && synchronize->isEnabled(),
                "an empty comparison should leave the dialog usable");
+}
+
+// On macOS each form sat centered on its own, so the fields of Direction and
+// Filters started at different places.
+OPENSCP_TEST(testFormsLineUpTheirFields, test) {
+    SyncDialog dialog;
+    dialog.show();
+    QApplication::processEvents();
+    QComboBox *direction = directionCombo(dialog);
+    auto *exclude = dialog.findChild<QPlainTextEdit *>();
+    test.check(direction && exclude, "both forms should have their fields");
+    if (!direction || !exclude)
+        return;
+    // Where the layout puts it: the macOS style draws a combo box a few pixels
+    // outside that place.
+    const auto start = [&dialog](QWidget *field) {
+        const QPoint inLayout = QWidgetItem(field).geometry().topLeft();
+        return field->parentWidget()->mapTo(&dialog, inLayout).x();
+    };
+    test.check(start(direction) == start(exclude),
+               "the fields of both forms should start in one column");
+}
+
+// The comparison showed times as 2026-11-27 20:43:56, unlike the panels.
+OPENSCP_TEST(testComparisonShowsTimesAsThePanels, test) {
+    const QDateTime modified(QDate(2026, 11, 27), QTime(20, 43, 56));
+    QVector<SyncSnapshotEntry> local = snapshotWith(QStringLiteral("a.dat"), 0);
+    local.last().modifiedMs = modified.toMSecsSinceEpoch();
+    SyncDialog dialog;
+    dialog.setSnapshots(local, {});
+    test.check(waitUntil([&] {
+                   return hasItemFor(dialog, QStringLiteral("shared/a.dat"));
+               }),
+               "the comparison should reach the preview");
+    const auto *table = dialog.findChild<QTableView *>();
+    QString shown;
+    for (int row = 0;
+         table && table->model() && row < table->model()->rowCount(); ++row) {
+        if (table->model()->index(row, 0).data().toString() ==
+            QStringLiteral("shared/a.dat"))
+            shown = table->model()->index(row, 1).data().toString();
+    }
+    const QLocale locale = QLocale::system();
+    test.check(shown.contains(
+                   locale.toString(modified.date(), QLocale::ShortFormat)) &&
+                   shown.contains(QStringLiteral("56")),
+               "a time should read as in the panels, with its seconds: " +
+                   shown.toStdString());
+}
+
+// In a small window, only their first letter was left.
+OPENSCP_TEST(testThePathsCanBeReadInASmallWindow, test) {
+    SyncDialog dialog;
+    dialog.setSnapshots(snapshotWith(QStringLiteral("a.dat"), 0), {});
+    dialog.resize(300, 300);
+    dialog.show();
+    const auto *table = dialog.findChild<QTableView *>();
+    test.check(waitUntil([&] {
+                   return table->model()->rowCount() > 0 &&
+                          table->columnWidth(0) == 150;
+               }),
+               "the table should scroll sideways instead: " +
+                   std::to_string(table->columnWidth(0)));
+    dialog.resize(1600, 600);
+    test.check(waitUntil([&] {
+                   return table->columnWidth(0) > 150 &&
+                          table->horizontalHeader()->length() ==
+                              table->viewport()->width();
+               }),
+               "with room, they should take it: " +
+                   std::to_string(table->columnWidth(0)));
 }
 
 OPENSCP_TEST(testPreviewToolTipShowsNamesAsText, test) {
@@ -102,6 +181,71 @@ OPENSCP_TEST(testPreviewToolTipShowsNamesAsText, test) {
             QTextDocumentFragment::fromHtml(tip).toPlainText().startsWith(path);
     }
     test.check(shownAsText, "the name should show as text in its tooltip");
+}
+
+OPENSCP_TEST(testFoldersShowTheirNamesAsText, test) {
+    // A server could name a folder so that the dialog showed it as markup.
+    SyncDialog dialog;
+    const QString remote = QStringLiteral("/data/<b>x");
+    dialog.setRootPaths(QStringLiteral("/local"), remote);
+    const auto labels = dialog.findChildren<QLabel *>();
+    const auto label =
+        std::find_if(labels.cbegin(), labels.cend(),
+                     [&](QLabel *shown) { return shown->text() == remote; });
+    test.check(label != labels.cend() &&
+                   (*label)->textFormat() == Qt::PlainText &&
+                   QTextDocumentFragment::fromHtml((*label)->toolTip())
+                           .toPlainText() == remote,
+               "the folder should show as text, also in its tooltip");
+}
+
+// It counted "operations", which did not say that some of them delete.
+OPENSCP_TEST(testSummarySaysWhatSynchronizeWillDo, test) {
+    SyncDialog dialog;
+    QVector<SyncSnapshotEntry> local = snapshotWith(QStringLiteral("a.dat"), 0);
+    SyncSnapshotEntry folder;
+    folder.relativePath = QStringLiteral("new");
+    folder.type = SyncEntryType::Directory;
+    local.push_back(folder);
+    dialog.setSnapshots(local, snapshotWith(QStringLiteral("old.dat"), 0));
+    QCheckBox *mirror = mirrorCheck(dialog);
+    test.check(mirror, "the box that deletes should exist");
+    if (!mirror)
+        return;
+    const auto says = [&dialog](const QString &summary) {
+        const auto labels = dialog.findChildren<QLabel *>();
+        return std::any_of(labels.cbegin(), labels.cend(),
+                           [&summary](const QLabel *label) {
+                               return label->text() == summary;
+                           });
+    };
+    const QString copies = QStringLiteral("1 files to copy, %1, 1 folders to "
+                                          "create")
+                               .arg(formatByteSize(10));
+    test.check(waitUntil([&] { return says(copies); }),
+               "the summary should count copies and new folders");
+    mirror->setChecked(true);
+    test.check(waitUntil([&] {
+                   return says(copies + QStringLiteral(", 1 items to delete"));
+               }),
+               "the summary should count what will be deleted");
+    dialog.setSnapshots({}, {});
+    test.check(says(QStringLiteral("Nothing to synchronize")),
+               "the summary should say when nothing will be done");
+}
+
+OPENSCP_TEST(testAnEmptyIncludeFieldComparesEverything, test) {
+    SyncDialog dialog;
+    auto *include = dialog.findChild<QLineEdit *>();
+    test.check(
+        include && include->text().isEmpty() &&
+            include->placeholderText().startsWith(QStringLiteral("Everything")),
+        "the field should say in words that every file is compared");
+    dialog.setSnapshots(snapshotWith(QStringLiteral("a.dat"), 0), {});
+    test.check(waitUntil([&] {
+                   return hasItemFor(dialog, QStringLiteral("shared/a.dat"));
+               }),
+               "an empty field should leave nothing out");
 }
 
 OPENSCP_TEST(testComparisonRunsWithoutBlockingTheDialog, test) {

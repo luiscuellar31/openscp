@@ -36,8 +36,8 @@ class TransferQueuePersistence final {
         QString warning;
     };
 
-    [[nodiscard]] static LoadResult load(const QString &path,
-                                         const QString &currentSessionKey);
+    // Every task comes back paused: restored work starts only once resumed.
+    [[nodiscard]] static LoadResult load(const QString &path);
     // Finished tasks are not saved, except an upload whose source cleanup is
     // still pending.
     [[nodiscard]] static bool isPersisted(const TransferTask &task);

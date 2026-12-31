@@ -29,10 +29,10 @@ struct LocalTreeDiscoveryCounters {
     quint64 itemCount = 0;
     quint64 knownBytes = 0;
     quint64 skippedSymlinks = 0;
+    quint64 skippedSystemFiles = 0;
     quint64 depthLimits = 0;
     quint64 inaccessibleEntries = 0;
     quint64 invalidNames = 0;
-    quint64 unknownSizes = 0;
 };
 
 struct LocalTreeDiscoveryBatch {
@@ -45,6 +45,10 @@ struct LocalTreeDiscoveryOptions {
     QVector<LocalTreeDiscoveryRoot> roots;
     int batchSize = 250;
     int maximumDepth = 32;
+    bool includeHidden = true;
+    // Leaves out .DS_Store, Thumbs.db and desktop.ini, which Finder and
+    // Explorer keep in the folders they show. A root is never left out.
+    bool skipSystemFiles = false;
     int pendingHighWatermark = 2000;
     int pendingLowWatermark = 1000;
     quint64 confirmationItemLimit = 100'000;

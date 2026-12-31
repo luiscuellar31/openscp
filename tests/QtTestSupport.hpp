@@ -1,18 +1,35 @@
 #pragma once
 
 #include <QCoreApplication>
-#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QSettings>
 #include <QTemporaryDir>
-#include <QThread>
 #include <QThreadPool>
 
 #include <chrono>
 #include <functional>
+#include <stdexcept>
 #include <thread>
 
 namespace openscp::testsupport {
+
+// The folder of a test, which ends when it has none: every path that it builds
+// would otherwise lead to the folder where the program started.
+class TemporaryDir final : public QTemporaryDir {
+    public:
+    TemporaryDir() { requireFolder(); }
+    explicit TemporaryDir(const QString &templatePath)
+        : QTemporaryDir(templatePath) {
+        requireFolder();
+    }
+
+    private:
+    void requireFolder() const {
+        if (!isValid())
+            throw std::runtime_error("no temporary folder: " +
+                                     errorString().toStdString());
+    }
+};
 
 class IsolatedSettings final {
     public:
@@ -42,17 +59,6 @@ waitUntil(const std::function<bool()> &predicate,
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     QCoreApplication::processEvents();
-    return predicate();
-}
-
-inline bool spinUntil(const std::function<bool()> &predicate, int timeoutMs) {
-    QElapsedTimer timer;
-    timer.start();
-    while (!predicate() && timer.elapsed() < timeoutMs) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-        QThread::msleep(1);
-    }
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
     return predicate();
 }
 

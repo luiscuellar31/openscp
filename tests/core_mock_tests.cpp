@@ -38,6 +38,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -76,6 +77,14 @@ struct Libssh2SftpClientTestAccess {
         std::lock_guard lock(client.stateMutex_);
         client.sock_ = socket;
         client.connected_.store(true);
+    }
+
+    // Ends an operation of `client` with a failure of `kind`.
+    static void failOperation(Libssh2SftpClient &client, RemoteErrorKind kind) {
+        std::string error;
+        auto scope = client.beginStructuredOperation(error);
+        error = "remote stat failed";
+        client.setLastOperationError(kind, error);
     }
 
     // Runs `during` while `client` holds off interrupts, as a replacement
@@ -221,6 +230,28 @@ OPENSCP_TEST(test_interrupt_waits_for_a_replaced_file_to_be_back_in_place, t) {
     t.check(peerSeesShutdown(1000) && !client.isConnected(),
             "the interrupt must take effect once the file is back in place");
     ::close(pair[1]);
+}
+
+OPENSCP_TEST(test_a_timed_out_connection_is_not_used_again, t) {
+    // libssh2 keeps waiting for the answer it gave up on, so the next folder
+    // showed the files of the slow one.
+    using Kind = openscp::RemoteErrorKind;
+    for (const Kind kind :
+         {Kind::Timeout, Kind::Connection, Kind::NotFound, Kind::RemoteIo}) {
+        int pair[2] = {-1, -1};
+        t.check(::socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0,
+                "timeout fixture should create a local transport");
+        if (pair[0] < 0)
+            return;
+        openscp::Libssh2SftpClient client;
+        openscp::Libssh2SftpClientTestAccess::attachSocket(client, pair[0]);
+        openscp::Libssh2SftpClientTestAccess::failOperation(client, kind);
+        const bool lost = kind == Kind::Timeout || kind == Kind::Connection;
+        t.check(client.isConnected() != lost,
+                "only a lost connection should end the session, and it always "
+                "should");
+        ::close(pair[1]);
+    }
 }
 
 OPENSCP_TEST(test_tcp_wait_deadline_and_cancellation, t) {
@@ -993,6 +1024,9 @@ OPENSCP_TEST(test_host_key_preference_starts_with_recorded_types, t) {
                 "rsa-sha2-512,rsa-sha2-256,ssh-ed25519,ecdsa-sha2-nistp256,"
                 "ecdsa-sha2-nistp384,ecdsa-sha2-nistp521",
             "a host known by its RSA key should be asked for RSA first");
+    t.check(detail::isRequestedHostKeyType("ssh-ed25519") &&
+                !detail::isRequestedHostKeyType("ssh-dss"),
+            "only the types asked for should count as known keys");
     t.check(detail::hostKeyAlgorithmPreference({"ecdsa-sha2-nistp384",
                                                 "sk-ssh-ed25519@openssh.com",
                                                 "ecdsa-sha2-nistp256"}) ==
@@ -1550,6 +1584,37 @@ OPENSCP_TEST(test_safe_local_parent_symlinks, t) {
     fs::remove_all(base, ec);
 }
 
+#ifndef _WIN32
+// Where /home may be entered but not listed, no download below it worked.
+OPENSCP_TEST(test_safe_local_paths_cross_folders_without_list_permission, t) {
+    const fs::path base = makeTempFilePath("unlisted-folder").parent_path();
+    const fs::path unlisted = base / "unlisted";
+    std::error_code ec;
+    fs::create_directories(unlisted / "inside", ec);
+    fs::permissions(unlisted, fs::perms::owner_write | fs::perms::owner_exec,
+                    ec);
+    t.check(!ec, "folder without list permission should be created");
+    std::string error;
+    t.checkWithError(openscp::localfiles::ensureLocalDirectories(
+                         (unlisted / "inside" / "created").string(), error),
+                     "a folder below one without list permission should be "
+                     "reachable: ",
+                     error);
+    // It said that the folder was missing, not that it could not be created.
+    fs::permissions(unlisted, fs::perms::owner_read | fs::perms::owner_exec,
+                    ec);
+    if (::geteuid() != 0) {
+        const bool created = openscp::localfiles::ensureLocalDirectories(
+            (unlisted / "new" / "child").string(), error);
+        t.check(!created &&
+                    error.find(std::strerror(EACCES)) != std::string::npos,
+                "a folder that takes no new ones should say so: " + error);
+    }
+    fs::permissions(unlisted, fs::perms::owner_all, ec);
+    fs::remove_all(base, ec);
+}
+#endif
+
 OPENSCP_TEST(test_protocol_helpers, t) {
     struct ProtocolFromStorageCase {
         const char *input;
@@ -1743,24 +1808,6 @@ OPENSCP_TEST(test_protocol_helpers, t) {
                 std::string("defaultPortForWebDavScheme: ") + name);
     }
 
-    struct ProxyTypeFromStorageCase {
-        int input;
-        openscp::ProxyType expected;
-        const char *name;
-    };
-    constexpr std::array proxyTypeFromStorageCases{
-        ProxyTypeFromStorageCase{static_cast<int>(openscp::ProxyType::Socks5),
-                                 openscp::ProxyType::Socks5, "Socks5"},
-        ProxyTypeFromStorageCase{
-            static_cast<int>(openscp::ProxyType::HttpConnect),
-            openscp::ProxyType::HttpConnect, "HttpConnect"},
-        ProxyTypeFromStorageCase{999, openscp::ProxyType::None, "invalid"},
-    };
-    for (const auto &[input, expected, name] : proxyTypeFromStorageCases) {
-        t.check(openscp::proxyTypeFromStorageValue(input) == expected,
-                std::string("proxyTypeFromStorageValue: ") + name);
-    }
-
     struct ProxyTypePortCase {
         openscp::ProxyType input;
         std::uint16_t expected;
@@ -1829,13 +1876,10 @@ OPENSCP_TEST(test_protocol_helpers, t) {
         .can_resume_upload = true,
         .can_read_metadata = true,
         .can_set_permissions = true,
-        .can_set_ownership = true,
-        .can_set_timestamps = true,
         .can_checksum = true,
         .supports_proxy = true,
         .supports_jump_host = true,
         .supports_known_hosts = true,
-        .supports_transfer_integrity = true,
     };
     const openscp::ProtocolCapabilities scpExpected{
         .implemented = true,
@@ -1898,10 +1942,6 @@ OPENSCP_TEST(test_protocol_helpers, t) {
                         &openscp::ProtocolCapabilities::can_read_metadata},
         CapabilityField{"can_set_permissions",
                         &openscp::ProtocolCapabilities::can_set_permissions},
-        CapabilityField{"can_set_ownership",
-                        &openscp::ProtocolCapabilities::can_set_ownership},
-        CapabilityField{"can_set_timestamps",
-                        &openscp::ProtocolCapabilities::can_set_timestamps},
         CapabilityField{"can_checksum",
                         &openscp::ProtocolCapabilities::can_checksum},
         CapabilityField{"supports_proxy",
@@ -1910,9 +1950,6 @@ OPENSCP_TEST(test_protocol_helpers, t) {
                         &openscp::ProtocolCapabilities::supports_jump_host},
         CapabilityField{"supports_known_hosts",
                         &openscp::ProtocolCapabilities::supports_known_hosts},
-        CapabilityField{
-            "supports_transfer_integrity",
-            &openscp::ProtocolCapabilities::supports_transfer_integrity},
     };
     for (const auto &testCase : capabilityCases) {
         const auto actual = openscp::capabilitiesForProtocol(testCase.input);
@@ -2381,14 +2418,13 @@ OPENSCP_TEST(test_mock_capabilities_match_implemented_operations, t) {
 
     t.check(caps.implemented && caps.can_list && caps.can_stat &&
                 caps.can_mkdir && caps.can_delete && caps.can_rename &&
-                caps.can_read_metadata && caps.can_set_permissions &&
-                caps.can_set_ownership && caps.can_set_timestamps,
+                caps.can_read_metadata && caps.can_set_permissions,
             "mock should advertise its in-memory filesystem operations");
     t.check(!caps.can_upload && !caps.can_download && !caps.can_resume_upload &&
                 !caps.can_resume_download && !caps.can_checksum,
             "mock should not advertise unimplemented transfer operations");
     t.check(!caps.supports_proxy && !caps.supports_jump_host &&
-                !caps.supports_known_hosts && !caps.supports_transfer_integrity,
+                !caps.supports_known_hosts,
             "mock should not advertise real transport features");
 }
 
@@ -2463,18 +2499,8 @@ OPENSCP_TEST(test_mock_filesystem_crud_and_metadata, t) {
             "stat should return configured file metadata");
 
     t.check(c.chmod("/workspace/report.txt", 0600, err) &&
-                c.chown("/workspace/report.txt", 1000, 1001, err) &&
-                c.setTimes("/workspace/report.txt", 200, 300, err),
-            "metadata mutations should succeed for existing entries");
-    t.check(c.stat("/workspace/report.txt", info, err) && info.mode == 0600 &&
-                info.uid == 1000 && info.gid == 1001 && info.mtime == 300,
-            "metadata mutations should persist in the mock filesystem");
-    constexpr auto kUnchanged = static_cast<std::uint32_t>(-1);
-    t.check(c.chown("/workspace/report.txt", 1002, kUnchanged, err) &&
-                c.chown("/workspace/report.txt", kUnchanged, 1003, err) &&
-                c.stat("/workspace/report.txt", info, err) &&
-                info.uid == 1002 && info.gid == 1003,
-            "chown with an unchanged id should keep that id");
+                c.stat("/workspace/report.txt", info, err) && info.mode == 0600,
+            "chmod should persist in the mock filesystem");
 
     t.check(c.mkdir("/workspace/archive", err, 0700),
             "mkdir should create a directory in the mock filesystem");
@@ -2756,7 +2782,7 @@ OPENSCP_TEST(test_shared_libssh2_error_classification, t) {
             "shared libssh2 errors should mark uncertain mutations");
 
     const openscp::RemoteError local = openscp::libssh2detail::classifyFailure(
-        "Could not finalize local .part file", nullptr);
+        "Could not finalize local partial file", nullptr);
     t.check(local.kind == openscp::RemoteErrorKind::LocalIo ||
                 local.kind == openscp::RemoteErrorKind::InsufficientSpace,
             "shared libssh2 errors should classify local file failures");
@@ -2803,36 +2829,49 @@ OPENSCP_TEST(test_libssh2_recent_remote_modification, t) {
 }
 
 OPENSCP_TEST(test_partial_names_fit_the_name_limit, t) {
+    // Other programs, such as Transmission, keep an unfinished file as
+    // "report.pdf.part", which transferring "report.pdf" there used to
+    // replace. Nextcloud also refuses names that end in ".part".
     t.check(openscp::partialPathFor("/remote/report.pdf") ==
-                "/remote/report.pdf.part",
-            "a short name should just take the suffix");
-    const std::string fits(250, 'a');
-    t.check(openscp::partialPathFor("/dir/" + fits) == "/dir/" + fits + ".part",
+                "/remote/report.pdf.openscp-part",
+            "a partial file should have a name that only OpenSCP uses");
+    const std::string fits(242, 'a');
+    t.check(openscp::partialPathFor("/dir/" + fits) ==
+                "/dir/" + fits + ".openscp-part",
             "a name with room for the suffix should keep it all");
 
-    // A name of 251 to 255 bytes has no room for ".part".
-    const std::string tooLong(251, 'a');
+    // A name of 243 to 255 bytes has no room for the suffix.
+    const std::string tooLong(243, 'a');
     const std::string partial = openscp::partialPathFor("/dir/" + tooLong);
     const std::string partialName = partial.substr(std::string("/dir/").size());
     t.check(partial.rfind("/dir/", 0) == 0 && partialName.size() == 255 &&
-                partialName.rfind(std::string(233, 'a') + "~", 0) == 0 &&
-                partialName.ends_with(".part"),
+                partialName.rfind(std::string(225, 'a') + "~", 0) == 0 &&
+                partialName.ends_with(".openscp-part"),
             "a long name should keep its start and fit, got: " + partialName);
     t.check(openscp::partialPathFor("/dir/" + tooLong) == partial,
             "a name should always get the same partial file");
-    t.check(openscp::partialPathFor("/dir/" + std::string(250, 'a') + "b") !=
+    t.check(openscp::partialPathFor("/dir/" + std::string(242, 'a') + "b") !=
                 partial,
             "two long names should not share a partial file");
 
-    // 85 characters of three bytes: 255 bytes, cut between characters.
+    // 63 characters of four bytes: 252 bytes, cut between characters.
     std::string wide;
-    for (int character = 0; character < 85; ++character)
-        wide += "\xe6\x96\x87";
+    for (int character = 0; character < 63; ++character)
+        wide += "\xf0\x9f\x93\x84";
     const std::string widePartial = openscp::partialPathFor(wide);
-    t.check(widePartial.size() == 231 + 1 + 16 + 5 &&
-                widePartial.compare(0, 231, wide, 0, 231) == 0 &&
-                widePartial[231] == '~',
+    t.check(widePartial.size() == 224 + 1 + 16 + 13 &&
+                widePartial.compare(0, 224, wide, 0, 224) == 0 &&
+                widePartial[224] == '~',
             "a long name should be cut between its characters");
+
+    using openscp::Protocol;
+    using openscp::ScpTransferMode;
+    using openscp::uploadPartialSuffix;
+    t.check(uploadPartialSuffix(Protocol::Scp, ScpTransferMode::ScpOnly) ==
+                    "" &&
+                uploadPartialSuffix(Protocol::Scp, ScpTransferMode::Auto) ==
+                    openscp::kPartialSuffix,
+            "only classic SCP should upload without a partial file");
 }
 
 OPENSCP_TEST(test_harness_names_the_failing_case, t) {
@@ -3326,6 +3365,25 @@ OPENSCP_TEST(test_known_hosts_entries_of_a_bracketed_ipv6_site, t) {
         "only the key of that port should go");
     std::error_code ec;
     fs::remove(khPath, ec);
+    fs::remove_all(khPath.parent_path(), ec);
+}
+
+// OpenSSH saves host names in lower case and OpenSCP used to save them as
+// typed. A name not found passes for a new host, whose key may be another one.
+OPENSCP_TEST(test_known_hosts_entries_match_any_case_of_the_site, t) {
+    const std::string key =
+        "AAAAC3NzaC1lZDI1NTE5AAAAILZlz+tnMZZGpyX4/qwU9iIfMHkUqPnwGwGZRuQQ3v1d";
+    const fs::path khPath = makeTempFilePath("openscp-knownhosts-case");
+    {
+        std::ofstream out(khPath, std::ios::binary | std::ios::trunc);
+        out << "openssh.example ssh-ed25519 " << key << "\n"
+            << "[Typed.Example]:2222 ssh-ed25519 " << key << "\n";
+    }
+    t.check(openscp::HasKnownHostEntry(khPath.string(), "OpenSSH.example", 22),
+            "a name saved by OpenSSH should be found");
+    t.check(openscp::HasKnownHostEntry(khPath.string(), "Typed.Example", 2222),
+            "a name saved as typed should be found");
+    std::error_code ec;
     fs::remove_all(khPath.parent_path(), ec);
 }
 

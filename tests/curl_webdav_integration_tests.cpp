@@ -69,7 +69,7 @@ void checkCollectionsSurviveMutations(openscp::RemoteClient &client,
                          openscp::RemoteErrorKind::Conflict),
                "WebDAV: an upload should not replace a collection");
     error.clear();
-    (void)client.removeFile(folder + ".part", error);
+    (void)client.removeFile(openscp::partialPathFor(folder), error);
     error.clear();
     test.check(failsWith(client.rename(sibling, folder, error, true),
                          openscp::RemoteErrorKind::Conflict),

@@ -28,8 +28,10 @@ Disconnect pointing devices while checking these paths:
    file panels only for keyboard traversal, and disappear when focus leaves or
    the mouse is used. `Shift+Esc` must reveal the current focus without moving
    it, while `Esc` and other non-traversal keys must not reveal a hidden focus
-   indicator. Enabled actions in the main, left, and right toolbars must all
-   participate in the traversal and respond to both `Space` and `Enter`.
+   indicator. Enabled actions in the two bars at the top and in the left and
+   right toolbars must all participate in the traversal and respond to both
+   `Space` and `Enter`. The commands of the second bar must say which panel they
+   act on.
 2. In a path field, use `Left`, `Right`, `Home`, and `End` to select a segment.
    Press `Space` or `Enter`; a parent must navigate to that folder and the
    current segment must open path entry.
@@ -40,9 +42,18 @@ Disconnect pointing devices while checking these paths:
    `Shift+F10` and invoke an action without using the pointer.
 5. Trigger the drag-preparation overlay. Focus must move to **Cancel**, `Esc`
    must cancel it, and focus must return to the file view when it closes.
-6. Connected to a server, open a remote folder with `Enter` and refresh with
+6. Choose a saved site in the right panel with the arrow keys and connect to it
+   with `Enter`. The files of the server must have the focus once they are
+   listed; after a failed connection, the list of sites must have it again.
+7. Connected to a server, open a remote folder with `Enter` and refresh with
    the keyboard. No other control, such as **Disconnect**, may take the focus
    while the folder lists, and the remote panel must have it again afterwards.
+8. While a file is transferred, press `Shift+Tab` from **Disconnect** to reach
+   the buttons of its row under the panels. Each one must say which file it acts
+   on. Cancel it: once its row is gone, the panel in use must have the focus.
+9. Ask to delete a file. The question must start on **Cancel**, which `Enter`
+   and `Esc` choose, and its other button must name the deletion. Upload a file
+   that the server already has: that question must start on **Skip**.
 
 ## Screen-reader matrix
 

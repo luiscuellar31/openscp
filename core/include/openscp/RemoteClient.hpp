@@ -76,13 +76,6 @@ class RemoteClient {
     virtual bool chmod(const std::string &remote_path, std::uint32_t mode,
                        std::string &err) = 0;
 
-    // A uid or gid of (uint32_t)-1 leaves that id unchanged.
-    virtual bool chown(const std::string &remote_path, std::uint32_t uid,
-                       std::uint32_t gid, std::string &err) = 0;
-
-    virtual bool setTimes(const std::string &remote_path, std::uint64_t atime,
-                          std::uint64_t mtime, std::string &err) = 0;
-
     virtual bool mkdir(const std::string &remote_dir, std::string &err,
                        unsigned int mode = 0755) = 0;
 
@@ -90,6 +83,24 @@ class RemoteClient {
                             std::string &err) = 0;
 
     virtual bool removeDir(const std::string &remote_dir, std::string &err) = 0;
+
+    // Whether a path is a link, for servers that list a link as the folder
+    // behind it. Returns false with an empty err when it is not, or when the
+    // server does not tell, as WebDAV never does.
+    virtual bool isLink(const std::string &remote_path, std::string &err) {
+        (void)remote_path;
+        err.clear();
+        return false;
+    }
+
+    // Deletes a link and never what it leads to, for servers that list a link
+    // as the folder behind it. An empty folder may go too. Returns false with
+    // an empty err for anything else, and by default, as WebDAV cannot tell.
+    virtual bool removeLink(const std::string &remote_path, std::string &err) {
+        (void)remote_path;
+        err.clear();
+        return false;
+    }
 
     virtual bool rename(const std::string &from, const std::string &to,
                         std::string &err, bool overwrite = false) = 0;

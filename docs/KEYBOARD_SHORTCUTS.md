@@ -12,8 +12,8 @@ on the keyboard configuration.
 
 | Action | Linux and Windows | macOS | Notes |
 | --- | --- | --- | --- |
-| Search in the current panel | `Ctrl+F` | `Cmd+F` | Searches the remote panel by default while connected; otherwise it searches the left panel. |
-| Enter or choose a directory | `Ctrl+L` or `Ctrl+O` | `Ctrl+L`, `Cmd+L`, or `Cmd+O` | Opens the directory dialog for the current panel. |
+| Search in the current panel | `Ctrl+F` | `Cmd+F` | Searches the panel used last, whose header is in color. |
+| Go to a folder | `Ctrl+L` or `Ctrl+O` | `Ctrl+L`, `Cmd+L`, or `Cmd+O` | Opens the **Go to folder** dialog for the current panel. |
 | Show transfers | `F12` | `F12` | This default can be changed in Settings → Shortcuts. |
 | Show navigation history | `Ctrl+Shift+H` | `Ctrl+Shift+H` | This default can be changed in Settings → Shortcuts. |
 | Enter or leave full screen | `F11` | `Ctrl+Cmd+F` | Uses the standard shortcut for the platform. |
@@ -42,17 +42,24 @@ The following shortcuts act on the file list that currently has focus:
 
 ## Working with paths
 
-The path bar keeps the complete current path visible in a conventional field.
-Click the name of any parent directory to go back to it. From the keyboard,
-focus the field with `Tab`, choose a segment with `Left`, `Right`, `Home`, or
-`End`, and activate it with `Space` or `Enter`. Activating the current directory
-opens the **Open Directory** dialog.
+The path bar shows the current path in a conventional field, with an ellipsis at
+each end that a long path does not fit in. On this computer, **Home** stands for
+your home folder, and copying the whole text gives the complete path.
+Click the name of any folder of the path to go back to it. From the keyboard,
+focus the field with `Tab`, choose a folder with `Left`, `Right`, `Home`, or
+`End`, and open it with `Space` or `Enter`. On the current folder they open the
+**Go to folder** dialog. The star at the end of the field adds the current
+folder to the favorites, or removes it; from the keyboard, the same entry is in
+the panel's menu, which **More actions** at the end of its toolbar opens.
 
-`Tab` and `Shift+Tab` also move through every enabled action in the main, left,
-and right toolbars and through both file panels. The first traversal after the
-main window opens starts at **Connect**. A system-colored outline identifies the
-focused action or panel only while navigating with the keyboard. Press `Space`
-or `Enter` to activate a toolbar action.
+`Tab` and `Shift+Tab` also move through every enabled action of the two bars at
+the top and of each panel's toolbar, and through both file panels. The first
+traversal after the main window opens starts at **Connect**. A system-colored
+outline identifies the focused action or panel only while navigating with the
+keyboard. Press `Space` or `Enter` to activate a toolbar action. In the list of
+saved sites, the arrow keys choose one and `Space` or `Enter` connects to it.
+The buttons of the transfers under the panels come last, so `Shift+Tab` from
+**Connect** or **Disconnect** gets to them.
 
 From that dialog you can type or paste a path, return to a recent location, or
 open one of the favorites saved for the current local panel or remote session.

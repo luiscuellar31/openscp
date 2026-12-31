@@ -8,6 +8,7 @@
 #include <QString>
 
 #include <optional>
+#include <string_view>
 
 enum class TransferOperation { Copy, Move };
 enum class TransferPostAction { None, DeleteSource };
@@ -42,8 +43,14 @@ struct TransferTask {
     quint64 dependsOnTaskId = 0;
     bool waitsForBatch = false;
     QString sessionKey;
+    // For a deletion, the outermost folder that goes with it, or the entry
+    // itself.
     QString src;
     QString dst;
+    // What an upload's session adds to the name of its partial file, empty if
+    // it writes the destination itself. A task restored before its site
+    // connects still needs it, to remove its own file and no other.
+    QString partialSuffix;
     bool resumeHint = false;
     int speedLimitKBps = 0;
     int progress = 0;
@@ -64,7 +71,6 @@ struct TransferTask {
     // Process-local proof for a completed upload. Restored cleanup fails
     // closed because filesystem identities can be reused after a restart.
     std::optional<openscp::localfiles::LocalFileIdentity> localSourceIdentity;
-    bool restored = false;
     bool commitUncertain = false;
     bool skippedByFailedDependency = false;
 
@@ -111,13 +117,15 @@ isTerminalTransferStatus(TransferTask::Status status) {
 }
 
 // The partial file a transfer to `destination` writes, as the core names it.
-[[nodiscard]] inline QString partialPathFor(const QString &destination) {
+[[nodiscard]] inline QString
+partialPathFor(const QString &destination,
+               std::string_view suffix = openscp::kPartialSuffix) {
     return QString::fromStdString(
-        openscp::partialPathFor(destination.toStdString()));
+        openscp::partialPathFor(destination.toStdString(), suffix));
 }
 
 // Only an upload or download that has not finished its transfer can have left
-// "<destination>.part" behind.
+// its partial file behind.
 [[nodiscard]] inline bool mayHavePartialData(const TransferTask &task) {
     using Status = TransferTask::Status;
     return (task.type == TransferTask::Type::Upload ||

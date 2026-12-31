@@ -132,7 +132,6 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("About OpenSCP"));
 
     auto *root = new QVBoxLayout(this);
-    root->setContentsMargins(12, 12, 12, 12);
     root->setSpacing(10);
 
     auto *topRow = new QHBoxLayout();
@@ -202,6 +201,8 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     auto *actionsRow = new QHBoxLayout();
     auto *creditsButton = new QPushButton(tr("Credits…"), this);
     creditsButton->setObjectName(QStringLiteral("aboutCreditsButton"));
+    // Focused first, it would take Enter from Close.
+    creditsButton->setAutoDefault(false);
     connect(
         creditsButton, &QPushButton::clicked, this,
         [this, creditsBaseUrl, creditSections, licensesDir] {
@@ -210,7 +211,6 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
             creditsDialog.setWindowTitle(tr("Credits"));
 
             auto *creditsLayout = new QVBoxLayout(&creditsDialog);
-            creditsLayout->setContentsMargins(12, 12, 12, 12);
             creditsLayout->setSpacing(10);
 
             auto *splitter = new QSplitter(Qt::Horizontal, &creditsDialog);
@@ -251,7 +251,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
             auto *buttons =
                 new QDialogButtonBox(QDialogButtonBox::Close, &creditsDialog);
             auto *openLicensesButton = buttons->addButton(
-                tr("Open Licenses Folder"), QDialogButtonBox::ActionRole);
+                tr("Open licenses folder"), QDialogButtonBox::ActionRole);
             openLicensesButton->setEnabled(!licensesDir.isEmpty());
             openLicensesButton->setToolTip(
                 licensesDir.isEmpty()
@@ -280,6 +280,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
                     });
             connect(buttons, &QDialogButtonBox::rejected, &creditsDialog,
                     &QDialog::reject);
+            creditsLayout->addSpacing(10);
             creditsLayout->addWidget(buttons);
 
             componentList->setCurrentRow(0);
@@ -292,6 +293,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     actionsRow->addWidget(creditsButton);
 
     auto *copyDiagnosticsBtn = new QPushButton(tr("Copy diagnostics"), this);
+    copyDiagnosticsBtn->setAutoDefault(false);
     copyDiagnosticsBtn->setToolTip(
         tr("Copy version and environment details for support."));
     connect(copyDiagnosticsBtn, &QPushButton::clicked, this, [this] {
@@ -320,10 +322,13 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     root->addWidget(report);
 
     auto *btns = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    btns->button(QDialogButtonBox::Close)->setDefault(true);
     connect(btns, &QDialogButtonBox::rejected, this, &AboutDialog::reject);
     connect(btns, &QDialogButtonBox::accepted, this, &AboutDialog::accept);
+    root->addSpacing(10);
     root->addWidget(btns);
 
-    setMinimumSize(QSize(440, 260).expandedTo(minimumSizeHint()));
-    resize(QSize(460, 270).expandedTo(minimumSize()));
+    // As tall as its content: a fixed height left a gap under the author.
+    setMinimumSize(QSize(440, 0).expandedTo(minimumSizeHint()));
+    resize(QSize(460, 0).expandedTo(minimumSize()));
 }

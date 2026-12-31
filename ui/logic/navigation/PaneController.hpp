@@ -25,7 +25,6 @@ class PaneController final : public QObject {
         QTreeView *view = nullptr;
         RemoteModel *remoteModel = nullptr;
         RemoteOperationController *remoteOperations = nullptr;
-        QString panelLabel;
         QString localBasePath;
         bool isRemote = false;
         bool includeHidden = false;
@@ -38,10 +37,18 @@ class PaneController final : public QObject {
     void search(const SearchContext &context);
     void cancelSearches();
 
-    static QRegularExpression compileSearchPattern(const QString &pattern,
-                                                   QString *error = nullptr);
+    // Matches the names that have this text, or that fit its wildcards or the
+    // regular expression that it is.
+    static QRegularExpression compileSearchPattern(const QString &pattern);
 
     private:
+    void searchLocalSubfolders(const SearchContext &context,
+                               const QString &folder,
+                               const QRegularExpression &expression);
+    void searchRemoteSubfolders(const SearchContext &context,
+                                const QString &folder,
+                                const QRegularExpression &expression);
+
     QSet<LocalTreeDiscovery *> localSearches_;
 };
 

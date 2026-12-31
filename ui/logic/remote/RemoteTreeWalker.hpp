@@ -8,18 +8,21 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <stop_token>
 #include <string>
 
 class RemoteTreeWalker {
     public:
     // Opens another connection to the walked session, or returns null with
-    // an error. Called from helper threads.
+    // an error. Called from helper threads, and stopped when the walk ends.
     using ConnectionFactory =
-        std::function<std::unique_ptr<openscp::RemoteClient>(std::string &)>;
+        std::function<std::unique_ptr<openscp::RemoteClient>(std::stop_token,
+                                                             std::string &)>;
 
     enum class Control {
         Continue,
-        SkipChildren,
+        // From onEnterDirectory, leaves that directory out.
+        SkipDirectory,
         Abort,
     };
 
@@ -31,6 +34,10 @@ class RemoteTreeWalker {
     struct Options {
         bool includeHidden = true;
         bool skipSymlinks = true;
+        // Asks about each folder, the root too, before entering it, and skips
+        // those that are a link. For walks that change what they find, as
+        // nobody chose what such a link leads to.
+        bool skipLinksShownAsFolders = false;
         int maxDepth = 32;
         DepthPolicy depthPolicy = DepthPolicy::StopBeforeLimit;
 
@@ -67,7 +74,6 @@ class RemoteTreeWalker {
         bool completed = false;
         bool canceled = false;
         bool aborted = false;
-        bool rootListed = false;
         Statistics statistics;
     };
 

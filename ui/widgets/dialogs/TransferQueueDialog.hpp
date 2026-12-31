@@ -10,7 +10,6 @@ class QLabel;
 class QPushButton;
 class QTableView;
 class QButtonGroup;
-class QToolButton;
 class QComboBox;
 class QAction;
 class QParallelAnimationGroup;
@@ -28,6 +27,9 @@ class TransferQueueDialog : public QDialog {
 
     public slots:
     void reject() override;
+
+    protected:
+    void closeEvent(QCloseEvent *event) override;
 
     private slots:
     void refresh();            // refresh table from manager
@@ -76,6 +78,7 @@ class TransferQueueDialog : public QDialog {
     QVector<quint64> selectedTaskIds() const;
     void loadUiState();
     void saveUiState() const;
+    void showAutoClearRule();
     void buildQueueOptionsDialog();
     void startWindowTransition(WindowTransition transition);
     void stopWindowTransition();
@@ -85,36 +88,30 @@ class TransferQueueDialog : public QDialog {
     TransferTaskTableModel *model_ =
         nullptr; // task model (taskId-based updates)
     TransferTaskFilterProxyModel *proxy_ = nullptr; // status filter proxy
-    QLabel *badgeTotal_ = nullptr;
-    QLabel *badgeActive_ = nullptr;
     QLabel *badgeRunning_ = nullptr;
     QLabel *badgePaused_ = nullptr;
-    QLabel *badgeErrors_ = nullptr;
-    QLabel *badgeCompleted_ = nullptr;
-    QLabel *badgeCanceled_ = nullptr;
     QLabel *badgeParallel_ = nullptr;
     QLabel *badgeLimit_ = nullptr;
     QLabel *emptyStateLabel_ = nullptr;
-    QPushButton *pauseBtn_ = nullptr;     // global pause
-    QPushButton *resumeBtn_ = nullptr;    // global resume
-    QPushButton *retryBtn_ = nullptr;     // retry
+    QAction *pauseAllAction_ = nullptr;   // global pause
+    QAction *resumeAllAction_ = nullptr;  // global resume
+    QAction *retryAction_ = nullptr;      // retry
     QPushButton *closeBtn_ = nullptr;     // close dialog
     QPushButton *pauseSelBtn_ = nullptr;  // pause selected
     QPushButton *resumeSelBtn_ = nullptr; // resume selected
     QPushButton *limitSelBtn_ = nullptr;  // limit selected
     QPushButton *stopSelBtn_ = nullptr;   // cancel selected
-    QPushButton *stopAllBtn_ = nullptr;   // cancel all
-    QPushButton *clearMenuBtn_ = nullptr;
+    QAction *cancelAllAction_ = nullptr;  // cancel all
     QAction *clearCompletedAction_ = nullptr;
     QAction *clearFailedAction_ = nullptr;
     QDialog *queueOptionsDialog_ = nullptr;
     class QSpinBox *speedSpin_ = nullptr; // global limit value
     QButtonGroup *filterGroup_ = nullptr;
-    QToolButton *filterAllBtn_ = nullptr;
-    QToolButton *filterActiveBtn_ = nullptr;
-    QToolButton *filterErrorsBtn_ = nullptr;
-    QToolButton *filterCompletedBtn_ = nullptr;
-    QToolButton *filterCanceledBtn_ = nullptr;
+    QPushButton *filterAllBtn_ = nullptr;
+    QPushButton *filterActiveBtn_ = nullptr;
+    QPushButton *filterErrorsBtn_ = nullptr;
+    QPushButton *filterCompletedBtn_ = nullptr;
+    QPushButton *filterCanceledBtn_ = nullptr;
     QComboBox *autoClearModeCombo_ = nullptr;
     class QSpinBox *autoClearMinutesSpin_ = nullptr;
     bool suppressAutoClearSignal_ = false;

@@ -16,6 +16,7 @@ die() { printf "\033[1;31m[err ]\033[0m %s\n" "$*"; exit 1; }
 
 source "${REPO_DIR}/scripts/lib/macos/qt-host-tools.sh"
 source "${REPO_DIR}/scripts/lib/version.sh"
+source "${REPO_DIR}/scripts/lib/cmake-build.sh"
 
 usage() {
   cat <<'EOF'
@@ -26,7 +27,7 @@ Options:
   --clean           Remove build directory before configuring
   --werror          Treat first-party compiler warnings as errors
   --build-dir <p>   Custom build directory (default: build-ci-local)
-  -j, --jobs <n>    Parallel build jobs
+  -j, --jobs <n>    Parallel build jobs (default: the CPU count)
   -h, --help        Show help
 
 Env vars:
@@ -129,6 +130,7 @@ configure_project() {
   cmake_args=(
     -S "$REPO_DIR"
     -B "$BUILD_DIR"
+    -DCMAKE_BUILD_TYPE=Release
     -DOPENSCP_BUILD_TESTS=ON
     "-DOPENSCP_WERROR=${WERROR}"
   )
@@ -153,7 +155,6 @@ configure_project() {
     fi
     setup_qt_host_wrappers_if_needed "$effective_qt_prefix" "$BUILD_DIR" 0 warn
     if [[ -n "$QT_HOST_WRAP_DIR" ]]; then
-      cmake_args+=("-DCMAKE_AUTOUIC_EXECUTABLE=${QT_HOST_WRAP_DIR}/uic")
       cmake_args+=("-DCMAKE_AUTORCC_EXECUTABLE=${QT_HOST_WRAP_DIR}/rcc")
       cmake_args+=("-DCMAKE_AUTOMOC_EXECUTABLE=${QT_HOST_WRAP_DIR}/moc")
       cmake_args+=("-DOPENSCP_QT_HOST_TOOLS_DIR=${QT_HOST_WRAP_DIR}")
@@ -166,12 +167,7 @@ configure_project() {
 
 build_targets() {
   local -a build_args
-  build_args=(--build "$BUILD_DIR")
-  if [[ -n "$JOBS" ]]; then
-    build_args+=(--parallel "$JOBS")
-  else
-    build_args+=(--parallel)
-  fi
+  build_args=(--build "$BUILD_DIR" --parallel "$(build_jobs)")
 
   log "Building all configured test targets"
   cmake "${build_args[@]}" --target openscp_test_binaries

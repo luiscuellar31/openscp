@@ -24,27 +24,25 @@ void BandwidthLimiter::setLimitKBps(int limitKBps) {
 
 std::size_t BandwidthLimiter::queuedWaiters() const {
     std::lock_guard lock(mutex_);
-    return waiters_.size();
+    return waiterIds_.size();
 }
 
 void BandwidthLimiter::removeWaiterLocked(std::uint64_t waiterId) {
-    const auto position = std::find_if(
-        waiters_.begin(), waiters_.end(),
-        [waiterId](const Waiter &w) noexcept { return w.id == waiterId; });
-    if (position != waiters_.end()) {
-        waiters_.erase(position);
+    const auto position =
+        std::find(waiterIds_.begin(), waiterIds_.end(), waiterId);
+    if (position != waiterIds_.end()) {
+        waiterIds_.erase(position);
         changed_.notify_all();
     }
 }
 
-bool BandwidthLimiter::acquire(
-    std::uint64_t taskId, std::uint64_t bytes,
-    const std::function<bool(std::uint64_t)> &shouldCancel) {
+bool BandwidthLimiter::acquire(std::uint64_t bytes,
+                               const std::function<bool()> &shouldCancel) {
     std::uint64_t remainingBytes = bytes;
     while (remainingBytes > 0) {
         const int initialLimit = limitKBps_.load();
         if (initialLimit <= 0)
-            return !shouldCancel || !shouldCancel(taskId);
+            return !shouldCancel || !shouldCancel();
 
         const std::uint64_t burstBytes = std::max<std::uint64_t>(
             1, static_cast<std::uint64_t>(initialLimit * kBytesPerKiB *
@@ -54,7 +52,7 @@ bool BandwidthLimiter::acquire(
 
         std::unique_lock lock(mutex_);
         const std::uint64_t waiterId = ++nextWaiterId_;
-        waiters_.push_back(Waiter{waiterId, taskId, chunkBytes});
+        waiterIds_.push_back(waiterId);
 
         struct WaiterScopeGuard {
             BandwidthLimiter &limiter;
@@ -83,7 +81,7 @@ bool BandwidthLimiter::acquire(
         } guard(*this, lock, waiterId);
 
         while (true) {
-            if (shouldCancel && shouldCancel(taskId)) {
+            if (shouldCancel && shouldCancel()) {
                 return false;
             }
             const int currentLimit = limitKBps_.load();
@@ -111,10 +109,10 @@ bool BandwidthLimiter::acquire(
                                                        kBytesPerKiB);
             lastRefill_ = now;
 
-            if (!waiters_.empty() && waiters_.front().id == waiterId &&
+            if (!waiterIds_.empty() && waiterIds_.front() == waiterId &&
                 tokens_ >= double(chunkBytes)) {
                 tokens_ -= double(chunkBytes);
-                waiters_.pop_front();
+                waiterIds_.pop_front();
                 guard.granted = true;
                 changed_.notify_all();
                 break;

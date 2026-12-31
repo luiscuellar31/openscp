@@ -1,6 +1,7 @@
 // Shared internal helpers for libcurl-based backends (FTP/WebDAV).
 #include "CurlBackendCommon.hpp"
 
+#include "common/AsciiText.hpp"
 #include "common/UniqueFile.hpp"
 #include "openscp/RemotePath.hpp"
 #include "openscp/SafeLocalFile.hpp"
@@ -12,7 +13,6 @@
 #include <openssl/x509.h>
 
 #include <algorithm>
-#include <cctype>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -29,6 +29,7 @@
 
 #include <windows.h>
 #else
+#include <sys/socket.h>
 #include <unistd.h>
 #endif
 
@@ -134,8 +135,22 @@ bool ensureCurlInitialized(std::string &err) {
 }
 
 CurlEasySession::~CurlEasySession() {
-    if (handle_)
-        curl_easy_cleanup(handle_);
+    if (!handle_)
+        return;
+    // Before libcurl 8.24, closing an FTP connection sends QUIT and waits for
+    // its answer, up to 30 seconds when the server has gone silent. Without the
+    // reading side, it only sends it.
+    curl_socket_t socket = CURL_SOCKET_BAD;
+    if (curl_easy_getinfo(handle_, CURLINFO_ACTIVESOCKET, &socket) ==
+            CURLE_OK &&
+        socket != CURL_SOCKET_BAD) {
+#ifdef _WIN32
+        (void)::shutdown(socket, SD_RECEIVE);
+#else
+        (void)::shutdown(socket, SHUT_RD);
+#endif
+    }
+    curl_easy_cleanup(handle_);
 }
 
 bool CurlEasySession::initialize(std::string &err) {
@@ -149,11 +164,6 @@ bool CurlEasySession::initialize(std::string &err) {
         return false;
     }
     return true;
-}
-
-void CurlEasySession::reset() noexcept {
-    if (handle_)
-        curl_easy_reset(handle_);
 }
 
 CurlClientState::Operation::Operation(CurlClientState &owner)
@@ -301,12 +311,11 @@ bool rejectInterrupted(const std::atomic<bool> *interrupted, std::string &err,
 }
 
 std::string trimAscii(std::string value) {
-    auto isWs = [](unsigned char c) { return std::isspace(c) != 0; };
     std::size_t first = 0;
     std::size_t last = value.size();
-    while (first < last && isWs(static_cast<unsigned char>(value[first])))
+    while (first < last && ascii::isSpace(value[first]))
         ++first;
-    while (last > first && isWs(static_cast<unsigned char>(value[last - 1])))
+    while (last > first && ascii::isSpace(value[last - 1]))
         --last;
     // Shift the retained content once, after scanning the bounds in O(L).
     value.resize(last);
@@ -315,10 +324,7 @@ std::string trimAscii(std::string value) {
 }
 
 std::string toLowerAscii(std::string value) {
-    std::transform(value.begin(), value.end(), value.begin(),
-                   [](unsigned char c) -> char {
-                       return static_cast<char>(std::tolower(c));
-                   });
+    std::transform(value.begin(), value.end(), value.begin(), ascii::toLower);
     return value;
 }
 
@@ -348,7 +354,7 @@ bool validateUrlHost(const std::string &host, const char *fieldLabel,
     }
 
     const auto forbiddenAuthorityCharacter = [](const unsigned char ch) {
-        return ch < 0x20 || ch == 0x7f || std::isspace(ch) != 0 || ch == '/' ||
+        return ch < 0x20 || ch == 0x7f || ch == ' ' || ch == '/' ||
                ch == '\\' || ch == '@' || ch == '?' || ch == '#';
     };
     if (std::any_of(host.begin(), host.end(), forbiddenAuthorityCharacter)) {
@@ -414,20 +420,9 @@ bool validateRemotePath(const std::string &path, const char *backendLabel,
     return true;
 }
 
-std::string ftpCommandPath(const std::string &loginRoot,
-                           const std::string &logicalPath) {
-    std::string root = normalizeRemotePath(loginRoot);
-    std::string logical = normalizeRemotePath(logicalPath);
-    if (root == "/")
-        return logical;
-    if (logical == "/")
-        return root;
-    return root + logical;
-}
-
-std::string webDavServerPath(std::string_view basePath,
-                             std::string_view logicalPath) {
-    std::string base = normalizeRemotePath(basePath);
+std::string serverPathBelow(std::string_view root,
+                            std::string_view logicalPath) {
+    std::string base = normalizeRemotePath(root);
     std::string logical = normalizeRemotePath(logicalPath);
     if (base == "/")
         return logical;
@@ -510,8 +505,8 @@ std::string encodeUrlPath(const std::string &path) {
     out.reserve(path.size());
     for (const char character : path) {
         const auto c = static_cast<unsigned char>(character);
-        const bool unreserved = std::isalnum(c) != 0 || c == '-' || c == '.' ||
-                                c == '_' || c == '~' || c == '/';
+        const bool unreserved = ascii::isAlphanumeric(character) || c == '-' ||
+                                c == '.' || c == '_' || c == '~' || c == '/';
         if (unreserved) {
             out.push_back(static_cast<char>(c));
         } else {
@@ -708,7 +703,8 @@ bool configureBaseCurlHandle(CURL *curl, const char *backendLabel,
     if (curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L) != CURLE_OK ||
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 15L) != CURLE_OK ||
         curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L) != CURLE_OK ||
-        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 60L) != CURLE_OK) {
+        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME,
+                         static_cast<long>(kStallLimit.count())) != CURLE_OK) {
         err = std::string("Could not configure ") + backendLabel +
               " client timeouts.";
         return false;
@@ -1210,6 +1206,10 @@ performCurlTransfer(CURL *curl, TransferProgressContext &progressContext,
         result.curlCode = CURLE_ABORTED_BY_CALLBACK;
         return result;
     }
+    if (progressContext.timedOut) {
+        result.curlCode = CURLE_OPERATION_TIMEDOUT;
+        detail.clear();
+    }
     if (result.curlCode != CURLE_OK) {
         result.failure = CurlTransferFailure::Transport;
         err = std::string(operationLabel) +
@@ -1403,6 +1403,17 @@ int transferProgressCallback(void *userdata, curl_off_t dltotal,
             return 1;
         if (!ctx->payloadComplete && ctx->shouldCancel && ctx->shouldCancel())
             return 1;
+        if (ctx->replyLimit.count() > 0) {
+            const auto now = std::chrono::steady_clock::now();
+            if (doneRaw != ctx->lastDone) {
+                ctx->lastDone = doneRaw;
+                ctx->lastAdvance = now;
+            } else if (now - ctx->lastAdvance >=
+                       (ctx->payloadComplete ? ctx->replyLimit : kStallLimit)) {
+                ctx->timedOut = true;
+                return 1;
+            }
+        }
         if (!ctx->progressCb)
             return 0;
 
@@ -1410,7 +1421,10 @@ int transferProgressCallback(void *userdata, curl_off_t dltotal,
             totalRaw > 0 ? static_cast<std::size_t>(totalRaw) : 0u;
         const std::size_t done =
             doneRaw > 0 ? static_cast<std::size_t>(doneRaw) : 0u;
+        const auto callStart = std::chrono::steady_clock::now();
         ctx->progressCb(done, total);
+        // The speed limit waits inside that call, while nothing can advance.
+        ctx->lastAdvance += std::chrono::steady_clock::now() - callStart;
         // A progress callback can itself publish the state that makes
         // shouldCancel() true. Abort incomplete payloads immediately; completed
         // payloads finish their response so callers can retain the remote/local

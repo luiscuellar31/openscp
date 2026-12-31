@@ -2,10 +2,11 @@
 """Update the dependency versions that release builds pin by hand.
 
 The macOS release dependencies (scripts/ci/build_macos_release_deps.sh) pin
-OpenSSL, libssh2 and tinyxml2, and the Windows vcpkg overlay port
-(vcpkg-ports/openssl) pins OpenSSL. This script moves OpenSSL to the newest
-release of its 3.5 long-term support series (OPENSSL_SERIES) in both places,
-and libssh2 and tinyxml2 to their newest release with the same major version.
+OpenSSL, libssh2 and tinyxml2, the Windows vcpkg overlay port
+(vcpkg-ports/openssl) pins OpenSSL, and the Flatpak manifest pins libssh2.
+This script moves OpenSSL to the newest release of its 3.5 long-term support
+series (OPENSSL_SERIES), and libssh2 and tinyxml2 to their newest release with
+the same major version, in every place that pins them.
 A newer series or major version is reported, never taken: that stays a
 maintainer's choice.
 
@@ -14,7 +15,8 @@ Every new archive is checked before a pin changes:
   GitHub's digest of it, and the tag archive that the vcpkg port downloads
   must hold the same files as the tarball.
 - libssh2: the tarball from libssh2.org must be identical to the copy attached
-  to its GitHub release.
+  to its GitHub release. A new version also drops the fixes that release builds
+  add to the current one (LIBSSH2_PATCH in the macOS script).
 - tinyxml2: only GitHub's tag archive exists, so its hash is taken as
   downloaded, which the summary points out.
 
@@ -41,6 +43,7 @@ MAX_DOWNLOAD_BYTES = 256 * 1024 * 1024
 MACOS_SCRIPT = Path("scripts/ci/build_macos_release_deps.sh")
 OVERLAY_MANIFEST = Path("vcpkg-ports/openssl/vcpkg.json")
 OVERLAY_PORTFILE = Path("vcpkg-ports/openssl/portfile.cmake")
+FLATPAK_MANIFEST = Path("packaging/flatpak/io.github.luiscuellar31.openscp.yml")
 
 
 @dataclass
@@ -140,8 +143,10 @@ class Pins:
     def __init__(self, root: Path):
         self.root = root
         self.text = {path: (root / path).read_bytes().decode("utf-8")
-                     for path in (MACOS_SCRIPT, OVERLAY_MANIFEST, OVERLAY_PORTFILE)}
+                     for path in (MACOS_SCRIPT, OVERLAY_MANIFEST, OVERLAY_PORTFILE,
+                                  FLATPAK_MANIFEST)}
         self.changed = set()
+        self.removed = set()
 
     def shell(self, name: str) -> str:
         match = re.search(rf'^{name}="([^"\r\n]*)"(?=\r?$)', self.text[MACOS_SCRIPT],
@@ -171,6 +176,30 @@ class Pins:
             raise ValueError(f"{OVERLAY_PORTFILE} no longer downloads the openssl-<version> tag")
         self._replace(OVERLAY_PORTFILE, r"SHA512 [0-9a-f]{128}", f"SHA512 {sha512}")
 
+    def flatpak_libssh2(self) -> str:
+        match = re.search(r"/libssh2-([0-9.]+)\.tar\.gz(?=\r?$)", self.text[FLATPAK_MANIFEST],
+                          re.MULTILINE)
+        if not match:
+            raise ValueError(f"{FLATPAK_MANIFEST} has no libssh2 archive")
+        return match.group(1)
+
+    def set_flatpak_libssh2(self, version: str, sha256: str) -> None:
+        self._replace(FLATPAK_MANIFEST,
+                      r"(/libssh2-)[0-9.]+(\.tar\.gz\r?\n +sha256: )[0-9a-f]{64}(?=\r?$)",
+                      rf"\g<1>{version}\g<2>{sha256}", re.MULTILINE)
+
+    def drop_libssh2_patch(self) -> str:
+        """Stops applying the fixes made for the previous version. Returns the
+        path of their file, or "" when there was none."""
+        patch = self.shell("LIBSSH2_PATCH")
+        if patch:
+            self.set_shell("LIBSSH2_PATCH", "")
+            self._replace(FLATPAK_MANIFEST,
+                          rf"\r?\n +- type: patch\r?\n +path: \.\./{re.escape(Path(patch).name)}(?=\r?$)",
+                          "", re.MULTILINE)
+            self.removed.add(Path(patch))
+        return patch
+
     def _replace(self, path: Path, pattern: str, replacement: str, flags: int = 0) -> None:
         updated, count = re.subn(pattern, replacement, self.text[path], flags=flags)
         if count != 1:
@@ -182,6 +211,8 @@ class Pins:
     def save(self) -> None:
         for path in self.changed:
             (self.root / path).write_bytes(self.text[path].encode("utf-8"))
+        for path in self.removed:
+            (self.root / path).unlink()
 
 
 def update_openssl(pins: Pins, work: Path, notes: list):
@@ -243,7 +274,8 @@ def same_major_newest(candidates: list, current: tuple, name: str, notes: list):
 
 
 def update_libssh2(pins: Pins, work: Path, notes: list):
-    current = parse_version(pins.shell("LIBSSH2_VERSION"))
+    current = min(parse_version(pins.shell("LIBSSH2_VERSION")),
+                  parse_version(pins.flatpak_libssh2()))
     candidates = versions(stable_releases("libssh2/libssh2"), r"libssh2-([0-9]+)\.([0-9]+)\.([0-9]+)")
     newest = same_major_newest(candidates, current, "libssh2", notes)
     if not newest or newest[0] <= current:
@@ -259,7 +291,12 @@ def update_libssh2(pins: Pins, work: Path, notes: list):
     check_digest(asset, github["sha256"], checks, f"`{name}`")
     pins.set_shell("LIBSSH2_VERSION", version)
     pins.set_shell("LIBSSH2_SHA256", site["sha256"])
-    return Update("libssh2", version_text(current), version, ["macOS"], checks)
+    pins.set_flatpak_libssh2(version, site["sha256"])
+    checks.append("The Flatpak builds the same tarball, but no Flatpak was built for this update.")
+    patch = pins.drop_libssh2_patch()
+    if patch:
+        checks.append(f"Drops `{patch}`: check that {version} brings the fixes it lists.")
+    return Update("libssh2", version_text(current), version, ["macOS", "Flatpak"], checks)
 
 
 def update_tinyxml2(pins: Pins, work: Path, notes: list):

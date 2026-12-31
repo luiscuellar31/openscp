@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 #include <QFileInfo>
+#include <QMap>
 #include <QSettings>
 
 #include <iostream>
@@ -126,8 +127,8 @@ OPENSCP_TEST(testUnknownProtocolSitesAreKeptUnchanged, test) {
 }
 
 OPENSCP_TEST(testSavingSitesKeepsOtherKeysInTheirGroup, test) {
-    // Windows ignores case in setting keys, so "Sites/deleteSecretsOnRemove"
-    // lives in the same group as the "sites" array there.
+    // Windows ignores case in setting keys, so a setting under "Sites" lives
+    // in the same group as the "sites" array there.
     QSettings().clear();
     SiteEntry first;
     first.siteId = QStringLiteral("group-first");
@@ -139,16 +140,15 @@ OPENSCP_TEST(testSavingSitesKeepsOtherKeysInTheirGroup, test) {
                "two sites should be saved first");
     {
         QSettings settings;
-        settings.setValue(QStringLiteral("sites/deleteSecretsOnRemove"), true);
+        settings.setValue(QStringLiteral("sites/otherSetting"), true);
         settings.sync();
     }
 
     test.check(SavedSitesPersistence::saveSites({first}).ok,
                "saving fewer sites should succeed");
     QSettings raw;
-    test.check(
-        raw.value(QStringLiteral("sites/deleteSecretsOnRemove")).toBool(),
-        "saving sites should keep the other settings in their group");
+    test.check(raw.value(QStringLiteral("sites/otherSetting")).toBool(),
+               "saving sites should keep the other settings in their group");
     raw.beginGroup(QStringLiteral("sites"));
     test.check(raw.childGroups() == QStringList{QStringLiteral("1")},
                "saving sites should remove the entries it no longer has");
@@ -254,6 +254,128 @@ OPENSCP_TEST(testRoundTrip, test) {
     raw.endArray();
 }
 
+// Every version since 1.0 reads and writes these keys and values, so a site
+// saved by one of them must stay readable. testRoundTrip does not notice when
+// both directions change together.
+OPENSCP_TEST(testStoredFormatStaysTheSame, test) {
+    SiteEntry site;
+    site.siteId = QStringLiteral("stored-site");
+    site.name = QStringLiteral("Every field");
+    site.initialLocalPath = QStringLiteral("/tmp/local");
+    site.initialRemotePath = QStringLiteral("/srv/remote");
+    site.rememberLastPaths = true;
+    site.opt.protocol = openscp::Protocol::Scp;
+    site.opt.scp_transfer_mode = openscp::ScpTransferMode::ScpOnly;
+    site.opt.host = "ssh.example";
+    site.opt.port = 2222;
+    site.opt.username = "deploy";
+    site.opt.private_key_path = "/keys/site";
+    site.opt.proxy_type = openscp::ProxyType::Socks5;
+    site.opt.proxy_host = "proxy.example";
+    site.opt.proxy_port = 1081;
+    site.opt.proxy_username = "proxy-user";
+    site.opt.jump_host = "jump.example";
+    site.opt.jump_port = 2200;
+    site.opt.jump_username = "jump-user";
+    site.opt.jump_private_key_path = "/keys/jump";
+    site.opt.known_hosts_path = "/keys/known_hosts";
+    site.opt.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
+    site.opt.transfer_integrity_policy =
+        openscp::TransferIntegrityPolicy::Required;
+    site.opt.ftps_mode = openscp::FtpsMode::ImplicitTls;
+    site.opt.ftps_verify_peer = false;
+    site.opt.ftps_ca_cert_path = "/ca/ftps.pem";
+    site.opt.webdav_scheme = openscp::WebDavScheme::Http;
+    site.opt.webdav_base_path = "/team files";
+    site.opt.webdav_verify_peer = false;
+    site.opt.webdav_ca_cert_path = "/ca/webdav.pem";
+    test.check(SavedSitesPersistence::saveSites({site}).ok,
+               "a site with every field should be saved");
+
+    const QMap<QString, QString> expected{
+        {QStringLiteral("id"), QStringLiteral("stored-site")},
+        {QStringLiteral("name"), QStringLiteral("Every field")},
+        {QStringLiteral("initialLocalPath"), QStringLiteral("/tmp/local")},
+        {QStringLiteral("initialRemotePath"), QStringLiteral("/srv/remote")},
+        {QStringLiteral("rememberLastPaths"), QStringLiteral("true")},
+        {QStringLiteral("protocol"), QStringLiteral("scp")},
+        {QStringLiteral("scpTransferMode"), QStringLiteral("scp-only")},
+        {QStringLiteral("host"), QStringLiteral("ssh.example")},
+        {QStringLiteral("port"), QStringLiteral("2222")},
+        {QStringLiteral("webdavScheme"), QStringLiteral("http")},
+        {QStringLiteral("user"), QStringLiteral("deploy")},
+        {QStringLiteral("keyPath"), QStringLiteral("/keys/site")},
+        {QStringLiteral("proxyType"), QStringLiteral("1")},
+        {QStringLiteral("proxyHost"), QStringLiteral("proxy.example")},
+        {QStringLiteral("proxyPort"), QStringLiteral("1081")},
+        {QStringLiteral("proxyUser"), QStringLiteral("proxy-user")},
+        {QStringLiteral("jumpHost"), QStringLiteral("jump.example")},
+        {QStringLiteral("jumpPort"), QStringLiteral("2200")},
+        {QStringLiteral("jumpUser"), QStringLiteral("jump-user")},
+        {QStringLiteral("jumpKeyPath"), QStringLiteral("/keys/jump")},
+        {QStringLiteral("knownHosts"), QStringLiteral("/keys/known_hosts")},
+        {QStringLiteral("khPolicy"), QStringLiteral("1")},
+        {QStringLiteral("integrityPolicy"), QStringLiteral("2")},
+        {QStringLiteral("ftpsVerifyPeer"), QStringLiteral("false")},
+        {QStringLiteral("ftpsMode"), QStringLiteral("implicit")},
+        {QStringLiteral("ftpsCaCertPath"), QStringLiteral("/ca/ftps.pem")},
+        {QStringLiteral("webdavVerifyPeer"), QStringLiteral("false")},
+        {QStringLiteral("webdavBasePath"), QStringLiteral("/team files")},
+        {QStringLiteral("webdavCaCertPath"), QStringLiteral("/ca/webdav.pem")},
+    };
+    QMap<QString, QString> stored;
+    QSettings raw;
+    raw.beginReadArray(QStringLiteral("sites"));
+    raw.setArrayIndex(0);
+    for (const QString &key : raw.allKeys())
+        stored.insert(key, raw.value(key).toString());
+    raw.endArray();
+    for (auto field = expected.cbegin(); field != expected.cend(); ++field) {
+        test.check(stored.value(field.key()) == field.value(),
+                   "the stored " + field.key().toStdString() + " is \"" +
+                       stored.value(field.key()).toStdString() + '"');
+    }
+    test.check(stored.size() == expected.size(),
+               "a site should be stored in its known keys only");
+
+    const auto loaded = SavedSitesPersistence::loadSites();
+    test.check(loaded.sites.size() == 1 && !loaded.needsSave,
+               "the stored site should be read as it is");
+    if (loaded.sites.size() != 1)
+        return;
+    const auto &read = loaded.sites.front().opt;
+    test.check(read.protocol == site.opt.protocol &&
+                   read.scp_transfer_mode == site.opt.scp_transfer_mode &&
+                   read.host == site.opt.host && read.port == site.opt.port &&
+                   read.username == site.opt.username &&
+                   read.private_key_path == site.opt.private_key_path,
+               "the server and its key should be read back");
+    test.check(read.proxy_type == site.opt.proxy_type &&
+                   read.proxy_host == site.opt.proxy_host &&
+                   read.proxy_port == site.opt.proxy_port &&
+                   read.proxy_username == site.opt.proxy_username,
+               "the proxy should be read back");
+    test.check(read.jump_host == site.opt.jump_host &&
+                   read.jump_port == site.opt.jump_port &&
+                   read.jump_username == site.opt.jump_username &&
+                   read.jump_private_key_path == site.opt.jump_private_key_path,
+               "the jump host should be read back");
+    test.check(read.known_hosts_path == site.opt.known_hosts_path &&
+                   read.known_hosts_policy == site.opt.known_hosts_policy &&
+                   read.transfer_integrity_policy ==
+                       site.opt.transfer_integrity_policy,
+               "the host key and integrity rules should be read back");
+    test.check(read.ftps_mode == site.opt.ftps_mode &&
+                   read.ftps_verify_peer == site.opt.ftps_verify_peer &&
+                   read.ftps_ca_cert_path == site.opt.ftps_ca_cert_path,
+               "the FTPS options should be read back");
+    test.check(read.webdav_scheme == site.opt.webdav_scheme &&
+                   read.webdav_base_path == site.opt.webdav_base_path &&
+                   read.webdav_verify_peer == site.opt.webdav_verify_peer &&
+                   read.webdav_ca_cert_path == site.opt.webdav_ca_cert_path,
+               "the WebDAV options should be read back");
+}
+
 OPENSCP_TEST(testDuplicateIdsAreRepaired, test) {
     SiteEntry first;
     first.siteId = QStringLiteral("duplicate-id");
@@ -356,6 +478,19 @@ OPENSCP_TEST(testCorruptSecurityAndPortValuesAreRepaired, test) {
     test.check(options.transfer_integrity_policy ==
                    openscp::TransferIntegrityPolicy::Optional,
                "corrupt integrity policy should use its documented default");
+
+    // Text reads as 0, which turned the integrity checks off.
+    settings.beginWriteArray(QStringLiteral("sites"));
+    settings.setArrayIndex(0);
+    settings.setValue(QStringLiteral("integrityPolicy"),
+                      QStringLiteral("invalid"));
+    settings.endArray();
+    settings.sync();
+    const auto unreadable = SavedSitesPersistence::loadSites();
+    test.check(unreadable.needsSave && unreadable.sites.size() == 1 &&
+                   unreadable.sites.front().opt.transfer_integrity_policy ==
+                       openscp::TransferIntegrityPolicy::Optional,
+               "an unreadable integrity policy should use the default too");
 }
 
 } // namespace

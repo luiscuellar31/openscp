@@ -96,11 +96,6 @@ class ToolbarKeyboardController final : public QObject {
             return;
 
         button->setFocusPolicy(Qt::TabFocus);
-        if (button->accessibleName().trimmed().isEmpty() &&
-            button->defaultAction()) {
-            button->setAccessibleName(button->defaultAction()->text());
-        }
-
         auto *indicator = new openscpui::KeyboardFocusIndicator(button);
         indicators_.insert(button, indicator);
         button->installEventFilter(this);
@@ -182,6 +177,8 @@ QList<QWidget *> toolbarKeyboardFocusWidgets(QToolBar *toolbar) {
         QWidget *widget = toolbar->widgetForAction(action);
         if (qobject_cast<QToolButton *>(widget))
             widgets.push_back(widget);
+        else if (widget && widget->focusProxy())
+            widgets.push_back(widget->focusProxy());
     }
 
     if (QToolButton *extension = toolbarPopupExtensionButton(toolbar);

@@ -11,6 +11,7 @@ class QComboBox;
 class QToolButton;
 class QCheckBox;
 class QFormLayout;
+class QLabel;
 class QPushButton;
 class QScrollArea;
 class QDialogButtonBox;
@@ -27,6 +28,9 @@ class ConnectionDialog : public QDialog {
     explicit ConnectionDialog(QWidget *parent = nullptr);
     openscp::SessionOptions options() const;
     void setOptions(const openscp::SessionOptions &opt);
+    // Fills in a server of the history, which only has its address and its
+    // account: the rest follows Settings, as for a new connection.
+    void setRecentServer(const openscp::SessionOptions &server);
     void setSiteNameVisible(bool visible);
     void setSiteName(const QString &name);
     QString siteName() const;
@@ -40,8 +44,27 @@ class ConnectionDialog : public QDialog {
     bool saveSiteRequested() const;
     bool saveCredentialsRequested() const;
     void setAcceptButtonText(const QString &text);
+    void accept() override;
 
     private:
+    // Each creates a section of the form, from top to bottom.
+    void addSiteRows();
+    void addServerRows();
+    void addPathRows();
+    void addSshKeyRows();
+    void addNetworkRows();
+    void addSecurityRows();
+    // An eye that shows or hides the text of a password field.
+    QToolButton *makeRevealButton(QLineEdit *field, const QString &name);
+    // Puts the path of the chosen file in the field.
+    QPushButton *makeFileChooser(QLineEdit *field, const QString &title,
+                                 const QString &folder);
+    void applyDefaultSettings();
+    // What Settings choose for a new connection, but its protocol.
+    void applyServerDefaults();
+    void connectFields();
+    void selectDirectConnection();
+    void updateNetworkRows();
     void updateProtocolUi(openscp::Protocol protocol, bool resetPort = true);
     void updateSectionSummaries();
     void updatePathSectionVisibility();
@@ -58,7 +81,6 @@ class ConnectionDialog : public QDialog {
     QLineEdit *siteName_ = nullptr;
     QWidget *siteNameLabel_ = nullptr;
     QLineEdit *initialLocalPath_ = nullptr;
-    QToolButton *initialLocalPathBrowse_ = nullptr;
     QWidget *initialLocalPathRow_ = nullptr;
     QLineEdit *initialRemotePath_ = nullptr;
     QCheckBox *rememberLastPaths_ = nullptr;
@@ -75,20 +97,17 @@ class ConnectionDialog : public QDialog {
 
     // known_hosts
     QLineEdit *khPath_ = nullptr;
-    QToolButton *khBrowse_ = nullptr;
     QComboBox *khPolicy_ = nullptr;
     QComboBox *integrityPolicy_ = nullptr;
     QWidget *khPathRow_ = nullptr;
     QComboBox *ftpsMode_ = nullptr;
     QCheckBox *ftpsVerifyPeer_ = nullptr;
     QLineEdit *ftpsCaPath_ = nullptr;
-    QToolButton *ftpsCaBrowse_ = nullptr;
     QWidget *ftpsCaPathRow_ = nullptr;
     QComboBox *webDavScheme_ = nullptr;
     QLineEdit *webDavBasePath_ = nullptr;
     QCheckBox *webDavVerifyPeer_ = nullptr;
     QLineEdit *webDavCaPath_ = nullptr;
-    QToolButton *webDavCaBrowse_ = nullptr;
     QWidget *webDavCaPathRow_ = nullptr;
 
     // proxy
@@ -99,12 +118,12 @@ class ConnectionDialog : public QDialog {
     QLineEdit *proxyPass_ = nullptr;
     QWidget *proxyHostPortRow_ = nullptr;
     QWidget *proxyPassRow_ = nullptr;
+    QLabel *proxyNote_ = nullptr;
     QCheckBox *jumpEnabled_ = nullptr;
     QLineEdit *jumpHost_ = nullptr;
     QSpinBox *jumpPort_ = nullptr;
     QLineEdit *jumpUser_ = nullptr;
     QLineEdit *jumpKeyPath_ = nullptr;
-    QToolButton *jumpKeyBrowse_ = nullptr;
     QWidget *jumpHostPortRow_ = nullptr;
     QWidget *jumpKeyPathRow_ = nullptr;
 

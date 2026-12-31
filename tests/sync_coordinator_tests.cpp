@@ -13,7 +13,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QTemporaryDir>
 #include <QTimeZone>
 #include <QTimer>
 
@@ -46,6 +45,7 @@ struct SyncCoordinatorTestAccess {
 namespace {
 
 using namespace std::chrono_literals;
+using openscp::testsupport::TemporaryDir;
 using openscp::testsupport::waitUntil;
 
 template <typename Client, typename... Args>
@@ -158,15 +158,13 @@ OPENSCP_TEST(testChecksumsReachEntriesCheckedOnBothSides, test) {
 OPENSCP_TEST(testCoordinatorIsDestroyedAfterItsControllers, test) {
     // MainWindow creates the remote controller first, and Qt destroys
     // children in creation order, so the coordinator outlives it.
-    QTemporaryDir localRoot;
+    TemporaryDir localRoot;
     auto owner = std::make_unique<QObject>();
     auto *remote = new RemoteOperationController(owner.get());
     auto *transfers = new TransferManager(owner.get());
     auto *coordinator = new SyncCoordinator(remote, transfers, owner.get());
-    test.check(localRoot.isValid() &&
-                   remote->installSession(
-                       connectedClient<openscp::MockSftpClient>("sync.test")) >
-                       0,
+    test.check(remote->installSession(
+                   connectedClient<openscp::MockSftpClient>("sync.test")) > 0,
                "the remote controller should accept a connected session");
     bool ready = false;
     QObject::connect(coordinator, &SyncCoordinator::preparationReady,
@@ -185,12 +183,11 @@ OPENSCP_TEST(testScanMarksSpecialEntriesAndRefusesUnsafeNames, test) {
     test.skip("Windows has no FIFOs, and its names cannot hold a backslash or "
               "a line break.");
 #else
-    QTemporaryDir localRoot;
+    TemporaryDir localRoot;
     test.check(
-        localRoot.isValid() &&
-            ::mkfifo(
-                QFile::encodeName(localRoot.filePath("local-pipe")).constData(),
-                0600) == 0,
+        ::mkfifo(
+            QFile::encodeName(localRoot.filePath("local-pipe")).constData(),
+            0600) == 0,
         "a local FIFO should be created");
     for (const QString &name : {QStringLiteral("back\\slash.txt"),
                                 QStringLiteral("line\nbreak.txt")}) {
@@ -254,11 +251,10 @@ OPENSCP_TEST(testScanMarksSpecialEntriesAndRefusesUnsafeNames, test) {
 OPENSCP_TEST(testWindowsShortcutsSyncAsFiles, test) {
     // Qt describes the entry a shortcut leads to; synchronization compares
     // and hashes the shortcut itself, the file that uploads copy.
-    QTemporaryDir localRoot;
-    QTemporaryDir outside;
+    TemporaryDir localRoot;
+    TemporaryDir outside;
     QFile big(outside.filePath(QStringLiteral("big.txt")));
-    test.check(localRoot.isValid() && outside.isValid() &&
-                   big.open(QIODevice::WriteOnly) &&
+    test.check(big.open(QIODevice::WriteOnly) &&
                    big.write(QByteArray(5000, 'x')) == 5000,
                "the shortcut targets should be created");
     big.close();
@@ -324,7 +320,7 @@ OPENSCP_TEST(testWindowsShortcutsSyncAsFiles, test) {
 OPENSCP_TEST(testScanRecordsTheSizesAndTimesQFileInfoReads, test) {
     // Windows scans read them from the listing instead, which must agree
     // with QFileInfo to the millisecond, or files would compare as changed.
-    QTemporaryDir localRoot;
+    TemporaryDir localRoot;
     const QString folder = localRoot.filePath(QStringLiteral("folder"));
     const QString path = folder + QStringLiteral("/file.txt");
     const QDateTime modified =
@@ -371,12 +367,9 @@ OPENSCP_TEST(testScanRecordsTheSizesAndTimesQFileInfoReads, test) {
 }
 
 OPENSCP_TEST(testAsynchronousSnapshots, test) {
-    QTemporaryDir localRoot;
-    test.check(localRoot.isValid(), "local snapshot fixture should initialize");
+    TemporaryDir localRoot;
 #ifndef _WIN32
-    QTemporaryDir linkedRootParent;
-    test.check(linkedRootParent.isValid(),
-               "linked local snapshot fixture should initialize");
+    TemporaryDir linkedRootParent;
     const QString linkedRoot = linkedRootParent.filePath("linked-root");
     test.check(QFile::link(localRoot.path(), linkedRoot),
                "a linked local root should be created");
@@ -441,10 +434,8 @@ OPENSCP_TEST(testAsynchronousSnapshots, test) {
 }
 
 OPENSCP_TEST(testMirrorDoesNotDeleteSkippedSourceLink, test) {
-    QTemporaryDir localRoot;
-    QTemporaryDir outside;
-    test.check(localRoot.isValid() && outside.isValid(),
-               "mirror scan fixtures should initialize");
+    TemporaryDir localRoot;
+    TemporaryDir outside;
     test.check(openscp::testsupport::createLocalLink(
                    outside.path(), localRoot.filePath("readme.txt")),
                "source link should be created");
@@ -504,8 +495,7 @@ OPENSCP_TEST(testMirrorDoesNotDeleteSkippedSourceLink, test) {
 }
 
 OPENSCP_TEST(testMirrorDoesNotDeleteUnlistedRemoteSubtree, test) {
-    QTemporaryDir localRoot;
-    test.check(localRoot.isValid(), "local mirror fixture should initialize");
+    TemporaryDir localRoot;
     test.check(QDir().mkpath(localRoot.filePath("home")),
                "local destination folder should be created");
     for (const QString &path :
@@ -535,6 +525,8 @@ OPENSCP_TEST(testMirrorDoesNotDeleteUnlistedRemoteSubtree, test) {
     test.check(
         prepared.coverage.remoteUnscannedPaths.contains(QStringLiteral("home")),
         "the failed remote subtree should be recorded");
+    test.check(prepared.warnings.size() == 1,
+               "a folder that could not be read should be told only once");
 
     SyncComparisonOptions options;
     options.direction = SyncDirection::RemoteToLocal;
@@ -629,8 +621,7 @@ class FolderListingDenied {
 #endif
 
 OPENSCP_TEST(testMirrorDoesNotDeleteUnreadableLocalSubtree, test) {
-    QTemporaryDir localRoot;
-    test.check(localRoot.isValid(), "local mirror fixture should initialize");
+    TemporaryDir localRoot;
     const QString locked = localRoot.filePath("home");
     test.check(QDir().mkpath(locked), "local source folder should be created");
 #ifdef _WIN32
@@ -691,7 +682,7 @@ OPENSCP_TEST(testMirrorDoesNotDeleteUnreadableLocalSubtree, test) {
 
 // Local files, and the mock server's tree with extra remote folders.
 struct LargeTreeFixture {
-    QTemporaryDir localRoot;
+    TemporaryDir localRoot;
     RemoteOperationController remote;
     TransferManager transfers;
 
@@ -710,8 +701,7 @@ struct LargeTreeFixture {
             if (!client->mkdir("/bulk/folder-" + std::to_string(index), error))
                 return false;
         }
-        return localRoot.isValid() &&
-               remote.installSession(std::move(client)) > 0;
+        return remote.installSession(std::move(client)) > 0;
     }
 };
 
@@ -850,6 +840,11 @@ OPENSCP_TEST(testPersistentExecutionPlan, test) {
                    tasks[1].src ==
                        QStringLiteral("/local/root/new/folder/file.txt"),
                "execution paths should remain confined to their roots");
+    test.check(tasks[2].dst == QStringLiteral("/remote/root/old/file.txt") &&
+                   tasks[2].src == QStringLiteral("/remote/root/old") &&
+                   tasks[3].dst == tasks[3].src &&
+                   tasks[3].src == QStringLiteral("/remote/root/old"),
+               "a deletion should say which folder goes with it");
     test.check(tasks[0].dependsOnTaskId == 0 && !tasks[0].waitsForBatch &&
                    tasks[1].dependsOnTaskId == tasks[0].taskId &&
                    !tasks[1].waitsForBatch,
@@ -915,8 +910,7 @@ OPENSCP_TEST(testExecutionPlanRunsIndependentWorkInParallel, test) {
 }
 
 OPENSCP_TEST(testOnDemandChecksums, test) {
-    QTemporaryDir localRoot;
-    test.check(localRoot.isValid(), "checksum fixture should initialize");
+    TemporaryDir localRoot;
     const auto writeFile = [&](const QString &name, const QByteArray &content) {
         QFile file(localRoot.filePath(name));
         if (!file.open(QIODevice::WriteOnly))
@@ -965,7 +959,7 @@ OPENSCP_TEST(testOnDemandChecksums, test) {
 }
 
 OPENSCP_TEST(testChecksumCancellation, test) {
-    QTemporaryDir localRoot;
+    TemporaryDir localRoot;
     QFile slowFile(localRoot.filePath(QStringLiteral("slow.bin")));
     test.check(slowFile.open(QIODevice::WriteOnly),
                "checksum cancellation fixture should open");

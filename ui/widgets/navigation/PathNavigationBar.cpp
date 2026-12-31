@@ -2,9 +2,12 @@
 
 #include "widgets/common/InputModalityTracker.hpp"
 
+#include <QAction>
+#include <QClipboard>
 #include <QDir>
 #include <QEvent>
 #include <QFocusEvent>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -14,7 +17,9 @@
 #include <QPoint>
 #include <QSizePolicy>
 #include <QStyleOptionFocusRect>
+#include <QStyleOptionFrame>
 #include <QTextDocument>
+#include <QToolButton>
 
 namespace {
 
@@ -33,6 +38,7 @@ class PathLineEdit final : public QLineEdit {
     protected:
     void paintEvent(QPaintEvent *event) override {
         QLineEdit::paintEvent(event);
+        markHiddenEnds();
         if (!keyboardFocusVisible_)
             return;
 
@@ -48,6 +54,77 @@ class PathLineEdit final : public QLineEdit {
     }
 
     private:
+    // A path too long for the field scrolls with no sign of the part out of
+    // view, which this marks with an ellipsis at each end that is cut. The
+    // text stays whole, for screen readers and for clicks on its folders.
+    void markHiddenEnds() {
+        const QString shown = text();
+        if (shown.isEmpty())
+            return;
+        QStyleOptionFrame option;
+        initStyleOption(&option);
+        // Where QLineEdit draws text: inside its frame and text margins, and
+        // beside the buttons at its ends, such as the favorite star.
+        QRect area =
+            style()
+                ->subElementRect(QStyle::SE_LineEditContents, &option, this)
+                .marginsRemoved(textMargins());
+        for (const QToolButton *button : findChildren<QToolButton *>(
+                 QString(), Qt::FindDirectChildrenOnly)) {
+            if (button->isHidden())
+                continue;
+            if (button->geometry().center().x() > area.center().x())
+                area.setRight(qMin(area.right(), button->x() - 1));
+            else
+                area.setLeft(qMax(area.left(), button->geometry().right() + 1));
+        }
+        const QFontMetrics metrics = fontMetrics();
+        const int textWidth = metrics.horizontalAdvance(shown);
+        // QLineEdit keeps two pixels between its text and each side.
+        if (textWidth <= area.width() - 4)
+            return;
+
+        // The caret's rectangle spans the text's line; QRect::center() would
+        // round its middle a pixel to the left.
+        const QRect line = cursorRect();
+        const int textStart =
+            qRound(QRectF(line).center().x()) -
+            metrics.horizontalAdvance(shown.left(cursorPosition()));
+        const auto xAt = [&](qsizetype index) {
+            return textStart + metrics.horizontalAdvance(shown.left(index));
+        };
+        const QString ellipsis(QChar(0x2026));
+        const int markWidth = metrics.horizontalAdvance(ellipsis) + 4;
+        const bool startHidden = textStart < area.left();
+        const bool endHidden = textStart + textWidth > area.right() + 1;
+        QPainter painter(this);
+        painter.setPen(palette().color(QPalette::Text));
+        // Each mark covers the letters it cuts, up to the next whole one,
+        // and sits against it. The field gives the closest one; measuring from
+        // the end of the path would take longer the longer the path is.
+        const auto closestTo = [&](int x) -> qsizetype {
+            return cursorPositionAt(QPoint(x, line.center().y()));
+        };
+        if (startHidden || !endHidden) {
+            qsizetype first = closestTo(area.left() + markWidth);
+            while (first < shown.size() && xAt(first) < area.left() + markWidth)
+                ++first;
+            const QRect box(area.left(), line.top(), xAt(first) - area.left(),
+                            line.height());
+            painter.fillRect(box, palette().brush(QPalette::Base));
+            painter.drawText(box, Qt::AlignRight | Qt::AlignVCenter, ellipsis);
+        }
+        if (endHidden) {
+            qsizetype last = closestTo(area.right() + 1 - markWidth);
+            while (last > 0 && xAt(last) > area.right() + 1 - markWidth)
+                --last;
+            const QRect box(xAt(last), line.top(), area.right() + 1 - xAt(last),
+                            line.height());
+            painter.fillRect(box, palette().brush(QPalette::Base));
+            painter.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, ellipsis);
+        }
+    }
+
     bool keyboardFocusVisible_ = false;
 };
 
@@ -62,20 +139,21 @@ PathNavigationBar::PathNavigationBar(PathFlavor flavor,
     setObjectName(QStringLiteral("pathNavigationBar"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
+    // Among the buttons of its panel, which have no room around them.
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setContentsMargins(5, 0, 5, 0);
 
     display_ = new PathLineEdit(this);
     display_->setObjectName(QStringLiteral("pathDisplay"));
     display_->setReadOnly(true);
     display_->setFocusPolicy(Qt::StrongFocus);
+    setFocusProxy(display_);
     display_->setAttribute(Qt::WA_MacShowFocusRect, false);
     display_->setMouseTracking(true);
     display_->setAccessibleName(tr("Current folder path"));
-    defaultToolTip_ =
-        tr("Click the current path or press %1 to open a directory.")
-            .arg(QKeySequence(QKeySequence::Open)
-                     .toString(QKeySequence::NativeText));
+    defaultToolTip_ = tr("Click the path or press %1 to go to another folder.")
+                          .arg(QKeySequence(QKeySequence::Open)
+                                   .toString(QKeySequence::NativeText));
     display_->setToolTip(defaultToolTip_);
     display_->installEventFilter(this);
     if (InputModalityTracker *tracker = inputModalityTracker()) {
@@ -97,10 +175,6 @@ void PathNavigationBar::setPath(const QString &path) {
     rebuildDisplay();
 }
 
-QWidget *PathNavigationBar::keyboardFocusTarget() const {
-    return display_;
-}
-
 void PathNavigationBar::setPathFlavor(PathFlavor flavor) {
     if (flavor_ == flavor)
         return;
@@ -110,6 +184,10 @@ void PathNavigationBar::setPathFlavor(PathFlavor flavor) {
 
 void PathNavigationBar::requestOpenDialog() {
     emit openDialogRequested();
+}
+
+void PathNavigationBar::addTrailingAction(QAction *action) {
+    display_->addAction(action, QLineEdit::TrailingPosition);
 }
 
 bool PathNavigationBar::eventFilter(QObject *watched, QEvent *event) {
@@ -152,6 +230,15 @@ bool PathNavigationBar::eventFilter(QObject *watched, QEvent *event) {
         if (keyEvent->key() == Qt::Key_End) {
             focusedSegment_ = segments_.size() - 1;
             updateSegmentPresentation(focusedSegment_, false);
+            return true;
+        }
+        if (keyEvent->matches(QKeySequence::Copy) &&
+            display_->selectedText() == displayPath_) {
+            // The text can start with "Home", which is no path elsewhere.
+            QGuiApplication::clipboard()->setText(
+                flavor_ == PathFlavor::Local
+                    ? QDir::toNativeSeparators(committedPath_)
+                    : committedPath_);
             return true;
         }
         if (keyEvent->key() == Qt::Key_Enter ||
@@ -215,8 +302,11 @@ void PathNavigationBar::rebuildDisplay() {
     if (!segments_.isEmpty())
         committedPath_ = segments_.back().target;
     displayPath_ = committedPath_;
-    if (flavor_ == PathFlavor::Local)
+    if (flavor_ == PathFlavor::Local) {
+        shortenHome(segments_, displayPath_, QDir::cleanPath(QDir::homePath()),
+                    tr("Home"));
         displayPath_ = QDir::toNativeSeparators(displayPath_);
+    }
     display_->setText(displayPath_);
     display_->setCursorPosition(static_cast<int>(displayPath_.size()));
     hoveredSegment_ = -1;
@@ -268,8 +358,8 @@ void PathNavigationBar::updateSegmentPresentation(qsizetype segment,
         display_->setCursor(Qt::ArrowCursor);
         display_->setToolTip(defaultToolTip_);
         display_->setAccessibleDescription(
-            tr("Use Left and Right to choose a path segment, then press Enter "
-               "or Space to activate it."));
+            tr("Use Left and Right to choose a folder of the path, then press "
+               "Enter or Space to open it."));
         return;
     }
 
@@ -280,15 +370,14 @@ void PathNavigationBar::updateSegmentPresentation(qsizetype segment,
     display_->setCursor(hovered ? Qt::PointingHandCursor : Qt::ArrowCursor);
     const bool current = segment + 1 == segments_.size();
     const QString action =
-        current ? tr("Open directory…") : tr("Open %1").arg(part.target);
+        current ? tr("Go to folder…") : tr("Open %1").arg(part.target);
     // A remote folder name could otherwise be read as markup.
     display_->setToolTip(Qt::convertFromPlainText(action, Qt::WhiteSpacePre));
     display_->setAccessibleDescription(
-        current ? tr("Current folder %1. Press Enter or Space to open path "
-                     "entry.")
+        current ? tr("Current folder %1. Press Enter or Space to write another "
+                     "path.")
                       .arg(part.target)
-                : tr("Path segment %1. Press Enter or Space to navigate to "
-                     "it.")
+                : tr("Folder %1. Press Enter or Space to open it.")
                       .arg(part.target));
 }
 

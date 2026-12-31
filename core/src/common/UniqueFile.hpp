@@ -35,18 +35,24 @@ inline std::FILE *openLocalFile(const std::string &path, const char *mode) {
 #endif
 }
 
-// The size of an open local file. Unlike a size looked up by path, it belongs
-// to the file actually opened.
-inline bool localFileSize(std::FILE *file, std::uint64_t &size) {
+// The size and date of an open local file. Unlike a look-up by path, they
+// belong to the file actually opened.
 #ifdef _WIN32
-    struct _stat64 status {};
-    if (::_fstat64(::_fileno(file), &status) != 0)
-        return false;
+using LocalFileStatus = struct ::_stat64;
+inline bool localFileStatus(std::FILE *file, LocalFileStatus &status) {
+    return ::_fstat64(::_fileno(file), &status) == 0;
+}
 #else
-    struct ::stat status {};
-    if (::fstat(::fileno(file), &status) != 0)
-        return false;
+using LocalFileStatus = struct ::stat;
+inline bool localFileStatus(std::FILE *file, LocalFileStatus &status) {
+    return ::fstat(::fileno(file), &status) == 0;
+}
 #endif
+
+inline bool localFileSize(std::FILE *file, std::uint64_t &size) {
+    LocalFileStatus status{};
+    if (!localFileStatus(file, status))
+        return false;
     size = static_cast<std::uint64_t>(status.st_size);
     return true;
 }
@@ -118,18 +124,9 @@ class UniqueFile {
             (void)oldCloser(old);
     }
 
-    void swap(UniqueFile &other) noexcept {
-        std::swap(file_, other.file_);
-        std::swap(closer_, other.closer_);
-    }
-
     private:
     std::FILE *file_ = nullptr;
     CloseFunction closer_ = &std::fclose;
 };
-
-inline void swap(UniqueFile &left, UniqueFile &right) noexcept {
-    left.swap(right);
-}
 
 } // namespace openscp

@@ -27,6 +27,14 @@ class NavigationStore {
     // Whether two spellings of a path that differ only in case are one place.
     static Qt::CaseSensitivity pathCaseSensitivity(Location location);
     static QString encodeRecentServer(const openscp::SessionOptions &session);
+    // "user@host:port", without an empty user or the protocol's default port.
+    static QString describeAccount(const QString &user, const QString &host,
+                                   std::uint16_t port,
+                                   openscp::Protocol protocol);
+    // The account and its protocol, as in "user@host, SFTP".
+    static QString describeServer(const QString &user, const QString &host,
+                                  std::uint16_t port,
+                                  openscp::Protocol protocol);
     static bool decodeRecentServer(const QString &encoded,
                                    openscp::SessionOptions *session = nullptr,
                                    QString *label = nullptr);
@@ -49,6 +57,8 @@ class NavigationStore {
     bool toggleFavorite(Location location, const QString &path,
                         const QString &remoteScope = {});
     void clearFavorites(Location location, const QString &remoteScope = {});
+    // Deletes the history and favorites of a server that will not come back.
+    void forgetRemoteScope(const QString &remoteScope);
     void clearAllHistory();
 
     // Called with the error when history or favorites could not be saved,

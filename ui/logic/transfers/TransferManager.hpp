@@ -12,9 +12,9 @@
 #include "openscp/Protocol.hpp"
 #include "openscp/RemoteError.hpp"
 
+#include <QHash>
 #include <QObject>
 #include <QPair>
-#include <QSet>
 #include <QString>
 #include <QVector>
 
@@ -27,7 +27,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
-#include <thread>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -60,17 +60,17 @@ class TransferManager : public QObject {
         std::function<std::unique_ptr<openscp::RemoteClient>(std::stop_token,
                                                              std::string &)>;
 
-    // `uploadsUsePartialFiles` says whether the session's uploads go through
-    // "<destination>.part", which removing tasks with partial data cleans up.
-    void setConnectionFactory(ConnectionFactory openConnection,
-                              bool uploadsUsePartialFiles = true);
+    // `uploadPartialSuffix` is openscp::uploadPartialSuffix() for the session,
+    // which names the files that removing uploads with partial data cleans up.
+    void setConnectionFactory(
+        ConnectionFactory openConnection,
+        std::string_view uploadPartialSuffix = openscp::kPartialSuffix);
     // Pauses the session's active work until another session is set, waiting
     // for workers to stop, and closes their connections.
     void clearSession();
     // Signals worker threads to stop, wakes condition variables, and waits
     // for workers to join. Safe to call multiple times or during teardown.
     void shutdown();
-    bool isShuttingDown() const { return shuttingDown_.load(); }
     void setSessionIdentity(const QString &sessionKey);
     QString sessionIdentity() const;
     // The address of the current session's server, from downloadOriginUrl(),
@@ -201,15 +201,18 @@ class TransferManager : public QObject {
     // The current session's server, recorded on Windows as the source of
     // each downloaded file. Read and written under mtx_.
     QString downloadOrigin_;
-    // Sessions of this run whose uploads write the destination directly, so
-    // a "<destination>.part" on their server is not an upload's.
-    QSet<QString> sessionsWithoutUploadPartials_;
+    // TransferTask::partialSuffix for the new uploads of each session of this
+    // run.
+    QHash<QString, QString> uploadPartialSuffixes_;
     quint64 sessionGeneration_ = 1;
 
     TransferQueueStore queueStore_;
     struct BatchWorkState {
         std::size_t unfinished = 0;
         std::size_t failed = 0;
+        // Failed work left the queue while other tasks waited for it, so
+        // retrying the rest does not bring them back.
+        bool lost = false;
     };
     std::unordered_map<quint64, BatchWorkState> batchWorkById_;
     // Relationships are fixed at insertion and protected by mtx_. Keep
@@ -217,7 +220,7 @@ class TransferManager : public QObject {
     std::unordered_map<quint64, std::unordered_set<quint64>>
         dependentsByTaskId_;
     std::unordered_map<quint64, std::unordered_set<quint64>> batchWaitersById_;
-    // Includes upload sources and local destinations (including .part).
+    // Includes upload sources and local destinations (with partial files).
     // Only transfer-phase tasks are indexed. Phase changes and renames update
     // membership; status and active ownership are checked at lookup.
     std::unordered_map<std::string, std::unordered_set<quint64>>
@@ -292,14 +295,15 @@ class TransferManager : public QObject {
     TransferQueueStore::Nodes removeInactiveTasksLocked(
         const std::function<bool(const TransferTask &)> &shouldRemove);
     quint64 normalizedBatchIdLocked(quint64 requested);
-    void initializeConnectionStatusLocked(TransferTask &task) const;
+    // Leaves waiting a task that cannot run until its site connects.
+    void initializeConnectionStatusLocked(TransferTask &task);
     bool dependencyFailedLocked(const TransferTask &task) const;
     void skipForFailedDependencyLocked(TransferTask &task, qint64 now);
     // Skips the queued work that depends, directly or through other skipped
-    // tasks, on a task that did not complete successfully, including the
-    // tasks waiting for that task's batch.
-    QVector<quint64> skipDependentsOfFailedLocked(quint64 failedTaskId,
-                                                  qint64 now);
+    // tasks, on tasks that did not complete successfully, including the
+    // tasks waiting for their batches.
+    QVector<quint64>
+    skipDependentsOfFailedLocked(std::vector<quint64> failedTasks, qint64 now);
     enum class BatchWork { Unfinished, Failed, Succeeded };
     void adjustDependencyIndexesLocked(const TransferTask &task, bool add);
     void adjustBatchWorkLocked(const TransferTask &task, bool add);
@@ -308,6 +312,7 @@ class TransferManager : public QObject {
         std::optional<bool> skippedByFailedDependency = std::nullopt);
     // State of the batch's tasks that do not wait for the batch.
     BatchWork batchWorkLocked(quint64 batchId) const;
+    bool waitsForLostWorkLocked(const TransferTask &task) const;
     std::string destinationKey(const TransferTask &task,
                                bool partial = false) const;
     std::vector<std::string> destinationKeys(const TransferTask &task) const;
@@ -326,6 +331,7 @@ class TransferManager : public QObject {
     // A worker's task starts and ends running only through these two.
     void markTaskRunningLocked(TransferTask &task, qint64 nowMs);
     void releaseRunningTaskLocked(quint64 taskId);
+    bool slotMayWorkLocked(std::size_t slotIndex) const;
     std::optional<TransferTask> pickRunnableTaskLocked(std::size_t slotIndex);
     void workerLoop(std::size_t slotIndex, std::stop_token stopToken);
     // connectionFailed is set when no connection could be opened, as opposed
@@ -352,25 +358,22 @@ class TransferManager : public QObject {
                  const std::shared_ptr<openscp::RemoteClient> &workerClient,
                  const openscp::ProtocolCapabilities &caps, bool &resume,
                  std::string &err);
+    bool deleteFoldersThatAreLinks(const TransferTask &task,
+                                   openscp::RemoteClient &client,
+                                   std::string &err) const;
     bool runTransferAttempt(
         TransferTask &task,
         const std::shared_ptr<openscp::RemoteClient> &workerClient,
         const std::shared_ptr<const TransferTaskControls::Signals> &taskSignals,
         bool resume, std::string &err);
-    bool
-    runPostAction(TransferTask &task,
-                  const std::shared_ptr<openscp::RemoteClient> &workerClient,
-                  std::string &err);
     bool shouldRetryError(const openscp::RemoteError &structuredError,
                           const std::string &rawError, int &retryAfterMs) const;
     bool isTransportFailure(const openscp::RemoteError &structuredError,
                             const std::string &rawError) const;
     ConflictResolution resolveConflict(TransferTask &task, bool allowResume,
                                        const QString &name,
-                                       const QString &sourceInfo,
-                                       const QString &destinationInfo,
-                                       std::optional<qint64> sourceMtime,
-                                       std::optional<qint64> destinationMtime);
+                                       const ConflictFile &source,
+                                       const ConflictFile &destination);
     bool chooseRenamedDestination(
         TransferTask &task,
         const std::shared_ptr<openscp::RemoteClient> &workerClient,
@@ -383,11 +386,13 @@ class TransferManager : public QObject {
     void transitionToQueued(TransferTask &task, qint64 nowMs, bool resume);
     void transitionToPaused(TransferTask &task);
     void transitionToCanceled(TransferTask &task, qint64 nowMs);
-    void transitionToError(TransferTask &task, const std::string &rawError,
+    void transitionToError(TransferTask &task, const QString &reason,
                            qint64 nowMs);
     void transitionToDone(TransferTask &task, qint64 nowMs);
     void resetForRetry(TransferTask &task, qint64 nowMs);
     bool retryLocked(TransferTask &task, qint64 nowMs);
+    void retryFoldersLocked(const TransferTask &task, QVector<quint64> &retried,
+                            qint64 nowMs);
     void retryDependentsLocked(QVector<quint64> &retried, qint64 nowMs);
     void applyAutoClear();
     void removeInactiveTasks(
@@ -411,7 +416,6 @@ class TransferManager : public QObject {
     void restartPersistenceTimer();
     void writeQueueSnapshot();
     bool restorePersistenceFile(QString &warning);
-    // The tasks the queue would save, or nullopt when it saves nothing.
     // The tasks to save. With `onlyIfChanged`, nothing when what would be
     // saved matches the last snapshot taken this way: most updates only
     // change a task's status or progress, which the file does not keep.

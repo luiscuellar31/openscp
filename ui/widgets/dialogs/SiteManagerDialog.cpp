@@ -3,9 +3,14 @@
 
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/connections/TlsKeyTrust.hpp"
+#include "logic/navigation/NavigationScope.hpp"
+#include "logic/navigation/NavigationStore.hpp"
 #include "logic/persistence/SavedSitesPersistence.hpp"
 #include "logic/persistence/SiteCredentialRepository.hpp"
 #include "openscp/KnownHostsUtils.hpp"
+#include "widgets/common/PaletteIcon.hpp"
+#include "widgets/common/TwoLineItemDelegate.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 
 #include <QAbstractTableModel>
@@ -13,17 +18,19 @@
 #include <QDir>
 #include <QFont>
 #include <QFrame>
-#include <QHeaderView>
+#include <QIcon>
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QPalette>
 #include <QPushButton>
 #include <QSizePolicy>
 #include <QSortFilterProxyModel>
 #include <QStackedWidget>
-#include <QTableView>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 class SiteListModel final : public QAbstractTableModel {
     public:
@@ -47,6 +54,15 @@ class SiteListModel final : public QAbstractTableModel {
             return {};
         }
         const SiteEntry &site = sites_->at(index.row());
+        // The list shows the name, with the server in gray under it.
+        if (index.column() == 0 && role == Qt::DecorationRole)
+            return serverIcon_;
+        if (index.column() == 0 && role == Qt::AccessibleDescriptionRole) {
+            return openscpui::NavigationStore::describeServer(
+                QString::fromStdString(site.opt.username),
+                QString::fromStdString(site.opt.host), site.opt.port,
+                site.opt.protocol);
+        }
         QString text;
         switch (index.column()) {
         case 0:
@@ -67,27 +83,7 @@ class SiteListModel final : public QAbstractTableModel {
         }
         if (role == Qt::DisplayRole || role == Qt::ToolTipRole)
             return text;
-        if (role == Qt::UserRole)
-            return index.row();
         return {};
-    }
-
-    QVariant headerData(int section, Qt::Orientation orientation,
-                        int role = Qt::DisplayRole) const override {
-        if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
-            return {};
-        switch (section) {
-        case 0:
-            return QObject::tr("Name");
-        case 1:
-            return QObject::tr("Protocol");
-        case 2:
-            return QObject::tr("Host");
-        case 3:
-            return QObject::tr("User");
-        default:
-            return {};
-        }
     }
 
     void reload() {
@@ -97,17 +93,28 @@ class SiteListModel final : public QAbstractTableModel {
 
     private:
     const QVector<SiteEntry> *sites_ = nullptr;
+    QIcon serverIcon_ = openscpui::paletteIcon(
+        QStringLiteral(":/assets/icons/action-open-saved-sites.svg"));
 };
 
 namespace {
 
-void showPersistIssues(QWidget *parent, const QStringList &issues) {
+void showSaveIssues(QWidget *parent, const QStringList &issues) {
     if (issues.isEmpty())
         return;
-    UiAlerts::warning(parent, QObject::tr("Credentials not saved"),
-                      QObject::tr("Could not save one or more credentials "
-                                  "in the secure backend:\n%1")
-                          .arg(issues.join("\n")));
+    UiAlerts::warning(
+        parent, QObject::tr("Passwords not saved"),
+        QObject::tr("Could not save all the passwords of this site.\n%1")
+            .arg(issues.join("\n")));
+}
+
+void showReadIssues(QWidget *parent, const QStringList &issues) {
+    if (issues.isEmpty())
+        return;
+    UiAlerts::warning(
+        parent, QObject::tr("Passwords not read"),
+        QObject::tr("Could not read all the saved passwords of this site.\n%1")
+            .arg(issues.join("\n")));
 }
 
 QString normalizedSiteName(const QString &name) {
@@ -133,14 +140,13 @@ bool hasDuplicateSiteName(const QVector<SiteEntry> &sites,
 void showDuplicateNameIssue(QWidget *parent, const QString &name) {
     UiAlerts::warning(
         parent, QObject::tr("Duplicate name"),
-        QObject::tr("A site named \"%1\" already exists. Use a different name.")
+        QObject::tr("There is already a site named “%1”.\nWrite another name.")
             .arg(name));
 }
 
 void showMissingNameIssue(QWidget *parent) {
-    UiAlerts::warning(
-        parent, QObject::tr("Name required"),
-        QObject::tr("Enter a site name to save this connection."));
+    UiAlerts::warning(parent, QObject::tr("Name missing"),
+                      QObject::tr("Write a name to save this connection."));
 }
 
 // Each change starts from the sites as stored now, so it keeps what the main
@@ -160,13 +166,14 @@ int siteIndexById(const QVector<SiteEntry> &sites, const QString &siteId) {
 } // namespace
 
 SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
-    setWindowTitle(tr("Site Manager"));
+    setWindowTitle(tr("Saved sites"));
     resize(720, 480); // compact default; view will elide/scroll as needed
     auto *mainLayout = new QVBoxLayout(this);
 
     search_ = new QLineEdit(this);
     search_->setClearButtonEnabled(true);
-    search_->setPlaceholderText(tr("Search by name, protocol, host, or user…"));
+    search_->setPlaceholderText(
+        tr("Search by name, server, user or protocol…"));
     search_->setAccessibleName(tr("Search saved sites"));
     search_->setObjectName(QStringLiteral("siteManagerSearch"));
     mainLayout->addWidget(search_);
@@ -179,37 +186,30 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     proxy_->setSortCaseSensitivity(Qt::CaseInsensitive);
     proxy_->setDynamicSortFilter(true);
 
-    table_ = new QTableView(this);
-    table_->setObjectName(QStringLiteral("savedSitesTable"));
-    table_->setModel(proxy_);
-    table_->verticalHeader()->setVisible(false);
-    table_->horizontalHeader()->setStretchLastSection(true);
-    table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
-    table_->horizontalHeader()->setMinimumSectionSize(80);
-    // Elide long text on the right to avoid oversized cells
-    table_->setTextElideMode(Qt::ElideRight);
-    table_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    table_->setWordWrap(false);
-    table_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table_->setSelectionMode(QAbstractItemView::SingleSelection);
-    table_->setSortingEnabled(true);
-    table_->sortByColumn(0, Qt::AscendingOrder);
+    // One site per row: its name, and its server in gray under it. The
+    // search still matches every column of the model.
+    list_ = new QListView(this);
+    list_->setObjectName(QStringLiteral("savedSitesList"));
+    list_->setModel(proxy_);
+    list_->setItemDelegate(new openscpui::TwoLineItemDelegate(list_));
+    list_->setIconSize(QSize(32, 32));
+    list_->setAlternatingRowColors(true);
+    list_->setUniformItemSizes(true);
+    // Whole rows, so that selectedRows() finds the site.
+    list_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    list_->setSelectionMode(QAbstractItemView::SingleSelection);
+    proxy_->sort(0, Qt::AscendingOrder);
 
     contentStack_ = new QStackedWidget(this);
     contentStack_->setObjectName(QStringLiteral("siteManagerContent"));
-    contentStack_->addWidget(table_);
+    contentStack_->addWidget(list_);
 
     auto *emptyFrame = new QFrame(contentStack_);
     emptyState_ = emptyFrame;
     emptyState_->setObjectName(QStringLiteral("siteManagerEmptyState"));
     emptyFrame->setFrameShape(QFrame::StyledPanel);
     emptyFrame->setAutoFillBackground(true);
-    QPalette emptyPalette = emptyFrame->palette();
-    emptyPalette.setColor(QPalette::Window, emptyPalette.color(QPalette::Base));
-    emptyFrame->setPalette(emptyPalette);
+    emptyFrame->setBackgroundRole(QPalette::Base);
 
     auto *emptyLayout = new QVBoxLayout(emptyFrame);
     emptyLayout->setContentsMargins(32, 32, 32, 32);
@@ -228,8 +228,8 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     emptyLayout->addSpacing(10);
 
     auto *emptyDescription =
-        new QLabel(tr("Add a site to save its connection details and access "
-                      "it later."),
+        new QLabel(tr("Save the details of a server here, so you do not have "
+                      "to write them every time."),
                    emptyFrame);
     emptyDescription->setObjectName(
         QStringLiteral("siteManagerEmptyDescription"));
@@ -241,7 +241,7 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
     emptyLayout->addWidget(emptyDescription);
     emptyLayout->addSpacing(18);
 
-    emptyAddButton_ = new QPushButton(tr("Add Site"), emptyFrame);
+    emptyAddButton_ = new QPushButton(tr("Add site"), emptyFrame);
     emptyAddButton_->setObjectName(QStringLiteral("siteManagerEmptyAddButton"));
     emptyLayout->addWidget(emptyAddButton_, 0, Qt::AlignHCenter);
     emptyLayout->addStretch();
@@ -286,12 +286,12 @@ SiteManagerDialog::SiteManagerDialog(QWidget *parent) : QDialog(parent) {
 
     // Initial state: disable Edit/Delete/Connect if there is no selection
     updateButtons();
-    connect(table_->selectionModel(), &QItemSelectionModel::selectionChanged,
+    connect(list_->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, &SiteManagerDialog::updateButtons);
     connect(search_, &QLineEdit::textChanged, proxy_,
             &QSortFilterProxyModel::setFilterFixedString);
     // Double-click: primary action (connect) for faster workflow.
-    connect(table_, &QTableView::doubleClicked, this,
+    connect(list_, &QListView::doubleClicked, this,
             [this](const QModelIndex &index) {
                 if (index.isValid())
                     onConnect();
@@ -314,7 +314,9 @@ void SiteManagerDialog::loadSites() {
 bool SiteManagerDialog::saveSites() {
     const auto result = SavedSitesPersistence::saveSites(sites_);
     if (!result.ok) {
-        UiAlerts::warning(this, tr("Sites not saved"), result.error);
+        UiAlerts::warning(
+            this, tr("Sites not saved"),
+            tr("The change could not be saved.\n%1").arg(result.error));
         return false;
     }
     return true;
@@ -323,7 +325,9 @@ bool SiteManagerDialog::saveSites() {
 bool SiteManagerDialog::storeSites(const QVector<SiteEntry> &sites) {
     const auto result = SavedSitesPersistence::saveSites(sites);
     if (!result.ok) {
-        UiAlerts::warning(this, tr("Sites not saved"), result.error);
+        UiAlerts::warning(
+            this, tr("Sites not saved"),
+            tr("The change could not be saved.\n%1").arg(result.error));
         sites_ = storedSites();
         refresh();
         return false;
@@ -342,7 +346,7 @@ void SiteManagerDialog::refresh() {
     if (search_)
         search_->setVisible(!isEmpty);
     if (contentStack_)
-        contentStack_->setCurrentWidget(isEmpty ? emptyState_ : table_);
+        contentStack_->setCurrentWidget(isEmpty ? emptyState_ : list_);
     for (QPushButton *siteAction :
          {btAdd_, btEdit_, btDuplicate_, btDel_, btConn_}) {
         if (siteAction)
@@ -356,9 +360,9 @@ void SiteManagerDialog::refresh() {
 }
 
 int SiteManagerDialog::selectedSiteIndex() const {
-    if (!table_ || !table_->selectionModel() || !proxy_)
+    if (!list_ || !list_->selectionModel() || !proxy_)
         return -1;
-    const QModelIndexList rows = table_->selectionModel()->selectedRows();
+    const QModelIndexList rows = list_->selectionModel()->selectedRows();
     if (rows.isEmpty())
         return -1;
     const QModelIndex source = proxy_->mapToSource(rows.constFirst());
@@ -370,7 +374,7 @@ void SiteManagerDialog::selectSite(const QString &siteId) {
 }
 
 void SiteManagerDialog::selectSiteIndex(int siteIndex) {
-    if (!table_ || !model_ || !proxy_ || siteIndex < 0 ||
+    if (!list_ || !model_ || !proxy_ || siteIndex < 0 ||
         siteIndex >= sites_.size()) {
         return;
     }
@@ -378,10 +382,9 @@ void SiteManagerDialog::selectSiteIndex(int siteIndex) {
     const QModelIndex view = proxy_->mapFromSource(source);
     if (!view.isValid())
         return;
-    table_->setCurrentIndex(view);
-    table_->selectRow(view.row());
-    table_->scrollTo(view, QAbstractItemView::PositionAtCenter);
-    table_->setFocus(Qt::OtherFocusReason);
+    list_->setCurrentIndex(view);
+    list_->scrollTo(view, QAbstractItemView::PositionAtCenter);
+    list_->setFocus(Qt::OtherFocusReason);
 }
 
 void SiteManagerDialog::onAdd() {
@@ -389,38 +392,44 @@ void SiteManagerDialog::onAdd() {
     dlg.setWindowTitle(tr("Add site"));
     dlg.setSiteNameVisible(true);
     dlg.setAcceptButtonText(tr("Add site"));
-    if (dlg.exec() != QDialog::Accepted)
+    // A site that cannot be saved brings the form back as it was filled in.
+    while (dlg.exec() == QDialog::Accepted) {
+        const auto sessionOptions = dlg.options();
+        QString name = normalizedSiteName(dlg.siteName());
+        const QString host =
+            QString::fromStdString(sessionOptions.host).trimmed();
+        if (name.isEmpty() && !host.isEmpty()) {
+            const QString user =
+                QString::fromStdString(sessionOptions.username).trimmed();
+            name =
+                user.isEmpty() ? host : QStringLiteral("%1@%2").arg(user, host);
+        }
+        if (name.isEmpty()) {
+            showMissingNameIssue(this);
+            continue;
+        }
+        QVector<SiteEntry> sites = storedSites();
+        if (hasDuplicateSiteName(sites, name)) {
+            showDuplicateNameIssue(this, name);
+            continue;
+        }
+        SiteEntry newEntry;
+        newEntry.siteId = SavedSitesPersistence::createSiteId();
+        newEntry.name = name;
+        newEntry.opt = sessionOptions;
+        SiteCredentialRepository::clearCredentialFields(newEntry.opt);
+        newEntry.initialLocalPath = dlg.initialLocalPath();
+        newEntry.initialRemotePath = dlg.initialRemotePath();
+        newEntry.rememberLastPaths = dlg.rememberLastPaths();
+        sites.push_back(newEntry);
+        if (!storeSites(sites))
+            continue;
+        SiteCredentialRepository credentials;
+        showSaveIssues(
+            this,
+            credentials.saveNew(newEntry, sessionOptions).issueMessages());
         return;
-    auto sessionOptions = dlg.options();
-    QString name = normalizedSiteName(dlg.siteName());
-    if (name.isEmpty()) {
-        name = normalizedSiteName(QString("%1@%2").arg(
-            QString::fromStdString(sessionOptions.username),
-            QString::fromStdString(sessionOptions.host)));
     }
-    if (name.isEmpty()) {
-        showMissingNameIssue(this);
-        return;
-    }
-    QVector<SiteEntry> sites = storedSites();
-    if (hasDuplicateSiteName(sites, name)) {
-        showDuplicateNameIssue(this, name);
-        return;
-    }
-    SiteEntry newEntry;
-    newEntry.siteId = SavedSitesPersistence::createSiteId();
-    newEntry.name = name;
-    newEntry.opt = sessionOptions;
-    SiteCredentialRepository::clearCredentialFields(newEntry.opt);
-    newEntry.initialLocalPath = dlg.initialLocalPath();
-    newEntry.initialRemotePath = dlg.initialRemotePath();
-    newEntry.rememberLastPaths = dlg.rememberLastPaths();
-    sites.push_back(newEntry);
-    if (!storeSites(sites))
-        return;
-    SiteCredentialRepository credentials;
-    showPersistIssues(
-        this, credentials.save(newEntry, sessionOptions).issueMessages());
 }
 
 void SiteManagerDialog::onEdit() {
@@ -444,41 +453,43 @@ void SiteManagerDialog::onEdit() {
     openscp::SessionOptions sessionOptions = editedEntry.opt;
     const SiteCredentialOperationResult loaded =
         credentials.load(editedEntry, sessionOptions);
-    showPersistIssues(this, loaded.issueMessages());
+    showReadIssues(this, loaded.issueMessages());
     dlg.setOptions(sessionOptions);
-    if (dlg.exec() != QDialog::Accepted)
-        return;
-    const openscp::SessionOptions editedOptions = dlg.options();
-    editedEntry.opt = editedOptions;
-    SiteCredentialRepository::clearCredentialFields(editedEntry.opt);
-    editedEntry.initialLocalPath = dlg.initialLocalPath();
-    editedEntry.initialRemotePath = dlg.initialRemotePath();
-    editedEntry.rememberLastPaths = dlg.rememberLastPaths();
-    QString name = normalizedSiteName(dlg.siteName());
-    if (name.isEmpty()) {
-        showMissingNameIssue(this);
+    while (dlg.exec() == QDialog::Accepted) {
+        const openscp::SessionOptions editedOptions = dlg.options();
+        editedEntry.opt = editedOptions;
+        SiteCredentialRepository::clearCredentialFields(editedEntry.opt);
+        editedEntry.initialLocalPath = dlg.initialLocalPath();
+        editedEntry.initialRemotePath = dlg.initialRemotePath();
+        editedEntry.rememberLastPaths = dlg.rememberLastPaths();
+        const QString name = normalizedSiteName(dlg.siteName());
+        if (name.isEmpty()) {
+            showMissingNameIssue(this);
+            continue;
+        }
+        QVector<SiteEntry> sites = storedSites();
+        const int storedIndex = siteIndexById(sites, siteId);
+        if (hasDuplicateSiteName(sites, name, storedIndex)) {
+            showDuplicateNameIssue(this, name);
+            continue;
+        }
+        editedEntry.name = name;
+        if (storedIndex >= 0)
+            sites[storedIndex] = editedEntry;
+        else
+            sites.push_back(editedEntry);
+        const bool saved = storeSites(sites);
+        selectSite(siteId);
+        if (!saved)
+            continue;
+        // An empty field for a credential that could not be read means
+        // unknown, not cleared, so saving keeps the stored value.
+        showSaveIssues(
+            this,
+            credentials.save(editedEntry, editedOptions, loaded.issueKinds())
+                .issueMessages());
         return;
     }
-    QVector<SiteEntry> sites = storedSites();
-    const int storedIndex = siteIndexById(sites, siteId);
-    if (hasDuplicateSiteName(sites, name, storedIndex)) {
-        showDuplicateNameIssue(this, name);
-        return;
-    }
-    editedEntry.name = name;
-    if (storedIndex >= 0)
-        sites[storedIndex] = editedEntry;
-    else
-        sites.push_back(editedEntry);
-    const bool saved = storeSites(sites);
-    selectSite(siteId);
-    if (!saved)
-        return;
-    // An empty field for a credential that could not be read means unknown,
-    // not cleared, so saving keeps the stored value.
-    showPersistIssues(
-        this, credentials.save(editedEntry, editedOptions, loaded.issueKinds())
-                  .issueMessages());
 }
 
 void SiteManagerDialog::onDuplicate() {
@@ -519,41 +530,30 @@ void SiteManagerDialog::onDuplicate() {
     }
     selectSite(duplicate.siteId);
 
-    const auto copyChoice =
-        UiAlerts::question(this, tr("Copy credentials?"),
-                           tr("The site was duplicated with a new identity.\n\n"
-                              "Copy its saved credentials to the duplicate?"),
-                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (copyChoice != QMessageBox::Yes)
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Copy passwords"),
+            tr("Copy the saved passwords of “%1” to the duplicate too?")
+                .arg(sourceName),
+            tr("Copy"), tr("Do not copy")))
         return;
 
     SiteCredentialRepository credentials;
-    showPersistIssues(this,
-                      credentials.copy(source, duplicate).issueMessages());
+    showSaveIssues(this, credentials.copy(source, duplicate).issueMessages());
 }
 
 void SiteManagerDialog::onRemove() {
     const int modelIndex = selectedSiteIndex();
     if (modelIndex < 0 || modelIndex >= sites_.size())
         return;
-    openscpui::AppSettings settings;
-    const bool deleteSecrets =
-        settings
-            .value(openscpui::settingskeys::kSitesDeleteSecretsOnRemove, false)
-            .toBool();
-    const QString name = sites_[modelIndex].name;
-    const QString question =
-        deleteSecrets
-            ? tr("Delete the site \"%1\" and its saved credentials?\n\nThis "
-                 "cannot be undone.")
-                  .arg(name)
-            : tr("Delete the site \"%1\"?\n\nThis cannot be undone.").arg(name);
-    if (UiAlerts::question(this, tr("Delete site"), question) !=
-        QMessageBox::Yes)
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Delete site"),
+            tr("Delete the site “%1” and its saved passwords?\n\nThis cannot "
+               "be undone.")
+                .arg(sites_[modelIndex].name),
+            tr("Delete")))
         return;
     QVector<SiteEntry> sites = storedSites();
     const int storedIndex = siteIndexById(sites, sites_[modelIndex].siteId);
-    // Capture fields before removing for optional cleanup
     const SiteEntry removed =
         storedIndex >= 0 ? sites[storedIndex] : sites_[modelIndex];
     if (storedIndex >= 0)
@@ -562,14 +562,37 @@ void SiteManagerDialog::onRemove() {
         selectSite(removed.siteId);
         return;
     }
-    // Optionally delete stored credentials for this site
-    if (deleteSecrets) {
-        showPersistIssues(
-            this,
-            SiteCredentialRepository().removeAll(removed).issueMessages());
-    }
+    forgetSite(removed, sites);
     offerHostKeyRemoval(removed, sites);
     refresh();
+}
+
+void SiteManagerDialog::forgetSite(const SiteEntry &removed,
+                                   const QVector<SiteEntry> &remainingSites) {
+    // Nothing could use or delete these later: they belong to an identifier
+    // that no other site gets, not even one with the same name.
+    const QStringList issues =
+        SiteCredentialRepository().removeAll(removed).issueMessages();
+    if (!issues.isEmpty())
+        UiAlerts::warning(
+            this, tr("Passwords not deleted"),
+            tr("Could not delete all the saved passwords of this site.\n%1")
+                .arg(issues.join("\n")));
+    openscpui::NavigationStore().forgetRemoteScope(
+        openscpui::savedSiteNavigationScope(removed.siteId));
+
+    const auto usesTls = [](const SiteEntry &site) {
+        return site.opt.protocol == openscp::Protocol::Ftps ||
+               site.opt.protocol == openscp::Protocol::WebDav;
+    };
+    const bool serverStillUsed =
+        std::any_of(remainingSites.cbegin(), remainingSites.cend(),
+                    [&](const SiteEntry &site) {
+                        return usesTls(site) && openscpui::sharesTlsKeyPin(
+                                                    site.opt, removed.opt);
+                    });
+    if (usesTls(removed) && !serverStillUsed)
+        openscpui::forgetTlsKeyPin(removed.opt);
 }
 
 void SiteManagerDialog::offerHostKeyRemoval(
@@ -604,19 +627,20 @@ void SiteManagerDialog::offerHostKeyRemoval(
     const QString server =
         port == 22 ? host
                    : QStringLiteral("%1:%2").arg(host, QString::number(port));
-    if (UiAlerts::question(
-            this, tr("Remove host key"),
-            tr("Also remove the saved host key of %1 from %2?\n\nOther "
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Remove the key of the server"),
+            tr("Also remove the saved key of %1?\n\nIt is in %2. Other "
                "programs that use this file, such as ssh, will not recognize "
                "the server until its key is accepted again.")
-                .arg(server, khPath)) != QMessageBox::Yes) {
+                .arg(server, khPath),
+            tr("Remove"), tr("Keep"))) {
         return;
     }
     std::string error;
     if (!openscp::RemoveKnownHostEntry(khPath.toStdString(), host.toStdString(),
                                        port, error)) {
-        UiAlerts::warning(this, tr("Remove host key"),
-                          tr("The host key could not be removed from %1:\n%2")
+        UiAlerts::warning(this, tr("Remove the key of the server"),
+                          tr("Could not remove the key of the server.\n%1\n%2")
                               .arg(khPath, QString::fromStdString(error)));
     }
 }
@@ -629,7 +653,15 @@ bool SiteManagerDialog::selectedOptions(openscp::SessionOptions &out) const {
     const int modelIndex = selectedSiteIndex();
     if (modelIndex < 0 || modelIndex >= sites_.size())
         return false;
-    out = sites_[modelIndex].opt;
+    optionsForConnection(sites_[modelIndex], out,
+                         const_cast<SiteManagerDialog *>(this));
+    return true;
+}
+
+void SiteManagerDialog::optionsForConnection(const SiteEntry &site,
+                                             openscp::SessionOptions &out,
+                                             QWidget *parent) {
+    out = site.opt;
     // Apply global security preferences
     {
         openscpui::AppSettings settings;
@@ -640,11 +672,8 @@ bool SiteManagerDialog::selectedOptions(openscp::SessionOptions &out) const {
             settings.value(openscpui::settingskeys::kFingerprintHex, false)
                 .toBool();
     }
-    const SiteEntry &selected = sites_[modelIndex];
     SiteCredentialRepository credentials;
-    showPersistIssues(const_cast<SiteManagerDialog *>(this),
-                      credentials.load(selected, out).issueMessages());
-    return true;
+    showReadIssues(parent, credentials.load(site, out).issueMessages());
 }
 
 bool SiteManagerDialog::selectedSite(SiteEntry &out) const {
@@ -660,8 +689,8 @@ bool SiteManagerDialog::selectedSite(SiteEntry &out) const {
 }
 
 void SiteManagerDialog::updateButtons() {
-    bool hasSelection = table_ && table_->selectionModel() &&
-                        table_->selectionModel()->hasSelection();
+    bool hasSelection = list_ && list_->selectionModel() &&
+                        list_->selectionModel()->hasSelection();
     if (btEdit_)
         btEdit_->setEnabled(hasSelection);
     if (btDuplicate_)

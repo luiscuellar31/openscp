@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/connections/TerminalCommandBuilder.hpp"
 
@@ -9,12 +10,13 @@
 #include <QProcessEnvironment>
 #include <QStandardPaths>
 #include <QStringList>
-#include <QTemporaryDir>
 
 #include <functional>
 #include <utility>
 
 namespace {
+
+using openscp::testsupport::TemporaryDir;
 
 openscp::SessionOptions session() {
     openscp::SessionOptions options;
@@ -35,6 +37,23 @@ openscpui::TerminalCommandBuilder builder() {
         }
         return QString();
     });
+}
+
+OPENSCP_TEST(testTheTerminalAsksAboutUnknownServersToo, test) {
+    // It accepted any key of a server that was not in known_hosts, such as
+    // one whose key could not be saved.
+    openscp::SessionOptions options = session();
+    options.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
+    const QString asking =
+        builder().prepare(options, QStringLiteral("/"), false, true).command;
+    test.check(asking.count(QStringLiteral("StrictHostKeyChecking=ask")) == 2 &&
+                   asking.count(QStringLiteral("StrictHostKeyChecking=")) == 2,
+               "ssh and the SFTP fallback should ask about an unknown server");
+    options.known_hosts_policy = openscp::KnownHostsPolicy::Strict;
+    const QString strict =
+        builder().prepare(options, QStringLiteral("/"), false, true).command;
+    test.check(strict.count(QStringLiteral("StrictHostKeyChecking=yes")) == 2,
+               "only known servers should still be accepted when so chosen");
 }
 
 OPENSCP_TEST(testBuildsSshAndFallbackWithoutSecrets, test) {
@@ -303,14 +322,12 @@ QString describe(const QList<QStringList> &programs) {
 // Copies of the argument probe as ssh.exe and sftp.exe, in a folder whose
 // name needs quoting both in PowerShell and on a command line.
 struct ProbeTools {
-    QTemporaryDir root;
+    TemporaryDir root;
     QString ssh;
     QString sftp;
     QString log;
 
     bool create() {
-        if (!root.isValid())
-            return false;
         const QString tools =
             QDir(root.path()).filePath(QStringLiteral("O'Brien\u2019s tools"));
         ssh = QDir(tools).filePath(QStringLiteral("ssh.exe"));
@@ -418,7 +435,7 @@ OPENSCP_TEST(testWindowsScriptPassesExactArguments, test) {
     test.check(run.programs == expected,
                "ssh and then sftp should receive exactly these arguments: " +
                    describe(run.programs).toStdString());
-    test.check(run.output.contains(QStringLiteral("Falling back to SFTP CLI")),
+    test.check(run.output.contains(QStringLiteral("Opening sftp instead")),
                "the script should say that it falls back to SFTP: " +
                    run.output.toStdString());
     test.check(!run.output.contains(QStringLiteral("exit code")),
@@ -557,10 +574,7 @@ OPENSCP_TEST(testCommandsRunUnderCshLoginShells, test) {
     const QString tcsh = QStandardPaths::findExecutable(QStringLiteral("tcsh"));
     if (tcsh.isEmpty())
         return;
-    QTemporaryDir root;
-    test.check(root.isValid(), "the shell test should have a temporary folder");
-    if (!root.isValid())
-        return;
+    TemporaryDir root;
 
     const QString target =
         QDir(root.path()).filePath(QStringLiteral("it's $HOME"));

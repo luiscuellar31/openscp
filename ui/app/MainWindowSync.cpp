@@ -10,7 +10,6 @@
 #include "widgets/navigation/PathNavigationBar.hpp"
 
 #include <QDialog>
-#include <QLocale>
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QStatusBar>
@@ -28,15 +27,11 @@ void closeSyncProgress(QPointer<QProgressDialog> &progress) {
     progress.clear();
 }
 
-qint64 displayableByteCount(quint64 bytes) {
-    return static_cast<qint64>(std::min<quint64>(
-        bytes, static_cast<quint64>(std::numeric_limits<qint64>::max())));
-}
-
 } // namespace
 
 QProgressDialog *MainWindow::makeComparisonProgress(const QString &label) {
     auto *progress = new QProgressDialog(label, tr("Cancel"), 0, 0, this);
+    UiAlerts::showLabelAsText(*progress);
     progress->setWindowTitle(tr("Compare folders"));
     progress->setWindowModality(Qt::NonModal);
     progress->setMinimumDuration(0);
@@ -53,20 +48,15 @@ void MainWindow::initializeSyncCoordinator() {
         return;
     syncCoordinator_ = new SyncCoordinator(remoteOps_, transferMgr_, this);
 
-    connect(
-        syncCoordinator_, &SyncCoordinator::progressChanged, this,
-        [this](quint64 items, quint64 bytes, const QString &path) {
-            if (!syncProgress_)
-                return;
-            syncProgress_->setLabelText(
-                tr("Comparing folders… %Ln items, %1\n%2", nullptr,
-                   pluralCount(items))
-                    .arg(QLocale().formattedDataSize(
-                             static_cast<qint64>(std::min<quint64>(
-                                 bytes,
-                                 quint64(std::numeric_limits<qint64>::max())))),
-                         path));
-        });
+    connect(syncCoordinator_, &SyncCoordinator::progressChanged, this,
+            [this](quint64 items, quint64 bytes, const QString &path) {
+                if (!syncProgress_)
+                    return;
+                syncProgress_->setLabelText(
+                    tr("Comparing folders… %Ln items, %1\n%2", nullptr,
+                       pluralCount(items))
+                        .arg(formatByteSize(bytes), path));
+            });
     connect(
         syncCoordinator_, &SyncCoordinator::preparationCanceled, this, [this] {
             closeSyncProgress(syncProgress_);
@@ -81,19 +71,17 @@ void MainWindow::initializeSyncCoordinator() {
         syncCoordinator_, &SyncCoordinator::largeTreeConfirmationRequired, this,
         [this](quint64 items, quint64 bytes) {
             closeSyncProgress(syncProgress_);
-            const auto answer = UiAlerts::question(
-                this, tr("Very large comparison"),
-                tr("The two trees contain more than the safe review "
-                   "threshold:\n\n%1 items\n%2 of known data\n\n"
-                   "Continue scanning without this limit?")
-                    .arg(
-                        QLocale().toString(items),
-                        QLocale().formattedDataSize(
-                            static_cast<qint64>(std::min<quint64>(
-                                bytes,
-                                quint64(std::numeric_limits<qint64>::max()))))),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-            if (answer != QMessageBox::Yes) {
+            const bool goOn = UiAlerts::confirm(
+                this, QMessageBox::NoIcon, tr("Very large comparison"),
+                tr("These folders are very large.\n\nFound so far: %Ln items, "
+                   "%1.\nComparing them can take a long time.",
+                   nullptr, pluralCount(items))
+                    .arg(formatByteSize(bytes)),
+                tr("Continue"));
+            // Losing the connection meanwhile stopped the comparison.
+            if (!syncCoordinator_->isPreparing())
+                return;
+            if (!goOn) {
                 syncCoordinator_->cancel();
                 return;
             }
@@ -112,7 +100,7 @@ void MainWindow::onSyncPreparationReady(const SyncPreparationResult &prepared) {
     if (!prepared.warnings.isEmpty()) {
         UiAlerts::warning(
             this, tr("Partial comparison"),
-            tr("The preview is available with these warnings:\n%1")
+            tr("You can go on, but the comparison is not complete:\n%1")
                 .arg(prepared.warnings.join(QLatin1Char('\n'))));
     }
 
@@ -155,12 +143,11 @@ void MainWindow::onSyncPreparationReady(const SyncPreparationResult &prepared) {
     const quint64 batchId = syncCoordinator_->enqueuePlan(
         plan, prepared.localRoot, prepared.remoteRoot, sessionKey, &taskCount);
     if (batchId == 0 || taskCount == 0) {
-        statusBar()->showMessage(
-            tr("No synchronization operations were selected"), 4000);
+        statusBar()->showMessage(tr("No changes were selected"), 4000);
         return;
     }
-    statusBar()->showMessage(tr("Queued %n synchronization operations", nullptr,
-                                pluralCount(taskCount)),
+    statusBar()->showMessage(tr("%n changes were added to the transfers",
+                                nullptr, pluralCount(taskCount)),
                              6000);
     maybeShowTransferQueue();
 }
@@ -178,12 +165,13 @@ void MainWindow::connectChecksumFlow(
                 }
                 dialog.setChecksumBusy(true);
                 auto *progress = new QProgressDialog(
-                    tr("Calculating SHA-256 checksums…"), tr("Cancel"), 0,
+                    tr("Comparing the contents…"), tr("Cancel"), 0,
                     std::max(1, static_cast<int>(std::min<qsizetype>(
                                     relativePaths.size() * 2,
                                     std::numeric_limits<int>::max()))),
                     &dialog);
-                progress->setWindowTitle(tr("Compare checksums"));
+                UiAlerts::showLabelAsText(*progress);
+                progress->setWindowTitle(tr("Compare the contents"));
                 progress->setWindowModality(Qt::WindowModal);
                 progress->setMinimumDuration(0);
                 progress->setAutoClose(false);
@@ -208,60 +196,53 @@ void MainWindow::connectChecksumFlow(
                 completed, std::numeric_limits<int>::max())));
             QString byteProgress;
             if (processedBytes > 0 || totalBytes > 0) {
-                byteProgress =
-                    totalBytes > 0
-                        ? tr("%1 of %2")
-                              .arg(QLocale().formattedDataSize(
-                                       displayableByteCount(processedBytes)),
-                                   QLocale().formattedDataSize(
-                                       displayableByteCount(totalBytes)))
-                        : QLocale().formattedDataSize(
-                              displayableByteCount(processedBytes));
+                byteProgress = formatByteSize(processedBytes);
+                if (totalBytes > 0)
+                    byteProgress =
+                        tr("%1 of %2")
+                            .arg(byteProgress, formatByteSize(totalBytes));
             }
             syncProgress_->setLabelText(
-                tr("Calculating SHA-256 checksums…\n"
-                   "%1 of %2 completed\n%3\n%4")
-                    .arg(QLocale().toString(static_cast<qlonglong>(completed)),
-                         QLocale().toString(static_cast<qlonglong>(total)),
-                         path, byteProgress));
+                tr("Comparing the contents…\n%1\n%2").arg(path, byteProgress));
         });
 
-    connect(syncCoordinator_, &SyncCoordinator::checksumReady, &dialog,
-            [this, &dialog, &localSnapshot,
-             &remoteSnapshot](const SyncChecksumResult &result) {
-                closeSyncProgress(syncProgress_);
-                SyncCoordinator::applyChecksums(result, localSnapshot,
-                                                remoteSnapshot);
-                dialog.setSnapshots(localSnapshot, remoteSnapshot);
-                dialog.setChecksumBusy(false);
-                if (!result.failures.isEmpty()) {
-                    UiAlerts::warning(
-                        &dialog, tr("Partial checksum comparison"),
-                        tr("Some checksums could not be calculated:\n"
-                           "%1")
-                            .arg(result.failures.join(QLatin1Char('\n'))));
-                }
-            });
+    connect(
+        syncCoordinator_, &SyncCoordinator::checksumReady, &dialog,
+        [this, &dialog, &localSnapshot,
+         &remoteSnapshot](const SyncChecksumResult &result) {
+            closeSyncProgress(syncProgress_);
+            SyncCoordinator::applyChecksums(result, localSnapshot,
+                                            remoteSnapshot);
+            dialog.setSnapshots(localSnapshot, remoteSnapshot);
+            dialog.setChecksumBusy(false);
+            if (!result.failures.isEmpty()) {
+                UiAlerts::warning(
+                    &dialog, tr("Partial comparison"),
+                    tr("The contents of some files could not be compared:\n%1")
+                        .arg(result.failures.join(QLatin1Char('\n'))));
+            }
+        });
     connect(syncCoordinator_, &SyncCoordinator::checksumFailed, &dialog,
             [this, &dialog](const QString &message) {
                 closeSyncProgress(syncProgress_);
                 dialog.setChecksumBusy(false);
-                UiAlerts::warning(&dialog, tr("Compare checksums"), message);
+                UiAlerts::warning(&dialog, tr("Compare the contents"), message);
             });
     connect(syncCoordinator_, &SyncCoordinator::checksumCanceled, &dialog,
             [this, &dialog] {
                 closeSyncProgress(syncProgress_);
                 dialog.setChecksumBusy(false);
-                statusBar()->showMessage(tr("Checksum comparison canceled"),
-                                         4000);
+                statusBar()->showMessage(
+                    tr("Comparison of the contents canceled"), 4000);
             });
 }
 
 void MainWindow::showSyncDialog() {
     if (!rightIsRemote_ || !rightRemoteModel_ || !remoteOps_ ||
         !remoteOps_->hasRequestedSession()) {
-        UiAlerts::warning(this, tr("Compare folders"),
-                          tr("Connect to a browsable remote server first."));
+        UiAlerts::warning(
+            this, tr("Compare folders"),
+            tr("Connect first to a server that shows its files."));
         return;
     }
     if (!syncCoordinator_)

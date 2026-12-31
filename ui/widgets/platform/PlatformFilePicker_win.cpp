@@ -82,7 +82,7 @@ PlatformFilePickerResult failedResult(HRESULT result) {
             {},
             QCoreApplication::translate(
                 "PlatformFilePicker",
-                "The native file picker could not be opened (error %1).")
+                "The window to choose files could not be opened (error %1).")
                 .arg(hresultCode(result))};
 }
 

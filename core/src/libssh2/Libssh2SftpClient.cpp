@@ -1,8 +1,9 @@
 // libssh2 backend: manages TCP socket, SSH session, and SFTP channel.
-// Includes keepalive, known_hosts validation, and resume support.
+// Includes known_hosts validation and resume support.
 #include "libssh2/Libssh2SftpClient.hpp"
 
 #include "../common/RemoteListingLimits.hpp"
+#include "common/AsciiText.hpp"
 #include "common/UniqueFile.hpp"
 #include "detail/HostKeyBlob.hpp"
 #include "detail/KnownHostsFile.hpp"
@@ -68,7 +69,6 @@ extern char **environ;
 #include <openssl/rand.h>
 #include <openssl/sha.h>
 
-#include <array>
 #include <cstdarg>
 #include <cstdio>
 #include <ctime>
@@ -81,8 +81,6 @@ extern char **environ;
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
-#include <sys/types.h>
-#include <unistd.h>
 #endif
 
 namespace openscp {
@@ -96,8 +94,6 @@ template <typename Container> class CleanseOnScopeExit {
         : container_(container), active_(active) {}
 
     ~CleanseOnScopeExit() { triggerNow(); }
-
-    void dismiss() noexcept { active_ = false; }
 
     void triggerNow() noexcept {
         if (active_ && container_.capacity() > 0) {
@@ -384,7 +380,8 @@ bool write_all(int fd, const char *data, std::size_t len, std::string *why) {
 }
 #endif
 
-using Sha256Digest = std::array<unsigned char, SHA256_DIGEST_LENGTH>;
+using libssh2detail::Sha256Digest;
+constexpr std::size_t kHashBufferSize = 64 * 1024;
 
 TransferIntegrityPolicy
 integrity_policy_from_env(TransferIntegrityPolicy fallback) {
@@ -402,15 +399,6 @@ integrity_policy_from_env(TransferIntegrityPolicy fallback) {
     if (v == "optional" || v == "1" || v == "true")
         return TransferIntegrityPolicy::Optional;
     return fallback;
-}
-
-bool seek_local_file(FILE *f, std::uint64_t off, std::string *why) {
-    return openscp::libssh2detail::seekLocalFile(f, off, why);
-}
-
-bool get_local_file_size(const std::string &path, std::uint64_t &out,
-                         std::string *why) {
-    return openscp::libssh2detail::getLocalFileSize(path, out, why);
 }
 
 void describe_rename_failure(const char *attempt, int rc, unsigned long sftpErr,
@@ -448,8 +436,9 @@ bool is_regular_remote_file(LIBSSH2_SFTP *sftp, const std::string &path) {
 // Older libssh2 releases cannot send posix-rename@openssh.com. Move the old
 // regular file aside before the v3 rename, and restore it if that rename fails.
 // This fallback is not atomic, but never deletes the old file first.
-bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
-                               const std::string &to, std::string *why,
+bool rename_remote_with_backup(LIBSSH2_SESSION *session, LIBSSH2_SFTP *sftp,
+                               const std::string &from, const std::string &to,
+                               std::string *why,
                                const std::function<void()> &holdInterrupts) {
     std::array<unsigned char, 12> nonce{};
     if (RAND_bytes(nonce.data(), static_cast<int>(nonce.size())) != 1) {
@@ -463,18 +452,13 @@ bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
         backup.push_back(hex[byte >> 4]);
         backup.push_back(hex[byte & 0x0f]);
     }
-    if (backup.size() > std::numeric_limits<unsigned>::max()) {
-        if (why)
-            *why = "Remote replacement backup path is too long";
-        return false;
-    }
 
     LIBSSH2_SFTP_ATTRIBUTES attrs{};
     const int backupStat = libssh2_sftp_stat_ex(
         sftp, backup.c_str(), static_cast<unsigned>(backup.size()),
         LIBSSH2_SFTP_LSTAT, &attrs);
-    if (backupStat == 0 ||
-        libssh2_sftp_last_error(sftp) != LIBSSH2_FX_NO_SUCH_FILE) {
+    if (backupStat == 0 || libssh2detail::lastSftpError(session, sftp) !=
+                               LIBSSH2_FX_NO_SUCH_FILE) {
         if (why)
             *why = "Could not reserve a remote replacement backup path";
         return false;
@@ -487,21 +471,23 @@ bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
     const int backupRc = rename_sftp_v3(sftp, to, backup);
     if (backupRc != 0) {
         describe_rename_failure("backup", backupRc,
-                                libssh2_sftp_last_error(sftp), why);
+                                libssh2detail::lastSftpError(session, sftp),
+                                why);
         return false;
     }
 
     const int replaceRc = rename_sftp_v3(sftp, from, to);
     if (replaceRc != 0) {
-        const unsigned long replaceErr = libssh2_sftp_last_error(sftp);
-        const int restoreRc = rename_sftp_v3(sftp, backup, to);
+        const unsigned long replaceErr =
+            libssh2detail::lastSftpError(session, sftp);
+        // After a timeout, libssh2 would take the late answer to that rename
+        // for the answer to this one.
+        const bool restored = replaceRc != LIBSSH2_ERROR_TIMEOUT &&
+                              rename_sftp_v3(sftp, backup, to) == 0;
         describe_rename_failure("replace", replaceRc, replaceErr, why);
-        if (restoreRc != 0) {
-            if (why)
-                *why += " [old destination remains at " + backup + "]";
-        } else if (why) {
-            *why += " [old destination restored]";
-        }
+        if (why)
+            *why += restored ? " [old destination restored]"
+                             : " [old destination remains at " + backup + "]";
         return false;
     }
 
@@ -518,8 +504,9 @@ bool rename_remote_with_backup(LIBSSH2_SFTP *sftp, const std::string &from,
 // other flag sets only repeats the same request. A v3 RENAME refuses an
 // existing destination on OpenSSH. Prefer the atomic posix-rename@openssh.com
 // extension when available; otherwise use a backup and v3 rename.
-bool rename_remote(LIBSSH2_SFTP *sftp, const std::string &from,
-                   const std::string &to, bool overwrite, std::string *why,
+bool rename_remote(LIBSSH2_SESSION *session, LIBSSH2_SFTP *sftp,
+                   const std::string &from, const std::string &to,
+                   bool overwrite, std::string *why,
                    const std::function<void()> &holdInterrupts) {
     if (!sftp) {
         if (why)
@@ -533,7 +520,8 @@ bool rename_remote(LIBSSH2_SFTP *sftp, const std::string &from,
             sftp, from.c_str(), from.size(), to.c_str(), to.size());
         if (rc == 0)
             return true;
-        const unsigned long sftpErr = libssh2_sftp_last_error(sftp);
+        const unsigned long sftpErr =
+            libssh2detail::lastSftpError(session, sftp);
         // libssh2 returns LIBSSH2_FX_OP_UNSUPPORTED itself when the server did
         // not advertise the extension.
         const bool unsupported =
@@ -554,13 +542,14 @@ bool rename_remote(LIBSSH2_SFTP *sftp, const std::string &from,
         static_cast<unsigned>(to.size()), flags);
     if (rc == 0)
         return true;
-    const unsigned long sftpErr = libssh2_sftp_last_error(sftp);
+    const unsigned long sftpErr = libssh2detail::lastSftpError(session, sftp);
     if (overwrite && from != to &&
         (sftpErr == LIBSSH2_FX_FAILURE ||
          sftpErr == LIBSSH2_FX_FILE_ALREADY_EXISTS) &&
         is_regular_remote_file(sftp, from) &&
         is_regular_remote_file(sftp, to)) {
-        return rename_remote_with_backup(sftp, from, to, why, holdInterrupts);
+        return rename_remote_with_backup(session, sftp, from, to, why,
+                                         holdInterrupts);
     }
     describe_rename_failure("rename", rc, sftpErr, why);
     return false;
@@ -569,6 +558,8 @@ bool rename_remote(LIBSSH2_SFTP *sftp, const std::string &from,
 bool transfer_cancel_requested(const std::function<bool()> *shouldCancel) {
     return shouldCancel && *shouldCancel && (*shouldCancel)();
 }
+
+constexpr const char *kNoAnswer = "The server did not answer in time";
 
 bool ensure_sftp_ready(bool connected, LIBSSH2_SFTP *sftp, std::string &err) {
     if (connected && sftp)
@@ -598,262 +589,71 @@ std::size_t sftp_transfer_buffer_size(std::uint64_t bytesToTransfer) {
         std::clamp(bytesToTransfer, kMinBufferSize, kMaxBufferSize));
 }
 
-bool hash_local_range(const std::string &path, std::uint64_t offset,
-                      std::uint64_t length, Sha256Digest &out, std::string *why,
-                      const std::function<bool()> *shouldCancel = nullptr) {
-    FILE *f = openLocalFile(path, "rb");
-    if (!f) {
-        if (why)
-            *why = "Could not open local file for hashing";
+// Puts in `out` the SHA-256 of the next `length` bytes, or of all until the
+// end when there is no `length`. `read` returns how many bytes it put in the
+// buffer, 0 at the end, or a negative value when it fails.
+bool hash_stream(const std::function<std::ptrdiff_t(char *, std::size_t)> &read,
+                 std::size_t bufferSize, std::optional<std::uint64_t> length,
+                 Sha256Digest &out, const char *readFailure, std::string &why,
+                 const std::function<bool()> *shouldCancel) {
+    const std::unique_ptr<EVP_MD_CTX, decltype(&::EVP_MD_CTX_free)> context(
+        EVP_MD_CTX_new(), &::EVP_MD_CTX_free);
+    if (!context ||
+        EVP_DigestInit_ex(context.get(), EVP_sha256(), nullptr) != 1) {
+        why = "Could not start the SHA-256 calculation";
         return false;
     }
-    UniqueFile localFile(f);
-    if (!seek_local_file(f, offset, why)) {
-        return false;
-    }
-    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
-    if (!ctx) {
-        if (why)
-            *why = "Could not initialize local hash context";
-        return false;
-    }
-    if (EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr) != 1) {
-        if (why)
-            *why = "EVP_DigestInit_ex(local) failed";
-        EVP_MD_CTX_free(ctx);
-        return false;
-    }
-    std::array<unsigned char, 64 * 1024> buf{};
-    std::uint64_t remain = length;
-    while (remain > 0) {
+    std::vector<char> buffer(bufferSize);
+    while (!length || *length > 0) {
         if (transfer_cancel_requested(shouldCancel)) {
-            if (why)
-                *why = "Canceled by user";
-            EVP_MD_CTX_free(ctx);
+            why = "Canceled by user";
             return false;
         }
-        const std::size_t want = static_cast<std::size_t>(
-            std::min<std::uint64_t>(remain, buf.size()));
-        const std::size_t n = std::fread(buf.data(), 1, want, f);
-        if (n == 0) {
-            if (why)
-                *why = "Insufficient local read while hashing";
-            EVP_MD_CTX_free(ctx);
-            return false;
-        }
-        if (EVP_DigestUpdate(ctx, buf.data(), n) != 1) {
-            if (why)
-                *why = "EVP_DigestUpdate(local) failed";
-            EVP_MD_CTX_free(ctx);
-            return false;
-        }
-        remain -= static_cast<std::uint64_t>(n);
-    }
-    unsigned int outLen = 0;
-    if (EVP_DigestFinal_ex(ctx, out.data(), &outLen) != 1 ||
-        outLen != SHA256_DIGEST_LENGTH) {
-        if (why)
-            *why = "EVP_DigestFinal_ex(local) failed";
-        EVP_MD_CTX_free(ctx);
-        return false;
-    }
-    EVP_MD_CTX_free(ctx);
-    return true;
-}
-
-bool hash_local_full(const std::string &path, Sha256Digest &out,
-                     std::string *why,
-                     const std::function<bool()> *shouldCancel = nullptr) {
-    std::uint64_t sz = 0;
-    if (!get_local_file_size(path, sz, why))
-        return false;
-    return hash_local_range(path, 0, sz, out, why, shouldCancel);
-}
-
-bool hash_remote_range(LIBSSH2_SFTP *sftp, const std::string &remote,
-                       std::uint64_t offset, std::uint64_t length,
-                       Sha256Digest &out, std::string *why,
-                       const std::function<bool()> *shouldCancel = nullptr) {
-    LIBSSH2_SFTP_HANDLE *rh = libssh2_sftp_open_ex(
-        sftp, remote.c_str(), static_cast<unsigned>(remote.size()),
-        LIBSSH2_FXF_READ, 0, LIBSSH2_SFTP_OPENFILE);
-    if (!rh) {
-        if (why)
-            *why = "Could not open remote file for hashing";
-        return false;
-    }
-    libssh2_sftp_seek64(rh, static_cast<libssh2_uint64_t>(offset));
-    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
-    if (!ctx) {
-        if (why)
-            *why = "Could not initialize remote hash context";
-        libssh2_sftp_close(rh);
-        return false;
-    }
-    if (EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr) != 1) {
-        if (why)
-            *why = "EVP_DigestInit_ex(remote) failed";
-        EVP_MD_CTX_free(ctx);
-        libssh2_sftp_close(rh);
-        return false;
-    }
-    std::array<unsigned char, 64 * 1024> buf{};
-    std::uint64_t remain = length;
-    while (remain > 0) {
-        if (transfer_cancel_requested(shouldCancel)) {
-            if (why)
-                *why = "Canceled by user";
-            EVP_MD_CTX_free(ctx);
-            libssh2_sftp_close(rh);
-            return false;
-        }
-        const std::size_t want = static_cast<std::size_t>(
-            std::min<std::uint64_t>(remain, buf.size()));
-        ssize_t n =
-            libssh2_sftp_read(rh, reinterpret_cast<char *>(buf.data()), want);
-        if (n <= 0) {
-            if (why)
-                *why = "Insufficient remote read while hashing";
-            EVP_MD_CTX_free(ctx);
-            libssh2_sftp_close(rh);
-            return false;
-        }
-        if (EVP_DigestUpdate(ctx, buf.data(), static_cast<std::size_t>(n)) !=
-            1) {
-            if (why)
-                *why = "EVP_DigestUpdate(remote) failed";
-            EVP_MD_CTX_free(ctx);
-            libssh2_sftp_close(rh);
-            return false;
-        }
-        remain -= static_cast<std::uint64_t>(n);
-    }
-    unsigned int outLen = 0;
-    if (EVP_DigestFinal_ex(ctx, out.data(), &outLen) != 1 ||
-        outLen != SHA256_DIGEST_LENGTH) {
-        if (why)
-            *why = "EVP_DigestFinal_ex(remote) failed";
-        EVP_MD_CTX_free(ctx);
-        libssh2_sftp_close(rh);
-        return false;
-    }
-    EVP_MD_CTX_free(ctx);
-    libssh2_sftp_close(rh);
-    return true;
-}
-
-bool hash_remote_full(
-    LIBSSH2_SFTP *sftp, const std::string &remote, Sha256Digest &out,
-    std::string *why, const std::function<bool()> *shouldCancel = nullptr,
-    const std::function<void(std::size_t, std::size_t)> *progress = nullptr) {
-    LIBSSH2_SFTP_HANDLE *rh = libssh2_sftp_open_ex(
-        sftp, remote.c_str(), static_cast<unsigned>(remote.size()),
-        LIBSSH2_FXF_READ, 0, LIBSSH2_SFTP_OPENFILE);
-    if (!rh) {
-        if (why)
-            *why = "Could not open remote file for full hashing";
-        return false;
-    }
-    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
-    if (!ctx) {
-        if (why)
-            *why = "Could not initialize full remote hash context";
-        libssh2_sftp_close(rh);
-        return false;
-    }
-    if (EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr) != 1) {
-        if (why)
-            *why = "EVP_DigestInit_ex(remote-full) failed";
-        EVP_MD_CTX_free(ctx);
-        libssh2_sftp_close(rh);
-        return false;
-    }
-    LIBSSH2_SFTP_ATTRIBUTES attributes{};
-    const bool hasTotal = libssh2_sftp_fstat_ex(rh, &attributes, 0) == 0 &&
-                          (attributes.flags & LIBSSH2_SFTP_ATTR_SIZE) != 0;
-    const std::size_t total =
-        hasTotal ? static_cast<std::size_t>(attributes.filesize) : 0;
-    std::size_t done = 0;
-    if (progress && *progress)
-        (*progress)(done, total);
-    std::vector<unsigned char> buf(sftp_transfer_buffer_size(
-        hasTotal ? total : std::numeric_limits<std::uint64_t>::max()));
-    while (true) {
-        if (transfer_cancel_requested(shouldCancel)) {
-            if (why)
-                *why = "Canceled by user";
-            EVP_MD_CTX_free(ctx);
-            libssh2_sftp_close(rh);
-            return false;
-        }
-        ssize_t n = libssh2_sftp_read(rh, reinterpret_cast<char *>(buf.data()),
-                                      buf.size());
-        if (n > 0) {
-            if (EVP_DigestUpdate(ctx, buf.data(),
-                                 static_cast<std::size_t>(n)) != 1) {
-                if (why)
-                    *why = "EVP_DigestUpdate(remote-full) failed";
-                EVP_MD_CTX_free(ctx);
-                libssh2_sftp_close(rh);
-                return false;
-            }
-            done += static_cast<std::size_t>(n);
-            if (progress && *progress)
-                (*progress)(done, total);
-            continue;
-        }
-        if (n == 0)
+        const std::size_t wanted =
+            length ? static_cast<std::size_t>(
+                         std::min<std::uint64_t>(*length, buffer.size()))
+                   : buffer.size();
+        const std::ptrdiff_t count = read(buffer.data(), wanted);
+        if (count == 0 && !length)
             break;
-        if (why)
-            *why = "Remote read failed during full hash";
-        EVP_MD_CTX_free(ctx);
-        libssh2_sftp_close(rh);
+        if (count <= 0) {
+            why = readFailure;
+            return false;
+        }
+        const auto bytes = static_cast<std::size_t>(count);
+        if (EVP_DigestUpdate(context.get(), buffer.data(), bytes) != 1) {
+            why = "SHA-256 calculation failed";
+            return false;
+        }
+        if (length)
+            *length -= bytes;
+    }
+    unsigned int size = 0;
+    if (EVP_DigestFinal_ex(context.get(), out.data(), &size) != 1 ||
+        size != out.size()) {
+        why = "Could not finish the SHA-256 calculation";
         return false;
     }
-    unsigned int outLen = 0;
-    if (EVP_DigestFinal_ex(ctx, out.data(), &outLen) != 1 ||
-        outLen != SHA256_DIGEST_LENGTH) {
-        if (why)
-            *why = "EVP_DigestFinal_ex(remote-full) failed";
-        EVP_MD_CTX_free(ctx);
-        libssh2_sftp_close(rh);
-        return false;
-    }
-    EVP_MD_CTX_free(ctx);
-    libssh2_sftp_close(rh);
     return true;
 }
 
-bool verify_final_transfer_integrity(
-    LIBSSH2_SFTP *sftp, const std::string &localPath,
-    const std::string &remotePath, TransferIntegrityPolicy policy,
-    const char *transferKind, std::string &err,
-    const std::function<bool()> *shouldCancel) {
-    if (policy == TransferIntegrityPolicy::Off)
-        return true;
-
-    Sha256Digest localDigest{}, remoteDigest{};
-    std::string hashErr;
-    const bool localOk =
-        hash_local_full(localPath, localDigest, &hashErr, shouldCancel);
-    const bool remoteOk =
-        localOk && hash_remote_full(sftp, remotePath, remoteDigest, &hashErr,
-                                    shouldCancel);
-    if (fail_if_transfer_canceled(shouldCancel, err))
-        return false;
-    if (!localOk || !remoteOk) {
-        if (policy != TransferIntegrityPolicy::Required)
-            return true;
-        err = std::string("Could not verify final integrity (") + transferKind +
-              "): " + hashErr;
+bool hash_local_range(const std::string &path, std::uint64_t offset,
+                      std::uint64_t length, Sha256Digest &out, std::string &why,
+                      const std::function<bool()> *shouldCancel) {
+    const UniqueFile file(openLocalFile(path, "rb"));
+    if (!file) {
+        why = "Could not open local file for hashing";
         return false;
     }
-    if (localDigest != remoteDigest) {
-        err = std::string("Final integrity check failed (") + transferKind +
-              "): local/remote checksum mismatch";
+    if (!libssh2detail::seekLocalFile(file.get(), offset, &why))
         return false;
-    }
-    return true;
+    return hash_stream(
+        [&file](char *buffer, std::size_t size) {
+            return static_cast<std::ptrdiff_t>(
+                std::fread(buffer, 1, size, file.get()));
+        },
+        kHashBufferSize, length, out, "Insufficient local read while hashing",
+        why, shouldCancel);
 }
 
 bool remote_file_changed(const LIBSSH2_SFTP_ATTRIBUTES &before,
@@ -981,34 +781,12 @@ bool persist_text_atomic(const std::string &path, const std::string &content,
 // Simple Base64 encoder appending directly to output string
 void b64encode_append(const unsigned char *data, std::size_t len,
                       std::string &out) {
-    static constexpr char kTable[] =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    out.reserve(out.size() + ((len + 2) / 3) * 4);
-    std::size_t i = 0;
-    while (i + 3 <= len) {
-        const unsigned int v = (static_cast<unsigned int>(data[i]) << 16U) |
-                               (static_cast<unsigned int>(data[i + 1]) << 8U) |
-                               static_cast<unsigned int>(data[i + 2]);
-        out.push_back(kTable[(v >> 18) & 0x3F]);
-        out.push_back(kTable[(v >> 12) & 0x3F]);
-        out.push_back(kTable[(v >> 6) & 0x3F]);
-        out.push_back(kTable[v & 0x3F]);
-        i += 3;
-    }
-    if (i + 1 == len) {
-        const unsigned int v = static_cast<unsigned int>(data[i]) << 16U;
-        out.push_back(kTable[(v >> 18) & 0x3F]);
-        out.push_back(kTable[(v >> 12) & 0x3F]);
-        out.push_back('=');
-        out.push_back('=');
-    } else if (i + 2 == len) {
-        const unsigned int v = (static_cast<unsigned int>(data[i]) << 16U) |
-                               (static_cast<unsigned int>(data[i + 1]) << 8U);
-        out.push_back(kTable[(v >> 18) & 0x3F]);
-        out.push_back(kTable[(v >> 12) & 0x3F]);
-        out.push_back(kTable[(v >> 6) & 0x3F]);
-        out.push_back('=');
-    }
+    const std::size_t start = out.size();
+    out.resize(start + 4 * ((len + 2) / 3) + 1);
+    const int written =
+        EVP_EncodeBlock(reinterpret_cast<unsigned char *>(out.data()) + start,
+                        data, static_cast<int>(len));
+    out.resize(start + static_cast<std::size_t>(written));
 }
 
 // Simple Base64 encoder (standard, with '=' padding)
@@ -1042,16 +820,15 @@ bool b64decode(const std::string &input, std::vector<unsigned char> &out) {
 bool parse_known_hosts_host_field(const std::string &line,
                                   std::size_t &hostStart,
                                   std::size_t &hostEnd) {
-    auto isSpace = [](unsigned char c) { return std::isspace(c) != 0; };
     std::size_t i = 0;
-    while (i < line.size() && isSpace(static_cast<unsigned char>(line[i])))
+    while (i < line.size() && ascii::isSpace(line[i]))
         ++i;
     if (i >= line.size() || line[i] == '#')
         return false;
 
     auto readFieldEnd = [&](std::size_t from) {
         std::size_t p = from;
-        while (p < line.size() && !isSpace(static_cast<unsigned char>(line[p])))
+        while (p < line.size() && !ascii::isSpace(line[p]))
             ++p;
         return p;
     };
@@ -1061,17 +838,6 @@ bool parse_known_hosts_host_field(const std::string &line,
     if (hostStart >= hostEnd)
         return false;
 
-    if (line[hostStart] == '@') {
-        i = hostEnd;
-        while (i < line.size() && isSpace(static_cast<unsigned char>(line[i])))
-            ++i;
-        if (i >= line.size())
-            return false;
-        hostStart = i;
-        hostEnd = readFieldEnd(i);
-        if (hostStart >= hostEnd)
-            return false;
-    }
     return true;
 }
 
@@ -1131,16 +897,27 @@ bool line_matches_site_host(const std::string &line,
     return false;
 }
 
-// The names known_hosts gives `host` and `port`: "host" or "[host]:port". A
-// site may keep an IPv6 address in brackets, which these names never have.
+// The names known_hosts gives `host` and `port`: "host" or "[host]:port", the
+// one to save first. A site may keep an IPv6 address in brackets, which these
+// names never have.
 std::vector<std::string> known_hosts_tokens(const std::string &siteHost,
                                             std::uint16_t port) {
-    const std::string host = libssh2detail::withoutIpv6Brackets(siteHost);
-    if (port == 22) {
-        // Support this uncommon notation if present in existing files.
-        return {host, "[" + host + "]:22"};
-    }
-    return {"[" + host + "]:" + std::to_string(port)};
+    const std::string typed = libssh2detail::withoutIpv6Brackets(siteHost);
+    std::string lower = typed;
+    std::transform(lower.begin(), lower.end(), lower.begin(), ascii::toLower);
+    std::vector<std::string> tokens;
+    const auto addName = [&](const std::string &host) {
+        if (port == 22)
+            tokens.push_back(host);
+        // "[host]:22" is uncommon, but existing files may have it.
+        tokens.push_back("[" + host + "]:" + std::to_string(port));
+    };
+    // OpenSSH saves and looks up names in lower case. OpenSCP used to save
+    // them as they were typed.
+    addName(lower);
+    if (typed != lower)
+        addName(typed);
+    return tokens;
 }
 
 // Whether `line` records a key of the site's own. Lines with a marker,
@@ -1428,10 +1205,14 @@ Libssh2SftpClient::StructuredErrorScope::StructuredErrorScope(
 }
 
 Libssh2SftpClient::StructuredErrorScope::~StructuredErrorScope() {
-    if (error_.empty() || owner_.lastOperationError())
-        return;
-    owner_.setLastOperationError(
-        owner_.classifyStructuredFailure(error_, mutation_));
+    if (!error_.empty() && !owner_.lastOperationError())
+        owner_.setLastOperationError(
+            owner_.classifyStructuredFailure(error_, mutation_));
+    const RemoteErrorKind kind = owner_.lastOperationError().kind;
+    if (kind == RemoteErrorKind::Timeout || kind == RemoteErrorKind::Connection)
+        owner_.interrupt();
+    else
+        (void)owner_.endSessionIfTimedOut();
 }
 
 Libssh2SftpClient::StructuredErrorScope
@@ -1443,6 +1224,102 @@ RemoteError
 Libssh2SftpClient::classifyStructuredFailure(const std::string &message,
                                              bool mutation) const {
     return libssh2detail::classifyFailure(message, session_, sftp_, mutation);
+}
+
+bool Libssh2SftpClient::endSessionIfTimedOut() {
+    if (!session_ ||
+        libssh2_session_last_errno(session_) != LIBSSH2_ERROR_TIMEOUT)
+        return false;
+    interrupt();
+    return true;
+}
+
+bool Libssh2SftpClient::hashRemoteFile(
+    const std::string &remote, std::uint64_t offset,
+    std::optional<std::uint64_t> length, Sha256Digest &out, std::string &why,
+    const std::function<bool()> *shouldCancel,
+    const std::function<void(std::size_t, std::size_t)> &progress) {
+    const libssh2detail::UniqueSftpHandle file(libssh2_sftp_open_ex(
+        sftp_, remote.c_str(), static_cast<unsigned>(remote.size()),
+        LIBSSH2_FXF_READ, 0, LIBSSH2_SFTP_OPENFILE));
+    if (!file) {
+        why = endSessionIfTimedOut() ? kNoAnswer
+                                     : "Could not open remote file for hashing";
+        return false;
+    }
+    std::size_t total = 0;
+    std::size_t bufferSize = kHashBufferSize;
+    if (length) {
+        libssh2_sftp_seek64(file.get(), static_cast<libssh2_uint64_t>(offset));
+    } else {
+        LIBSSH2_SFTP_ATTRIBUTES attributes{};
+        const bool hasTotal =
+            libssh2_sftp_fstat_ex(file.get(), &attributes, 0) == 0 &&
+            (attributes.flags & LIBSSH2_SFTP_ATTR_SIZE) != 0;
+        if (!hasTotal && endSessionIfTimedOut()) {
+            why = kNoAnswer;
+            return false;
+        }
+        total = hasTotal ? static_cast<std::size_t>(attributes.filesize) : 0;
+        bufferSize = sftp_transfer_buffer_size(
+            hasTotal ? total : std::numeric_limits<std::uint64_t>::max());
+    }
+    std::size_t done = 0;
+    if (progress)
+        progress(done, total);
+    const bool hashed = hash_stream(
+        [&](char *buffer, std::size_t size) {
+            const std::ptrdiff_t count =
+                libssh2_sftp_read(file.get(), buffer, size);
+            if (count > 0) {
+                done += static_cast<std::size_t>(count);
+                if (progress)
+                    progress(done, total);
+            }
+            return count;
+        },
+        bufferSize, length, out, "Remote read failed while hashing", why,
+        shouldCancel);
+    if (!hashed && endSessionIfTimedOut())
+        why = kNoAnswer;
+    return hashed;
+}
+
+bool Libssh2SftpClient::verifyFinalIntegrity(
+    const std::string &localPath, const std::string &remotePath,
+    const char *transferKind, std::string &err,
+    const std::function<bool()> *shouldCancel) {
+    if (transferIntegrityPolicy_ == TransferIntegrityPolicy::Off)
+        return true;
+
+    Sha256Digest localDigest{}, remoteDigest{};
+    std::string hashErr;
+    std::uint64_t localSize = 0;
+    const bool hashed =
+        libssh2detail::getLocalFileSize(localPath, localSize, &hashErr) &&
+        hash_local_range(localPath, 0, localSize, localDigest, hashErr,
+                         shouldCancel) &&
+        hashRemoteFile(remotePath, 0, std::nullopt, remoteDigest, hashErr,
+                       shouldCancel);
+    if (fail_if_transfer_canceled(shouldCancel, err))
+        return false;
+    if (!hashed) {
+        if (!connected_) {
+            err = hashErr;
+            return false;
+        }
+        if (transferIntegrityPolicy_ != TransferIntegrityPolicy::Required)
+            return true;
+        err = std::string("Could not verify final integrity (") + transferKind +
+              "): " + hashErr;
+        return false;
+    }
+    if (localDigest != remoteDigest) {
+        err = std::string("Final integrity check failed (") + transferKind +
+              "): local/remote checksum mismatch";
+        return false;
+    }
+    return true;
 }
 
 Libssh2SftpClient::Libssh2SftpClient() = default;
@@ -1482,28 +1359,16 @@ void disable_nagle(SocketHandle s) {
     set_int_socket_option(s, IPPROTO_TCP, TCP_NODELAY, 1);
 }
 
-bool set_socket_timeout_ms(SocketHandle sock, int timeoutMs) {
-    if (sock == kInvalidSocket)
-        return false;
-    if (timeoutMs < 0)
-        timeoutMs = 0;
+void set_socket_timeout_ms(SocketHandle sock, int timeoutMs) {
 #ifdef _WIN32
-    DWORD tvMs = static_cast<DWORD>(timeoutMs);
-    const int r1 =
-        ::setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO,
-                     reinterpret_cast<const char *>(&tvMs), sizeof(tvMs));
-    const int r2 =
-        ::setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO,
-                     reinterpret_cast<const char *>(&tvMs), sizeof(tvMs));
-    return r1 == 0 && r2 == 0;
+    const DWORD value = static_cast<DWORD>(timeoutMs);
 #else
-    struct timeval tv {};
-    tv.tv_sec = timeoutMs / 1000;
-    tv.tv_usec = (timeoutMs % 1000) * 1000;
-    const int r1 = ::setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    const int r2 = ::setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-    return r1 == 0 && r2 == 0;
+    const timeval value{timeoutMs / 1000, (timeoutMs % 1000) * 1000};
 #endif
+    for (const int option : {SO_RCVTIMEO, SO_SNDTIMEO})
+        (void)::setsockopt(sock, SOL_SOCKET, option,
+                           reinterpret_cast<const char *>(&value),
+                           sizeof(value));
 }
 
 bool socket_send_all(SocketHandle sock, const unsigned char *data,
@@ -1723,7 +1588,7 @@ std::string format_host_port_authority(const std::string &host,
 }
 
 std::string trim_ascii_whitespace(std::string value) {
-    auto notSpace = [](unsigned char ch) { return !std::isspace(ch); };
+    auto notSpace = [](char ch) { return !ascii::isSpace(ch); };
     value.erase(value.begin(),
                 std::find_if(value.begin(), value.end(), notSpace));
     value.erase(std::find_if(value.rbegin(), value.rend(), notSpace).base(),
@@ -2405,7 +2270,7 @@ bool Libssh2SftpClient::tcpConnect(const SessionOptions &opt,
 
     if (useProxy) {
         constexpr int kProxyHandshakeTimeoutMs = 20000;
-        (void)set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
+        set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
         bool ok = false;
         if (opt.proxy_type == ProxyType::Socks5) {
             ok = establish_socks5_tunnel(socketFd, opt, err);
@@ -2417,7 +2282,7 @@ bool Libssh2SftpClient::tcpConnect(const SessionOptions &opt,
                 // credentials go over a new one.
                 if (!reconnectToProxy(opt, socketFd, err))
                     return false;
-                (void)set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
+                set_socket_timeout_ms(socketFd, kProxyHandshakeTimeoutMs);
                 outcome =
                     establish_http_connect_tunnel(socketFd, opt, true, err);
             }
@@ -2425,7 +2290,7 @@ bool Libssh2SftpClient::tcpConnect(const SessionOptions &opt,
         } else {
             err = "Unsupported proxy type.";
         }
-        (void)set_socket_timeout_ms(socketFd, 0);
+        set_socket_timeout_ms(socketFd, 0);
         if (!ok) {
             return false;
         }
@@ -2482,45 +2347,41 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
 
     // Prefer modern algorithms (host keys, ciphers, MACs) and avoid DSA where
     // possible
-#ifdef LIBSSH2_METHOD_HOSTKEY
     // Host keys: ensure no ssh-dss, avoid ssh-rsa(SHA-1); prefer modern with
     // safe fallbacks, after the types known_hosts records for this host.
+    const std::vector<std::string> recordedKeyTypes =
+        recorded_host_key_types(khLines, opt.host, opt.port);
     const std::string hostKeyPreference =
-        libssh2detail::hostKeyAlgorithmPreference(
-            recorded_host_key_types(khLines, opt.host, opt.port));
+        libssh2detail::hostKeyAlgorithmPreference(recordedKeyTypes);
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_HOSTKEY,
                                       hostKeyPreference.c_str());
-#endif
-#ifdef LIBSSH2_METHOD_KEX
     (void)libssh2_session_method_pref(
         session_, LIBSSH2_METHOD_KEX,
-        "curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha256");
-#endif
+        "curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,"
+        "ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group16-sha512,"
+        "diffie-hellman-group-exchange-sha256,diffie-hellman-group18-sha512,"
+        "diffie-hellman-group14-sha256");
     // The preferred AEAD depends on whether this CPU accelerates AES-GCM.
     static const char *const cipherPreference =
         libssh2detail::sshCipherPreference(
             libssh2detail::cpuHasAesGcmInstructions());
-#ifdef LIBSSH2_METHOD_CRYPT_CS
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_CRYPT_CS,
                                       cipherPreference);
-#endif
-#ifdef LIBSSH2_METHOD_CRYPT_SC
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_CRYPT_SC,
                                       cipherPreference);
-#endif
-#ifdef LIBSSH2_METHOD_MAC_CS
+    // Without the "-etm" MACs: libssh2 up to 1.11.1 has a heap overflow in
+    // them (CVE-2026-66035), and the ciphers preferred above need no MAC.
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_MAC_CS,
                                       "hmac-sha2-512,hmac-sha2-256");
-#endif
-#ifdef LIBSSH2_METHOD_MAC_SC
     (void)libssh2_session_method_pref(session_, LIBSSH2_METHOD_MAC_SC,
                                       "hmac-sha2-512,hmac-sha2-256");
-#endif
 
     // Every libssh2 call on the session blocks for at most 20 seconds.
     // libssh2 puts the socket in non-blocking mode and waits in poll(), so
     // no call returns LIBSSH2_ERROR_EAGAIN and socket timeouts do nothing;
     // interrupt() ends a call early by shutting the socket down.
+    // libssh2's own keepalive stays off: it cuts this time short, and Dropbear
+    // drops the connection over the message it sends before the login.
     libssh2_session_set_blocking(session_, 1);
     libssh2_session_set_timeout(session_, 20000);
     if (libssh2_session_handshake(session_, sock_) != 0) {
@@ -2539,10 +2400,6 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                    std::string(reason, static_cast<std::size_t>(reasonLength));
         return false;
     }
-
-    // SSH keepalive: request libssh2 to send messages every 30s if the peer
-    // allows it
-    libssh2_keepalive_config(session_, 1, 30);
 
     // Host key verification according to known_hosts policy
     if (opt.known_hosts_policy == openscp::KnownHostsPolicy::Off) {
@@ -2571,15 +2428,14 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                       "known_hosts: skipped %d line(s) libssh2 cannot parse",
                       skippedLines);
         }
-        if (khRead != libssh2detail::KnownHostsReadStatus::Read &&
+        if (khRead == libssh2detail::KnownHostsReadStatus::Missing &&
             opt.known_hosts_policy == openscp::KnownHostsPolicy::Strict) {
             libssh2_knownhost_free(nh);
-            err = "known_hosts unavailable or unreadable (strict policy)";
+            err = "known_hosts does not exist (strict policy)";
             return false;
         }
         // Without the whole file a changed key would look like a new host.
-        if (khRead == libssh2detail::KnownHostsReadStatus::Unreadable &&
-            opt.known_hosts_policy == openscp::KnownHostsPolicy::AcceptNew) {
+        if (khRead == libssh2detail::KnownHostsReadStatus::Unreadable) {
             libssh2_knownhost_free(nh);
             err = "known_hosts exists but could not be read, so the host key "
                   "cannot be verified";
@@ -2621,31 +2477,23 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
         case LIBSSH2_HOSTKEY_TYPE_DSS:
             // Reject DSA host keys as too weak
             libssh2_knownhost_free(nh);
-            err = "Host key DSA no permitido";
+            err = "DSA host keys are not allowed";
             return false;
         case LIBSSH2_HOSTKEY_TYPE_ECDSA_256:
             algDisplay = "ecdsa-sha2-nistp256";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ECDSA_256
             alg = LIBSSH2_KNOWNHOST_KEY_ECDSA_256;
-#endif
             break;
         case LIBSSH2_HOSTKEY_TYPE_ECDSA_384:
             algDisplay = "ecdsa-sha2-nistp384";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ECDSA_384
             alg = LIBSSH2_KNOWNHOST_KEY_ECDSA_384;
-#endif
             break;
         case LIBSSH2_HOSTKEY_TYPE_ECDSA_521:
             algDisplay = "ecdsa-sha2-nistp521";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ECDSA_521
             alg = LIBSSH2_KNOWNHOST_KEY_ECDSA_521;
-#endif
             break;
         case LIBSSH2_HOSTKEY_TYPE_ED25519:
             algDisplay = "ssh-ed25519";
-#ifdef LIBSSH2_KNOWNHOST_KEY_ED25519
             alg = LIBSSH2_KNOWNHOST_KEY_ED25519;
-#endif
             break;
         default:
             alg = 0;
@@ -2677,6 +2525,14 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
             if (tokenCheck != LIBSSH2_KNOWNHOST_CHECK_NOTFOUND)
                 check = tokenCheck;
         }
+        // The server is asked for the recorded types first, so when it only
+        // has another one its key changed, as OpenSSH reports it. It is not
+        // a new host.
+        if (check == LIBSSH2_KNOWNHOST_CHECK_NOTFOUND &&
+            std::any_of(recordedKeyTypes.begin(), recordedKeyTypes.end(),
+                        libssh2detail::isRequestedHostKeyType)) {
+            check = LIBSSH2_KNOWNHOST_CHECK_MISMATCH;
+        }
 
         if (check == LIBSSH2_KNOWNHOST_CHECK_MATCH) {
             libssh2_knownhost_free(nh);
@@ -2696,34 +2552,9 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                        openscp::KnownHostsPolicy::AcceptNew &&
                    check == LIBSSH2_KNOWNHOST_CHECK_NOTFOUND) {
             // TOFU: for unknown hosts ask the user for confirmation.
-            std::string algName;
-            switch (keytype) {
-            case LIBSSH2_HOSTKEY_TYPE_RSA:
-                algName = "RSA";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_DSS:
-                algName = "DSA";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ECDSA_256:
-                algName = "ECDSA-256";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ECDSA_384:
-                algName = "ECDSA-384";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ECDSA_521:
-                algName = "ECDSA-521";
-                break;
-            case LIBSSH2_HOSTKEY_TYPE_ED25519:
-                algName = "ED25519";
-                break;
-            default:
-                algName = "DESCONOCIDO";
-                break;
-            }
             // Obtain SHA256 fingerprint if available (Base64 by default);
             // optional hex for compat
             std::string fpStr;
-#ifdef LIBSSH2_HOSTKEY_HASH_SHA256
             const unsigned char *h = reinterpret_cast<const unsigned char *>(
                 libssh2_hostkey_hash(session_, LIBSSH2_HOSTKEY_HASH_SHA256));
             if (h) {
@@ -2750,23 +2581,6 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                     fpStr = std::string("SHA256:") + fpB64;
                 }
             }
-#else
-            const unsigned char *h = reinterpret_cast<const unsigned char *>(
-                libssh2_hostkey_hash(session_, LIBSSH2_HOSTKEY_HASH_SHA1));
-            if (h) {
-                std::ostringstream oss;
-                oss << "SHA1:";
-                for (int i = 0; i < 20; ++i) {
-                    if (i)
-                        oss << ':';
-                    char b[4];
-                    std::snprintf(b, sizeof(b), "%02X",
-                                  static_cast<unsigned>(h[i]));
-                    oss << b;
-                }
-                fpStr = oss.str();
-            }
-#endif
             // The key size as ssh-keygen -l shows it.
             int keyBits = 0;
             switch (keytype) {
@@ -2793,14 +2607,11 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
             std::ostringstream algWithBits;
             algWithBits << algDisplay << " (" << keyBits << "-bit)";
 
-            bool canSaveInitial =
-                !khPath.empty() && ((alg != 0)
-#ifdef LIBSSH2_HOSTKEY_TYPE_ED25519
-                                    || (keytype == LIBSSH2_HOSTKEY_TYPE_ED25519)
-#endif
-                                   );
-            bool confirmed = false;
-            if (opt.hostkey_confirm_cb) {
+            const bool canSaveInitial = !khPath.empty() && alg != 0;
+            const bool acceptedBefore =
+                !fpStr.empty() && opt.accepted_hostkey_fingerprint == fpStr;
+            bool confirmed = acceptedBefore;
+            if (!confirmed && opt.hostkey_confirm_cb) {
                 confirmed = opt.hostkey_confirm_cb(opt.host, opt.port,
                                                    algWithBits.str(), fpStr,
                                                    canSaveInitial);
@@ -2815,7 +2626,9 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
 
             // If saving is not possible (unsupported alg or no kh path): allow
             // only if user explicitly accepted
-            if (!canSaveInitial) {
+            if (acceptedBefore) {
+                libssh2_knownhost_free(nh);
+            } else if (!canSaveInitial) {
                 libssh2_knownhost_free(nh);
                 core_logf(CoreLogLevel::Info,
                           "Saving hostkey skipped: no khPath or unsupported "
@@ -2839,16 +2652,10 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                     else if (*ev == '0')
                         preferHashed = true;
                 }
-                // host string with port when non-default
-                std::string hostForKnown = opt.host;
-                if (opt.port != 22)
-                    hostForKnown = std::string("[") + opt.host +
-                                   "]:" + std::to_string(opt.port);
-
                 // Only the new line is appended: the rest of the file keeps
                 // its comments, its lines and its permissions.
                 const std::string line = libssh2detail::knownHostsLine(
-                    hostForKnown, algDisplay,
+                    known_hosts_tokens(opt.host, opt.port).front(), algDisplay,
                     reinterpret_cast<const unsigned char *>(hostkey), keylen,
                     preferHashed);
                 std::string persistErr = "could not hash the host name";
@@ -3132,9 +2939,12 @@ bool Libssh2SftpClient::sshHandshakeAuth(const SessionOptions &opt,
                 session_, opt.username.c_str(),
                 static_cast<unsigned>(opt.username.size()));
             authlist = methods ? std::string(methods) : std::string();
-            const bool authed = tryAgentAuth();
+            // Some servers ask for nothing: the request for their methods is
+            // already the login.
+            const bool authed =
+                libssh2_userauth_authenticated(session_) != 0 || tryAgentAuth();
             if (!authed) {
-                err = "Sin credenciales: clave/agent/password no disponibles";
+                err = "No credentials: no key, agent or password is available";
                 return false;
             }
         }
@@ -3482,12 +3292,9 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
         return false;
 
     std::string path = remote_path.empty() ? "/" : remote_path;
-    if (rejectOversizedPath(path, err))
-        return false;
-
-    LIBSSH2_SFTP_HANDLE *dir = libssh2_sftp_open_ex(
+    const libssh2detail::UniqueSftpHandle dir(libssh2_sftp_open_ex(
         sftp_, path.c_str(), static_cast<unsigned int>(path.size()), 0, 0,
-        LIBSSH2_SFTP_OPENDIR);
+        LIBSSH2_SFTP_OPENDIR));
     if (!dir) {
         err = "sftp_opendir failed for: " + path;
         return false;
@@ -3497,17 +3304,16 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
     RemoteListingBudget listingBudget;
 
     char filename[1024];
-    char longentry[1024];
     LIBSSH2_SFTP_ATTRIBUTES attrs;
 
     while (true) {
         memset(&attrs, 0, sizeof(attrs));
-        int rc = libssh2_sftp_readdir_ex(dir, filename, sizeof(filename),
-                                         longentry, sizeof(longentry), &attrs);
+        // Without the "ls -l" line: a long one would fail the whole listing.
+        int rc =
+            libssh2_sftp_readdir(dir.get(), filename, sizeof(filename), &attrs);
         if (rc > 0) {
             if (static_cast<std::size_t>(rc) > sizeof(filename)) {
                 err = "SFTP directory entry name exceeds buffer limit.";
-                (void)libssh2_sftp_closedir(dir);
                 out.clear();
                 setLastOperationError(RemoteErrorKind::Protocol, err);
                 return false;
@@ -3515,7 +3321,6 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
             const std::size_t nameLen = static_cast<std::size_t>(rc);
             if (std::memchr(filename, '\0', nameLen) != nullptr) {
                 err = "SFTP directory entry name contains embedded null byte.";
-                (void)libssh2_sftp_closedir(dir);
                 out.clear();
                 setLastOperationError(RemoteErrorKind::Protocol, err);
                 return false;
@@ -3543,7 +3348,6 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
                 continue;
             if (!listingBudget.tryConsume(fi.name.size())) {
                 err = "SFTP directory listing exceeded the safety limit.";
-                (void)libssh2_sftp_closedir(dir);
                 out.clear();
                 setLastOperationError(RemoteErrorKind::Protocol, err);
                 return false;
@@ -3554,13 +3358,13 @@ bool Libssh2SftpClient::list(const std::string &remote_path,
             break;
         } else {
             err = "sftp_readdir_ex failed";
-            (void)libssh2_sftp_closedir(dir);
             out.clear();
+            // Before closing the folder, which could hide the reason.
+            setLastOperationError(classifyStructuredFailure(err, false));
             return false;
         }
     }
 
-    (void)libssh2_sftp_closedir(dir);
     return true;
 }
 
@@ -3597,8 +3401,8 @@ bool Libssh2SftpClient::checksum(
 
     Sha256Digest calculated{};
     std::string hashError;
-    if (!hash_remote_full(sftp_, remote_path, calculated, &hashError,
-                          &shouldCancel, &progress)) {
+    if (!hashRemoteFile(remote_path, 0, std::nullopt, calculated, hashError,
+                        &shouldCancel, progress)) {
         err = (shouldCancel && shouldCancel())
                   ? "Checksum calculation canceled"
                   : (hashError.empty() ? "Could not calculate remote checksum"
@@ -3655,12 +3459,13 @@ bool Libssh2SftpClient::get(
     if (resume) {
         std::uint64_t partSize = 0;
         std::string sizeErr;
-        if (get_local_file_size(localPart, partSize, &sizeErr)) {
+        if (libssh2detail::getLocalFileSize(localPart, partSize, &sizeErr)) {
             offset = static_cast<std::size_t>(partSize);
         }
         if (offset > 0 && hasTotal && offset > total) {
             if (policy == TransferIntegrityPolicy::Required) {
-                err = "Invalid resume: local .part is larger than remote file";
+                err = "Invalid resume: local partial file is larger than "
+                      "remote file";
                 return false;
             }
             offset = 0; // fallback: restart from scratch
@@ -3674,15 +3479,19 @@ bool Libssh2SftpClient::get(
             Sha256Digest lh{}, rhh{};
             std::string hErr;
             const bool okLocal = hash_local_range(localPart, start, window, lh,
-                                                  &hErr, &shouldCancel);
+                                                  hErr, &shouldCancel);
             const bool okRemote =
-                okLocal && hash_remote_range(sftp_, remote, start, window, rhh,
-                                             &hErr, &shouldCancel);
+                okLocal &&
+                hashRemoteFile(remote, start, window, rhh, hErr, &shouldCancel);
             if (shouldCancel && shouldCancel()) {
                 err = "Canceled by user";
                 return false;
             }
             if (!okLocal || !okRemote) {
+                if (!connected_) {
+                    err = hErr;
+                    return false;
+                }
                 if (policy == TransferIntegrityPolicy::Required) {
                     err = std::string("Could not validate resume integrity "
                                       "(download): ") +
@@ -3705,7 +3514,7 @@ bool Libssh2SftpClient::get(
         libssh2_sftp_seek64(rh.get(), static_cast<libssh2_uint64_t>(offset));
     }
 
-    // Open local .part for writing
+    // Open local partial file for writing
     std::string openError;
     UniqueFile localFile(localfiles::openRegularFileForWrite(
         localPart,
@@ -3715,7 +3524,7 @@ bool Libssh2SftpClient::get(
     if (!localFile) {
         const int nativeError = errno;
         err = openError.empty()
-                  ? "Could not open local file (.part) for writing"
+                  ? "Could not open local partial file for writing"
                   : openError;
         setLastOperationError(RemoteErrorKind::LocalIo, err, nativeError);
         return false;
@@ -3779,13 +3588,16 @@ bool Libssh2SftpClient::get(
 
     if (metadataCheckSuffices) {
         LIBSSH2_SFTP_ATTRIBUTES after{};
-        const bool remoteChanged =
-            (hasTotal && done != total) ||
-            (libssh2_sftp_fstat_ex(rh.get(), &after, 0) == 0 &&
-             remote_file_changed(st, after));
+        const bool hasAfter = libssh2_sftp_fstat_ex(rh.get(), &after, 0) == 0;
+        if (!hasAfter && endSessionIfTimedOut()) {
+            err = kNoAnswer;
+            return false;
+        }
+        const bool remoteChanged = (hasTotal && done != total) ||
+                                   (hasAfter && remote_file_changed(st, after));
         if (remoteChanged) {
-            // The .part mixes versions of the file, so a retry must start
-            // over. The change is usually brief, so the queue may retry.
+            // The partial file mixes versions, so a retry must start over.
+            // The change is usually brief, so the queue may retry.
             err = "Remote file changed during download (size or modification "
                   "time differs)";
             localFile.reset();
@@ -3801,7 +3613,7 @@ bool Libssh2SftpClient::get(
                                   localFileDurability_)) {
         const int nativeError = errno;
         localFile.reset();
-        err = std::string("Could not sync local file (.part): ") + syncErr;
+        err = std::string("Could not sync local partial file: ") + syncErr;
         setLastOperationError(RemoteErrorKind::LocalIo, err, nativeError);
         return false;
     }
@@ -3812,8 +3624,8 @@ bool Libssh2SftpClient::get(
         return false;
 
     if (!metadataCheckSuffices &&
-        !verify_final_transfer_integrity(sftp_, localPart, remote, policy,
-                                         "download", err, &shouldCancel)) {
+        !verifyFinalIntegrity(localPart, remote, "download", err,
+                              &shouldCancel)) {
         return false;
     }
 
@@ -3861,14 +3673,14 @@ bool Libssh2SftpClient::put(
     // Local size
     std::uint64_t localSize = 0;
     std::string sizeErr;
-    if (!get_local_file_size(local, localSize, &sizeErr)) {
+    if (!libssh2detail::getLocalFileSize(local, localSize, &sizeErr)) {
         err = sizeErr.empty() ? "Could not determine local file size" : sizeErr;
         setLastOperationError(RemoteErrorKind::LocalIo, err, errno);
         return false;
     }
     const std::size_t total = static_cast<std::size_t>(localSize);
 
-    // Resume against remote .part; finalize with a remote rename.
+    // Resume against the remote partial file; finalize with a remote rename.
     std::uint64_t startOffset = 0;
     if (resume) {
         LIBSSH2_SFTP_ATTRIBUTES stR{};
@@ -3877,13 +3689,17 @@ bool Libssh2SftpClient::put(
                                  LIBSSH2_SFTP_STAT, &stR) == 0) {
             if (stR.flags & LIBSSH2_SFTP_ATTR_SIZE)
                 startOffset = static_cast<std::uint64_t>(stR.filesize);
+        } else if (endSessionIfTimedOut()) {
+            err = kNoAnswer;
+            return false;
         }
     }
 
     if (startOffset > 0 && startOffset > localSize) {
         if (policy == TransferIntegrityPolicy::Required) {
             localFile.reset();
-            err = "Invalid resume: remote .part is larger than local file";
+            err = "Invalid resume: remote partial file is larger than local "
+                  "file";
             return false;
         }
         startOffset = 0;
@@ -3897,16 +3713,19 @@ bool Libssh2SftpClient::put(
         Sha256Digest lsum{}, rsum{};
         std::string herr;
         const bool lok =
-            hash_local_range(local, start, window, lsum, &herr, &shouldCancel);
-        const bool rok =
-            lok && hash_remote_range(sftp_, remotePart, start, window, rsum,
-                                     &herr, &shouldCancel);
+            hash_local_range(local, start, window, lsum, herr, &shouldCancel);
+        const bool rok = lok && hashRemoteFile(remotePart, start, window, rsum,
+                                               herr, &shouldCancel);
         if (shouldCancel && shouldCancel()) {
             localFile.reset();
             err = "Canceled by user";
             return false;
         }
         if (!lok || !rok) {
+            if (!connected_) {
+                err = herr;
+                return false;
+            }
             if (policy == TransferIntegrityPolicy::Required) {
                 localFile.reset();
                 err = std::string(
@@ -3926,10 +3745,22 @@ bool Libssh2SftpClient::put(
         }
     }
 
-    // The .part stays private while it is written; the local file's own
-    // permissions are applied just before it replaces the destination.
-    const std::uint32_t permissions =
+    // The partial file stays private while it is written; the local file's own
+    // permissions and date are applied just before it replaces the
+    // destination.
+    LIBSSH2_SFTP_ATTRIBUTES finalAttributes{};
+    finalAttributes.flags = LIBSSH2_SFTP_ATTR_PERMISSIONS;
+    finalAttributes.permissions =
         localfiles::uploadPermissions(localFile.get());
+    // SFTP dates are seconds in 32 bits.
+    LocalFileStatus localStatus{};
+    if (localFileStatus(localFile.get(), localStatus) &&
+        std::in_range<std::uint32_t>(localStatus.st_mtime)) {
+        finalAttributes.flags |= LIBSSH2_SFTP_ATTR_ACMODTIME;
+        finalAttributes.mtime =
+            static_cast<unsigned long>(localStatus.st_mtime);
+        finalAttributes.atime = finalAttributes.mtime;
+    }
     unsigned long flags = LIBSSH2_FXF_WRITE | LIBSSH2_FXF_CREAT |
                           ((startOffset > 0) ? 0 : LIBSSH2_FXF_TRUNC);
     libssh2detail::UniqueSftpHandle wh(libssh2_sftp_open_ex(
@@ -3937,7 +3768,7 @@ bool Libssh2SftpClient::put(
         flags, 0600, LIBSSH2_SFTP_OPENFILE));
     if (!wh) {
         localFile.reset();
-        err = "Could not open remote (.part) for writing";
+        err = "Could not open remote partial file for writing";
         return false;
     }
 
@@ -3948,7 +3779,8 @@ bool Libssh2SftpClient::put(
         libssh2_sftp_seek64(wh.get(),
                             static_cast<libssh2_uint64_t>(startOffset));
         std::string seekErr;
-        if (!seek_local_file(localFile.get(), startOffset, &seekErr)) {
+        if (!libssh2detail::seekLocalFile(localFile.get(), startOffset,
+                                          &seekErr)) {
             const int nativeError = errno;
             err = seekErr.empty() ? "Could not seek local file" : seekErr;
             localFile.reset();
@@ -4026,10 +3858,15 @@ bool Libssh2SftpClient::put(
 
     if (identityCheckSuffices) {
         LIBSSH2_SFTP_ATTRIBUTES written{};
+        const bool hasWritten =
+            libssh2_sftp_fstat_ex(wh.get(), &written, 0) == 0;
+        if (!hasWritten && endSessionIfTimedOut()) {
+            err = kNoAnswer;
+            return false;
+        }
         const bool sizeChanged =
             done != total ||
-            (libssh2_sftp_fstat_ex(wh.get(), &written, 0) == 0 &&
-             (written.flags & LIBSSH2_SFTP_ATTR_SIZE) != 0 &&
+            (hasWritten && (written.flags & LIBSSH2_SFTP_ATTR_SIZE) != 0 &&
              written.filesize != done);
         if (sizeChanged) {
             err = "Final integrity check failed (upload): local or remote "
@@ -4040,11 +3877,11 @@ bool Libssh2SftpClient::put(
     }
 
     // Some servers report a failed write only when the handle closes, as NFS
-    // or a quota can; the .part must not replace the destination then.
+    // or a quota can; the partial file must not replace the destination then.
     if (wh.close() != 0) {
         const bool canceledNow = (shouldCancel && shouldCancel());
         err = canceledNow ? "Canceled by user"
-                          : "Could not close remote (.part) after writing";
+                          : "Could not close remote partial file after writing";
         const RemoteError structuredFailure =
             classifyStructuredFailure(err, false);
         localFile.reset();
@@ -4061,37 +3898,65 @@ bool Libssh2SftpClient::put(
         // does with a checksum it cannot compute.
         localfiles::LocalFileIdentity sourceAfter{};
         if (sourceIdentified &&
-            localfiles::localFileIdentity(local, sourceAfter, identityError) &&
-            sourceAfter != sourceBefore) {
-            err = "Final integrity check failed (upload): the local file "
-                  "changed during transfer";
-            return false;
+            localfiles::localFileIdentity(local, sourceAfter, identityError)) {
+            // The changed time also moves with the permissions and the
+            // extended attributes, as when macOS notes that a file was
+            // opened. The contents are still the ones sent.
+            sourceAfter.changedSeconds = sourceBefore.changedSeconds;
+            sourceAfter.changedNanoseconds = sourceBefore.changedNanoseconds;
+            if (sourceAfter != sourceBefore) {
+                err = "Final integrity check failed (upload): the local file "
+                      "changed during transfer";
+                return false;
+            }
         }
-    } else if (!verify_final_transfer_integrity(sftp_, local, remotePart,
-                                                policy, "upload", err,
-                                                &shouldCancel)) {
+    } else if (!verifyFinalIntegrity(local, remotePart, "upload", err,
+                                     &shouldCancel)) {
         return false;
     }
 
     if (fail_if_transfer_canceled(&shouldCancel, err))
         return false;
 
-    // A server that refuses this leaves the file private, which is safer
+    // A file that replaces another keeps its permissions, as in downloads.
+    LIBSSH2_SFTP_ATTRIBUTES replaced{};
+    if (libssh2_sftp_stat_ex(sftp_, remote.c_str(),
+                             static_cast<unsigned>(remote.size()),
+                             LIBSSH2_SFTP_LSTAT, &replaced) != 0) {
+        if (endSessionIfTimedOut()) {
+            err = kNoAnswer;
+            return false;
+        }
+    } else if ((replaced.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0 &&
+               (replaced.permissions & LIBSSH2_SFTP_S_IFMT) ==
+                   LIBSSH2_SFTP_S_IFREG) {
+        finalAttributes.permissions = replaced.permissions & 0777u;
+    }
+
+    // Both go in one request, or each on its own when the server refuses
+    // that. One that takes neither leaves the file private, which is safer
     // than failing an upload that otherwise succeeded.
-    LIBSSH2_SFTP_ATTRIBUTES mode{};
-    mode.flags = LIBSSH2_SFTP_ATTR_PERMISSIONS;
-    mode.permissions = permissions;
-    (void)libssh2_sftp_stat_ex(sftp_, remotePart.c_str(),
-                               static_cast<unsigned>(remotePart.size()),
-                               LIBSSH2_SFTP_SETSTAT, &mode);
+    const unsigned long both = finalAttributes.flags;
+    for (const unsigned long attributes :
+         {both, both & LIBSSH2_SFTP_ATTR_PERMISSIONS,
+          both & LIBSSH2_SFTP_ATTR_ACMODTIME}) {
+        finalAttributes.flags = attributes;
+        if (libssh2_sftp_stat_ex(sftp_, remotePart.c_str(),
+                                 static_cast<unsigned>(remotePart.size()),
+                                 LIBSSH2_SFTP_SETSTAT, &finalAttributes) == 0) {
+            if (attributes == both)
+                break;
+        } else if (endSessionIfTimedOut()) {
+            err = kNoAnswer;
+            return false;
+        }
+    }
 
     std::string rnErr;
     InterruptHold hold(*this);
-    if (!rename_remote(sftp_, remotePart, remote, true, &rnErr,
+    if (!rename_remote(session_, sftp_, remotePart, remote, true, &rnErr,
                        [&hold] { hold.engage(); })) {
-        err =
-            std::string("Could not finalize upload (.part -> destination): ") +
-            rnErr;
+        err = std::string("Could not finalize upload: ") + rnErr;
         return false;
     }
 
@@ -4119,7 +3984,7 @@ bool Libssh2SftpClient::exists(const std::string &remote_path, bool &isDir,
         return true; // exists
     }
 
-    unsigned long sftp_err = libssh2_sftp_last_error(sftp_);
+    unsigned long sftp_err = libssh2detail::lastSftpError(session_, sftp_);
     if (sftp_err == LIBSSH2_FX_NO_SUCH_FILE ||
         sftp_err == LIBSSH2_FX_NO_SUCH_PATH) {
         err.clear();
@@ -4143,7 +4008,7 @@ bool Libssh2SftpClient::stat(const std::string &remote_path, FileInfo &info,
                                   static_cast<unsigned>(remote_path.size()),
                                   LIBSSH2_SFTP_STAT, &st);
     if (rc != 0) {
-        unsigned long sftp_err = libssh2_sftp_last_error(sftp_);
+        unsigned long sftp_err = libssh2detail::lastSftpError(session_, sftp_);
         if (sftp_err == LIBSSH2_FX_NO_SUCH_FILE ||
             sftp_err == LIBSSH2_FX_NO_SUCH_PATH) {
             err.clear();
@@ -4196,73 +4061,10 @@ bool Libssh2SftpClient::chmod(const std::string &remote_path,
     return true;
 }
 
-bool Libssh2SftpClient::setTimes(const std::string &remote_path,
-                                 std::uint64_t atime, std::uint64_t mtime,
-                                 std::string &err) {
-    auto structuredErrorScope = beginStructuredOperation(err, true);
-    if (!ensure_sftp_ready(connected_, sftp_, err))
-        return false;
-    LIBSSH2_SFTP_ATTRIBUTES a{};
-    a.flags = LIBSSH2_SFTP_ATTR_ACMODTIME;
-    a.atime = static_cast<unsigned long>(atime);
-    a.mtime = static_cast<unsigned long>(mtime);
-    int rc = libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
-                                  static_cast<unsigned>(remote_path.size()),
-                                  LIBSSH2_SFTP_SETSTAT, &a);
-    if (rc != 0) {
-        err = "Remote setTimes failed";
-        return false;
-    }
-    return true;
-}
-
-bool Libssh2SftpClient::chown(const std::string &remote_path, std::uint32_t uid,
-                              std::uint32_t gid, std::string &err) {
-    auto structuredErrorScope = beginStructuredOperation(err, true);
-    if (!ensure_sftp_ready(connected_, sftp_, err))
-        return false;
-    constexpr auto kUnchanged = static_cast<std::uint32_t>(-1);
-    if (uid == kUnchanged && gid == kUnchanged) {
-        // Nothing requested to change.
-        err.clear();
-        return true;
-    }
-    // SFTP v3 sets the owner and the group together, so the one that must
-    // not change is read first; sending 0 for it would give it to root.
-    if (uid == kUnchanged || gid == kUnchanged) {
-        LIBSSH2_SFTP_ATTRIBUTES current{};
-        if (libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
-                                 static_cast<unsigned>(remote_path.size()),
-                                 LIBSSH2_SFTP_STAT, &current) != 0 ||
-            (current.flags & LIBSSH2_SFTP_ATTR_UIDGID) == 0) {
-            err = "Could not read the current owner and group for remote chown";
-            return false;
-        }
-        if (uid == kUnchanged)
-            uid = static_cast<std::uint32_t>(current.uid);
-        if (gid == kUnchanged)
-            gid = static_cast<std::uint32_t>(current.gid);
-    }
-    LIBSSH2_SFTP_ATTRIBUTES a{};
-    a.flags = LIBSSH2_SFTP_ATTR_UIDGID;
-    a.uid = uid;
-    a.gid = gid;
-    int rc = libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
-                                  static_cast<unsigned>(remote_path.size()),
-                                  LIBSSH2_SFTP_SETSTAT, &a);
-    if (rc != 0) {
-        err = "Remote chown failed";
-        return false;
-    }
-    return true;
-}
-
 bool Libssh2SftpClient::mkdir(const std::string &remote_dir, std::string &err,
                               unsigned int mode) {
     auto structuredErrorScope = beginStructuredOperation(err, true);
     if (!ensure_sftp_ready(connected_, sftp_, err))
-        return false;
-    if (rejectOversizedPath(remote_dir, err))
         return false;
     int rc = libssh2_sftp_mkdir_ex(sftp_, remote_dir.c_str(),
                                    static_cast<unsigned int>(remote_dir.size()),
@@ -4294,8 +4096,6 @@ bool Libssh2SftpClient::removeDir(const std::string &remote_dir,
     auto structuredErrorScope = beginStructuredOperation(err, true);
     if (!ensure_sftp_ready(connected_, sftp_, err))
         return false;
-    if (rejectOversizedPath(remote_dir, err))
-        return false;
     int rc =
         libssh2_sftp_rmdir_ex(sftp_, remote_dir.c_str(),
                               static_cast<unsigned int>(remote_dir.size()));
@@ -4306,13 +4106,25 @@ bool Libssh2SftpClient::removeDir(const std::string &remote_dir,
     return true;
 }
 
-bool Libssh2SftpClient::rejectOversizedPath(const std::string &path,
-                                            std::string &err) {
-    if (path.size() <= std::numeric_limits<unsigned int>::max())
+bool Libssh2SftpClient::isLink(const std::string &remote_path,
+                               std::string &err) {
+    auto structuredErrorScope = beginStructuredOperation(err);
+    if (!ensure_sftp_ready(connected_, sftp_, err))
         return false;
-    err = "Remote directory path exceeds the libssh2 size limit";
-    setLastOperationError(RemoteErrorKind::InvalidRequest, err);
-    return true;
+    LIBSSH2_SFTP_ATTRIBUTES attributes{};
+    if (libssh2_sftp_stat_ex(sftp_, remote_path.c_str(),
+                             static_cast<unsigned>(remote_path.size()),
+                             LIBSSH2_SFTP_LSTAT, &attributes) != 0) {
+        err = "remote stat failed";
+        return false;
+    }
+    return (attributes.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0 &&
+           LIBSSH2_SFTP_S_ISLNK(attributes.permissions);
+}
+
+bool Libssh2SftpClient::removeLink(const std::string &remote_path,
+                                   std::string &err) {
+    return isLink(remote_path, err) && removeFile(remote_path, err);
 }
 
 bool Libssh2SftpClient::rename(const std::string &from, const std::string &to,
@@ -4321,7 +4133,7 @@ bool Libssh2SftpClient::rename(const std::string &from, const std::string &to,
     if (!ensure_sftp_ready(connected_, sftp_, err))
         return false;
     InterruptHold hold(*this);
-    if (!rename_remote(sftp_, from, to, overwrite, &err,
+    if (!rename_remote(session_, sftp_, from, to, overwrite, &err,
                        [&hold] { hold.engage(); })) {
         if (err.empty())
             err = "sftp_rename_ex failed";

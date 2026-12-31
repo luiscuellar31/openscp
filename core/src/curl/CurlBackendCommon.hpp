@@ -6,7 +6,9 @@
 
 #include <curl/curl.h>
 
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -32,7 +34,6 @@ class CurlEasySession final {
     CurlEasySession &operator=(const CurlEasySession &) = delete;
 
     [[nodiscard]] bool initialize(std::string &err);
-    void reset() noexcept;
     [[nodiscard]] CURL *get() const noexcept { return handle_; }
 
     private:
@@ -154,10 +155,10 @@ bool validateUrlHost(const std::string &host, const char *fieldLabel,
 std::string normalizeHostAuthorityForUrl(const std::string &host);
 bool validateRemotePath(const std::string &path, const char *backendLabel,
                         std::string &err);
-std::string ftpCommandPath(const std::string &loginRoot,
-                           const std::string &logicalPath);
-std::string webDavServerPath(std::string_view basePath,
-                             std::string_view logicalPath);
+// The path the server knows for a path the panel shows, which starts at the
+// login folder of FTP or the base path of WebDAV.
+std::string serverPathBelow(std::string_view root,
+                            std::string_view logicalPath);
 bool webDavLogicalPath(std::string_view basePath, std::string_view serverPath,
                        std::string &logicalPath);
 // True when `redirectUrl` names `serverPath` with a trailing slash added, the
@@ -189,7 +190,7 @@ errorFromHttpStatus(long statusCode, std::string message,
                     bool commitUncertain = false,
                     std::optional<std::uint32_t> retryAfter = std::nullopt);
 
-// Process-local guard for deterministic .part paths. It prevents independent
+// Process-local guard for deterministic partial paths. It prevents independent
 // worker clients from writing the same destination concurrently.
 class ActiveDestinationLease {
     public:
@@ -257,6 +258,21 @@ bool refusedResponse(const BoundedStringSink &sink, const std::string &response,
                      CURLcode &code, std::string &err);
 int seekFileCallback(void *userdata, curl_off_t offset, int origin);
 
+// A transfer gives up after this long without moving a byte.
+inline constexpr std::chrono::seconds kStallLimit{60};
+// How long a server may take to answer a request that changes something, once
+// it has the whole request: moving or deleting a large folder can take minutes.
+inline constexpr std::chrono::seconds kChangeReplyLimit{600};
+// As for an upload, which some servers copy or scan before they answer.
+// Nextcloud's own client also waits 3 minutes for each GB. A day at most:
+// libcurl refuses a limit over 24.
+[[nodiscard]] constexpr std::chrono::seconds
+uploadReplyLimit(curl_off_t fileSize) {
+    const std::chrono::seconds limit =
+        kStallLimit + std::chrono::seconds(fileSize * 180 / 1'000'000'000);
+    return std::min<std::chrono::seconds>(limit, std::chrono::hours{24});
+}
+
 struct TransferProgressContext {
     std::function<void(std::size_t, std::size_t)> progressCb;
     std::function<bool()> shouldCancel;
@@ -267,6 +283,13 @@ struct TransferProgressContext {
     // failed write, since libcurl makes more calls before it returns.
     std::FILE *downloadFile = nullptr;
     int writeError = 0;
+    // An upload with a replyLimit gives up, setting timedOut, after that long
+    // without an answer once its bytes are sent, or after kStallLimit before
+    // that. libcurl has a single limit for both.
+    std::chrono::seconds replyLimit{0};
+    curl_off_t lastDone = -1;
+    std::chrono::steady_clock::time_point lastAdvance{};
+    bool timedOut = false;
 };
 
 // Writes a download to downloadFile; userdata is the TransferProgressContext.

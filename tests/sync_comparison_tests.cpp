@@ -350,6 +350,56 @@ OPENSCP_TEST(testMirrorOnlyDeletesVerifiedPaths, test) {
         "coverage must follow the selected source direction");
 }
 
+// The scans leave out a link of the destination, so what the source has with
+// its name looked missing there and was copied into what the link leads to.
+OPENSCP_TEST(testNothingIsCopiedThroughALinkOfTheDestination, test) {
+    const QVector<SyncSnapshotEntry> source = {
+        directory(QStringLiteral("www")),
+        directory(QStringLiteral("www/css")),
+        file(QStringLiteral("www/css/site.css"), 1, 1),
+        file(QStringLiteral("www-old.txt"), 1, 1),
+        directory(QStringLiteral("locked")),
+        file(QStringLiteral("locked/new.txt"), 1, 1),
+    };
+    const QVector<SyncSnapshotEntry> destination = {
+        directory(QStringLiteral("locked"))};
+
+    for (const SyncDirection direction :
+         {SyncDirection::LocalToRemote, SyncDirection::RemoteToLocal}) {
+        SyncComparisonOptions options;
+        options.direction = direction;
+        const bool toRemote = direction == SyncDirection::LocalToRemote;
+        SyncScanCoverage coverage;
+        QSet<QString> &unscanned = toRemote ? coverage.remoteUnscannedPaths
+                                            : coverage.localUnscannedPaths;
+        // A folder that could not be read is reported too, but it is listed.
+        unscanned = {QStringLiteral("WWW"), QStringLiteral("locked")};
+        const auto items = SyncComparisonEngine::compare(
+            toRemote ? source : destination, toRemote ? destination : source,
+            options, coverage);
+
+        for (const QString &path :
+             {QStringLiteral("www"), QStringLiteral("www/css"),
+              QStringLiteral("www/css/site.css")}) {
+            const SyncComparisonItem *item = findItem(items, path);
+            test.check(item && item->action == SyncAction::Conflict &&
+                           !item->selected,
+                       "what is behind a link of the destination should be a "
+                       "conflict: " +
+                           path.toStdString());
+        }
+        const SyncExecutionPlan plan =
+            SyncComparisonEngine::makeExecutionPlan(items, options, coverage);
+        test.check(plan.directoriesToCreate.isEmpty() &&
+                       plan.copies.size() == 2 &&
+                       plan.copies.front().relativePath ==
+                           QStringLiteral("locked/new.txt") &&
+                       plan.copies.back().relativePath ==
+                           QStringLiteral("www-old.txt"),
+                   "only what is not behind the link should be copied");
+    }
+}
+
 SyncComparisonItem plannedItem(const QString &path, SyncAction action,
                                SyncEntryType type = SyncEntryType::File) {
     SyncComparisonItem item;

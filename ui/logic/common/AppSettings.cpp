@@ -1,6 +1,7 @@
 #include "logic/common/AppSettings.hpp"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -37,11 +38,11 @@ QString statusError(QSettings::Status status) {
         return QCoreApplication::translate(
             "AppSettings", "The settings file could not be accessed.");
     case QSettings::FormatError:
-        return QCoreApplication::translate(
-            "AppSettings", "The settings file has an invalid format.");
+        return QCoreApplication::translate("AppSettings",
+                                           "The settings file is damaged.");
     }
-    return QCoreApplication::translate(
-        "AppSettings", "The settings file could not be synchronized.");
+    return QCoreApplication::translate("AppSettings",
+                                       "The settings could not be saved.");
 }
 
 // QSettings writes a new file in place of the old one, with the old one's
@@ -99,6 +100,18 @@ int effectiveNoHostVerificationTtlMinutes(const QSettings &settings) {
                              settingskeys::kDefaultNoHostVerificationTtlMinutes)
                       .toInt(),
                   120);
+}
+
+void removeExpiredInsecureTransportConfirmations(QSettings &settings) {
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    settings.beginGroup(
+        QLatin1String(settingskeys::kInsecureTransportConfirmations));
+    const QStringList keys = settings.allKeys();
+    for (const QString &key : keys) {
+        if (settings.value(key).toLongLong() <= now)
+            settings.remove(key);
+    }
+    settings.endGroup();
 }
 
 AppSettings::AppSettings(Store store)
@@ -163,7 +176,7 @@ SettingsSyncResult AppSettings::ensureOwnerOnly() const {
     if (!QFile::setPermissions(path, ownerOnly)) {
         return {false, QCoreApplication::translate(
                            "AppSettings",
-                           "Could not restrict settings permissions for %1")
+                           "Could not make the settings file private: %1")
                            .arg(path)};
     }
 
@@ -172,10 +185,11 @@ SettingsSyncResult AppSettings::ensureOwnerOnly() const {
         QFileDevice::ExeGroup | QFileDevice::ReadOther |
         QFileDevice::WriteOther | QFileDevice::ExeOther;
     if ((QFileInfo(path).permissions() & nonOwnerPermissions) != 0) {
-        return {false, QCoreApplication::translate(
-                           "AppSettings",
-                           "Settings permissions are not owner-only: %1")
-                           .arg(path)};
+        return {false,
+                QCoreApplication::translate(
+                    "AppSettings", "Other users of this computer can read the "
+                                   "settings file: %1")
+                    .arg(path)};
     }
 #endif
     return {true, {}};

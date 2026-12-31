@@ -53,4 +53,19 @@ class HostKeyPromptCoordinator final {
     bool accepted_ = false;
 };
 
+// What a prompt says. The question names the server and is plain text. The
+// details are rich text, every value escaped, with the fingerprint in
+// fixedFamily so it can be compared character by character.
+struct HostKeyPromptText {
+    QString title;
+    QString question;
+    QString details;
+    // The server's key changed since it was trusted.
+    bool warning = false;
+};
+
+[[nodiscard]] HostKeyPromptText
+hostKeyPromptText(const HostKeyPromptCoordinator::Prompt &prompt,
+                  const QString &fixedFamily);
+
 } // namespace openscpui

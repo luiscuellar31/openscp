@@ -3,7 +3,9 @@
 
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/MainWindowSharedUtils.hpp"
+#include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
+#include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "logic/remote/RemoteModel.hpp"
@@ -12,12 +14,12 @@
 #include "widgets/common/KeyboardFocusIndicator.hpp"
 
 #include <QApplication>
-#include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDir>
 #include <QDrag>
 #include <QFileInfo>
 #include <QFrame>
+#include <QHeaderView>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
@@ -32,13 +34,13 @@
 #include <QShortcut>
 #include <QShowEvent>
 #include <QStatusBar>
+#include <QStyledItemDelegate>
 #include <QTimer>
 #include <QUrl>
 #include <QVector>
 #include <QWheelEvent>
 
 #include <algorithm>
-#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -117,6 +119,24 @@ QPair<int, quint64> loadStagingConfirmThresholds() {
 
 } // namespace
 
+class DragAwareTreeView::DateDelegate final : public QStyledItemDelegate {
+    public:
+    explicit DateDelegate(DragAwareTreeView *view)
+        : QStyledItemDelegate(view), view_(view) {}
+
+    protected:
+    void initStyleOption(QStyleOptionViewItem *option,
+                         const QModelIndex &index) const override {
+        QStyledItemDelegate::initStyleOption(option, index);
+        // It has no place yet when the view asks how much it needs.
+        if (option->rect.isValid() && option->rect.width() < view_->dateWidth_)
+            option->text = index.data(openscpui::kShortDateRole).toString();
+    }
+
+    private:
+    const DragAwareTreeView *view_;
+};
+
 struct DragAwareTreeView::RemoteDragStagingState {
     QVector<RemoteDragTarget> targets;
     QStringList orderedDirectories;
@@ -133,6 +153,7 @@ struct DragAwareTreeView::RemoteDragStagingState {
     qsizetype nextTarget = 0;
     int succeeded = 0;
     int failed = 0;
+    QHash<quint64, int> percentByRunningTask;
     bool enqueueComplete = false;
     bool backpressurePaused = false;
     bool pumpScheduled = false;
@@ -144,6 +165,13 @@ struct DragAwareTreeView::RemoteDragStagingState {
 
 DragAwareTreeView::DragAwareTreeView(QWidget *parent) : QTreeView(parent) {
     new openscpui::KeyboardFocusIndicator(this);
+    connect(
+        header(), &QHeaderView::sectionResized, this,
+        [this](int column, int before, int now) {
+            if (column != 0 && (before == 0 || now == 0))
+                fitNameColumn();
+        },
+        Qt::QueuedConnection);
 
     if constexpr (kAutoHideScrollBars) {
         scrollBarHideTimer_ = new QTimer(this);
@@ -187,7 +215,52 @@ DragAwareTreeView::~DragAwareTreeView() {
 
 void DragAwareTreeView::resizeEvent(QResizeEvent *resizeEventArg) {
     QTreeView::resizeEvent(resizeEventArg);
+    fitNameColumn();
     updateOverlayGeometry();
+}
+
+void DragAwareTreeView::fitNameColumn() {
+    // Narrower, most names could not be read.
+    constexpr int kNarrowestName = 150;
+    QHeaderView *columns = header();
+    // The last column takes the room of a scroll bar that is not there, so
+    // that no other one moves when it comes and goes. Its own width is the one
+    // it has when it does not stretch.
+    columns->setStretchLastSection(false);
+    const bool floating = style()->styleHint(QStyle::SH_ScrollBar_Transient,
+                                             nullptr, verticalScrollBar());
+    const int scrollBar =
+        floating ? 0 : verticalScrollBar()->sizeHint().width();
+    const auto roomForNames = [&] {
+        const int others = columns->length() - columns->sectionSize(0);
+        return width() - 2 * frameWidth() - scrollBar - others;
+    };
+    // Unless someone gave the dates another width.
+    const auto resizeDates = [&](int from, int to) {
+        if (columns->sectionSize(dateColumn_) == from)
+            columns->resizeSection(dateColumn_, to);
+    };
+    resizeDates(dateWidthWithoutTime_, dateWidth_);
+    if (roomForNames() < kNarrowestName)
+        resizeDates(dateWidth_, dateWidthWithoutTime_);
+    columns->resizeSection(0, qMax(kNarrowestName, roomForNames()));
+    columns->setStretchLastSection(true);
+}
+
+void DragAwareTreeView::setDateColumn(int column, int wholeWidth,
+                                      int widthWithoutTime) {
+    // The local and the remote files have them in different columns.
+    QAbstractItemDelegate *dates = itemDelegateForColumn(dateColumn_);
+    if (dates)
+        setItemDelegateForColumn(dateColumn_, nullptr);
+    else
+        dates = new DateDelegate(this);
+    setItemDelegateForColumn(column, dates);
+    dateColumn_ = column;
+    dateWidth_ = wholeWidth;
+    dateWidthWithoutTime_ = widthWithoutTime;
+    header()->resizeSection(column, wholeWidth);
+    fitNameColumn();
 }
 
 void DragAwareTreeView::showEvent(QShowEvent *event) {
@@ -223,11 +296,11 @@ void DragAwareTreeView::hideScrollBars() {
     updatingScrollBarVisibility_ = false;
 }
 
-void DragAwareTreeView::startDrag(Qt::DropActions supportedActions) {
+void DragAwareTreeView::startDrag(Qt::DropActions) {
     if (dragInProgress_) {
         if (auto *mainWindow = qobject_cast<QMainWindow *>(window())) {
             mainWindow->statusBar()->showMessage(
-                tr("Preparation in progress; please wait."), 3000);
+                tr("The files are still being prepared. Please wait."), 3000);
         }
         return;
     }
@@ -237,17 +310,10 @@ void DragAwareTreeView::startDrag(Qt::DropActions supportedActions) {
         return;
     }
 
-    // Fallback to default behavior (local models)
-    QModelIndexList indexes = selectedIndexes();
-    if (indexes.isEmpty()) {
-        QTreeView::startDrag(supportedActions);
+    const QModelIndexList rows = openscpui::selectedRows(*this);
+    QMimeData *mimeData = rows.isEmpty() ? nullptr : model()->mimeData(rows);
+    if (!mimeData)
         return;
-    }
-    QMimeData *mimeData = model()->mimeData(indexes);
-    if (!mimeData) {
-        QTreeView::startDrag(supportedActions);
-        return;
-    }
     auto drag = new QDrag(this);
     drag->setMimeData(mimeData);
     drag->exec(Qt::CopyAction);
@@ -267,7 +333,7 @@ void DragAwareTreeView::showKeepMessage(const QString &batchDir,
     statusLabel->setTextFormat(Qt::RichText);
     statusLabel->setText(
         prefix.isEmpty()
-            ? tr("Staging kept at: <a href=\"%1\">%2</a>")
+            ? tr("What was downloaded is in: <a href=\"%1\">%2</a>")
                   .arg(url.toHtmlEscaped(), folder)
             : QStringLiteral("%1 <a href=\"%2\">%3</a>")
                   .arg(prefix.toHtmlEscaped(), url.toHtmlEscaped(), folder));
@@ -352,8 +418,7 @@ void DragAwareTreeView::updateOverlayGeometry() {
 
 QModelIndexList DragAwareTreeView::collectRemoteSelectedRows() const {
     auto *selection = selectionModel();
-    QModelIndexList rows =
-        selection ? selection->selectedRows(0) : QModelIndexList{};
+    QModelIndexList rows = openscpui::selectedRows(*this);
     if (!rows.isEmpty() || !selection)
         return rows;
 
@@ -410,10 +475,10 @@ void DragAwareTreeView::finishRemoteDragEnumeration() {
             mainWindow->statusBar()->showMessage(
                 skipped.isEmpty()
                     ? tr("Nothing to drag")
-                    : tr("Nothing to drag") + QStringLiteral("  |  ") + skipped,
+                    : tr("Nothing to drag") + QStringLiteral(". ") + skipped,
                 8000);
         }
-        QDir(currentBatchDir_).removeRecursively();
+        openscpui::removeStagingBatch(currentBatchDir_);
         logBatchResult(
             currentBatchId_, 0, 0,
             QStringLiteral("result=empty enumMs=%1 symlinkSkipped=%2 "
@@ -429,9 +494,7 @@ void DragAwareTreeView::finishRemoteDragEnumeration() {
         return;
     }
 
-    QString bytesText =
-        QLocale().formattedDataSize(static_cast<qint64>(enumStats_.totalBytes),
-                                    1, QLocale::DataSizeIecFormat);
+    QString bytesText = formatByteSize(enumStats_.totalBytes);
     if (enumStats_.anySizeUnknown) {
         bytesText = QStringLiteral("~%1 (%2)")
                         .arg(bytesText)
@@ -464,12 +527,8 @@ void DragAwareTreeView::finishRemoteDragEnumeration() {
         cancelCurrentBatch(QStringLiteral("threshold"));
         return;
     }
-    if (mainWindow && !skipped.isEmpty()) {
-        mainWindow->statusBar()->showMessage(
-            tr("Some items will not be dragged") + QStringLiteral("  |  ") +
-                skipped,
-            8000);
-    }
+    if (mainWindow && !skipped.isEmpty())
+        mainWindow->statusBar()->showMessage(skipped, 8000);
     QVector<RemoteDragTarget> targets = std::move(enumTargets_);
     QStringList directories = std::move(enumDirectories_);
     QStringList dragRoots = std::move(enumDragRoots_);
@@ -493,30 +552,19 @@ bool DragAwareTreeView::confirmRemoteDragThreshold(
     auto *mainWindow = qobject_cast<QMainWindow *>(window());
     QWidget *parent = mainWindow ? static_cast<QWidget *>(mainWindow)
                                  : static_cast<QWidget *>(this);
-    QMessageBox box(parent);
-    UiAlerts::configure(box);
-    box.setIcon(QMessageBox::Question);
-    box.setWindowTitle(tr("Confirm staging"));
-
     QString sizePart;
     if (tooBig) {
-        sizePart = stats.anySizeUnknown
-                       ? QString(" (%1)").arg(
-                             tr("~%1 (some unknown)")
-                                 .arg(QLocale().formattedDataSize(
-                                     static_cast<qint64>(stats.totalBytes), 1,
-                                     QLocale::DataSizeIecFormat)))
-                       : QString(" (%1)").arg(QLocale().formattedDataSize(
-                             static_cast<qint64>(stats.totalBytes), 1,
-                             QLocale::DataSizeIecFormat));
+        const QString size = formatByteSize(stats.totalBytes);
+        sizePart = QStringLiteral(" (%1)").arg(
+            stats.anySizeUnknown ? tr("at least %1").arg(size) : size);
     }
-    box.setText(tr("You are about to prepare %Ln items%1. Continue?", nullptr,
-                   pluralCount(stats.totalItems + stats.totalDirs))
-                    .arg(sizePart));
-    auto *yesButton = box.addButton(tr("Continue"), QMessageBox::AcceptRole);
-    box.addButton(tr("Cancel"), QMessageBox::RejectRole);
-    box.exec();
-    return box.clickedButton() == yesButton;
+    return UiAlerts::confirm(
+        parent, QMessageBox::NoIcon, tr("Preparing files…"),
+        tr("Prepare %Ln items%1 to drag them?\nThey are first downloaded to a "
+           "temporary folder.",
+           nullptr, pluralCount(stats.totalItems + stats.totalDirs))
+            .arg(sizePart),
+        tr("Continue"));
 }
 
 bool DragAwareTreeView::enforceRemoteDragThreshold() {
@@ -650,7 +698,7 @@ void DragAwareTreeView::startRemoteDragStaging(
         UiAlerts::configure(*box);
         box->setIcon(QMessageBox::Information);
         box->setWindowTitle(tr("Preparing files…"));
-        box->setText(tr("Still preparing files for drag-out. Wait or cancel?"));
+        box->setText(tr("The files to drag are still being prepared."));
         box->addButton(tr("Wait"), QMessageBox::AcceptRole);
         auto *cancelButton =
             box->addButton(tr("Cancel"), QMessageBox::RejectRole);
@@ -773,21 +821,11 @@ void DragAwareTreeView::pumpRemoteDragStaging(
     if (state->pendingTaskIds.size() >= kHighWatermark)
         state->backpressurePaused = true;
 
-    const int total = static_cast<int>(state->orderedDirectories.size() +
-                                       state->targets.size());
-    const int completed = state->succeeded + state->failed;
-    if (overlayProgress_) {
-        overlayProgress_->setValue(
-            total > 0 ? static_cast<int>(
-                            (static_cast<qint64>(completed) * 100) / total)
-                      : 0);
-    }
+    showStagingProgress(*state);
     if (overlayLabel_) {
-        overlayLabel_->setText(
-            state->backpressurePaused
-                ? tr("Queue backpressure: waiting for pending tasks to "
-                     "drop below 1,000…")
-                : tr("Preparing files…"));
+        overlayLabel_->setText(state->backpressurePaused
+                                   ? tr("Waiting for some transfers to finish…")
+                                   : tr("Preparing files…"));
     }
 
     if (state->enqueueComplete && state->pendingTaskIds.isEmpty()) {
@@ -819,6 +857,7 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
 
     if (removed) {
         for (const quint64 taskId : relevant) {
+            state->percentByRunningTask.remove(taskId);
             if (state->pendingTaskIds.remove(taskId))
                 ++state->failed;
         }
@@ -832,8 +871,12 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
                                 task.status == TransferTask::Status::Canceled ||
                                 task.status == TransferTask::Status::Skipped ||
                                 task.status == TransferTask::Status::Warning;
-            if (!succeeded && !failed)
+            if (!succeeded && !failed) {
+                if (task.progress > 0)
+                    state->percentByRunningTask[task.taskId] = task.progress;
                 continue;
+            }
+            state->percentByRunningTask.remove(task.taskId);
             if (!state->pendingTaskIds.remove(task.taskId))
                 continue;
             if (succeeded)
@@ -848,6 +891,7 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
             }
         }
     }
+    showStagingProgress(*state);
 
     if (state->enqueueComplete && state->pendingTaskIds.isEmpty()) {
         finishRemoteDragStaging(state);
@@ -860,6 +904,17 @@ void DragAwareTreeView::reconcileRemoteDragTasks(
         QTimer::singleShot(0, this,
                            [this, state] { pumpRemoteDragStaging(state); });
     }
+}
+
+void DragAwareTreeView::showStagingProgress(
+    const RemoteDragStagingState &state) {
+    const qint64 total = state.orderedDirectories.size() + state.targets.size();
+    if (!overlayProgress_ || total == 0)
+        return;
+    qint64 percents = 100 * static_cast<qint64>(state.succeeded + state.failed);
+    for (const int percent : state.percentByRunningTask)
+        percents += percent;
+    overlayProgress_->setValue(static_cast<int>(percents / total));
 }
 
 QString
@@ -962,7 +1017,7 @@ void DragAwareTreeView::finishRemoteDragStaging(
 
     if (state->failed > 0) {
         const QString prefix =
-            tr("%1 of %n staging operations failed. Files kept at:", nullptr,
+            tr("Could not prepare %1 of %n items. The rest is in:", nullptr,
                total)
                 .arg(state->failed);
         showKeepMessage(currentBatchDir_, prefix);
@@ -983,7 +1038,7 @@ void DragAwareTreeView::finishRemoteDragStaging(
     if (urls.isEmpty()) {
         showKeepMessage(
             currentBatchDir_,
-            tr("No staged drag roots were available. Files kept at:"));
+            tr("There was nothing ready to drag. What was downloaded is in:"));
         finishBatch(QStringLiteral("missing-roots"), 1);
         return;
     }
@@ -1060,7 +1115,8 @@ void DragAwareTreeView::startRemoteDragAsync(RemoteModel *remoteModel) {
         dragInProgress_ = false;
         if (auto *mainWindow = qobject_cast<QMainWindow *>(window())) {
             mainWindow->statusBar()->showMessage(
-                tr("Could not create the drag staging directory."), 5000);
+                tr("Could not create the temporary folder for the files."),
+                5000);
         }
         return;
     }
@@ -1176,7 +1232,6 @@ void DragAwareTreeView::startRemoteDragAsync(RemoteModel *remoteModel) {
         ++enumStats_.totalDirs;
         RemoteOperationController::TraverseRequest request;
         request.rootPath = remotePath;
-        request.includeDirectories = true;
         request.traversal.includeHidden = remoteModel->showHidden();
         request.traversal.skipSymlinks = true;
         request.traversal.maxDepth = maxDepth;
@@ -1193,6 +1248,11 @@ void DragAwareTreeView::startRemoteDragAsync(RemoteModel *remoteModel) {
     if (!enforceRemoteDragThreshold())
         return;
     finishRemoteDragEnumeration();
+}
+
+void DragAwareTreeView::cancelDragPreparation() {
+    if (dragInProgress_)
+        cancelCurrentBatch(QStringLiteral("disconnect"));
 }
 
 void DragAwareTreeView::cancelCurrentBatch(const QString &reason) {
@@ -1247,11 +1307,4 @@ void DragAwareTreeView::logBatchResult(const QString &batchId, int totalItems,
     batchLogged_ = true;
     qInfo(ocDrag) << "batch" << batchId << "items" << totalItems << "failed"
                   << failedItems << result;
-}
-
-void DragAwareTreeView::closeEvent(QCloseEvent *closeEventArg) {
-    if (overlay_ && overlay_->isVisible()) {
-        cancelCurrentBatch(QStringLiteral("close"));
-    }
-    QTreeView::closeEvent(closeEventArg);
 }

@@ -32,11 +32,18 @@ class DragAwareTreeView : public QTreeView {
     // Tells the user, with a link, that a staging batch was kept, after
     // `prefix` when one is given.
     void showKeepMessage(const QString &batchDir, const QString &prefix = {});
+    // Gives up a drag still being prepared: its session is going away.
+    void cancelDragPreparation();
+    // Gives the names the room that the other columns leave, as it does by
+    // itself when the view is resized and when a column shows or hides.
+    void fitNameColumn();
+    // Says which column has the dates and its width with and without their
+    // time, which they leave out when the names need the room.
+    void setDateColumn(int column, int wholeWidth, int widthWithoutTime);
 
     protected:
     void startDrag(Qt::DropActions supportedActions) override;
     void resizeEvent(QResizeEvent *resizeEventArg) override;
-    void closeEvent(QCloseEvent *closeEventArg) override;
     void showEvent(QShowEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
 
@@ -66,6 +73,7 @@ class DragAwareTreeView : public QTreeView {
     void reconcileRemoteDragTasks(
         const std::shared_ptr<RemoteDragStagingState> &state,
         const QVector<quint64> &taskIds, bool removed);
+    void showStagingProgress(const RemoteDragStagingState &state);
     void finishRemoteDragStaging(
         const std::shared_ptr<RemoteDragStagingState> &state);
     QString formatRemoteDragMetrics(const QString &result,
@@ -86,6 +94,10 @@ class DragAwareTreeView : public QTreeView {
     QString buildStagingRoot() const;
 
     // State
+    class DateDelegate;
+    int dateColumn_ = -1;
+    int dateWidth_ = 0;
+    int dateWidthWithoutTime_ = 0;
     QPointer<TransferManager> transferMgr_;         // not owned
     QPointer<RemoteOperationController> remoteOps_; // not owned
     QFrame *overlay_ = nullptr;            // owned by this (viewport child)

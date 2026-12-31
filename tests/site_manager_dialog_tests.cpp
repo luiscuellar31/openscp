@@ -1,27 +1,44 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "logic/connections/TlsKeyTrust.hpp"
+#include "logic/navigation/NavigationScope.hpp"
+#include "logic/navigation/NavigationStore.hpp"
 #include "logic/persistence/SavedSitesPersistence.hpp"
+#include "logic/persistence/SiteCredentialRepository.hpp"
+#include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
 
 #include <QApplication>
 #include <QFile>
+#include <QHash>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QStackedWidget>
-#include <QTableView>
-#include <QTemporaryDir>
+#include <QStyleOptionViewItem>
 #include <QTimer>
 
+#include <functional>
 #include <iostream>
 #include <string>
+#include <utility>
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
+
+QHash<QString, openscp::SecureString> &testSecrets() {
+    static QHash<QString, openscp::SecureString> secrets;
+    return secrets;
+}
+
 void clearSavedSites() {
     QSettings().clear();
+    testSecrets().clear();
 }
 
 SiteEntry savedSiteFixture() {
@@ -96,7 +113,7 @@ OPENSCP_TEST(testEmptyStateIsTheInitialCallToAction, test) {
     }
 
     test.check(content->currentWidget() == emptyState,
-               "the empty state should replace the table when no sites exist");
+               "the empty state should replace the list when no sites exist");
     test.check(search->isHidden(),
                "search should be hidden when there are no sites to search");
     test.check(title->text() == QStringLiteral("No saved sites"),
@@ -131,8 +148,8 @@ OPENSCP_TEST(testReloadSwitchesBetweenEmptyStateAndTable, test) {
     dialog.reloadFromSettings();
     auto *content = dialog.findChild<QStackedWidget *>(
         QStringLiteral("siteManagerContent"));
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *search =
         dialog.findChild<QLineEdit *>(QStringLiteral("siteManagerSearch"));
     auto *footerAddButton =
@@ -146,27 +163,40 @@ OPENSCP_TEST(testReloadSwitchesBetweenEmptyStateAndTable, test) {
     auto *footerConnectButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerConnectButton"));
 
-    test.check(content && table && search && footerAddButton &&
+    test.check(content && list && search && footerAddButton &&
                    footerEditButton && footerDuplicateButton &&
                    footerDeleteButton && footerConnectButton,
                "the populated Site Manager widgets should be available");
-    if (!content || !table || !search || !footerAddButton ||
-        !footerEditButton || !footerDuplicateButton || !footerDeleteButton ||
-        !footerConnectButton) {
+    if (!content || !list || !search || !footerAddButton || !footerEditButton ||
+        !footerDuplicateButton || !footerDeleteButton || !footerConnectButton) {
         return;
     }
 
-    test.check(content->currentWidget() == table,
-               "the table should replace the empty state after a site appears");
+    test.check(content->currentWidget() == list,
+               "the list should replace the empty state after a site appears");
     test.check(!search->isHidden(),
                "search should be restored when saved sites exist");
-    test.check(table->model() && table->model()->rowCount() == 1,
-               "the restored table should contain the saved site");
+    test.check(list->model() && list->model()->rowCount() == 1,
+               "the restored list should contain the saved site");
+    // The table showed protocol, host and user in columns of their own.
+    if (list->model() && list->model()->rowCount() == 1) {
+        const QModelIndex site = list->model()->index(0, 0);
+        test.check(site.data().toString() == QStringLiteral("Test server") &&
+                       site.data(Qt::AccessibleDescriptionRole).toString() ==
+                           QStringLiteral("alice@sftp.example, SFTP") &&
+                       !site.data(Qt::DecorationRole).value<QIcon>().isNull(),
+                   "a site's row should show its name, then its server");
+        QStyleOptionViewItem option;
+        option.initFrom(list);
+        test.check(list->itemDelegate()->sizeHint(option, site).height() >=
+                       2 * option.fontMetrics.height(),
+                   "a site's row should fit its two lines");
+    }
     test.check(!footerAddButton->isHidden() && !footerEditButton->isHidden() &&
                    !footerDuplicateButton->isHidden() &&
                    !footerDeleteButton->isHidden() &&
                    !footerConnectButton->isHidden(),
-               "site actions should return with the populated table");
+               "site actions should return with the populated list");
 
     const auto clearResult = SavedSitesPersistence::saveSites({});
     test.check(clearResult.ok, "the saved-site fixture should be removable");
@@ -195,16 +225,16 @@ OPENSCP_TEST(testChangesKeepSitesSavedElsewhere, test) {
     test.check(SavedSitesPersistence::saveSites({removed, kept}).ok,
                "a site saved elsewhere should persist");
 
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *deleteButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerDeleteButton"));
-    test.check(table && table->model() && deleteButton &&
-                   table->model()->rowCount() == 1,
+    test.check(list && list->model() && deleteButton &&
+                   list->model()->rowCount() == 1,
                "the dialog should list the site it loaded");
-    if (!table || !table->model() || !deleteButton)
+    if (!list || !list->model() || !deleteButton)
         return;
-    table->selectRow(0);
+    list->setCurrentIndex(list->model()->index(0, 0));
     QStringList questions;
     answerNextMessageBoxes(&dialog, {QMessageBox::Yes}, questions);
     deleteButton->click();
@@ -213,8 +243,133 @@ OPENSCP_TEST(testChangesKeepSitesSavedElsewhere, test) {
     test.check(stored.size() == 1 && stored.front().siteId == kept.siteId,
                "removing a site must keep the sites saved after the dialog "
                "loaded them");
-    test.check(table->model()->rowCount() == 1,
+    test.check(list->model()->rowCount() == 1,
                "the dialog should list the stored sites after a change");
+}
+
+// Answers the site form and its warnings as they open: `fill` completes the
+// form each time it opens, counting from 1. Stops after `limit` forms.
+class SiteFormDriver {
+    public:
+    SiteFormDriver(int limit, std::function<void(ConnectionDialog &, int)> fill)
+        : limit_(limit), fill_(std::move(fill)) {
+        timer_.setInterval(1);
+        QObject::connect(&timer_, &QTimer::timeout, &timer_,
+                         [this] { answer(); });
+        timer_.start();
+    }
+
+    int forms = 0;
+    int nameWarnings = 0;
+
+    private:
+    void answer() {
+        QWidget *modal = QApplication::activeModalWidget();
+        if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+            // Where Linux has no keyring, others warn about the credentials.
+            if (box->text().contains(QStringLiteral("a site named")) ||
+                box->text().contains(QStringLiteral("Write a name")))
+                ++nameWarnings;
+            box->accept();
+        } else if (auto *form = qobject_cast<ConnectionDialog *>(modal)) {
+            if (++forms > limit_) {
+                form->reject();
+                return;
+            }
+            fill_(*form, forms);
+            form->accept();
+        }
+    }
+
+    int limit_;
+    std::function<void(ConnectionDialog &, int)> fill_;
+    QTimer timer_;
+};
+
+OPENSCP_TEST(testARejectedNameKeepsTheForm, test) {
+    // The form closed before its name was checked, and all it held was lost.
+    clearSavedSites();
+    test.check(SavedSitesPersistence::saveSites({savedSiteFixture()}).ok,
+               "the fixture should be stored");
+    SiteManagerDialog dialog;
+    const auto field = [](ConnectionDialog &form, const char *name) {
+        return form.findChild<QLineEdit *>(QString::fromLatin1(name));
+    };
+
+    QString keptHost;
+    {
+        SiteFormDriver driver(3, [&](ConnectionDialog &form, int time) {
+            if (time == 1) {
+                field(form, "connectionSiteName")
+                    ->setText(QStringLiteral("test SERVER"));
+                field(form, "connectionHost")
+                    ->setText(QStringLiteral("second.example"));
+                return;
+            }
+            keptHost = field(form, "connectionHost")->text();
+            field(form, "connectionSiteName")
+                ->setText(QStringLiteral("Second server"));
+        });
+        QMetaObject::invokeMethod(&dialog, "onAdd");
+        test.check(driver.forms == 2 && driver.nameWarnings == 1,
+                   "a repeated name should bring the new site's form back");
+    }
+    QVector<SiteEntry> sites = SavedSitesPersistence::loadSites().sites;
+    test.check(keptHost == QStringLiteral("second.example") &&
+                   sites.size() == 2 &&
+                   sites.back().name == QStringLiteral("Second server") &&
+                   sites.back().opt.host == "second.example",
+               "the form should keep what was typed and save it");
+
+    dialog.reloadFromSettings();
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
+    test.check(list && list->model()->rowCount() == 2,
+               "both sites should be listed");
+    if (!list || list->model()->rowCount() != 2)
+        return;
+    list->setCurrentIndex(list->model()->index(0, 0)); // "Second server"
+    keptHost.clear();
+    {
+        SiteFormDriver driver(3, [&](ConnectionDialog &form, int time) {
+            if (time == 1) {
+                field(form, "connectionSiteName")->clear();
+                field(form, "connectionHost")
+                    ->setText(QStringLiteral("moved.example"));
+                return;
+            }
+            keptHost = field(form, "connectionHost")->text();
+            field(form, "connectionSiteName")
+                ->setText(QStringLiteral("Moved server"));
+        });
+        QMetaObject::invokeMethod(&dialog, "onEdit");
+        test.check(driver.forms == 2 && driver.nameWarnings == 1,
+                   "an empty name should bring the edited site's form back");
+    }
+    sites = SavedSitesPersistence::loadSites().sites;
+    test.check(keptHost == QStringLiteral("moved.example") &&
+                   sites.size() == 2 &&
+                   sites.back().name == QStringLiteral("Moved server") &&
+                   sites.back().opt.host == "moved.example",
+               "the edited site should keep what was typed and save it");
+}
+
+OPENSCP_TEST(testANewSiteIsNamedAfterItsServer, test) {
+    // An empty form was saved as a site named "@", and one without a user as
+    // "@host".
+    clearSavedSites();
+    SiteManagerDialog dialog;
+    SiteFormDriver driver(3, [](ConnectionDialog &form, int time) {
+        if (time == 2) {
+            form.findChild<QLineEdit *>(QStringLiteral("connectionHost"))
+                ->setText(QStringLiteral("sftp.example"));
+        }
+    });
+    QMetaObject::invokeMethod(&dialog, "onAdd");
+    const QVector<SiteEntry> sites = SavedSitesPersistence::loadSites().sites;
+    test.check(driver.nameWarnings == 1 && sites.size() == 1 &&
+                   sites.front().name == QStringLiteral("sftp.example"),
+               "a site should need a name or a host, and take its host's name");
 }
 
 OPENSCP_TEST(testDuplicateKeepsPercentSignsInTheName, test) {
@@ -229,16 +384,16 @@ OPENSCP_TEST(testDuplicateKeepsPercentSignsInTheName, test) {
     test.check(SavedSitesPersistence::saveSites({original, firstCopy}).ok,
                "the sites to duplicate should be saved");
     SiteManagerDialog dialog;
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *duplicateButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerDuplicateButton"));
-    test.check(table && duplicateButton,
-               "the duplicate test needs the table and its button");
-    if (!table || !duplicateButton)
+    test.check(list && duplicateButton,
+               "the duplicate test needs the list and its button");
+    if (!list || !duplicateButton)
         return;
     // Sorted by name, the original comes first.
-    table->selectRow(0);
+    list->setCurrentIndex(list->model()->index(0, 0));
     // Duplicating asks whether to copy the credentials.
     QTimer::singleShot(0, &dialog, [] {
         if (auto *box =
@@ -262,15 +417,15 @@ OPENSCP_TEST(testRemovingASiteAsksFirst, test) {
     test.check(SavedSitesPersistence::saveSites({savedSiteFixture()}).ok,
                "the site to delete should be saved");
     SiteManagerDialog dialog;
-    auto *table =
-        dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+    auto *list =
+        dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
     auto *deleteButton = dialog.findChild<QPushButton *>(
         QStringLiteral("siteManagerDeleteButton"));
-    test.check(table && deleteButton,
-               "the delete test needs the table and its button");
-    if (!table || !deleteButton)
+    test.check(list && deleteButton,
+               "the delete test needs the list and its button");
+    if (!list || !deleteButton)
         return;
-    table->selectRow(0);
+    list->setCurrentIndex(list->model()->index(0, 0));
     QString question;
     QMessageBox::StandardButton defaultAnswer = QMessageBox::NoButton;
     QTimer::singleShot(0, &dialog, [&question, &defaultAnswer] {
@@ -278,24 +433,100 @@ OPENSCP_TEST(testRemovingASiteAsksFirst, test) {
                 QApplication::activeModalWidget())) {
             question = box->text();
             defaultAnswer = box->standardButton(box->defaultButton());
-            box->done(QMessageBox::No);
+            box->done(defaultAnswer);
         }
     });
     deleteButton->click();
     test.check(question.contains(savedSiteFixture().name),
                "deleting a site should first ask, naming the site");
-    test.check(defaultAnswer == QMessageBox::No,
+    test.check(defaultAnswer == QMessageBox::Cancel,
                "keeping the site should be the default answer");
     test.check(SavedSitesPersistence::loadSites().sites.size() == 1,
-               "answering No should keep the site");
+               "canceling should keep the site");
+}
+
+OPENSCP_TEST(testDeletingASiteForgetsWhatWasSavedForIt, test) {
+    // The passwords, favorites and history of a deleted site stayed saved,
+    // where nothing could use or delete them any more.
+    using Location = openscpui::NavigationStore::Location;
+    clearSavedSites();
+    openscpui::NavigationStore navigation;
+    const auto scope = [](const SiteEntry &site) {
+        return openscpui::savedSiteNavigationScope(site.siteId);
+    };
+    const auto site = [](const char *id) {
+        SiteEntry entry = savedSiteFixture();
+        entry.siteId = QString::fromLatin1(id);
+        entry.name = QString::fromLatin1(id);
+        entry.opt.protocol = openscp::Protocol::Ftps;
+        entry.opt.host = "ftps.example";
+        entry.opt.port = 990;
+        return entry;
+    };
+    const QVector<SiteEntry> sites{site("a-first"), site("b-second")};
+    test.check(SavedSitesPersistence::saveSites(sites).ok,
+               "both sites should be saved");
+    for (const SiteEntry &entry : sites) {
+        openscp::SessionOptions options = entry.opt;
+        options.password = "password";
+        options.private_key_passphrase = "passphrase";
+        test.check(
+            SiteCredentialRepository().saveNew(entry, options).issues.isEmpty(),
+            "the passwords of each site should be saved");
+        navigation.addRecentRemotePath(scope(entry), QStringLiteral("/seen"));
+        navigation.toggleFavorite(Location::Remote, QStringLiteral("/liked"),
+                                  scope(entry));
+    }
+    openscpui::rememberTlsKeyPin(sites.front().opt, "sha256//c2VydmVyLWtleQ==");
+
+    // Tells how many things are still saved for a site.
+    const auto kept = [&](const SiteEntry &entry) {
+        qsizetype count =
+            navigation.recentRemotePaths(scope(entry)).size() +
+            navigation.favorites(Location::Remote, scope(entry)).size();
+        for (auto secret = testSecrets().keyBegin();
+             secret != testSecrets().keyEnd(); ++secret)
+            count += secret->contains(entry.siteId) ? 1 : 0;
+        return count;
+    };
+    const auto deleteFirstListedSite = [&test] {
+        SiteManagerDialog dialog;
+        auto *list =
+            dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
+        auto *deleteButton = dialog.findChild<QPushButton *>(
+            QStringLiteral("siteManagerDeleteButton"));
+        test.check(list && deleteButton, "the dialog should offer to delete");
+        if (!list || !deleteButton)
+            return;
+        list->setCurrentIndex(list->model()->index(0, 0));
+        QStringList questions;
+        answerNextMessageBoxes(&dialog, {QMessageBox::Yes}, questions);
+        deleteButton->click();
+        test.check(questions.size() == 1 &&
+                       questions.front().contains(
+                           QStringLiteral("and its saved passwords")),
+                   "the question should say that the passwords go too");
+    };
+
+    test.check(kept(sites.front()) == 4 && kept(sites.back()) == 4,
+               "each site should start with two passwords, a favorite and a "
+               "recent folder");
+    deleteFirstListedSite();
+    test.check(kept(sites.front()) == 0,
+               "nothing should stay saved for a deleted site");
+    test.check(kept(sites.back()) == 4,
+               "what is saved for another site should stay");
+    test.check(openscpui::trustedTlsKeyPin(sites.back().opt).has_value(),
+               "the key of a server that another site uses should stay");
+    deleteFirstListedSite();
+    test.check(kept(sites.back()) == 0 &&
+                   !openscpui::trustedTlsKeyPin(sites.back().opt).has_value(),
+               "the key of a server should go with the last site that uses it");
 }
 
 OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {
     clearSavedSites();
-    QTemporaryDir directory;
-    test.check(directory.isValid(), "the host key test needs a folder");
-    if (!directory.isValid())
-        return;
+    TemporaryDir directory;
     const QString knownHosts =
         directory.filePath(QStringLiteral("known_hosts"));
     const auto writeKnownHosts = [&knownHosts] {
@@ -327,13 +558,13 @@ OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {
         test.check(SavedSitesPersistence::saveSites(sites).ok,
                    "the host key sites should be saved");
         SiteManagerDialog dialog;
-        auto *table =
-            dialog.findChild<QTableView *>(QStringLiteral("savedSitesTable"));
+        auto *list =
+            dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
         auto *deleteButton = dialog.findChild<QPushButton *>(
             QStringLiteral("siteManagerDeleteButton"));
-        if (!table || !deleteButton)
+        if (!list || !deleteButton)
             return false;
-        table->selectRow(0);
+        list->setCurrentIndex(list->model()->index(0, 0));
         // The deletion is confirmed first; a second question is the key's.
         QStringList questions;
         answerNextMessageBoxes(&dialog, {QMessageBox::Yes, answer}, questions);
@@ -359,6 +590,31 @@ OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {
 }
 
 } // namespace
+
+// Linked instead of the library's own, so that no test reads or changes the
+// passwords of the person who runs them.
+SecretStore::PersistResult
+SecretStore::setSecret(const QString &key, const openscp::SecureString &value) {
+    testSecrets().insert(key, value);
+    return {PersistStatus::Stored, {}};
+}
+
+SecretStore::LoadResult SecretStore::getSecret(const QString &key) const {
+    const auto secret = testSecrets().constFind(key);
+    if (secret == testSecrets().cend())
+        return {LoadStatus::Missing, {}, {}};
+    return {LoadStatus::Loaded, secret.value(), {}};
+}
+
+SecretStore::DeleteResult SecretStore::removeSecret(const QString &key) {
+    return {testSecrets().remove(key) ? DeleteStatus::Removed
+                                      : DeleteStatus::Missing,
+            {}};
+}
+
+bool SecretStore::insecureFallbackActive() {
+    return false;
+}
 
 int main(int argc, char **argv) {
     QApplication application(argc, argv);

@@ -40,7 +40,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            binutils cmake g++ ninja-build pkg-config ripgrep \
+            binutils cmake g++ ninja-build pkg-config \
             libssh2-1-dev libssl-dev libcurl4-openssl-dev libtinyxml2-dev libsecret-1-dev \
             qt6-base-dev libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
             libgl1-mesa-dev
@@ -121,7 +121,7 @@ jobs:
       - name: Install pinned Qt
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
-          version: "6.11.2"
+          version: "6.11.3"
           host: windows
           target: desktop
           arch: win64_msvc2022_64
@@ -211,7 +211,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            binutils cmake ninja-build pkg-config ripgrep shellcheck \
+            binutils cmake dosfstools ninja-build pkg-config shellcheck \
             libssh2-1-dev libssl-dev libcurl4-openssl-dev libtinyxml2-dev libsecret-1-dev \
             qt6-base-dev libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
             libgl1-mesa-dev
@@ -235,6 +235,21 @@ jobs:
       - name: Test (quick, no integration)
         run: ctest --test-dir build --output-on-failure -LE integration
 
+      - name: Test copies to a disk that ignores case
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          truncate -s 32M fat.img
+          mkfs.vfat fat.img
+          mkdir fat
+          sudo mount -o "loop,utf8,uid=$(id -u)" fat.img fat
+          export TMPDIR="$PWD/fat"
+          build/tests/openscp_transfer_manager_tests \
+            testDownloadsWhoseNamesDifferOnlyInCaseKeepBothFiles \
+            testDownloadsIntoFoldersThatDifferOnlyInCaseStayApart
+          build/tests/openscp_main_window_navigation_tests \
+            testLocalDropsAskBeforeReplacingWhatIsThere
+
   pr-main-integration:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     name: Integration Gate (PR to main only)
@@ -256,7 +271,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            binutils cmake ninja-build pkg-config ripgrep \
+            binutils cmake ninja-build pkg-config \
             libssh2-1-dev libssl-dev libcurl4-openssl-dev libtinyxml2-dev libsecret-1-dev \
             qt6-base-dev libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
             libgl1-mesa-dev

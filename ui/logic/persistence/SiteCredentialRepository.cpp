@@ -53,8 +53,11 @@ QString formatIssue(SiteCredentialKind kind,
     QString message = QStringLiteral("%1: %2").arg(
         SiteCredentialRepository::itemLabel(kind),
         SiteCredentialRepository::statusLabel(result.status));
-    if (!result.detail.trimmed().isEmpty())
+    // The other reasons say all that there is to know.
+    if (result.status == SecretStore::PersistStatus::BackendError &&
+        !result.detail.trimmed().isEmpty()) {
         message += QStringLiteral(" (%1)").arg(result.detail.trimmed());
+    }
     return message;
 }
 
@@ -165,16 +168,18 @@ SiteCredentialRepository::statusLabel(SecretStore::PersistStatus status) {
                                            "stored");
     case SecretStore::PersistStatus::Unavailable:
         return QCoreApplication::translate("SiteCredentialRepository",
-                                           "unavailable");
+                                           "the secure storage is not "
+                                           "available");
     case SecretStore::PersistStatus::PermissionDenied:
         return QCoreApplication::translate("SiteCredentialRepository",
-                                           "permission denied");
+                                           "the secure storage did not "
+                                           "allow it");
     case SecretStore::PersistStatus::BackendError:
         return QCoreApplication::translate("SiteCredentialRepository",
-                                           "backend error");
+                                           "the secure storage failed");
     case SecretStore::PersistStatus::Corrupt:
         return QCoreApplication::translate("SiteCredentialRepository",
-                                           "corrupt credential");
+                                           "what was saved is damaged");
     }
     return QCoreApplication::translate("SiteCredentialRepository", "unknown");
 }
@@ -220,6 +225,13 @@ SiteCredentialOperationResult SiteCredentialRepository::save(
     return result;
 }
 
+SiteCredentialOperationResult
+SiteCredentialRepository::saveNew(const SiteEntry &site,
+                                  const openscp::SessionOptions &options) {
+    return save(site, options,
+                {kCredentialKinds.begin(), kCredentialKinds.end()});
+}
+
 std::optional<openscp::SecureString>
 SiteCredentialRepository::readValue(const SiteEntry &site,
                                     SiteCredentialKind kind,
@@ -259,7 +271,7 @@ SiteCredentialRepository::copy(const SiteEntry &source,
                                const SiteEntry &target) {
     openscp::SessionOptions options = source.opt;
     SiteCredentialOperationResult result = load(source, options);
-    const SiteCredentialOperationResult saveResult = save(target, options);
+    const SiteCredentialOperationResult saveResult = saveNew(target, options);
     result.anyCredentialHandled =
         result.anyCredentialHandled || saveResult.anyCredentialHandled;
     result.issues += saveResult.issues;

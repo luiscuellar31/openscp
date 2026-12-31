@@ -14,26 +14,19 @@ class BandwidthLimiter final {
     void setLimitKBps(int limitKBps);
     [[nodiscard]] int limitKBps() const noexcept { return limitKBps_.load(); }
 
-    [[nodiscard]] bool
-    acquire(std::uint64_t taskId, std::uint64_t bytes,
-            const std::function<bool(std::uint64_t)> &shouldCancel);
+    [[nodiscard]] bool acquire(std::uint64_t bytes,
+                               const std::function<bool()> &shouldCancel);
     void wakeAll();
 
     [[nodiscard]] std::size_t queuedWaiters() const;
 
     private:
-    struct Waiter {
-        std::uint64_t id = 0;
-        std::uint64_t taskId = 0;
-        std::uint64_t bytes = 0;
-    };
-
     void removeWaiterLocked(std::uint64_t waiterId);
 
     std::atomic<int> limitKBps_{0};
     mutable std::mutex mutex_;
     std::condition_variable changed_;
-    std::deque<Waiter> waiters_;
+    std::deque<std::uint64_t> waiterIds_;
     std::uint64_t nextWaiterId_ = 0;
     double tokens_ = 0.0;
     std::chrono::steady_clock::time_point lastRefill_{};

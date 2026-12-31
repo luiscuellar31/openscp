@@ -174,8 +174,7 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
     quint64 nextJobId = 0;
     QVector<QString> submittedPaths;
     QVector<quint64> canceledJobs;
-    QVector<openscpui::SessionHealthMonitor::ProbeContext> successes;
-    QVector<QString> failures;
+    QVector<openscp::RemoteErrorKind> failures;
 
     openscpui::SessionHealthMonitor::Callbacks callbacks;
     callbacks.canProbe = [] { return true; };
@@ -187,52 +186,48 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
     callbacks.cancelProbe = [&](quint64 jobId) {
         canceledJobs.push_back(jobId);
     };
-    callbacks.periodicReason = [] { return QStringLiteral("periodic-test"); };
-    callbacks.resumeReason = [](qint64 seconds) {
-        return QStringLiteral("resume-%1").arg(seconds);
-    };
-    callbacks.probeSucceeded = [&](const auto &context) {
-        successes.push_back(context);
-    };
-    callbacks.probeFailed = [&](const auto &, const QString &error) {
-        failures.push_back(error);
+    callbacks.probeFailed = [&](const openscp::RemoteError &error) {
+        failures.push_back(error.kind);
     };
     monitor.setCallbacks(std::move(callbacks));
+    openscp::RemoteError timedOut;
+    timedOut.kind = openscp::RemoteErrorKind::Timeout;
     monitor.setInterval(1);
     test.check(monitor.interval() == 60'000,
                "health intervals should enforce a safe minimum");
 
     monitor.start();
     monitor.recordActivity(1'000);
-    test.check(!monitor.requestProbe(QStringLiteral("recent"), false, 30'000),
+    test.check(!monitor.requestProbe(false, 30'000),
                "recent successful activity should suppress periodic probes");
-    test.check(monitor.requestProbe(QStringLiteral("forced"), true, 30'000) &&
+    test.check(monitor.requestProbe(true, 30'000) &&
                    monitor.hasProbeInFlight() && monitor.activeJobId() == 1,
                "forced probes should start with a stable job ID");
-    test.check(!monitor.requestProbe(QStringLiteral("overlap"), true, 30'001),
+    test.check(!monitor.requestProbe(true, 30'001),
                "overlapping health probes should be rejected");
     test.check(!monitor.completeProbe(
                    999, openscpui::SessionHealthMonitor::ProbeOutcome::Failed,
-                   QStringLiteral("stale"), 30'002),
+                   timedOut, 30'002),
                "stale probe completions should be ignored");
     test.check(monitor.completeProbe(
                    1, openscpui::SessionHealthMonitor::ProbeOutcome::Succeeded,
                    {}, 30'002) &&
-                   successes.size() == 1 && !monitor.hasProbeInFlight(),
+                   !monitor.hasProbeInFlight() &&
+                   !monitor.requestProbe(false, 90'001),
                "successful probes should record activity and clear state");
 
-    test.check(monitor.requestProbe(QStringLiteral("failure"), false, 100'003),
+    test.check(monitor.requestProbe(false, 100'003),
                "idle sessions should permit a later periodic probe");
     test.check(monitor.completeProbe(
                    2, openscpui::SessionHealthMonitor::ProbeOutcome::Failed,
-                   QStringLiteral("connection reset"), 100'004) &&
+                   timedOut, 100'004) &&
                    failures ==
-                       QVector<QString>{QStringLiteral("connection reset")},
+                       QVector<openscp::RemoteErrorKind>{
+                           openscp::RemoteErrorKind::Timeout},
                "failed probes should report their transport error once");
 
-    test.check(
-        monitor.requestProbe(QStringLiteral("disconnect"), true, 100'005),
-        "disconnect fixture should start an active probe");
+    test.check(monitor.requestProbe(true, 100'005),
+               "disconnect fixture should start an active probe");
     monitor.stop();
     test.check(!monitor.isRunning() && !monitor.hasProbeInFlight() &&
                    canceledJobs == QVector<quint64>{3},
@@ -244,15 +239,10 @@ OPENSCP_TEST(testSessionHealthLifecycleAndOverlappingProbes, test) {
 
 OPENSCP_TEST(testSessionHealthResumeProbe, test) {
     openscpui::SessionHealthMonitor monitor;
-    QString submittedReason;
     quint64 nextJobId = 40;
     openscpui::SessionHealthMonitor::Callbacks callbacks;
     callbacks.canProbe = [] { return true; };
     callbacks.submitProbe = [&](const QString &) { return ++nextJobId; };
-    callbacks.resumeReason = [&](qint64 seconds) {
-        submittedReason = QStringLiteral("resume-%1").arg(seconds);
-        return submittedReason;
-    };
     monitor.setCallbacks(std::move(callbacks));
     monitor.start();
 
@@ -262,8 +252,7 @@ OPENSCP_TEST(testSessionHealthResumeProbe, test) {
                "short application inactivity should not probe the session");
     monitor.handleApplicationState(Qt::ApplicationSuspended, 100'000);
     monitor.handleApplicationState(Qt::ApplicationActive, 161'000);
-    test.check(monitor.hasProbeInFlight() && monitor.activeJobId() == 41 &&
-                   submittedReason == QStringLiteral("resume-61"),
+    test.check(monitor.hasProbeInFlight() && monitor.activeJobId() == 41,
                "long resume intervals should trigger one forced probe");
     test.check(monitor.completeProbe(
                    41, openscpui::SessionHealthMonitor::ProbeOutcome::Canceled),
@@ -397,6 +386,58 @@ OPENSCP_TEST(testTlsKeyPinsDoNotCrossHostsWithAZoneIndex, test) {
     test.check(openscpui::trustedTlsKeyPin(zoned).has_value() &&
                    !openscpui::trustedTlsKeyPin(other).has_value(),
                "a pin should stay with the host that has the zone index");
+}
+
+// The host key prompt asks a short question and keeps every detail it gave
+// before under it, escaped, since a server's name and key reach rich text.
+OPENSCP_TEST(testHostKeyPromptTextKeepsEveryDetail, test) {
+    HostPrompt prompt;
+    prompt.host = QStringLiteral("<b>staging</b>.example");
+    prompt.algorithm = QStringLiteral("ssh-ed25519");
+    prompt.fingerprint = QStringLiteral("SHA256:9QkT<x>q4dX");
+    prompt.canSave = true;
+    const auto saved =
+        openscpui::hostKeyPromptText(prompt, QStringLiteral("Menlo"));
+    test.check(saved.question.contains(prompt.host) && !saved.warning,
+               "the question should name the server as it was given");
+    test.check(saved.details.contains(QStringLiteral("ssh-ed25519")) &&
+                   saved.details.contains(QStringLiteral("known_hosts")) &&
+                   saved.details.contains(QStringLiteral("Menlo")) &&
+                   saved.details.contains(
+                       QStringLiteral("SHA256:9QkT&lt;x&gt;q4dX")) &&
+                   !saved.details.contains(QStringLiteral("<x>")),
+               "the details should keep the algorithm, what trusting does and "
+               "the fingerprint, escaped, in the fixed font: " +
+                   saved.details.toStdString());
+
+    const auto questionFor = [&prompt](const QString &host, quint16 port) {
+        HostPrompt other = prompt;
+        other.host = host;
+        other.port = port;
+        return openscpui::hostKeyPromptText(other, QString()).question;
+    };
+    test.check(questionFor(QStringLiteral("localhost"), 2222)
+                       .contains(QStringLiteral("localhost:2222")) &&
+                   questionFor(QStringLiteral("::1"), 2222)
+                       .contains(QStringLiteral("[::1]:2222")) &&
+                   !questionFor(QStringLiteral("server.example"), 22)
+                        .contains(QStringLiteral(":22")),
+               "the question should name a port that is not the usual one");
+
+    prompt.canSave = false;
+    const auto once =
+        openscpui::hostKeyPromptText(prompt, QStringLiteral("Menlo"));
+    test.check(once.details.contains(QStringLiteral("only this time")),
+               "a key that cannot be saved should say it is trusted once");
+
+    prompt.kind = openscpui::HostKeyPromptCoordinator::KeyKind::TlsPublicKey;
+    prompt.keyChanged = true;
+    const auto changed =
+        openscpui::hostKeyPromptText(prompt, QStringLiteral("Menlo"));
+    test.check(changed.warning && changed.question.contains(prompt.host) &&
+                   changed.details.contains(
+                       QStringLiteral("SHA256:9QkT&lt;x&gt;q4dX")),
+               "a changed key should warn and keep its new fingerprint");
 }
 
 } // namespace

@@ -1,17 +1,20 @@
 #include "widgets/navigation/OpenPathDialog.hpp"
 
+#include "widgets/common/TwoLineItemDelegate.hpp"
+
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QFileInfo>
 #include <QFont>
 #include <QGroupBox>
 #include <QHBoxLayout>
-#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
 #include <QStyle>
+#include <QTextDocument>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -27,24 +30,24 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
                                const QStringList &recentPaths,
                                const QStringList &favorites,
                                Qt::CaseSensitivity pathCaseSensitivity,
-                               const QIcon &headingIcon, QWidget *parent)
-    : QDialog(parent), pathCaseSensitivity_(pathCaseSensitivity) {
+                               const QIcon &folderIcon, QWidget *parent)
+    : QDialog(parent), pathCaseSensitivity_(pathCaseSensitivity),
+      folderIcon_(folderIcon.isNull()
+                      ? style()->standardIcon(QStyle::SP_DirOpenIcon)
+                      : folderIcon) {
     setObjectName(QStringLiteral("openPathDialog"));
-    setWindowTitle(tr("Open directory"));
+    setWindowTitle(tr("Go to folder"));
     resize(620, 390);
     setMinimumSize(480, 320);
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(12, 12, 12, 12);
     layout->setSpacing(10);
 
     auto *headingLayout = new QHBoxLayout;
     auto *iconLabel = new QLabel(this);
-    const QIcon effectiveIcon =
-        headingIcon.isNull() ? style()->standardIcon(QStyle::SP_DirOpenIcon)
-                             : headingIcon;
-    iconLabel->setPixmap(effectiveIcon.pixmap(32, 32));
-    auto *headingLabel = new QLabel(tr("Open directory"), this);
+    iconLabel->setPixmap(folderIcon_.pixmap(32, 32));
+    auto *headingLabel =
+        new QLabel(tr("Write a path or choose a favorite"), this);
     QFont headingFont = headingLabel->font();
     headingFont.setBold(true);
     headingLabel->setFont(headingFont);
@@ -59,17 +62,16 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
     pathCombo_->setMaxVisibleItems(14);
     pathCombo_->addItem(currentPath);
     for (const QString &recentPath : recentPaths) {
-        const QString candidate = recentPath.trimmed();
-        bool alreadyAdded = candidate.isEmpty();
+        bool alreadyAdded = recentPath.isEmpty();
         for (int index = 0; !alreadyAdded && index < pathCombo_->count();
              ++index) {
             alreadyAdded = pathCombo_->itemText(index).compare(
-                               candidate, pathCaseSensitivity_) == 0;
+                               recentPath, pathCaseSensitivity_) == 0;
         }
         if (alreadyAdded) {
             continue;
         }
-        pathCombo_->addItem(candidate);
+        pathCombo_->addItem(recentPath);
     }
     pathCombo_->setCurrentText(currentPath);
     layout->addWidget(pathCombo_);
@@ -78,6 +80,8 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
     auto *favoritesLayout = new QHBoxLayout(favoritesGroup);
     favoritesList_ = new QListWidget(favoritesGroup);
     favoritesList_->setObjectName(QStringLiteral("openPathFavoritesList"));
+    favoritesList_->setItemDelegate(new TwoLineItemDelegate(favoritesList_));
+    favoritesList_->setIconSize(QSize(32, 32));
     favoritesList_->setAlternatingRowColors(true);
     favoritesList_->setSelectionMode(QAbstractItemView::SingleSelection);
     favoritesLayout->addWidget(favoritesList_, 1);
@@ -99,6 +103,7 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
     openButton_ = buttons->button(QDialogButtonBox::Open);
     openButton_->setText(tr("Open"));
     openButton_->setDefault(true);
+    layout->addSpacing(10);
     layout->addWidget(buttons);
 
     connect(pathCombo_->lineEdit(), &QLineEdit::textChanged, this,
@@ -138,22 +143,31 @@ OpenPathDialog::OpenPathDialog(const QString &currentPath,
 }
 
 QString OpenPathDialog::selectedPath() const {
-    return pathCombo_ ? pathCombo_->currentText().trimmed() : QString();
+    const QString text = pathCombo_->currentText();
+    // A folder's name may end in a space, so a path from the lists stays as it
+    // is. A typed or pasted one loses the spaces around it.
+    const bool listed =
+        pathCombo_->findText(text) >= 0 || text == selectedFavorite();
+    return listed ? text : text.trimmed();
 }
 
 void OpenPathDialog::setFavorites(const QStringList &favorites) {
     favoritesList_->clear();
     for (const QString &favorite : favorites) {
-        const QString path = favorite.trimmed();
-        if (path.isEmpty() || containsFavorite(path))
+        if (favorite.isEmpty() || containsFavorite(favorite))
             continue;
-        auto *item = new QListWidgetItem(path, favoritesList_);
-        item->setData(kFavoritePathRole, path);
-        item->setToolTip(path);
+        // A root has no name of its own.
+        const QString name = QFileInfo(favorite).fileName();
+        auto *item = new QListWidgetItem(
+            folderIcon_, name.isEmpty() ? favorite : name, favoritesList_);
+        item->setData(Qt::AccessibleDescriptionRole, favorite);
+        item->setData(kFavoritePathRole, favorite);
+        // A remote folder name could otherwise be read as markup.
+        item->setToolTip(Qt::convertFromPlainText(favorite, Qt::WhiteSpacePre));
     }
     if (favoritesList_->count() == 0) {
         auto *emptyItem =
-            new QListWidgetItem(tr("No favorites"), favoritesList_);
+            new QListWidgetItem(tr("No favorites yet"), favoritesList_);
         emptyItem->setFlags(Qt::NoItemFlags);
     }
     updateActions();

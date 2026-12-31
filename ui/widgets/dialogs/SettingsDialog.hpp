@@ -64,7 +64,8 @@ class SettingsDialog : public QDialog {
 
     void setupSectionList(class QListWidget *sectionList) const;
     void recalcSectionListWidth(class QListWidget *sectionList) const;
-    QWidget *createFormPage(const PageBuildContext &ctx, const QString &title);
+    QWidget *createFormPage(const PageBuildContext &ctx, const QString &title,
+                            const QString &iconName);
     class QFormLayout *addSection(QWidget *page, const QString &title) const;
     void setFieldWidth(QWidget *field) const;
     void setCompactFieldWidth(QWidget *field, int minWidth) const;
@@ -120,6 +121,8 @@ class SettingsDialog : public QDialog {
     QCheckBox *showHidden_ = nullptr;       // show hidden files
     QComboBox *clickMode_ = nullptr;        // single click vs double click
     QComboBox *openBehaviorMode_ = nullptr; // ask/reveal/open downloaded files
+    QComboBox *localDeleteMode_ = nullptr;  // to the Trash or for good
+    QCheckBox *reopenLocalFolders_ = nullptr; // start where it was closed
     QKeySequenceEdit *queueShortcutEdit_ =
         nullptr; // shortcut to open transfer queue
     QKeySequenceEdit *historyShortcutEdit_ =
@@ -132,17 +135,7 @@ class SettingsDialog : public QDialog {
     class QPushButton *resetMainLayoutBtn_ = nullptr;
     QComboBox *defaultProtocol_ =
         nullptr; // default protocol in connect/site dialogs
-    QComboBox *scpModeDefault_ = nullptr;  // default SCP transfer mode
-    QCheckBox *showConnOnStart_ = nullptr; // open Site Manager at startup
-    QCheckBox *showConnOnDisconnect_ =
-        nullptr; // open Site Manager on disconnect
-    QCheckBox *deleteSecretsOnRemove_ =
-        nullptr; // when deleting a site, also delete its stored credentials
-                 // (off by default)
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    QCheckBox *macKeychainRestrictive_ =
-        nullptr; // macOS: stricter Keychain accessibility (this device only)
-#endif
+    QComboBox *scpModeDefault_ = nullptr; // default SCP transfer mode
     QCheckBox *knownHostsHashed_ =
         nullptr; // save hostnames hashed in known_hosts (recommended)
     QCheckBox *fpHex_ =
@@ -167,6 +160,10 @@ class SettingsDialog : public QDialog {
     class QSpinBox *maxConcurrentSpin_ = nullptr; // transfer worker concurrency
     class QSpinBox *globalSpeedDefaultSpin_ =
         nullptr; // default global speed limit KB/s (0 = unlimited)
+    QComboBox *existingFileMode_ = nullptr; // ask/skip/newer/rename
+    QCheckBox *keepAwake_ = nullptr;
+    QCheckBox *alertWhenFinished_ = nullptr;
+    QCheckBox *skipSystemFiles_ = nullptr; // .DS_Store and the like
     QComboBox *localFileDurability_ =
         nullptr; // durability used when publishing downloaded files
     QComboBox *queueAutoClearModeDefault_ =

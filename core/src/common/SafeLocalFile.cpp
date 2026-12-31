@@ -31,6 +31,13 @@ const mode_t kProcessUmask = [] {
 }();
 
 constexpr int kDirectoryFlags = O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW;
+// Enough to pass through a folder that may be entered but not listed, as
+// /home is on some shared systems.
+#ifdef __linux__
+constexpr int kPassageFlags = O_PATH | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW;
+#else
+constexpr int kPassageFlags = O_SEARCH | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW;
+#endif
 constexpr int kMaximumTrustedSymlinks = 8;
 
 void prependComponents(std::deque<std::string> &pending,
@@ -74,6 +81,8 @@ int openSafeDirectory(const std::filesystem::path &path, bool create,
         }
 
         int next = ::openat(current, component.c_str(), kDirectoryFlags);
+        if (next < 0 && errno == EACCES && !pending.empty())
+            next = ::openat(current, component.c_str(), kPassageFlags);
         if (next < 0 && errno == ENOENT && create) {
             if (::mkdirat(current, component.c_str(), 0755) == 0 ||
                 errno == EEXIST) {
@@ -136,7 +145,9 @@ int openSafeDirectory(const std::filesystem::path &path, bool create,
 }
 
 bool syncParentDirectory(int descriptor, std::string &error) {
-    if (::fsync(descriptor) != 0) {
+    // Some file systems cannot synchronize a folder and answer EINVAL. The
+    // file is already in place there, so that is no failure.
+    if (::fsync(descriptor) != 0 && errno != EINVAL) {
         error = ioError("Could not synchronize destination directory");
         return false;
     }

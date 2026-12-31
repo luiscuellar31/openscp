@@ -25,6 +25,13 @@ void addKnownBytes(LocalTreeDiscoveryCounters &counters, quint64 bytes) {
     }
 }
 
+bool isSystemFile(const QFileInfo &info) {
+    const QString name = info.fileName().toLower();
+    return isLocalFile(info) && (name == QLatin1String(".ds_store") ||
+                                 name == QLatin1String("thumbs.db") ||
+                                 name == QLatin1String("desktop.ini"));
+}
+
 bool exceedsConfirmationLimit(const LocalTreeDiscoveryOptions &options,
                               const LocalTreeDiscoveryCounters &counters) {
     return counters.itemCount > options.confirmationItemLimit ||
@@ -200,9 +207,9 @@ void LocalTreeDiscovery::start(
             int depth = 0;
             std::unique_ptr<QDirIterator> entries;
         };
-        const QDir::Filters entryFilters = QDir::AllEntries |
-                                           QDir::NoDotAndDotDot | QDir::Hidden |
-                                           QDir::System;
+        QDir::Filters entryFilters = QDir::AllEntries | QDir::NoDotAndDotDot;
+        if (options.includeHidden)
+            entryFilters |= QDir::Hidden | QDir::System;
 
         LocalTreeDiscoveryCounters counters;
         LocalTreeDiscoveryBatch batch;
@@ -302,8 +309,6 @@ void LocalTreeDiscovery::start(
                 if (fileSize >= 0) {
                     entry.size = quint64(fileSize);
                     addKnownBytes(counters, entry.size);
-                } else {
-                    ++counters.unknownSizes;
                 }
                 if (!appendEntry(std::move(entry), absolutePath))
                     break;
@@ -359,6 +364,10 @@ void LocalTreeDiscovery::start(
                     ++counters.skippedSymlinks;
                     continue;
                 }
+                if (options.skipSystemFiles && isSystemFile(child)) {
+                    ++counters.skippedSystemFiles;
+                    continue;
+                }
                 if (!isSafeRemoteEntryName(child.fileName())) {
                     ++counters.invalidNames;
                     continue;
@@ -384,8 +393,6 @@ void LocalTreeDiscovery::start(
                     if (fileSize >= 0) {
                         entry.size = quint64(fileSize);
                         addKnownBytes(counters, entry.size);
-                    } else {
-                        ++counters.unknownSizes;
                     }
                 } else {
                     ++counters.inaccessibleEntries;

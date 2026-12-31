@@ -1,10 +1,12 @@
 #include "logic/transfers/TransferExecutor.hpp"
 
+#include "logic/transfers/SpeedMeter.hpp"
 #include "openscp/RemoteClient.hpp"
 #include "openscp/SafeLocalFile.hpp"
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <cerrno>
@@ -17,6 +19,10 @@ namespace {
 using Clock = std::chrono::steady_clock;
 constexpr double kBytesPerKiB = 1024.0;
 constexpr qint64 kUiProgressIntervalMs = 100;
+
+double secondsSince(Clock::time_point start) {
+    return std::chrono::duration<double>(Clock::now() - start).count();
+}
 
 // lupdate cannot see through this helper, so each message is marked with
 // QT_TRANSLATE_NOOP where it is written.
@@ -41,9 +47,8 @@ bool waitForTaskBandwidth(quint64 bytes,
     for (int limit = currentLimit(); limit > 0; limit = currentLimit()) {
         const double expectedSeconds =
             double(bytes) / (double(limit) * kBytesPerKiB);
-        const double elapsedSeconds =
-            std::chrono::duration<double>(Clock::now() - windowStart).count();
-        const double remainingSeconds = expectedSeconds - elapsedSeconds;
+        const double remainingSeconds =
+            expectedSeconds - secondsSince(windowStart);
         if (remainingSeconds <= 0.0005)
             break;
         if (shouldCancel())
@@ -63,10 +68,10 @@ bool runFilesystemOperation(
         std::string localError;
         if (!openscp::localfiles::ensureLocalDirectories(task.dst.toStdString(),
                                                          localError)) {
-            error =
-                translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager", "Could not create local directory")) +
-                ": " + localError;
+            error = translatedError(QT_TRANSLATE_NOOP(
+                        "TransferManager",
+                        "Could not create the folder on this computer")) +
+                    ": " + localError;
             return false;
         }
         return true;
@@ -81,9 +86,9 @@ bool runFilesystemOperation(
             return false;
         }
         if (exists && !isDirectory) {
-            error = translatedError(
-                QT_TRANSLATE_NOOP("TransferManager",
-                                  "Remote path exists and is not a directory"));
+            error = translatedError(QT_TRANSLATE_NOOP(
+                "TransferManager",
+                "There is already a file with that name on the server"));
             return false;
         }
         return exists ||
@@ -94,7 +99,8 @@ bool runFilesystemOperation(
                                                  error))
             return true;
         error = translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager", "Could not delete local file")) +
+                    "TransferManager",
+                    "Could not delete the file from this computer")) +
                 ": " + error;
         return false;
     }
@@ -103,8 +109,8 @@ bool runFilesystemOperation(
                                                  error))
             return true;
         error = translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager",
-                    "Could not delete local directory (it may not be empty)")) +
+                    "TransferManager", "Could not delete the folder from this "
+                                       "computer (it may not be empty)")) +
                 ": " + error;
         return false;
     }
@@ -153,6 +159,18 @@ void preserveDownloadModificationTime(
         ignoredError);
 }
 
+// A download keeps the size and the time of its source; FAT volumes keep the
+// time to two seconds.
+bool isDownloadOf(const QFileInfo &copy, const openscp::FileInfo &source) {
+    if (!copy.isFile() ||
+        (source.has_size &&
+         source.size != static_cast<std::uint64_t>(copy.size())))
+        return false;
+    const qint64 difference = copy.lastModified().toSecsSinceEpoch() -
+                              static_cast<qint64>(source.mtime);
+    return source.mtime == 0 || (difference >= -2 && difference <= 2);
+}
+
 } // namespace
 
 bool TransferExecutor::run(
@@ -173,19 +191,20 @@ bool TransferExecutor::run(
     // the speed limits must not wait for them again: the first report only
     // marks where this attempt starts.
     bool firstReportOfResume = resume;
-    auto previousTick = Clock::now();
-    auto taskWindowStart = previousTick;
+    auto taskWindowStart = Clock::now();
+    SpeedMeter speedMeter(taskWindowStart);
     qint64 lastNotificationMs = 0;
     const auto shouldCancel = [&callbacks] {
         return callbacks.shouldCancel && callbacks.shouldCancel();
     };
     const auto progress = [&callbacks, &previousBytes, &firstReportOfResume,
-                           &previousTick, &taskWindowStart, &lastNotificationMs,
+                           &speedMeter, &taskWindowStart, &lastNotificationMs,
                            &shouldCancel](std::size_t completedBytes,
                                           std::size_t totalBytes) {
         if (firstReportOfResume) {
             firstReportOfResume = false;
             previousBytes = completedBytes;
+            speedMeter.restart(completedBytes, Clock::now());
         }
         const quint64 delta = completedBytes >= previousBytes
                                   ? completedBytes - previousBytes
@@ -199,13 +218,8 @@ bool TransferExecutor::run(
             return;
         }
 
-        const auto now = Clock::now();
-        const double elapsedSeconds =
-            std::chrono::duration<double>(now - previousTick).count();
         const double speedKBps =
-            elapsedSeconds > 0.000001 && delta > 0
-                ? (double(delta) / kBytesPerKiB) / elapsedSeconds
-                : 0.0;
+            speedMeter.update(completedBytes, Clock::now());
         int etaSeconds = -1;
         if (totalBytes > completedBytes && speedKBps > 0) {
             etaSeconds =
@@ -226,7 +240,6 @@ bool TransferExecutor::run(
                                etaSeconds, publishNow);
         }
         previousBytes = completedBytes;
-        previousTick = Clock::now();
     };
 
     if (task.type == TransferTask::Type::Upload &&
@@ -244,15 +257,18 @@ bool TransferExecutor::run(
                                 error, progress, shouldCancel, resume)
             : remoteClient->get(task.src.toStdString(), task.dst.toStdString(),
                                 error, progress, shouldCancel, resume);
-    if (succeeded && task.type == TransferTask::Type::Download)
+    if (succeeded && task.type == TransferTask::Type::Download) {
+        if (callbacks.downloaded)
+            callbacks.downloaded();
         preserveDownloadModificationTime(task, remoteClient);
+    }
     return succeeded;
 }
 
 bool TransferExecutor::runPostAction(
     TransferTask &task,
     const std::shared_ptr<openscp::RemoteClient> &remoteClient,
-    std::string &error) {
+    bool afterEarlierRun, std::string &error) {
     if (task.postAction != TransferPostAction::DeleteSource)
         return true;
     if (task.type == TransferTask::Type::Upload) {
@@ -267,8 +283,10 @@ bool TransferExecutor::runPostAction(
         if (!task.localSourceIdentity) {
             error = QCoreApplication::translate(
                         "TransferManager",
-                        "The completed upload cannot safely remove its local "
-                        "source after a restart. Review the source manually.")
+                        "The upload is done, but the original is still on this "
+                        "computer. OpenSCP was closed before deleting it, and "
+                        "it may have changed since then. Check it, delete it "
+                        "yourself and then choose Retry.")
                         .toUtf8()
                         .toStdString();
             return false;
@@ -276,10 +294,10 @@ bool TransferExecutor::runPostAction(
         if (errno == ENOTSUP) {
             error = QCoreApplication::translate(
                         "TransferManager",
-                        "The upload completed, but automatic local source "
-                        "removal cannot be done safely. Review the source and "
-                        "remove it manually, then retry the task to finish "
-                        "cleanup.")
+                        "The upload is done, but the original is still on this "
+                        "computer: on this system OpenSCP cannot delete it "
+                        "without risk. Check the copy, delete the original "
+                        "yourself and then choose Retry.")
                         .toUtf8()
                         .toStdString();
             return false;
@@ -288,18 +306,34 @@ bool TransferExecutor::runPostAction(
             "Local source changed after transfer; it was not removed.") {
             error = QCoreApplication::translate(
                         "TransferManager",
-                        "The local source changed after upload and was not "
-                        "removed. Review it manually.")
+                        "The upload is done, but the original changed after "
+                        "that, so it was not deleted. Check which of the two "
+                        "you want to keep.")
                         .toUtf8()
                         .toStdString();
             return false;
         }
-        error = translatedError(QT_TRANSLATE_NOOP(
-                    "TransferManager",
-                    "Transfer completed, but the local source could not be "
-                    "removed")) +
-                ": " + error;
+        error =
+            translatedError(QT_TRANSLATE_NOOP(
+                "TransferManager", "The upload is done, but the original could "
+                                   "not be deleted from this computer")) +
+            ": " + error;
         return false;
+    }
+    if (remoteClient && afterEarlierRun) {
+        openscp::FileInfo source{};
+        if (remoteClient->stat(task.src.toStdString(), source, error)) {
+            if (!isDownloadOf(QFileInfo(task.dst), source)) {
+                error = translatedError(QT_TRANSLATE_NOOP(
+                    "TransferManager",
+                    "The download is done, but the original on the server is "
+                    "no longer the same as the copy, so it was not deleted. "
+                    "Check which of the two you want to keep."));
+                return false;
+            }
+        } else if (!error.empty()) {
+            return false; // A source that is gone gives no error.
+        }
     }
     if (remoteClient &&
         remoteClient->removeFile(task.src.toStdString(), error)) {
@@ -312,8 +346,8 @@ bool TransferExecutor::runPostAction(
     }
     if (error.empty()) {
         error = translatedError(QT_TRANSLATE_NOOP(
-            "TransferManager",
-            "Transfer completed, but the remote source could not be removed"));
+            "TransferManager", "The download is done, but the original could "
+                               "not be deleted from the server."));
     }
     return false;
 }

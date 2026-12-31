@@ -18,6 +18,10 @@ std::optional<std::string>
 trustedTlsKeyPin(const openscp::SessionOptions &options);
 void rememberTlsKeyPin(const openscp::SessionOptions &options,
                        const std::string &pin);
+void forgetTlsKeyPin(const openscp::SessionOptions &options);
+// Whether both connections trust their server through the same pin.
+bool sharesTlsKeyPin(const openscp::SessionOptions &left,
+                     const openscp::SessionOptions &right);
 
 using FetchTlsKeyPin =
     std::function<bool(const openscp::SessionOptions &options, std::string &pin,

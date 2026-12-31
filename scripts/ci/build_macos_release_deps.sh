@@ -9,10 +9,12 @@ source "${SCRIPT_DIR}/../lib/version.sh"
 # bottles target the runner that produced them, so they cannot be used when the
 # application advertises compatibility with an older macOS release.
 
-OPENSSL_VERSION="3.5.9"
-OPENSSL_SHA256="603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+OPENSSL_VERSION="3.5.10"
+OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 LIBSSH2_VERSION="1.11.1"
 LIBSSH2_SHA256="d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7"
+# Published fixes that this version lacks; empty when it needs none.
+LIBSSH2_PATCH="packaging/libssh2-1.11.1-security.patch"
 TINYXML2_VERSION="11.0.0"
 TINYXML2_SHA256="5556deb5081fb246ee92afae73efd943c889cef0cafea92b0b82422d6a18f289"
 
@@ -34,7 +36,7 @@ esac
 [[ "$DEPLOYMENT_TARGET" =~ ^[0-9]+\.[0-9]+$ ]] ||
   die "Invalid MACOSX_DEPLOYMENT_TARGET: $DEPLOYMENT_TARGET"
 
-for command_name in cmake curl lipo make otool shasum tar; do
+for command_name in cmake curl lipo make otool patch shasum tar; do
   command -v "$command_name" >/dev/null 2>&1 ||
     die "Missing required tool: $command_name"
 done
@@ -45,6 +47,16 @@ trap cleanup EXIT
 
 jobs="$(sysctl -n hw.logicalcpu 2>/dev/null || printf '2')"
 common_cflags="-mmacosx-version-min=${DEPLOYMENT_TARGET}"
+common_cmake_args=(
+  -DCMAKE_BUILD_TYPE=Release
+  "-DCMAKE_INSTALL_PREFIX=${PREFIX}"
+  "-DCMAKE_OSX_ARCHITECTURES=${ARCH}"
+  "-DCMAKE_OSX_DEPLOYMENT_TARGET=${DEPLOYMENT_TARGET}"
+  # Without an explicit SDK, Apple's compiler looks in /usr/local/include
+  # first, where Homebrew keeps its own OpenSSL headers on Intel Macs.
+  -DCMAKE_OSX_SYSROOT=macosx
+  -DBUILD_SHARED_LIBS=ON
+)
 
 download_verified() {
   local url="$1"
@@ -73,8 +85,9 @@ tar -xzf "$work_dir/openssl.tar.gz" -C "$work_dir"
 openssl_target="darwin64-${ARCH}-cc"
 (
   cd "$work_dir/openssl-${OPENSSL_VERSION}"
+  # CFLAGS replaces OpenSSL's own flags, so it has to ask for optimization.
   env MACOSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
-    CFLAGS="$common_cflags" \
+    CFLAGS="-O3 $common_cflags" \
     CXXFLAGS="$common_cflags" \
     LDFLAGS="$common_cflags" \
     ./Configure "$openssl_target" \
@@ -89,34 +102,29 @@ log "Building tinyxml2 ${TINYXML2_VERSION}"
 tar -xzf "$work_dir/tinyxml2.tar.gz" -C "$work_dir"
 cmake -S "$work_dir/tinyxml2-${TINYXML2_VERSION}" \
   -B "$work_dir/tinyxml2-build" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-  -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
-  -DBUILD_SHARED_LIBS=ON \
-  -DBUILD_STATIC_LIBS=OFF \
+  "${common_cmake_args[@]}" \
   -Dtinyxml2_BUILD_TESTING=OFF
 cmake --build "$work_dir/tinyxml2-build" --parallel "$jobs"
 cmake --install "$work_dir/tinyxml2-build"
 
 log "Building libssh2 ${LIBSSH2_VERSION} with the pinned OpenSSL"
 tar -xzf "$work_dir/libssh2.tar.gz" -C "$work_dir"
+if [[ -n "$LIBSSH2_PATCH" ]]; then
+  patch -d "$work_dir/libssh2-${LIBSSH2_VERSION}" -p1 --forward \
+    < "${SCRIPT_DIR}/../../${LIBSSH2_PATCH}"
+fi
 cmake -S "$work_dir/libssh2-${LIBSSH2_VERSION}" \
   -B "$work_dir/libssh2-build" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+  "${common_cmake_args[@]}" \
   -DCMAKE_PREFIX_PATH="$PREFIX" \
   -DOPENSSL_ROOT_DIR="$PREFIX" \
-  -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
-  -DBUILD_SHARED_LIBS=ON \
+  -DBUILD_STATIC_LIBS=OFF \
   -DBUILD_EXAMPLES=OFF \
   -DBUILD_TESTING=OFF \
   -DCRYPTO_BACKEND=OpenSSL \
   -DENABLE_ZLIB_COMPRESSION=OFF
 cmake --build "$work_dir/libssh2-build" --parallel "$jobs"
 cmake --install "$work_dir/libssh2-build"
-
 
 log "Verifying architecture and deployment target of installed libraries"
 validated_count=0
@@ -148,7 +156,7 @@ cat > "$PREFIX/openscp-dependencies.txt" <<EOF
 macOS deployment target: ${DEPLOYMENT_TARGET}
 architecture: ${ARCH}
 OpenSSL: ${OPENSSL_VERSION} sha256:${OPENSSL_SHA256}
-libssh2: ${LIBSSH2_VERSION} sha256:${LIBSSH2_SHA256}
+libssh2: ${LIBSSH2_VERSION} sha256:${LIBSSH2_SHA256} ${LIBSSH2_PATCH}
 tinyxml2: ${TINYXML2_VERSION} sha256:${TINYXML2_SHA256}
 EOF
 

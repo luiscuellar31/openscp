@@ -30,6 +30,10 @@ std::string knownHostsLine(const std::string &hostToken,
 std::string
 hostKeyAlgorithmPreference(const std::vector<std::string> &recordedKeyTypes);
 
+/// Whether hostKeyAlgorithmPreference() asks for keys of `keyType`, a key
+/// type of known_hosts.
+bool isRequestedHostKeyType(const std::string &keyType);
+
 /// Whether a "@revoked" line of known_hosts holds the raw host key `key`,
 /// which OpenSSH then refuses. The hosts the line names are not compared: a
 /// revoked key must never be accepted, and they are usually "*".

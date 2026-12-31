@@ -31,6 +31,10 @@ struct SessionOptions {
     KnownHostsPolicy known_hosts_policy = KnownHostsPolicy::Strict;
     bool known_hosts_hash_names = true;
     bool show_fp_hex = false;
+    // The fingerprint of an unknown host key that the user accepted without
+    // saving it, as hostkey_confirm_cb got it. The later connections of the
+    // session accept that key without asking.
+    std::optional<std::string> accepted_hostkey_fingerprint;
     TransferIntegrityPolicy transfer_integrity_policy =
         TransferIntegrityPolicy::Optional;
     LocalFileDurability local_file_durability =

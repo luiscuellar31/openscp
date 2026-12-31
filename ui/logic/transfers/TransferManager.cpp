@@ -1,12 +1,13 @@
 // Persistent transfer queue with a fixed worker pool and per-slot connections.
 #include "logic/transfers/TransferManager.hpp"
 
+#include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/common/UiFormatters.hpp"
 #include "logic/navigation/RemotePath.hpp"
 #include "logic/transfers/MarkOfTheWeb.hpp"
 #include "openscp/RemoteClient.hpp"
-#include "openscp/RuntimeLogging.hpp"
 #include "openscp/SafeLocalFile.hpp"
 
 #include <QAbstractButton>
@@ -14,7 +15,6 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QMessageBox>
@@ -30,9 +30,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <functional>
-#include <limits>
+#include <thread>
 #include <tuple>
 #include <utility>
 
@@ -67,6 +66,22 @@ bool keepsPartialData(const TransferTask &task) {
             task.type == TransferTask::Type::Upload);
 }
 
+ConflictFile conflictFile(const QFileInfo &local) {
+    if (!local.exists())
+        return {};
+    return {static_cast<quint64>(local.size()),
+            local.lastModified().toSecsSinceEpoch()};
+}
+
+ConflictFile conflictFile(const openscp::FileInfo &remote) {
+    ConflictFile file;
+    if (remote.has_size)
+        file.size = remote.size;
+    if (remote.mtime)
+        file.mtime = static_cast<qint64>(remote.mtime);
+    return file;
+}
+
 const char *statusName(Status status) {
     switch (status) {
     case Status::Queued:
@@ -93,39 +108,41 @@ const char *statusName(Status status) {
     return "Unknown";
 }
 
-QString errorForUi(const std::string &rawError) {
-    QString message = QString::fromStdString(rawError).trimmed();
-    if (message.isEmpty())
-        return message;
-
+QString errorForUi(const std::string &rawError,
+                   const openscp::RemoteError &error,
+                   const TransferTask &task) {
+    const QString message = QString::fromStdString(rawError).trimmed();
     const QString lower = message.toLower();
     if (lower.contains("untrusted symbolic link")) {
         return QCoreApplication::translate(
             "TransferManager",
-            "A local transfer path contains a symbolic link. Choose the "
-            "physical folder and retry.");
+            "The path on this computer goes through a symbolic link. Choose "
+            "the real folder and try again.");
     }
     if (lower.contains("checksum mismatch")) {
         return QCoreApplication::translate(
-            "TransferManager",
-            "Integrity mismatch detected: local and remote checksums differ. "
-            "Transfer was stopped to prevent corrupted data.");
+            "TransferManager", "The copy is not the same as the original, so "
+                               "the transfer was stopped. Try it again.");
     }
     if (lower.contains("prefix does not match")) {
         return QCoreApplication::translate(
             "TransferManager",
-            "Resume integrity mismatch detected between local and remote "
-            "partial data. Transfer was stopped.");
+            "What was already copied is not the same as the original, so the "
+            "transfer was stopped. Try it again to start over.");
     }
     if (lower.contains("could not verify final integrity") ||
         lower.contains("could not validate resume integrity")) {
         return QCoreApplication::translate(
-                   "TransferManager",
-                   "Integrity verification is required but could not be "
-                   "completed. Transfer failed.") +
+                   "TransferManager", "This site always checks the copies, and "
+                                      "this one could not be checked.") +
                "\n" + message;
     }
-    return message;
+    return remoteProblem(
+        error, rawError,
+        task.type == TransferTask::Type::Upload
+            ? QCoreApplication::translate("TransferManager",
+                                          "It may have no space left.")
+            : QString());
 }
 
 QString numberedPath(const QString &path, int suffix) {
@@ -145,17 +162,13 @@ QString numberedRemotePath(const QString &path, int suffix) {
 }
 
 // Whether the local entry `info` names exists only under another name, as
-// "Makefile" for "makefile" on a volume that ignores case, as Windows and
-// macOS volumes do: it is then another file, not the destination as spelled.
-// Names that differ only in Unicode normalization count as the same name.
+// "Makefile" for "makefile" on a volume that ignores case, as Windows, macOS
+// and exFAT volumes do: it is then another file, not the destination as
+// spelled. Names that differ only in Unicode normalization count as the same
+// name.
 bool existsUnderAnotherName(const QFileInfo &info) {
-    if (!info.exists())
-        return false;
-    const QString actual =
-        QString::fromStdString(openscp::localfiles::localEntryName(
-            info.absoluteFilePath().toStdString()));
-    return !actual.isEmpty() &&
-           actual.normalized(QString::NormalizationForm_C) !=
+    return info.exists() &&
+           storedLocalName(info).normalized(QString::NormalizationForm_C) !=
                info.fileName().normalized(QString::NormalizationForm_C);
 }
 
@@ -350,15 +363,10 @@ void TransferManager::wakeCurrentSessionLocked(QVector<quint64> &changed) {
              task.sessionKey != currentSessionKey_)) {
             continue;
         }
-        // Restored work never starts merely because a site connected. The
-        // rest drops the pause that clearSession used to stop it.
-        if (task.restored) {
-            setTaskStatusLocked(task, Status::Paused);
-        } else {
-            taskControls_.resume(task.taskId);
-            task.resumeHint = task.resumeHint || keepsPartialData(task);
-            setTaskStatusLocked(task, Status::Queued);
-        }
+        // Drops the pause that clearSession used to stop it.
+        taskControls_.resume(task.taskId);
+        task.resumeHint = task.resumeHint || keepsPartialData(task);
+        setTaskStatusLocked(task, Status::Queued);
         changed.push_back(task.taskId);
     }
 }
@@ -373,18 +381,24 @@ void TransferManager::setDownloadOrigin(const QString &originUrl) {
     downloadOrigin_ = originUrl;
 }
 
-void TransferManager::setConnectionFactory(ConnectionFactory openConnection,
-                                           bool uploadsUsePartialFiles) {
+void TransferManager::setConnectionFactory(
+    ConnectionFactory openConnection, std::string_view uploadPartialSuffix) {
     QVector<quint64> changed;
     {
         std::lock_guard<std::mutex> lock(mtx_);
         openConnection_ = std::move(openConnection);
         connectionStop_.request_stop();
         connectionStop_ = std::stop_source();
-        if (uploadsUsePartialFiles)
-            sessionsWithoutUploadPartials_.remove(currentSessionKey_);
-        else
-            sessionsWithoutUploadPartials_.insert(currentSessionKey_);
+        const QString suffix = QString::fromUtf8(
+            uploadPartialSuffix.data(),
+            static_cast<qsizetype>(uploadPartialSuffix.size()));
+        uploadPartialSuffixes_.insert(currentSessionKey_, suffix);
+        // The site may have changed protocol since they were queued.
+        for (auto &taskNode : queueStore_.nodes()) {
+            if (taskNode->type == TransferTask::Type::Upload &&
+                taskNode->sessionKey == currentSessionKey_)
+                taskNode->partialSuffix = suffix;
+        }
         ++sessionGeneration_;
         resetConnectionFailuresLocked();
         // Reconnecting to the same site keeps its session key, so its waiting
@@ -450,10 +464,12 @@ void TransferManager::clearSession() {
 
 void TransferManager::setMaxConcurrent(int maxConcurrent) {
     const int bounded = std::clamp(maxConcurrent, 1, kWorkerSlots);
-    if (maxConcurrent_.exchange(bounded) == bounded)
-        return;
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        if (maxConcurrent_.exchange(bounded) == bounded)
+            return;
+    }
     emit queueSettingsChanged();
-    schedulePersistence();
     workCv_.notify_all();
 }
 
@@ -463,7 +479,6 @@ void TransferManager::setGlobalSpeedLimitKBps(int kbps) {
         return;
     bandwidthLimiter_.setLimitKBps(bounded);
     emit queueSettingsChanged();
-    schedulePersistence();
 }
 
 TransferTask *TransferManager::taskForIdLocked(quint64 taskId) {
@@ -527,7 +542,8 @@ TransferManager::enqueueTasks(const QVector<TransferRequest> &requests) {
             case TransferTask::Type::DeleteLocalDirectory:
             case TransferTask::Type::DeleteRemoteFile:
             case TransferTask::Type::DeleteRemoteDirectory:
-                task.src = request.destination;
+                task.src = request.source.isEmpty() ? request.destination
+                                                    : request.source;
                 task.dst = request.destination;
                 break;
             }
@@ -547,7 +563,15 @@ TransferManager::enqueueTasks(const QVector<TransferRequest> &requests) {
             task.waitsForBatch = options.waitForBatch;
             task.sessionKey = options.sessionKey.isEmpty() ? currentSessionKey_
                                                            : options.sessionKey;
+            if (task.type == TransferTask::Type::Upload) {
+                task.partialSuffix = uploadPartialSuffixes_.value(
+                    task.sessionKey,
+                    QString::fromLatin1(openscp::kPartialSuffix));
+            }
             initializeConnectionStatusLocked(task);
+            // Resuming another task must not start this one.
+            if (paused_.load())
+                task.status = Status::Paused;
             task.queuedAtMs = queuedAt;
             conflictCoordinator_.ensureBatchPolicy(task.batchId,
                                                    options.conflictPolicy);
@@ -598,6 +622,9 @@ TransferQueueStore::Nodes TransferManager::removeInactiveTasksLocked(
     for (const auto &taskNode : removed) {
         const TransferTask &task = *taskNode;
         adjustBatchWorkLocked(task, false);
+        if (canRetry(task) && !task.waitsForBatch &&
+            batchWaitersById_.count(task.batchId) != 0)
+            batchWorkById_[task.batchId].lost = true;
         adjustDependencyIndexesLocked(task, false);
         adjustLocalPathUsersLocked(task, false);
         if (isTerminalTransferStatus(task.status) && terminalTaskCount_ > 0)
@@ -628,10 +655,10 @@ quint64 TransferManager::normalizedBatchIdLocked(quint64 requested) {
     return nextBatchId_++;
 }
 
-void TransferManager::initializeConnectionStatusLocked(
-    TransferTask &task) const {
-    if (!task.sessionKey.isEmpty() && task.sessionKey != currentSessionKey_) {
-        task.status = Status::WaitingForConnection;
+void TransferManager::initializeConnectionStatusLocked(TransferTask &task) {
+    if (connectionSuspended_ ||
+        (!task.sessionKey.isEmpty() && task.sessionKey != currentSessionKey_)) {
+        setTaskStatusLocked(task, Status::WaitingForConnection);
     }
 }
 
@@ -639,7 +666,11 @@ void TransferManager::initializeConnectionStatusLocked(
 
 std::string TransferManager::destinationKey(const TransferTask &task,
                                             bool partial) const {
-    const QString path = partial ? partialPathFor(task.dst) : task.dst;
+    QString path = task.dst;
+    if (partial && task.type != TransferTask::Type::Upload)
+        path = partialPathFor(task.dst);
+    else if (partial && !task.partialSuffix.isEmpty())
+        path = partialPathFor(task.dst, task.partialSuffix.toStdString());
     if (task.type == TransferTask::Type::Upload ||
         task.type == TransferTask::Type::CreateRemoteDirectory ||
         task.type == TransferTask::Type::DeleteRemoteFile ||
@@ -938,6 +969,12 @@ TransferManager::batchWorkLocked(quint64 batchId) const {
                                         : BatchWork::Succeeded;
 }
 
+bool TransferManager::waitsForLostWorkLocked(const TransferTask &task) const {
+    const auto batch = batchWorkById_.find(task.batchId);
+    return task.waitsForBatch && batch != batchWorkById_.end() &&
+           batch->second.lost;
+}
+
 void TransferManager::skipForFailedDependencyLocked(TransferTask &task,
                                                     qint64 now) {
     if (isTerminalTransferStatus(task.status))
@@ -947,8 +984,7 @@ void TransferManager::skipForFailedDependencyLocked(TransferTask &task,
     setTaskStatusLocked(task, Status::Skipped, true);
     setTaskPhaseLocked(task, TransferPhase::Finished);
     task.error = QCoreApplication::translate(
-        "TransferManager",
-        "Skipped because a prerequisite task did not complete successfully.");
+        "TransferManager", "Skipped because a step before it failed.");
     task.currentSpeedKBps = 0;
     task.etaSeconds = -1;
     task.finishedAtMs = now;
@@ -956,10 +992,9 @@ void TransferManager::skipForFailedDependencyLocked(TransferTask &task,
 }
 
 QVector<quint64>
-TransferManager::skipDependentsOfFailedLocked(quint64 failedTaskId,
+TransferManager::skipDependentsOfFailedLocked(std::vector<quint64> failedTasks,
                                               qint64 now) {
     QVector<quint64> skipped;
-    std::vector<quint64> failedTasks{failedTaskId};
     std::unordered_set<quint64> visitedBatches;
     const auto skip = [&](quint64 taskId) {
         TransferTask *candidate = taskForIdLocked(taskId);
@@ -1171,12 +1206,27 @@ TransferManager::activeTaskIdsForSession(const QString &sessionKey) const {
 
 // Worker scheduling and cancellation
 
+bool TransferManager::slotMayWorkLocked(std::size_t slotIndex) const {
+    const auto refused = [this](std::size_t index) {
+        return workerSlots_[index]->parkedGeneration == sessionGeneration_;
+    };
+    if (refused(slotIndex))
+        return false;
+    if (slotIndex < static_cast<std::size_t>(maxConcurrent_.load()))
+        return true;
+    // When the server refused every slot inside the limit, the first one it
+    // did not refuse works in their place.
+    for (std::size_t index = 0; index < slotIndex; ++index) {
+        if (!refused(index))
+            return false;
+    }
+    return true;
+}
+
 std::optional<TransferTask>
 TransferManager::pickRunnableTaskLocked(std::size_t slotIndex) {
-    if (shuttingDown_.load() || paused_.load() ||
-        slotIndex >= static_cast<std::size_t>(maxConcurrent_.load()) ||
-        !openConnection_ || connectionSuspended_ ||
-        workerSlots_[slotIndex]->parkedGeneration == sessionGeneration_ ||
+    if (shuttingDown_.load() || paused_.load() || !openConnection_ ||
+        connectionSuspended_ || !slotMayWorkLocked(slotIndex) ||
         queueStore_.nodes().empty())
         return std::nullopt;
     const auto taskIndex = scheduler_.nextRunnable(
@@ -1358,7 +1408,9 @@ void TransferManager::handleWorkerConnectionFailure(WorkerSlot &slot,
     {
         std::lock_guard<std::mutex> lock(mtx_);
         TransferTask *storedTask = taskForIdLocked(taskId);
-        if (!storedTask)
+        // A pause, a cancel or a session change while connecting already
+        // decided what becomes of the task.
+        if (!storedTask || storedTask->status != Status::Running)
             return;
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         // An automatic retry reconnects after an earlier attempt of this run
@@ -1366,18 +1418,15 @@ void TransferManager::handleWorkerConnectionFailure(WorkerSlot &slot,
         const bool resume =
             storedTask->resumeHint || keepsPartialData(*storedTask);
         changed.push_back(taskId);
-        if (generation != sessionGeneration_) {
-            // A session change while connecting already decided the state
-            // of the task unless it left it running.
-            if (storedTask->status == Status::Running)
-                transitionToQueued(*storedTask, now, resume);
-        } else if (otherWorkerConnected && !connectionSuspended_) {
+        const bool sameSession = generation == sessionGeneration_;
+        if (sameSession && otherWorkerConnected && !connectionSuspended_) {
             // The server takes fewer connections than there are workers. Keep
             // this slot idle for the session; a connected one takes the task.
             slot.parkedGeneration = generation;
             transitionToQueued(*storedTask, now, resume);
-        } else if (!connectionSuspended_ &&
-                   ++consecutiveConnectionFailures_ < kConnectionFailureLimit) {
+        } else if (!sameSession ||
+                   (!connectionSuspended_ && ++consecutiveConnectionFailures_ <
+                                                 kConnectionFailureLimit)) {
             transitionToQueued(*storedTask, now, resume);
         } else {
             suspended = !connectionSuspended_;
@@ -1394,14 +1443,15 @@ void TransferManager::handleWorkerConnectionFailure(WorkerSlot &slot,
                 if (pending.taskId != taskId)
                     changed.push_back(pending.taskId);
             }
-            storedTask->error = errorForUi(error);
+            storedTask->error =
+                connectionProblem(QString::fromStdString(error));
             storedTask->currentSpeedKBps = 0;
             storedTask->etaSeconds = -1;
         }
     }
     publishUpdated(changed);
     if (suspended)
-        emit transfersWaitingForConnection(errorForUi(error));
+        emit transfersWaitingForConnection(QString::fromStdString(error));
     workCv_.notify_all();
 }
 
@@ -1492,11 +1542,10 @@ void TransferManager::transitionToCanceled(TransferTask &task, qint64 nowMs) {
 }
 
 void TransferManager::transitionToError(TransferTask &task,
-                                        const std::string &rawError,
-                                        qint64 nowMs) {
+                                        const QString &reason, qint64 nowMs) {
     const bool wasTerminal = isTerminalTransferStatus(task.status);
     setTaskStatusLocked(task, Status::Error);
-    task.error = errorForUi(rawError);
+    task.error = reason;
     task.currentSpeedKBps = 0;
     task.etaSeconds = -1;
     task.nextRetryAtMs = 0;
@@ -1538,6 +1587,7 @@ void TransferManager::resetForRetry(TransferTask &task, qint64 nowMs) {
         task.bytesTotal = 0;
     }
     transitionToQueued(task, nowMs, task.resumeHint);
+    initializeConnectionStatusLocked(task);
 }
 
 void TransferManager::pauseAll() {
@@ -1549,7 +1599,8 @@ void TransferManager::pauseAll() {
             auto &task = *taskNode;
             if (task.status == Status::Queued ||
                 task.status == Status::Running ||
-                task.status == Status::RetryWaiting) {
+                task.status == Status::RetryWaiting ||
+                task.status == Status::WaitingForConnection) {
                 taskControls_.pause(task.taskId);
                 transitionToPaused(task);
                 changed.push_back(task.taskId);
@@ -1634,6 +1685,8 @@ void TransferManager::resumeTask(quint64 taskId) {
             task.status != Status::WaitingForConnection) {
             return;
         }
+        // Every other task of a paused queue is paused too, and stays so.
+        paused_.store(false);
         if (!task.sessionKey.isEmpty() &&
             task.sessionKey != currentSessionKey_) {
             changed = task.status != Status::WaitingForConnection;
@@ -1672,7 +1725,7 @@ void TransferManager::cancelTask(quint64 taskId) {
             // An active task reaches finishWorkerTask(), which skips its
             // dependents once the worker stops.
             if (!active)
-                dependencySkipped = skipDependentsOfFailedLocked(taskId, now);
+                dependencySkipped = skipDependentsOfFailedLocked({taskId}, now);
             changed = true;
             removed = pruneTerminalHistoryLocked({taskId});
         }
@@ -1741,7 +1794,9 @@ bool TransferManager::retryLocked(TransferTask &task, qint64 nowMs) {
 void TransferManager::retryDependentsLocked(QVector<quint64> &retried,
                                             qint64 nowMs) {
     // The reverse of skipDependentsOfFailedLocked: a retried task brings back
-    // the tasks skipped for it whose other prerequisites have not failed.
+    // the tasks skipped for it whose other prerequisites have not failed. A
+    // mirror's deletions come back this way only if none of the copies they
+    // wait for has left the queue undone.
     std::unordered_set<quint64> visitedBatches;
     for (qsizetype offset = 0; offset < retried.size(); ++offset) {
         const TransferTask *task = taskForIdLocked(retried[offset]);
@@ -1762,6 +1817,7 @@ void TransferManager::retryDependentsLocked(QVector<quint64> &retried,
         for (quint64 candidateId : candidates) {
             TransferTask *candidate = taskForIdLocked(candidateId);
             if (candidate && skippedAfterFailure(*candidate) &&
+                (task->waitsForBatch || !waitsForLostWorkLocked(*candidate)) &&
                 retryLocked(*candidate, nowMs)) {
                 retried.push_back(candidateId);
             }
@@ -1769,13 +1825,38 @@ void TransferManager::retryDependentsLocked(QVector<quint64> &retried,
     }
 }
 
+void TransferManager::retryFoldersLocked(const TransferTask &task,
+                                         QVector<quint64> &retried,
+                                         qint64 nowMs) {
+    // Folders canceled with their files would hold back the retried one. The
+    // walk ends at the first that did not fail, or at the size of the queue if
+    // its saved copy was damaged into a cycle.
+    std::vector<TransferTask *> folders;
+    TransferTask *folder = taskForIdLocked(task.dependsOnTaskId);
+    while (folder &&
+           (folder->type == TransferTask::Type::CreateLocalDirectory ||
+            folder->type == TransferTask::Type::CreateRemoteDirectory) &&
+           canRetry(*folder) && folders.size() < queueStore_.nodes().size()) {
+        folders.push_back(folder);
+        folder = taskForIdLocked(folder->dependsOnTaskId);
+    }
+    // One skipped for the folder that holds it can only follow it.
+    for (auto outermost = folders.rbegin(); outermost != folders.rend();
+         ++outermost) {
+        if (retryLocked(**outermost, nowMs))
+            retried.push_back((*outermost)->taskId);
+    }
+}
+
 void TransferManager::retryFailed() {
     QVector<quint64> changed;
     {
         std::lock_guard<std::mutex> lock(mtx_);
+        resetConnectionFailuresLocked();
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         for (auto &taskNode : queueStore_.nodes()) {
-            if (retryLocked(*taskNode, now))
+            if (!waitsForLostWorkLocked(*taskNode) &&
+                retryLocked(*taskNode, now))
                 changed.push_back(taskNode->taskId);
         }
         retryDependentsLocked(changed, now);
@@ -1791,8 +1872,10 @@ void TransferManager::retryTask(quint64 taskId) {
         std::lock_guard<std::mutex> lock(mtx_);
         TransferTask *task = taskForIdLocked(taskId);
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        resetConnectionFailuresLocked();
         if (task && retryLocked(*task, now)) {
             changed.push_back(taskId);
+            retryFoldersLocked(*task, changed, now);
             retryDependentsLocked(changed, now);
         }
     }
@@ -1814,9 +1897,22 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
     TransferQueueStore::Nodes removed;
     // Remote partial files that remaining uploads can still resume from.
     QSet<QString> remotePartialsInUse;
-    QSet<QString> sessionsWithoutUploadPartials;
+    QVector<quint64> skipped;
     {
         std::lock_guard<std::mutex> lock(mtx_);
+        // Work removed before it ended never happened, so what waits for it,
+        // such as a mirror's deletions, is skipped as when it is canceled.
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        std::vector<quint64> unfinished;
+        for (quint64 taskId : taskIds) {
+            TransferTask *task = taskForIdLocked(taskId);
+            if (!task || task->waitsForBatch || activeTaskIds_.count(taskId) ||
+                isTerminalTransferStatus(task->status))
+                continue;
+            transitionToCanceled(*task, now);
+            unfinished.push_back(taskId);
+        }
+        skipped = skipDependentsOfFailedLocked(std::move(unfinished), now);
         removed =
             removeInactiveTasksLocked([&selected](const TransferTask &task) {
                 return selected.contains(task.taskId);
@@ -1830,9 +1926,10 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
                                                taskNode->dst);
                 }
             }
-            sessionsWithoutUploadPartials = sessionsWithoutUploadPartials_;
         }
     }
+    if (!skipped.isEmpty())
+        publishUpdated(skipped);
     if (removed.empty())
         return;
 
@@ -1879,8 +1976,7 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
     for (const auto &taskNode : removed) {
         const TransferTask &task = *taskNode;
         if (task.type != TransferTask::Type::Upload ||
-            !mayHavePartialData(task) ||
-            sessionsWithoutUploadPartials.contains(task.sessionKey) ||
+            !mayHavePartialData(task) || task.partialSuffix.isEmpty() ||
             remotePartialsInUse.contains(task.sessionKey + QLatin1Char('\n') +
                                          task.dst)) {
             continue;
@@ -1889,11 +1985,12 @@ void TransferManager::removeTasks(const QVector<quint64> &taskIds,
         cleanup.batchId = task.batchId;
         cleanup.sessionKey = task.sessionKey;
         cleanup.conflictPolicy = Policy::Skip;
-        cleanups.push_back({TransferTask::Type::DeleteRemoteFile,
-                            {},
-                            partialPathFor(task.dst),
-                            cleanup,
-                            -1});
+        cleanups.push_back(
+            {TransferTask::Type::DeleteRemoteFile,
+             {},
+             partialPathFor(task.dst, task.partialSuffix.toStdString()),
+             cleanup,
+             -1});
     }
     enqueueTasks(cleanups);
 }
@@ -2152,16 +2249,41 @@ bool TransferManager::isTransportFailure(
 
 ConflictResolution TransferManager::resolveConflict(
     TransferTask &task, bool allowResume, const QString &name,
-    const QString &sourceInfo, const QString &destinationInfo,
-    std::optional<qint64> sourceMtime, std::optional<qint64> destinationMtime) {
+    const ConflictFile &source, const ConflictFile &destination) {
     const ConflictRequest request{
         task.batchId,
         allowResume,
-        sourceMtime,
-        destinationMtime,
+        source.mtime,
+        destination.mtime,
     };
-    const auto promptResolver = [this, taskId = task.taskId, name, sourceInfo,
-                                 destinationInfo](
+    // Two sizes that differ should not read the same.
+    const bool everyByte =
+        source.size && destination.size && *source.size != *destination.size &&
+        formatByteSize(*source.size) == formatByteSize(*destination.size);
+    const auto details = [everyByte](const ConflictFile &file) {
+        const QString size =
+            !file.size
+                ? QCoreApplication::translate("TransferManager", "unknown size")
+            : everyByte ? formatExactByteSize(*file.size)
+                        : formatByteSize(*file.size);
+        const QString date =
+            file.mtime ? openscpui::localShortTime(quint64(*file.mtime))
+                       : QCoreApplication::translate("TransferManager",
+                                                     "unknown date");
+        return QStringLiteral("%1, %2").arg(size, date);
+    };
+    const QString question =
+        (task.type == TransferTask::Type::Upload
+             ? QCoreApplication::translate(
+                   "TransferManager",
+                   "“%1” already exists on the server.\nOn this computer: %2\n"
+                   "On the server: %3")
+             : QCoreApplication::translate(
+                   "TransferManager",
+                   "“%1” already exists on this computer.\nOn the server: %2\n"
+                   "On this computer: %3"))
+            .arg(name, details(source), details(destination));
+    const auto promptResolver = [this, taskId = task.taskId, question](
                                     const ConflictRequest &promptRequest) {
         struct PromptState {
             std::mutex mutex;
@@ -2174,8 +2296,7 @@ ConflictResolution TransferManager::resolveConflict(
         QPointer<TransferManager> safeThis(this);
         const bool invoked = QMetaObject::invokeMethod(
             this,
-            [state, safeThis, name, sourceInfo, destinationInfo,
-             promptRequest]() {
+            [state, safeThis, question, promptRequest]() {
                 if (!safeThis || state->abandoned.load()) {
                     std::lock_guard<std::mutex> lock(state->mutex);
                     state->decision.canceled = true;
@@ -2186,13 +2307,9 @@ ConflictResolution TransferManager::resolveConflict(
 
                 QMessageBox message(nullptr);
                 UiAlerts::configure(message, Qt::ApplicationModal);
-                message.setWindowTitle(
-                    QCoreApplication::translate("TransferManager", "Conflict"));
-                message.setText(
-                    QCoreApplication::translate(
-                        "TransferManager",
-                        "«%1» already exists.\nSource: %2\nDestination: %3")
-                        .arg(name, sourceInfo, destinationInfo));
+                message.setWindowTitle(QCoreApplication::translate(
+                    "TransferManager", "Already exists"));
+                UiAlerts::setText(message, question);
                 auto *overwrite = message.addButton(
                     QCoreApplication::translate("TransferManager", "Overwrite"),
                     QMessageBox::AcceptRole);
@@ -2202,8 +2319,8 @@ ConflictResolution TransferManager::resolveConflict(
                                                    "TransferManager", "Resume"),
                                                QMessageBox::ActionRole);
                 }
-                auto *rename = message.addButton(
-                    QCoreApplication::translate("TransferManager", "Rename"),
+                auto *keepBoth = message.addButton(
+                    QCoreApplication::translate("TransferManager", "Keep both"),
                     QMessageBox::ActionRole);
                 QAbstractButton *newer = nullptr;
                 if (promptRequest.sourceMtime.has_value() &&
@@ -2216,10 +2333,10 @@ ConflictResolution TransferManager::resolveConflict(
                 auto *skip = message.addButton(
                     QCoreApplication::translate("TransferManager", "Skip"),
                     QMessageBox::RejectRole);
+                message.setDefaultButton(skip);
                 auto *apply = new QCheckBox(
-                    QCoreApplication::translate(
-                        "TransferManager",
-                        "Apply this decision to remaining conflicts"),
+                    QCoreApplication::translate("TransferManager",
+                                                "Do the same with the rest"),
                     &message);
                 message.setCheckBox(apply);
                 message.exec();
@@ -2230,7 +2347,7 @@ ConflictResolution TransferManager::resolveConflict(
                     decision.policy = Policy::Overwrite;
                 else if (resume && message.clickedButton() == resume)
                     decision.policy = Policy::Resume;
-                else if (message.clickedButton() == rename)
+                else if (message.clickedButton() == keepBoth)
                     decision.policy = Policy::Rename;
                 else if (newer && message.clickedButton() == newer)
                     decision.policy = Policy::NewerOnly;
@@ -2318,11 +2435,11 @@ bool TransferManager::chooseRenamedDestination(
             continue;
         releaseTaskPathsLocked(task.taskId);
         if (!reserveTaskPathsLocked(candidateTask)) {
-            err =
-                QCoreApplication::translate(
-                    "TransferManager", "Could not reserve renamed destination")
-                    .toUtf8()
-                    .toStdString();
+            err = QCoreApplication::translate(
+                      "TransferManager",
+                      "Could not find a free name for the copy")
+                      .toUtf8()
+                      .toStdString();
             return false;
         }
         TransferTask *storedTask = taskForIdLocked(task.taskId);
@@ -2334,8 +2451,8 @@ bool TransferManager::chooseRenamedDestination(
         task.dst = candidate;
         return true;
     }
-    err = QCoreApplication::translate(
-              "TransferManager", "Could not find an available destination name")
+    err = QCoreApplication::translate("TransferManager",
+                                      "Could not find a free name for the copy")
               .toUtf8()
               .toStdString();
     return false;
@@ -2362,25 +2479,9 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
             }
             if (exists) {
                 const QFileInfo localInfo(task.src);
-                const QString sourceInfo = QStringLiteral("%1 bytes, %2")
-                                               .arg(localInfo.size())
-                                               .arg(openscpui::localShortTime(
-                                                   localInfo.lastModified()));
-                const QString destinationInfo =
-                    QStringLiteral("%1 bytes, %2")
-                        .arg(remoteInfo.size)
-                        .arg(remoteInfo.mtime
-                                 ? openscpui::localShortTime(remoteInfo.mtime)
-                                 : QStringLiteral("?"));
                 const auto decision = resolveConflict(
                     task, caps.can_resume_upload, localInfo.fileName(),
-                    sourceInfo, destinationInfo,
-                    localInfo.exists()
-                        ? std::optional<qint64>(
-                              localInfo.lastModified().toSecsSinceEpoch())
-                        : std::nullopt,
-                    remoteInfo.mtime ? std::optional<qint64>(remoteInfo.mtime)
-                                     : std::nullopt);
+                    conflictFile(localInfo), conflictFile(remoteInfo));
                 if (decision.canceled)
                     return PrecheckOutcome::Canceled;
                 if (decision.policy == Policy::Skip)
@@ -2414,9 +2515,10 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
             }();
             // One stat of the parent usually settles it; the path is walked
             // from the root, creating what is missing, only when it is not
-            // there.
-            bool parentExists = false;
-            if (caps.can_mkdir && !parent.isEmpty() &&
+            // there. The root always is, and so is the folder of a file that
+            // was just found.
+            bool parentExists = exists || parent == QStringLiteral("/");
+            if (caps.can_mkdir && !parentExists && !parent.isEmpty() &&
                 parent != QStringLiteral(".") && !parentCreatedByDependency) {
                 openscp::FileInfo parentInfo{};
                 std::string parentError;
@@ -2429,7 +2531,7 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                 if (parentExists && !parentInfo.is_dir) {
                     err = QCoreApplication::translate(
                               "TransferManager",
-                              "Remote path component is not a directory: %1")
+                              "This is not a folder on the server: %1")
                               .arg(parent)
                               .toUtf8()
                               .toStdString();
@@ -2460,13 +2562,12 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                         if (!workerClient->mkdir(next.toStdString(), err, 0755))
                             return PrecheckOutcome::Error;
                     } else if (!componentIsDirectory) {
-                        err =
-                            QCoreApplication::translate(
-                                "TransferManager",
-                                "Remote path component is not a directory: %1")
-                                .arg(next)
-                                .toUtf8()
-                                .toStdString();
+                        err = QCoreApplication::translate(
+                                  "TransferManager",
+                                  "This is not a folder on the server: %1")
+                                  .arg(next)
+                                  .toUtf8()
+                                  .toStdString();
                         return PrecheckOutcome::Error;
                     }
                     current = next;
@@ -2480,7 +2581,7 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                 directoryError)) {
             err = QCoreApplication::translate(
                       "TransferManager",
-                      "Could not create local destination directory")
+                      "Could not create the folder on this computer")
                       .toUtf8()
                       .toStdString() +
                   ": " + directoryError;
@@ -2492,9 +2593,9 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
             !folder.isEmpty()) {
             err = QCoreApplication::translate(
                       "TransferManager",
-                      "The folder «%1» would merge with a folder whose name "
-                      "differs only in letter case, which this disk treats "
-                      "as the same name.")
+                      "The folder “%1” would merge with another one. Their "
+                      "names differ only in capital letters, and this disk "
+                      "takes them as the same.")
                       .arg(folder)
                       .toUtf8()
                       .toStdString();
@@ -2503,8 +2604,9 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
         const QFileInfo localInfo(task.dst);
         if (existsUnderAnotherName(localInfo)) {
             // Two remote names that differ only in case meet in one local
-            // file on Windows and macOS. Whatever the policy, the download
-            // takes a free name, so that neither file replaces the other.
+            // file on a volume that ignores case. Whatever the policy, the
+            // download takes a free name, so that neither file replaces the
+            // other.
             if (!chooseRenamedDestination(task, workerClient, err))
                 return PrecheckOutcome::LocalError;
             publishUpdated({task.taskId});
@@ -2516,26 +2618,10 @@ TransferManager::PrecheckOutcome TransferManager::precheckTask(
                 caps.can_stat && caps.can_read_metadata &&
                 workerClient->stat(task.src.toStdString(), remoteInfo,
                                    statError);
-            const QString sourceInfo =
-                hasRemoteInfo
-                    ? QStringLiteral("%1 bytes, %2")
-                          .arg(remoteInfo.size)
-                          .arg(remoteInfo.mtime
-                                   ? openscpui::localShortTime(remoteInfo.mtime)
-                                   : QStringLiteral("?"))
-                    : QStringLiteral("? bytes, ?");
-            const QString destinationInfo =
-                QStringLiteral("%1 bytes, %2")
-                    .arg(localInfo.size())
-                    .arg(openscpui::localShortTime(localInfo.lastModified()));
             const auto decision = resolveConflict(
                 task, caps.can_resume_download, localInfo.fileName(),
-                sourceInfo, destinationInfo,
-                hasRemoteInfo && remoteInfo.mtime
-                    ? std::optional<qint64>(remoteInfo.mtime)
-                    : std::nullopt,
-                std::optional<qint64>(
-                    localInfo.lastModified().toSecsSinceEpoch()));
+                hasRemoteInfo ? conflictFile(remoteInfo) : ConflictFile{},
+                conflictFile(localInfo));
             if (decision.canceled)
                 return PrecheckOutcome::Canceled;
             if (decision.policy == Policy::Skip)
@@ -2572,11 +2658,57 @@ void TransferManager::updateProgress(quint64 taskId, std::size_t done,
     task->etaSeconds = etaSeconds;
 }
 
+// Some servers list a link as the folder it leads to, and deleting the files
+// it seems to hold would empty that other folder. So the folders that go with
+// an entry are first deleted as links, from the outermost. Behind a link that
+// went, the entry is not found, which counts as deleted.
+bool TransferManager::deleteFoldersThatAreLinks(const TransferTask &task,
+                                                openscp::RemoteClient &client,
+                                                std::string &err) const {
+    const auto parentOf = [](const QString &path) {
+        return path.left(path.lastIndexOf(QLatin1Char('/')));
+    };
+    QStringList folders;
+    QString folder = task.type == TransferTask::Type::DeleteRemoteDirectory
+                         ? task.dst
+                         : parentOf(task.dst);
+    while (folder == task.src ||
+           folder.startsWith(task.src + QLatin1Char('/'))) {
+        folders.prepend(folder);
+        folder = parentOf(folder);
+    }
+
+    // The deletion before this one did it for the folders that both share.
+    QString previous;
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        const TransferTask *dependency = taskForIdLocked(task.dependsOnTaskId);
+        if (dependency && dependency->status == Status::Done &&
+            dependency->src == task.src)
+            previous = dependency->dst;
+    }
+    for (const QString &path : std::as_const(folders)) {
+        if (previous.startsWith(path + QLatin1Char('/')) ||
+            client.removeLink(path.toStdString(), err) || err.empty())
+            continue;
+        if (client.lastOperationError().kind !=
+            openscp::RemoteErrorKind::NotFound)
+            return false;
+        err.clear();
+    }
+    return true;
+}
+
 bool TransferManager::runTransferAttempt(
     TransferTask &task,
     const std::shared_ptr<openscp::RemoteClient> &workerClient,
     const std::shared_ptr<const TransferTaskControls::Signals> &taskSignals,
     bool resume, std::string &err) {
+    if ((task.type == TransferTask::Type::DeleteRemoteFile ||
+         task.type == TransferTask::Type::DeleteRemoteDirectory) &&
+        !deleteFoldersThatAreLinks(task, *workerClient, err))
+        return false;
+
     // The executor asks these for every chunk, so they read the running
     // task's signals instead of taking the queue mutex.
     const auto stopRequested = [this, taskSignals] {
@@ -2585,11 +2717,8 @@ bool TransferManager::runTransferAttempt(
     };
     TransferExecutor::Callbacks callbacks;
     callbacks.shouldCancel = stopRequested;
-    callbacks.acquireGlobalBandwidth = [this, stopRequested,
-                                        taskId = task.taskId](quint64 bytes) {
-        return bandwidthLimiter_.acquire(
-            taskId, bytes,
-            [&stopRequested](std::uint64_t) { return stopRequested(); });
+    callbacks.acquireGlobalBandwidth = [this, stopRequested](quint64 bytes) {
+        return bandwidthLimiter_.acquire(bytes, stopRequested);
     };
     callbacks.taskSpeedLimitKBps = [taskSignals] {
         return taskSignals->speedLimitKBps.load();
@@ -2623,22 +2752,16 @@ bool TransferManager::runTransferAttempt(
         std::lock_guard<std::mutex> lock(mtx_);
         return downloadOrigin_;
     }();
+    callbacks.downloaded = [&origin, &task] {
+        openscpui::markDownloadedFile(task.dst, origin);
+    };
     const bool succeeded =
         TransferExecutor::run(task, workerClient, resume, err, callbacks);
     if (latest.unstored) {
         updateProgress(task.taskId, latest.done, latest.total,
                        latest.measuredKBps, latest.etaSeconds);
     }
-    if (succeeded && task.type == TransferTask::Type::Download)
-        openscpui::markDownloadedFile(task.dst, origin);
     return succeeded;
-}
-
-bool TransferManager::runPostAction(
-    TransferTask &task,
-    const std::shared_ptr<openscp::RemoteClient> &workerClient,
-    std::string &err) {
-    return TransferExecutor::runPostAction(task, workerClient, err);
 }
 
 void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
@@ -2673,14 +2796,14 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
     // A retry continues the partial data of the run, unless the data is what
     // failed. A run that the connection stopped before it moved anything
     // keeps the partial data of an earlier one; after any other failure the
-    // next run starts over, since resuming may be what failed, as with a .part
-    // larger than the file it continues.
-    auto markError = [&](const std::string &error, bool resumable,
+    // next run starts over, since resuming may be what failed, as with a
+    // partial file larger than the one it continues.
+    auto markError = [&](const QString &reason, bool resumable,
                          bool connectionLost) {
         std::lock_guard<std::mutex> lock(mtx_);
         TransferTask *storedTask = taskForIdLocked(task.taskId);
         if (storedTask) {
-            transitionToError(*storedTask, error,
+            transitionToError(*storedTask, reason,
                               QDateTime::currentMSecsSinceEpoch());
             storedTask->resumeHint =
                 resumable && (keepsPartialData(*storedTask) ||
@@ -2858,11 +2981,21 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
         }
 
         if (!failed && task.phase == TransferPhase::DeleteSource) {
-            if (!runPostAction(task, client, error)) {
+            if (!TransferExecutor::runPostAction(task, client,
+                                                 transferStarted == 0, error)) {
                 operationError = client ? client->lastOperationError()
                                         : openscp::RemoteError{};
                 if (isTransportFailure(operationError, error))
                     invalidateWorkerClient(slot);
+                QString reason = errorForUi(error, operationError, task);
+                // The server only says why it did not delete the original.
+                if (task.type == TransferTask::Type::Download &&
+                    error == operationError.message)
+                    reason = QCoreApplication::translate(
+                                 "TransferManager",
+                                 "The download is done, but the original could "
+                                 "not be deleted from the server.") +
+                             "\n" + reason;
                 {
                     std::lock_guard<std::mutex> lock(mtx_);
                     TransferTask *storedTask = taskForIdLocked(task.taskId);
@@ -2878,10 +3011,11 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                             operationError.commit_uncertain
                                 ? QCoreApplication::translate(
                                       "TransferManager",
-                                      "The source cleanup result is uncertain. "
-                                      "Refresh both locations and reconcile "
-                                      "the item manually before retrying.")
-                                : errorForUi(error);
+                                      "The copy is done, but it is not known "
+                                      "whether the original was deleted. "
+                                      "Refresh both folders and check it "
+                                      "before you try again.")
+                                : reason;
                         storedTask->finishedAtMs =
                             QDateTime::currentMSecsSinceEpoch();
                     }
@@ -2945,10 +3079,9 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                     storedTask->commitUncertain = true;
                     storedTask->error = QCoreApplication::translate(
                         "TransferManager",
-                        "The server may have committed this operation, "
-                        "but its final result could not be confirmed. "
-                        "Refresh the destination and reconcile it "
-                        "manually; OpenSCP will not retry automatically.");
+                        "The server did not confirm the end of this. It may "
+                        "already be done: refresh the folder and check it. "
+                        "OpenSCP will not repeat it by itself.");
                     storedTask->currentSpeedKBps = 0;
                     storedTask->etaSeconds = -1;
                     storedTask->finishedAtMs =
@@ -2969,16 +3102,12 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                 isTransportFailure(operationError, error);
             if (connectionLost)
                 invalidateWorkerClient(slot);
-            const std::string finalError =
+            markError(
                 error.empty() ? QCoreApplication::translate("TransferManager",
                                                             "Transfer failed")
-                                    .toUtf8()
-                                    .toStdString()
-                              : error;
-            markError(finalError,
-                      operationError.kind !=
-                          openscp::RemoteErrorKind::Integrity,
-                      connectionLost);
+                              : errorForUi(error, operationError, task),
+                operationError.kind != openscp::RemoteErrorKind::Integrity,
+                connectionLost);
             publishUpdated({task.taskId});
             finish();
             return;
@@ -3002,7 +3131,7 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
                     QCoreApplication::translate(
                         "TransferManager",
                         "Temporary failure. Retrying automatically…") +
-                    "\n" + errorForUi(error);
+                    "\n" + errorForUi(error, operationError, task);
                 storedTask->nextRetryAtMs =
                     QDateTime::currentMSecsSinceEpoch() + delayMs;
             }
@@ -3023,10 +3152,7 @@ void TransferManager::executeTask(WorkerSlot &slot, TransferTask task,
             resume = true;
     }
 
-    markError(QCoreApplication::translate(
-                  "TransferManager", "Transfer failed after all retry attempts")
-                  .toUtf8()
-                  .toStdString(),
+    markError(QCoreApplication::translate("TransferManager", "Transfer failed"),
               true, true);
     publishUpdated({task.taskId});
     finish();
@@ -3136,7 +3262,7 @@ void TransferManager::finishWorkerTask(quint64 taskId, qint64 precheckMs,
         if (finalStatus == Status::Error || finalStatus == Status::Canceled ||
             finalStatus == Status::Warning) {
             dependencySkipped = skipDependentsOfFailedLocked(
-                taskId, QDateTime::currentMSecsSinceEpoch());
+                {taskId}, QDateTime::currentMSecsSinceEpoch());
         }
         removed = pruneTerminalHistoryLocked();
     }
@@ -3267,7 +3393,7 @@ bool TransferManager::enablePersistence(const QString &path) {
             QStandardPaths::AppLocalDataLocation);
         if (dataDir.isEmpty()) {
             emit persistenceWarning(
-                tr("The transfer queue storage directory is unavailable."));
+                tr("There is no folder to save the transfers in."));
             return false;
         }
         resolved =
@@ -3299,7 +3425,7 @@ bool TransferManager::restorePersistenceFile(QString &warning) {
         std::lock_guard<std::mutex> lock(persistenceMutex_);
         path = persistencePath_;
     }
-    auto result = TransferQueuePersistence::load(path, sessionIdentity());
+    auto result = TransferQueuePersistence::load(path);
     if (result.shouldBlockWrites()) {
         std::lock_guard<std::mutex> lock(persistenceMutex_);
         persistenceBlocked_ = true;
@@ -3312,8 +3438,8 @@ bool TransferManager::restorePersistenceFile(QString &warning) {
     {
         std::lock_guard<std::mutex> lock(mtx_);
         if (!queueStore_.nodes().empty()) {
-            warning = tr("The saved transfer queue was not restored because "
-                         "the current queue is not empty.");
+            warning = tr("The saved transfers were not added, because there "
+                         "are already others in the queue.");
             return false;
         }
         queueStore_.nodes().reserve(
@@ -3325,8 +3451,12 @@ bool TransferManager::restorePersistenceFile(QString &warning) {
             ids.push_back(task.taskId);
             nextId_ = std::max(nextId_, task.taskId + 1);
             nextBatchId_ = std::max(nextBatchId_, task.batchId + 1);
-            conflictCoordinator_.ensureBatchPolicy(task.batchId,
-                                                   task.conflictPolicy);
+            // Only copies carry their batch's conflict choice.
+            if (task.type == TransferTask::Type::Upload ||
+                task.type == TransferTask::Type::Download) {
+                conflictCoordinator_.ensureBatchPolicy(task.batchId,
+                                                       task.conflictPolicy);
+            }
             taskControls_.pause(task.taskId);
         }
         rebuildTaskLookupLocked();
@@ -3355,8 +3485,9 @@ TransferManager::persistedSnapshot(bool onlyIfChanged) {
         fingerprint = qHashMulti(
             fingerprint, task.taskId, task.batchId, task.dependsOnTaskId,
             task.waitsForBatch, static_cast<int>(task.type), task.sessionKey,
-            task.src, task.dst, task.resumeHint, task.speedLimitKBps,
-            task.maxAttempts, static_cast<int>(task.operation),
+            task.src, task.dst, task.partialSuffix, task.resumeHint,
+            task.speedLimitKBps, task.maxAttempts,
+            static_cast<int>(task.operation),
             static_cast<int>(task.conflictPolicy), static_cast<int>(task.phase),
             task.commitUncertain, task.queuedAtMs);
     }

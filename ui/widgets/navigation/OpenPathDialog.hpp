@@ -1,10 +1,10 @@
 #pragma once
 
 #include <QDialog>
+#include <QIcon>
 #include <QStringList>
 
 class QComboBox;
-class QIcon;
 class QListWidget;
 class QPushButton;
 
@@ -18,8 +18,7 @@ class OpenPathDialog final : public QDialog {
                             const QStringList &recentPaths,
                             const QStringList &favorites,
                             Qt::CaseSensitivity pathCaseSensitivity,
-                            const QIcon &headingIcon,
-                            QWidget *parent = nullptr);
+                            const QIcon &folderIcon, QWidget *parent = nullptr);
 
     [[nodiscard]] QString selectedPath() const;
     void setFavorites(const QStringList &favorites);
@@ -34,6 +33,7 @@ class OpenPathDialog final : public QDialog {
     void updateActions();
 
     Qt::CaseSensitivity pathCaseSensitivity_ = Qt::CaseSensitive;
+    QIcon folderIcon_;
     QComboBox *pathCombo_ = nullptr;
     QListWidget *favoritesList_ = nullptr;
     QPushButton *addFavoriteButton_ = nullptr;

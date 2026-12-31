@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/SingleInstance.hpp"
 
@@ -8,13 +9,17 @@
 #include <QLockFile>
 #include <QProcess>
 #include <QProcessEnvironment>
-#include <QTemporaryDir>
+#include <QThread>
+#include <QTimer>
 
 #include <chrono>
 #include <functional>
+#include <memory>
+#include <string>
 
 namespace {
 
+using openscp::testsupport::TemporaryDir;
 using openscpui::SingleInstance;
 
 // With this variable set, the test program acts as a later launch of
@@ -30,13 +35,16 @@ bool processEventsUntil(const std::function<bool()> &done) {
     return done();
 }
 
-OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
+// Starts a second launch while the first one is busy for `busy`, and checks
+// that the first is asked once.
+void checkSecondLaunch(openscp::test::TestContext &test,
+                       std::chrono::milliseconds busy) {
 #ifdef OPENSCP_THREAD_SANITIZER
+    Q_UNUSED(busy)
     test.skip(
         "ThreadSanitizer cannot follow the second launch QProcess starts");
 #else
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     SingleInstance first(folder.path());
     int activations = 0;
     QObject::connect(&first, &SingleInstance::activationRequested,
@@ -51,11 +59,13 @@ OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
     environment.insert(QString::fromLatin1(kLaterLaunchFolder), folder.path());
     later.setProcessEnvironment(environment);
     later.start(QCoreApplication::applicationFilePath(), {});
-    test.check(processEventsUntil([&] {
-                   return later.state() == QProcess::NotRunning &&
-                          activations == 1;
-               }),
-               "the first launch should be asked to show its window");
+    QThread::msleep(static_cast<unsigned long>(busy.count()));
+    const bool asked = processEventsUntil([&] {
+        return later.state() == QProcess::NotRunning && activations == 1;
+    });
+    test.check(asked, "the first launch should be asked once to show its "
+                      "window, not " +
+                          std::to_string(activations) + " times");
     test.check(later.exitStatus() == QProcess::NormalExit &&
                    later.exitCode() ==
                        static_cast<int>(SingleInstance::Role::Forwarded),
@@ -63,9 +73,44 @@ OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
 #endif
 }
 
+OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
+    checkSecondLaunch(test, std::chrono::milliseconds(0));
+}
+
+OPENSCP_TEST(testSecondLaunchAsksABusyFirstOnlyOnce, test) {
+    // Longer than the second launch waits for its message to leave, which on
+    // Windows happens only when the first reads it.
+    checkSecondLaunch(test, std::chrono::milliseconds(1500));
+}
+
+OPENSCP_TEST(testTheLaterLaunchHangsUp, test) {
+    // On Windows, a first launch that hung up could look like one that never
+    // got the message, so the later launch asked again.
+    TemporaryDir folder;
+    SingleInstance first(folder.path());
+    int activations = 0;
+    QObject::connect(&first, &SingleInstance::activationRequested,
+                     [&activations] { ++activations; });
+    test.check(first.start() == SingleInstance::Role::Primary,
+               "the first launch should run OpenSCP");
+
+    QLocalSocket later;
+    later.connectToServer(SingleInstance::serverName(folder.path()));
+    test.check(later.waitForConnected(2000),
+               "the later launch should reach the first");
+    later.write("openscp-activate\n");
+    later.flush();
+    test.check(processEventsUntil([&] { return activations == 1; }),
+               "the first launch should be asked to show its window");
+    const QDeadlineTimer settled(200);
+    while (!settled.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    test.check(later.state() == QLocalSocket::ConnectedState,
+               "the first launch should leave hanging up to the later one");
+}
+
 OPENSCP_TEST(testClosingTheFirstLetsTheNextOneRun, test) {
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     {
         SingleInstance first(folder.path());
         test.check(first.start() == SingleInstance::Role::Primary,
@@ -76,9 +121,26 @@ OPENSCP_TEST(testClosingTheFirstLetsTheNextOneRun, test) {
                "closing OpenSCP should release its data folder");
 }
 
+OPENSCP_TEST(testALaunchDuringTheCloseWaitsForIt, test) {
+    TemporaryDir folder;
+    auto closing = std::make_unique<SingleInstance>(folder.path());
+    test.check(closing->start() == SingleInstance::Role::Primary,
+               "the first launch should run OpenSCP");
+    QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+    QCoreApplication::exec();
+
+    // The first still holds the folder, but has no window left to show.
+    SingleInstance next(folder.path());
+    test.check(next.start(std::chrono::milliseconds(300)) ==
+                   SingleInstance::Role::Unreachable,
+               "a launch should not hand over to one that is closing");
+    closing.reset();
+    test.check(next.start() == SingleInstance::Role::Primary,
+               "the launch should run OpenSCP once the other has closed");
+}
+
 OPENSCP_TEST(testOnlyTheActivationMessageCounts, test) {
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     SingleInstance first(folder.path());
     int activations = 0;
     QObject::connect(&first, &SingleInstance::activationRequested,
@@ -112,8 +174,7 @@ OPENSCP_TEST(testOnlyTheActivationMessageCounts, test) {
 OPENSCP_TEST(testSilentLockHolderIsReported, test) {
     // A process holds the data folder but does not answer, as while it is
     // still starting.
-    QTemporaryDir folder;
-    test.check(folder.isValid(), "the test should have a data folder");
+    TemporaryDir folder;
     QLockFile holder(
         QDir(folder.path()).filePath(QStringLiteral("instance.lock")));
     test.check(holder.tryLock(0), "the test should hold the lock");

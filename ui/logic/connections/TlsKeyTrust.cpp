@@ -43,6 +43,17 @@ void rememberTlsKeyPin(const openscp::SessionOptions &options,
     settings.sync();
 }
 
+void forgetTlsKeyPin(const openscp::SessionOptions &options) {
+    AppSettings settings;
+    settings.remove(pinKey(options));
+    settings.sync();
+}
+
+bool sharesTlsKeyPin(const openscp::SessionOptions &left,
+                     const openscp::SessionOptions &right) {
+    return pinKey(left) == pinKey(right);
+}
+
 bool pinServerTlsKey(openscp::SessionOptions &options,
                      const FetchTlsKeyPin &fetch, const ConfirmTlsKey &confirm,
                      std::string &error) {

@@ -1,3 +1,4 @@
+#include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
 #include "logic/updates/AppImageInstaller.hpp"
@@ -18,7 +19,6 @@
 #include <QList>
 #include <QNetworkReply>
 #include <QSettings>
-#include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
 #include <QTranslator>
@@ -28,6 +28,7 @@
 
 #include <cstring>
 #include <memory>
+#include <utility>
 
 #ifdef Q_OS_WIN
 #include <string>
@@ -42,6 +43,7 @@
 
 namespace {
 using namespace openscpui;
+using openscp::testsupport::TemporaryDir;
 using Key = std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)>;
 struct SigningFixture {
     // Deterministic test key, never used by production or release scripts.
@@ -144,7 +146,7 @@ class MarkingTranslator final : public QTranslator {
 
 OPENSCP_TEST(testUpdateAndSettingsErrorsAreTranslated, test) {
     // They were English literals, so a translated dialog went on in English.
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString blocker = directory.filePath(QStringLiteral("blocker"));
     {
         QFile file(blocker);
@@ -165,8 +167,8 @@ OPENSCP_TEST(testUpdateAndSettingsErrorsAreTranslated, test) {
     QCoreApplication::removeTranslator(&translator);
 
     test.check(
-        updateError == QStringLiteral("[UpdateController] Release response is "
-                                      "too large."),
+        updateError == QStringLiteral("[UpdateController] The update server "
+                                      "sent more data than expected."),
         "an update error should be translated: " + updateError.toStdString());
     test.check(settingsError.startsWith(QStringLiteral("[AppSettings] ")),
                "a settings error should be translated: " +
@@ -274,7 +276,7 @@ class FakeNetwork : public QNetworkAccessManager {
 };
 
 OPENSCP_TEST(testCheckOptInLimitsAndCancellation, test) {
-    QTemporaryDir settingsDir;
+    TemporaryDir settingsDir;
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
                        settingsDir.path());
@@ -304,12 +306,19 @@ OPENSCP_TEST(testCheckOptInLimitsAndCancellation, test) {
             loop.exec();
         QObject::disconnect(connection);
     };
+    const QByteArray release = std::exchange(network.response, "not JSON");
+    controller.check(false);
+    wait();
+    test.check(completed && !error.isEmpty(),
+               "an unreadable answer should fail the check");
+    completed = false;
+    network.response = release;
     controller.check(false);
     wait();
     test.check(completed && error.isEmpty() && !controller.busy(),
-               "async check completes without installation");
+               "a check that failed should be tried again the same day");
     controller.check(false);
-    test.check(network.requests == 1,
+    test.check(network.requests == 2,
                "automatic checks are limited to once per day");
     completed = false;
     network.response = QByteArray(1024 * 1024 + 1, 'x');
@@ -457,11 +466,10 @@ OPENSCP_TEST(testWindowsSetupScopeFromUninstallKey, test) {
 }
 
 OPENSCP_TEST(testWindowsSetupStartsOnlyTheCheckedFile, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString setup = directory.filePath("openscp-setup-test.exe");
     const QString log = directory.filePath("programs.log");
-    test.check(directory.isValid() &&
-                   QFile::copy(QStringLiteral(OPENSCP_ARGV_PROBE), setup),
+    test.check(QFile::copy(QStringLiteral(OPENSCP_ARGV_PROBE), setup),
                "the test setup should be created");
     const UpdateArtifact artifact{
         "OpenSCP-1.2.0-x64-setup.exe", QUrl("https://github.com/setup"),
@@ -537,7 +545,7 @@ QByteArray readFile(const QString &path) {
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 OPENSCP_TEST(testAtomicAppImageInstallAndFailurePreservation, test) {
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString original = directory.filePath("OpenSCP.AppImage");
     const QString download = directory.filePath("download");
     const auto before = image("original");
@@ -598,15 +606,7 @@ OPENSCP_TEST(testAtomicAppImageInstallAndFailurePreservation, test) {
 }
 
 OPENSCP_TEST(testAppImageDownloadThroughVerifiedMetadata, test) {
-    // Run this additional integration path by building with the fixture public
-    // key and launching the test binary as APPDIR/usr/bin/openscp. Normal
-    // source builds remain manual and cannot be tricked into installation by
-    // APPIMAGE.
-    if (!qEnvironmentVariableIsSet("OPENSCP_TEST_APPIMAGE_FLOW"))
-        return;
-    test.check(detectUpdateInstallation() == UpdateInstallation::AppImage,
-               "the integration fixture must run from its AppDir");
-    QTemporaryDir directory;
+    TemporaryDir directory;
     const QString original = directory.filePath("OpenSCP.AppImage");
     const auto before = image("original");
     const auto after = image("updated") + QByteArray(1024 * 1024, 'x');
@@ -640,7 +640,9 @@ OPENSCP_TEST(testAppImageDownloadThroughVerifiedMetadata, test) {
             payload[payload.size() - 1] = 'y';
         network.responses = {release, signedManifest,
                              fixture.sign(signedManifest), payload};
-        UpdateController controller(nullptr, &network);
+        UpdateController controller(nullptr, &network,
+                                    UpdateInstallation::AppImage,
+                                    fixture.publicKey());
         controller.setCanInstall([] { return true; });
         QEventLoop loop;
         QTimer deadline;

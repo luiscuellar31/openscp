@@ -11,7 +11,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     endif()
 endif()
 
-project(OpenSCP LANGUAGES CXX VERSION 1.3.0)
+project(OpenSCP LANGUAGES CXX VERSION 1.4.0)
 
 if(APPLE)
     enable_language(OBJCXX)
@@ -84,7 +84,6 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
 endif()
 
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -263,7 +262,7 @@ endif()
 link_libraries(openscp_project_platform openscp_project_warnings
                openscp_project_hardening)
 
-set(OPENSCP_RECOMMENDED_QT_VERSION "6.11.2" CACHE STRING
+set(OPENSCP_RECOMMENDED_QT_VERSION "6.11.3" CACHE STRING
     "Qt version used for official self-contained OpenSCP artifacts")
 option(OPENSCP_ENFORCE_RECOMMENDED_QT_VERSION
        "Reject a Qt version other than OPENSCP_RECOMMENDED_QT_VERSION" OFF)
@@ -282,21 +281,6 @@ message(STATUS
     "OpenSCP: Qt ${Qt6_VERSION} (official artifact baseline: "
     "${OPENSCP_RECOMMENDED_QT_VERSION})")
 include(GNUInstallDirs)
-
-add_custom_target(openscp_format_check
-    COMMAND "${CMAKE_SOURCE_DIR}/scripts/checks/cpp-quality.sh" --format
-    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Checking all first-party C++ files with clang-format 17"
-    VERBATIM
-)
-
-add_custom_target(openscp_static_analysis
-    COMMAND "${CMAKE_SOURCE_DIR}/scripts/checks/cpp-quality.sh"
-            --tidy --cppcheck --build-dir "${CMAKE_BINARY_DIR}"
-    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Running clang-tidy and cppcheck on first-party C++ code"
-    VERBATIM
-)
 
 # Some universal Qt SDKs cannot execute their arm64 host-tool slice on every
 # supported development Mac even though the generated application is valid for
@@ -388,8 +372,12 @@ add_library(openscp_ui_logic STATIC
     ui/logic/updates/MacUpdater.hpp
     ui/logic/updates/WindowsSetupInstaller.hpp
     ui/logic/updates/WindowsSetupInstaller.cpp
+    ui/logic/common/ActionReport.hpp
+    ui/logic/common/ActionReport.cpp
     ui/logic/common/AppSettings.hpp
     ui/logic/common/AppSettings.cpp
+    ui/logic/common/KeepAwake.hpp
+    ui/logic/common/KeepAwake.cpp
     ui/logic/common/LocalLinks.hpp
     ui/logic/common/StagingStore.hpp
     ui/logic/common/StagingStore.cpp
@@ -451,10 +439,13 @@ add_library(openscp_ui_logic STATIC
     ui/logic/transfers/ConflictCoordinator.hpp
     ui/logic/transfers/MarkOfTheWeb.hpp
     ui/logic/transfers/MarkOfTheWeb.cpp
+    ui/logic/transfers/SpeedMeter.hpp
     ui/logic/transfers/TransferExecutor.hpp
     ui/logic/transfers/TransferExecutor.cpp
     ui/logic/transfers/TransferManager.hpp
     ui/logic/transfers/TransferManager.cpp
+    ui/logic/transfers/TransferPresentation.hpp
+    ui/logic/transfers/TransferPresentation.cpp
     ui/logic/transfers/TransferQueue.hpp
     ui/logic/transfers/TransferQueue.cpp
     ui/logic/transfers/TransferQueuePersistence.hpp
@@ -490,6 +481,10 @@ if(WIN32)
     # ShellExecuteExW starts the update setup elevated for all-users
     # installations; Urlmon maps a download's source to its security zone.
     target_link_libraries(openscp_ui_logic PRIVATE Shell32 Ole32 Urlmon)
+elseif(NOT APPLE)
+    # The desktop portal; Qt's own GUI library uses Qt D-Bus too.
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_link_libraries(openscp_ui_logic PRIVATE Qt6::DBus)
 endif()
 
 if(OPENSCP_ENABLE_SPARKLE)
@@ -504,8 +499,26 @@ endif()
 add_library(openscp_ui_widgets STATIC
     ui/widgets/common/AppIcon.hpp
     ui/widgets/common/AppIcon.cpp
+    ui/widgets/common/AppStyle.hpp
+    ui/widgets/common/AppStyle.cpp
+    ui/widgets/common/FusionAppStyle.hpp
+    ui/widgets/common/FusionAppStyle.cpp
+    ui/widgets/common/Appearance.hpp
+    ui/widgets/common/Appearance.cpp
+    ui/widgets/common/ElidedLabel.hpp
+    ui/widgets/common/ElidedLabel.cpp
+    ui/widgets/common/PaletteIcon.hpp
+    ui/widgets/common/PaletteIcon.cpp
+    ui/widgets/common/StatusCell.hpp
+    ui/widgets/common/StatusCell.cpp
+    ui/widgets/common/StretchedColumns.hpp
+    ui/widgets/common/StretchedColumns.cpp
+    ui/widgets/common/TwoLineItemDelegate.hpp
+    ui/widgets/common/TwoLineItemDelegate.cpp
     ui/widgets/common/FocusTraversalController.hpp
     ui/widgets/common/FocusTraversalController.cpp
+    ui/widgets/common/HeaderColumnMenu.hpp
+    ui/widgets/common/HeaderColumnMenu.cpp
     ui/widgets/common/InputModalityTracker.hpp
     ui/widgets/common/InputModalityTracker.cpp
     ui/widgets/common/KeyboardFocusIndicator.hpp
@@ -516,6 +529,8 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/dialogs/AboutDialog.cpp
     ui/widgets/dialogs/AuthenticationInput.hpp
     ui/widgets/dialogs/AuthenticationInput.cpp
+    ui/widgets/dialogs/ConnectionChoices.hpp
+    ui/widgets/dialogs/ConnectionChoices.cpp
     ui/widgets/dialogs/ConnectionDialog.hpp
     ui/widgets/dialogs/ConnectionDialog.cpp
     ui/widgets/dialogs/PermissionsDialog.hpp
@@ -530,20 +545,32 @@ add_library(openscp_ui_widgets STATIC
     ui/widgets/dialogs/TransferQueueDialog.cpp
     ui/widgets/files/DragAwareTreeView.hpp
     ui/widgets/files/DragAwareTreeView.cpp
+    ui/widgets/files/FileIcons.hpp
+    ui/widgets/files/FileIcons.cpp
+    ui/widgets/files/PanelHeader.hpp
+    ui/widgets/files/PanelHeader.cpp
     ui/widgets/navigation/OpenPathDialog.hpp
     ui/widgets/navigation/OpenPathDialog.cpp
     ui/widgets/navigation/PathNavigationBar.hpp
     ui/widgets/navigation/PathNavigationBar.cpp
+    ui/widgets/navigation/PlacesDialogs.hpp
+    ui/widgets/navigation/PlacesDialogs.cpp
+    ui/widgets/navigation/SavedSiteList.hpp
+    ui/widgets/navigation/SavedSiteList.cpp
     ui/widgets/platform/PlatformFilePicker.hpp
     ui/widgets/platform/PlatformFilePicker_p.hpp
     ui/widgets/platform/PlatformFilePicker.cpp
     ui/widgets/platform/PlatformPathActions.hpp
     ui/widgets/platform/PlatformPathActions_p.hpp
     ui/widgets/platform/PlatformPathActions.cpp
+    ui/widgets/transfers/TransferStrip.hpp
+    ui/widgets/transfers/TransferStrip.cpp
 )
 
 if(APPLE)
     target_sources(openscp_ui_widgets PRIVATE
+        ui/widgets/common/MacAppStyle.hpp
+        ui/widgets/common/MacAppStyle.cpp
         ui/widgets/platform/PlatformFilePicker_mac.mm)
     target_link_libraries(openscp_ui_widgets PRIVATE "-framework AppKit")
 elseif(WIN32)
@@ -571,6 +598,7 @@ add_library(openscp_main_window STATIC
     ui/app/MainWindow.hpp
     ui/app/MainWindow.cpp
     ui/app/MainWindowConnection.cpp
+    ui/app/MainWindowLayout.cpp
     ui/app/MainWindowLocalOps.cpp
     ui/app/MainWindowRemoteOps.cpp
     ui/app/MainWindowSync.cpp
@@ -638,6 +666,7 @@ endif()
 if (APPLE)
     target_link_libraries(openscp_ui_logic PRIVATE
         "-framework CoreFoundation"
+        "-framework IOKit"
         "-framework Security"
     )
 elseif(WIN32)
@@ -766,32 +795,84 @@ qt_add_resources(openscp i18n
 
 # Application icons. Packaged as Qt resources.
 set(ICON_FILES
+    assets/icons/action-close.svg
     assets/icons/action-connect.svg
+    assets/icons/action-connect-32.svg
     assets/icons/action-copy.svg
     assets/icons/action-delete.svg
     assets/icons/action-disconnect.svg
+    assets/icons/action-disconnect-32.svg
     assets/icons/action-download.svg
+    assets/icons/action-download-32.svg
     assets/icons/action-favorite-active.svg
     assets/icons/action-favorite-inactive.svg
     assets/icons/action-go-home.svg
     assets/icons/action-go-up.svg
-    assets/icons/action-open-about-us.svg
+    assets/icons/action-hide-password.svg
     assets/icons/action-open-favorites.svg
+    assets/icons/action-open-favorites-32.svg
     assets/icons/action-move-to-left.svg
     assets/icons/action-move-to-right.svg
+    assets/icons/action-more.svg
     assets/icons/action-new-file.svg
     assets/icons/action-new-folder.svg
     assets/icons/action-open-folder.svg
+    assets/icons/action-open-folder-32.svg
     assets/icons/action-open-folder-remote.svg
+    assets/icons/action-open-folder-remote-32.svg
     assets/icons/action-open-history.svg
+    assets/icons/action-open-history-32.svg
     assets/icons/action-open-saved-sites.svg
+    assets/icons/action-open-saved-sites-32.svg
     assets/icons/action-open-terminal.svg
     assets/icons/action-open-transfer-queue.svg
+    assets/icons/action-open-transfer-queue-32.svg
     assets/icons/action-open-settings.svg
+    assets/icons/action-open-settings-32.svg
+    assets/icons/action-overflow.svg
+    assets/icons/action-pause.svg
+    assets/icons/action-permissions.svg
     assets/icons/action-refresh.svg
+    assets/icons/action-resume.svg
     assets/icons/action-search-item.svg
+    assets/icons/action-show-password.svg
+    assets/icons/action-sync.svg
+    assets/icons/action-sync-32.svg
     assets/icons/action-rename.svg
     assets/icons/action-upload.svg
+    assets/icons/action-upload-32.svg
+    assets/icons/file.svg
+    assets/icons/file-archive.svg
+    assets/icons/file-audio.svg
+    assets/icons/file-code.svg
+    assets/icons/file-config.svg
+    assets/icons/file-image.svg
+    assets/icons/file-key.svg
+    assets/icons/file-link.svg
+    assets/icons/file-pdf.svg
+    assets/icons/file-script.svg
+    assets/icons/file-sheet.svg
+    assets/icons/file-text.svg
+    assets/icons/file-video.svg
+    assets/icons/folder.svg
+    assets/icons/folder-32.svg
+    assets/icons/folder-link.svg
+    assets/icons/place-computer.svg
+    assets/icons/place-server.svg
+    assets/icons/place-server-light.svg
+    assets/icons/settings-keyboard.svg
+    assets/icons/settings-network.svg
+    assets/icons/settings-security.svg
+    assets/icons/settings-staging.svg
+    assets/icons/status-canceled.svg
+    assets/icons/status-completed.svg
+    assets/icons/status-error.svg
+    assets/icons/status-paused.svg
+    assets/icons/status-running.svg
+    assets/icons/status-secure.svg
+    assets/icons/status-skipped.svg
+    assets/icons/status-waiting.svg
+    assets/icons/status-warning.svg
 )
 
 # Aliases for stable paths: /assets/icons/<name>

@@ -10,7 +10,10 @@ class QComboBox;
 class PermissionsDialog : public QDialog {
     Q_OBJECT
     public:
-    explicit PermissionsDialog(QWidget *parent = nullptr);
+    // `path` is what gets the permissions; the dialog shows it. Only a folder
+    // has something inside to apply them to as well.
+    PermissionsDialog(const QString &path, bool isDirectory,
+                      QWidget *parent = nullptr);
     void setMode(unsigned int mode);
     unsigned int mode() const;
     bool recursive() const;
@@ -18,10 +21,10 @@ class PermissionsDialog : public QDialog {
     private:
     void updateOctalPreviewAndPreset();
 
-    QCheckBox *ur_, *uw_, *ux_;
-    QCheckBox *gr_, *gw_, *gx_;
-    QCheckBox *or_, *ow_, *ox_;
-    QCheckBox *recursive_;
+    // In the order of the mode's bits, from the owner's Read, 0400, to the
+    // others' Execute, 0001.
+    QCheckBox *boxes_[9] = {};
+    QCheckBox *recursive_ = nullptr;
     QLabel *octalPreview_ = nullptr;
     QComboBox *presets_ = nullptr;
 };

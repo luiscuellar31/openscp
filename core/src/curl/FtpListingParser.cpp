@@ -1,8 +1,8 @@
 #include "CurlBackendCommon.hpp"
 #include "CurlListingParser.hpp"
+#include "common/AsciiText.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cerrno>
 #include <cstdlib>
 #include <limits>
@@ -18,12 +18,8 @@ using curlcommon::toLowerAscii;
 using curlcommon::trimAscii;
 
 std::string trimAsciiLeft(std::string value) {
-    const auto isWhitespace = [](unsigned char character) {
-        return std::isspace(character) != 0;
-    };
     std::size_t first = 0;
-    while (first < value.size() &&
-           isWhitespace(static_cast<unsigned char>(value[first])))
+    while (first < value.size() && ascii::isSpace(value[first]))
         ++first;
     value.erase(0, first);
     return value;
@@ -95,14 +91,10 @@ bool parseMlsdUtcTimestamp(std::string_view raw, std::uint64_t &outEpoch) {
     return true;
 }
 
-bool isAsciiWhitespace(char character) {
-    return std::isspace(static_cast<unsigned char>(character)) != 0;
-}
-
 std::string_view trimAsciiView(std::string_view value) {
-    while (!value.empty() && isAsciiWhitespace(value.front()))
+    while (!value.empty() && ascii::isSpace(value.front()))
         value.remove_prefix(1);
-    while (!value.empty() && isAsciiWhitespace(value.back()))
+    while (!value.empty() && ascii::isSpace(value.back()))
         value.remove_suffix(1);
     return value;
 }
@@ -112,8 +104,7 @@ bool isFact(std::string_view name, std::string_view lowercase) {
     return name.size() == lowercase.size() &&
            std::equal(name.begin(), name.end(), lowercase.begin(),
                       [](char character, char expected) {
-                          return std::tolower(static_cast<unsigned char>(
-                                     character)) == expected;
+                          return ascii::toLower(character) == expected;
                       });
 }
 
@@ -127,7 +118,7 @@ bool parseMlsxEntry(std::string_view line, FileInfo &parsed,
         line.remove_suffix(1);
     // RFC 3659 puts one space between the facts and the pathname, which can
     // itself start or end with spaces, so only padding before the facts goes.
-    while (!line.empty() && isAsciiWhitespace(line.front()))
+    while (!line.empty() && ascii::isSpace(line.front()))
         line.remove_prefix(1);
 
     const std::size_t separator = line.find_first_of(" \t");

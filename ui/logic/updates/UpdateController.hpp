@@ -16,9 +16,13 @@ namespace openscpui {
 class UpdateController : public QObject {
     Q_OBJECT
     public:
+    // An injected manager is borrowed and must outlive this controller.
     explicit UpdateController(QObject *parent = nullptr,
                               QNetworkAccessManager *network = nullptr);
-    // An injected manager is borrowed and must outlive this controller.
+    // For tests, which no package runs and which sign with their own key.
+    UpdateController(QObject *parent, QNetworkAccessManager *network,
+                     UpdateInstallation installation,
+                     const QByteArray &publicKey);
     ~UpdateController() override;
     void check(bool manual);
     void install(const UpdateArtifact &artifact);

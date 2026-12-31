@@ -5,6 +5,7 @@
 #include "TestHarness.hpp"
 #include "common/UniqueFile.hpp"
 #include "libssh2/Libssh2SftpClient.hpp"
+#include "openscp/SafeLocalFile.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -340,7 +341,8 @@ int main() {
         joinRemotePath(remoteSuiteDir, "resume-upload.txt");
     const std::string remoteResumeUploadSeed =
         joinRemotePath(remoteSuiteDir, "resume-upload-seed.txt");
-    const std::string remoteResumeUploadPart = remoteResumeUpload + ".part";
+    const std::string remoteResumeUploadPart =
+        openscp::partialPathFor(remoteResumeUpload);
     const std::string remoteLarge = joinRemotePath(remoteSuiteDir, "large.bin");
 
     const fs::path localTmpRoot =
@@ -376,10 +378,13 @@ int main() {
     }
 
     // Regression: TOFU must reject known_hosts mismatches (changed keys),
-    // without allowing callback-based override.
+    // without allowing callback-based override. That includes a server that
+    // no longer has a key of the recorded type.
     const fs::path tofuMismatchKnownHosts =
         localTmpRoot / "known_hosts_tofu_mismatch";
-    {
+    for (const char *recordedType : {"ssh-ed25519", "ecdsa-sha2-nistp521"}) {
+        if (t.failures != 0)
+            break;
         std::ofstream khOut(tofuMismatchKnownHosts,
                             std::ios::binary | std::ios::trunc);
         if (!khOut.is_open()) {
@@ -390,10 +395,9 @@ int main() {
         // libssh2_knownhost_readfile() stopped at a line it could not
         // parse, so the changed key after it looked like a new host.
         khOut << "broken line here\n"
-              << knownHostsHostToken(*host, port) << " ssh-ed25519 "
+              << knownHostsHostToken(*host, port) << " " << recordedType << " "
               << kFakeEd25519Key << "\n";
-    }
-    if (t.failures == 0) {
+        khOut.close();
         openscp::Libssh2SftpClient mismatchClient;
         openscp::SessionOptions mismatchOpt = opt;
         mismatchOpt.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
@@ -467,6 +471,49 @@ int main() {
         strictClient.disconnect();
     }
 
+    // A key that the user accepted without saving it serves the rest of the
+    // session, whose connections cannot ask: every transfer failed.
+    const fs::path sessionKnownHosts = localTmpRoot / "known_hosts_session";
+    if (t.failures == 0 && writeFile(sessionKnownHosts, tofuNewOriginal)) {
+        openscp::SessionOptions sessionOpt = opt;
+        sessionOpt.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
+        sessionOpt.known_hosts_path = "";
+        std::string shown;
+        sessionOpt.hostkey_confirm_cb =
+            [&shown](const std::string &, std::uint16_t, const std::string &,
+                     const std::string &fingerprint, bool canSave) {
+                shown = fingerprint;
+                return !canSave;
+            };
+        std::string sessionErr;
+        openscp::Libssh2SftpClient askedClient;
+        t.checkWithError(
+            askedClient.connect(sessionOpt, sessionErr) && !shown.empty(),
+            "a key that cannot be saved should be asked about: ", sessionErr);
+        askedClient.disconnect();
+
+        sessionOpt.hostkey_confirm_cb = nullptr;
+        sessionOpt.known_hosts_path = sessionKnownHosts.string();
+        sessionOpt.accepted_hostkey_fingerprint = shown;
+        openscp::Libssh2SftpClient laterClient;
+        t.checkWithError(
+            laterClient.connect(sessionOpt, sessionErr),
+            "a later connection should take the accepted key: ", sessionErr);
+        laterClient.disconnect();
+        std::string untouched;
+        t.check(readFile(sessionKnownHosts, untouched) &&
+                    untouched == tofuNewOriginal,
+                "a key accepted for one session should not be saved");
+
+        sessionOpt.accepted_hostkey_fingerprint = shown + "x";
+        openscp::Libssh2SftpClient otherKeyClient;
+        t.checkWithError(
+            !otherKeyClient.connect(sessionOpt, sessionErr) &&
+                sessionErr.find("not confirmed") != std::string::npos,
+            "any other unknown key should be refused: ", sessionErr);
+        otherKeyClient.disconnect();
+    }
+
     // Strict with a host known_hosts does not list reports an unknown host,
     // not a changed key.
     const fs::path strictUnknownKnownHosts =
@@ -482,6 +529,24 @@ int main() {
                              strictErr == "Unknown host in known_hosts",
                          "Strict should report an unknown host: ", strictErr);
         strictClient.disconnect();
+    }
+
+    // Nor is a host unknown because the file cannot be read, as this folder.
+    for (const auto policy : {openscp::KnownHostsPolicy::Strict,
+                              openscp::KnownHostsPolicy::AcceptNew}) {
+        if (t.failures != 0)
+            break;
+        openscp::SessionOptions unreadableOpt = opt;
+        unreadableOpt.known_hosts_policy = policy;
+        unreadableOpt.known_hosts_path = localTmpRoot.string();
+        openscp::Libssh2SftpClient unreadableClient;
+        std::string unreadableErr;
+        t.checkWithError(
+            !unreadableClient.connect(unreadableOpt, unreadableErr) &&
+                unreadableErr.find("could not be read") != std::string::npos,
+            "a known_hosts that cannot be read should be told: ",
+            unreadableErr);
+        unreadableClient.disconnect();
     }
 
     // A host known_hosts records only by its RSA key is asked for that key
@@ -843,17 +908,6 @@ int main() {
         t.check(st.size == payload.size(),
                 "remote file size should match payload size");
 
-        // Changing only the owner, to the one it already has, must not send
-        // group 0, which the server would refuse or apply.
-        constexpr auto kUnchanged = static_cast<std::uint32_t>(-1);
-        openscp::FileInfo owned{};
-        err.clear();
-        t.checkWithError(client.chown(remoteSrc, st.uid, kUnchanged, err) &&
-                             client.chown(remoteSrc, kUnchanged, st.gid, err) &&
-                             client.stat(remoteSrc, owned, err) &&
-                             owned.uid == st.uid && owned.gid == st.gid,
-                         "chown with an unchanged id should keep it: ", err);
-
         const std::uint32_t originalMode =
             (st.mode & 0777u) != 0 ? (st.mode & 0777u) : 0644u;
         openscp::FileInfo changed{};
@@ -891,6 +945,36 @@ int main() {
         (void)client.removeFile(remotePrivate, err);
     }
 #endif
+    if (t.failures == 0) {
+        // With the time of the upload as its date, a synchronization took
+        // every file it had uploaded for a newer one on the server.
+        constexpr std::int64_t kLocalDate = 1'750'000'000;
+        const fs::path localDated = localTmpRoot / "dated.txt";
+        const std::string remoteDated =
+            joinRemotePath(remoteSuiteDir, "dated.txt");
+        openscp::FileInfo uploaded{};
+        err.clear();
+        t.checkWithError(writeFile(localDated, "dated") &&
+                             openscp::localfiles::setLocalModificationTime(
+                                 localDated.string(), kLocalDate, err) &&
+                             client.put(localDated.string(), remoteDated, err,
+                                        {}, {}, false) &&
+                             client.stat(remoteDated, uploaded, err) &&
+                             uploaded.mtime == kLocalDate,
+                         "an upload should keep the local date: ", err);
+        // Updating a private file from a readable local copy left it readable
+        // by every user of the server.
+        err.clear();
+        t.checkWithError(client.chmod(remoteDated, 0600, err) &&
+                             client.put(localDated.string(), remoteDated, err,
+                                        {}, {}, false) &&
+                             client.stat(remoteDated, uploaded, err) &&
+                             (uploaded.mode & 0777u) == 0600u,
+                         "an upload should keep the permissions of the file "
+                         "it replaces: ",
+                         err);
+        (void)client.removeFile(remoteDated, err);
+    }
     if (t.failures == 0) {
         std::vector<openscp::FileInfo> entries;
         err.clear();
@@ -947,9 +1031,10 @@ int main() {
                          "put(remoteResumeDownload) should succeed: ", err);
     }
     if (t.failures == 0) {
-        const fs::path localPart = localResumeDst.string() + ".part";
+        const fs::path localPart =
+            openscp::partialPathFor(localResumeDst.string());
         t.check(writeFile(localPart, badPayload),
-                "local .part for download mismatch should be writable");
+                "local partial for download mismatch should be writable");
         err.clear();
         const bool ok = client.get(remoteResumeDownload,
                                    localResumeDst.string(), err, {}, {}, true);
@@ -982,7 +1067,7 @@ int main() {
         err.clear();
         t.checkWithError(client.rename(remoteResumeUploadSeed,
                                        remoteResumeUploadPart, err, false),
-                         "rename(seed->.part) should succeed: ", err);
+                         "rename(seed->partial) should succeed: ", err);
     }
     if (t.failures == 0) {
         err.clear();
@@ -1003,7 +1088,7 @@ int main() {
         joinRemotePath(remoteSuiteDir, "optional-source-changed.txt");
     const std::string remoteOptionalChanging =
         joinRemotePath(remoteSuiteDir, "optional-remote-changing.txt");
-    const auto hourAgo = static_cast<std::uint64_t>(
+    const auto hourAgo = static_cast<std::int64_t>(
         std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::system_clock::now().time_since_epoch())
             .count() -
@@ -1037,8 +1122,11 @@ int main() {
         // An older file uses the streamed check.
         err.clear();
         t.checkWithError(
-            optionalClient.setTimes(remoteOptional, hourAgo, hourAgo, err),
-            "optional setTimes should succeed: ", err);
+            openscp::localfiles::setLocalModificationTime(localSrc.string(),
+                                                          hourAgo, err) &&
+                optionalClient.put(localSrc.string(), remoteOptional, err, {},
+                                   {}, false),
+            "optional older-file put should succeed: ", err);
         err.clear();
         t.checkWithError(optionalClient.get(remoteOptional,
                                             localOptionalDst.string(), err, {},
@@ -1050,7 +1138,7 @@ int main() {
     }
     if (t.failures == 0) {
         // A remote file that changes during a streamed download fails with a
-        // retryable error and discards the mixed .part. The file is changed
+        // retryable error and discards the mixed file. The file is changed
         // through the local filesystem, so this case runs only when the test
         // server shares it.
         err.clear();
@@ -1058,11 +1146,6 @@ int main() {
                                             remoteOptionalChanging, err, {}, {},
                                             false),
                          "optional changing-file put should succeed: ", err);
-        err.clear();
-        t.checkWithError(
-            optionalClient.setTimes(remoteOptionalChanging, hourAgo, hourAgo,
-                                    err),
-            "optional changing-file setTimes should succeed: ", err);
         const fs::path sharedRemote(remoteOptionalChanging);
         std::error_code sharedError;
         const bool remoteIsShared =
@@ -1095,9 +1178,36 @@ int main() {
                             "retryable: ") +
                     err);
             t.check(!fs::exists(localChangingDst) &&
-                        !fs::exists(localChangingDst.string() + ".part"),
-                    "a remote change must discard the download and its .part");
+                        !fs::exists(
+                            openscp::partialPathFor(localChangingDst.string())),
+                    "a remote change must discard the download and its partial "
+                    "file");
         }
+    }
+    if (t.failures == 0) {
+        // macOS changes the attributes of a file that another program opens,
+        // which failed the upload of a large one once it was complete.
+        const fs::path localTouched = localTmpRoot / "optional-touched.txt";
+        const std::string remoteTouched =
+            joinRemotePath(remoteSuiteDir, "optional-touched.txt");
+        t.check(writeFile(localTouched, payload),
+                "upload source should be writable");
+        std::error_code permissionsError;
+        err.clear();
+        t.checkWithError(
+            optionalClient.put(
+                localTouched.string(), remoteTouched, err,
+                [&](std::size_t, std::size_t) {
+                    fs::permissions(localTouched,
+                                    fs::perms::owner_read |
+                                        fs::perms::owner_write |
+                                        fs::perms::group_read,
+                                    permissionsError);
+                },
+                {}, false) &&
+                !permissionsError &&
+                optionalClient.removeFile(remoteTouched, err),
+            "an upload should ignore a change of attributes: ", err);
     }
     if (t.failures == 0) {
         const fs::path localChanging = localTmpRoot / "optional-changing.txt";
@@ -1138,16 +1248,17 @@ int main() {
     }
     if (t.failures == 0) {
         // A resumed download depends on earlier data, so it keeps the full
-        // end-to-end check and rejects a stale complete .part.
+        // end-to-end check and rejects a stale complete partial file.
         const fs::path localStaleDst = localTmpRoot / "optional-stale.txt";
-        const fs::path localStalePart = localStaleDst.string() + ".part";
+        const fs::path localStalePart =
+            openscp::partialPathFor(localStaleDst.string());
         t.check(writeFile(localStalePart, std::string(payload.size(), 'x')),
-                "stale .part should be writable");
+                "stale partial should be writable");
         err.clear();
         const bool ok = optionalClient.get(
             remoteOptional, localStaleDst.string(), err, {}, {}, true);
         t.check(!ok && err.find("integrity") != std::string::npos,
-                std::string("optional resume should reject a stale .part: ") +
+                std::string("optional resume should reject a stale partial: ") +
                     err);
         t.check(!fs::exists(localStaleDst),
                 "a rejected stale download must not publish its destination");
@@ -1162,6 +1273,14 @@ int main() {
         t.check(!oldExists, "old path should not exist after rename");
     }
     if (t.failures == 0) {
+        // A folder is first deleted as a link, before what it holds is.
+        bool isDir = false;
+        err.clear();
+        t.checkWithError(!client.isLink(remoteSuiteDir, err) && err.empty() &&
+                             !client.removeLink(remoteSuiteDir, err) &&
+                             err.empty() &&
+                             client.exists(remoteMoved, isDir, err),
+                         "a folder in use should not go as a link: ", err);
         err.clear();
         t.checkWithError(client.removeFile(remoteMoved, err),
                          "removeFile should succeed: ", err);
@@ -1192,11 +1311,10 @@ int main() {
             removeRemoteFileIfExists(client, remoteOptionalChanging, err),
             "remove remoteOptionalChanging should succeed: ", err);
         err.clear();
-        t.checkWithError(removeRemoteFileIfExists(
-                             client, remoteOptionalChanged + ".part", err),
-                         "remove remoteOptionalChanged .part should "
-                         "succeed: ",
-                         err);
+        t.checkWithError(
+            removeRemoteFileIfExists(
+                client, openscp::partialPathFor(remoteOptionalChanged), err),
+            "remove remoteOptionalChanged partial should succeed: ", err);
         err.clear();
         t.checkWithError(removeRemoteFileIfExists(client, remoteLarge, err),
                          "remove remoteLarge should succeed: ", err);
@@ -1262,8 +1380,8 @@ int main() {
     cleanupErr.clear();
     (void)removeRemoteFileIfExists(client, remoteOptionalChanging, cleanupErr);
     cleanupErr.clear();
-    (void)removeRemoteFileIfExists(client, remoteOptionalChanged + ".part",
-                                   cleanupErr);
+    (void)removeRemoteFileIfExists(
+        client, openscp::partialPathFor(remoteOptionalChanged), cleanupErr);
     cleanupErr.clear();
     (void)removeRemoteFileIfExists(client, remoteLarge, cleanupErr);
     cleanupErr.clear();

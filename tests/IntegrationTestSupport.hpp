@@ -227,6 +227,8 @@ inline void runManagedFilesContract(
     const std::string renamedPath = joinRemotePath(remoteDir, renamedName);
     const std::string canceledUploadPath =
         joinRemotePath(remoteDir, "canceled_upload_" + token + ".txt");
+    const std::string_view uploadSuffix =
+        uploadPartialSuffix(expectedProtocol, ScpTransferMode::Auto);
 
     std::string error;
     checkOperation(client.mkdir(remoteDir, error), "mkdir should succeed",
@@ -262,6 +264,13 @@ inline void runManagedFilesContract(
                message("stat should report the uploaded path as a file"));
     test.check(statInfo.has_size && statInfo.size == payload.size(),
                message("stat should report the uploaded file size"));
+
+    // A folder is first deleted as a link, before what it holds is.
+    error.clear();
+    test.check(!client.isLink(remoteDir, error) && error.empty() &&
+                   !client.removeLink(remoteDir, error) && error.empty() &&
+                   client.exists(remotePath, pathIsDirectory, error),
+               message("a folder in use should not go as a link: " + error));
 
     error.clear();
     checkOperation(client.rename(remotePath, renamedPath, error, false),
@@ -299,9 +308,10 @@ inline void runManagedFilesContract(
                    preserved == "keep existing destination",
                message("an immediately canceled download must preserve the "
                        "destination"));
-    test.check(std::filesystem::exists(canceledDownload.string() + ".part"),
-               message("an immediately canceled download should retain its "
-                       "partial file"));
+    test.check(
+        std::filesystem::exists(partialPathFor(canceledDownload.string())),
+        message("an immediately canceled download should retain its "
+                "partial file"));
 
     test.check(writeFile(boundaryCanceledDownload, "keep boundary destination"),
                message("should prepare a late-cancel destination"));
@@ -323,7 +333,8 @@ inline void runManagedFilesContract(
                message("a late-canceled download must preserve the "
                        "destination"));
     test.check(
-        std::filesystem::exists(boundaryCanceledDownload.string() + ".part"),
+        std::filesystem::exists(
+            partialPathFor(boundaryCanceledDownload.string())),
         message("a late-canceled download should retain its partial file"));
 
     std::atomic<bool> cancelFinishedUpload{false};
@@ -348,7 +359,8 @@ inline void runManagedFilesContract(
         error.clear();
         (void)client.removeFile(canceledUploadPath, error);
     }
-    const std::string canceledUploadPartial = canceledUploadPath + ".part";
+    const std::string canceledUploadPartial =
+        partialPathFor(canceledUploadPath, uploadSuffix);
     bool canceledPartialIsDirectory = false;
     error.clear();
     const bool canceledPartialExists =
@@ -373,7 +385,8 @@ inline void runManagedFilesContract(
                message("listing should include the renamed file"));
     test.check(std::none_of(listing.begin(), listing.end(),
                             [&](const openscp::FileInfo &file) {
-                                return file.name == uploadName + ".part";
+                                return file.name ==
+                                       partialPathFor(uploadName, uploadSuffix);
                             }),
                message("a successful upload should not leave a remote "
                        "partial file"));
@@ -476,7 +489,7 @@ inline void checkFtpReplacesExistingFiles(openscp::RemoteClient &client,
         "FTP: an upload should replace an existing file: ", error);
     bool isDirectory = false;
     error.clear();
-    test.check(!client.exists(remotePath + ".part", isDirectory, error) &&
+    test.check(!client.exists(partialPathFor(remotePath), isDirectory, error) &&
                    error.empty(),
                "FTP: an upload that replaces a file should leave no partial "
                "file");

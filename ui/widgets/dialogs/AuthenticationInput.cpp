@@ -3,6 +3,7 @@
 #include "openscp/SecureString.hpp"
 
 #include <QInputDialog>
+#include <QLabel>
 #include <QPointer>
 #include <QTextDocument>
 #include <QThread>
@@ -45,6 +46,9 @@ bool requestAuthenticationInput(QWidget *parent, std::stop_token stopToken,
             // markup that could pass for one of OpenSCP's own messages.
             dialog->setLabelText(
                 Qt::convertFromPlainText(prompt, Qt::WhiteSpaceNormal));
+            // It can be a paragraph, which made the dialog as wide as it.
+            if (auto *label = dialog->findChild<QLabel *>())
+                label->setWordWrap(true);
             dialog->setTextEchoMode(echoMode);
             dialog->setWindowModality(Qt::WindowModal);
             QObject::connect(

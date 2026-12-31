@@ -5,6 +5,10 @@
 #include "logic/common/UiAlerts.hpp"
 #include "openscp/Protocol.hpp"
 #include "widgets/common/AppIcon.hpp"
+#include "widgets/common/AppStyle.hpp"
+#include "widgets/common/Appearance.hpp"
+#include "widgets/common/PaletteIcon.hpp"
+#include "widgets/dialogs/ConnectionChoices.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -53,7 +57,7 @@ constexpr int kFieldMaxWidth = 520;
 constexpr int kPathFieldMinWidth = 120;
 constexpr int kCompactFieldMaxWidth = 180;
 constexpr int kFormLabelMinWidth = 150;
-constexpr int kFormLabelMaxWidth = 190;
+constexpr int kFormLabelMaxWidth = 240;
 constexpr int kFormSpacing = 10;
 
 using ComboItem = QPair<QString, QVariant>;
@@ -138,19 +142,13 @@ void removeSettingsKeys(QSettings *settings,
         settings->remove(QString::fromLatin1(key));
 }
 
-QString noVerificationPolicyText(int minutes) {
-    return SettingsDialog::tr(
-               "No verification (double confirmation, expires in %1 min)")
-        .arg(minutes);
-}
-
 } // namespace
 
 QVector<SettingsDialog::SettingBinding>
 SettingsDialog::buildSettingBindings() const {
     // Build a single source of truth for settings I/O and control sync.
     QVector<SettingBinding> bindings;
-    bindings.reserve(42);
+    bindings.reserve(48);
 
     using StringNormalizer = std::function<QString(const QString &)>;
     using IntNormalizer = std::function<int(int)>;
@@ -366,10 +364,8 @@ SettingsDialog::buildSettingBindings() const {
     };
     const BoolBindingSpec generalBoolBindings[] = {
         {openscpui::settingskeys::kUiShowHidden, false, showHidden_},
-        {openscpui::settingskeys::kUiShowConnectionOnStart, true,
-         showConnOnStart_},
-        {openscpui::settingskeys::kUiOpenSiteManagerOnDisconnect, true,
-         showConnOnDisconnect_},
+        {openscpui::settingskeys::kUiReopenLocalFolders, false,
+         reopenLocalFolders_},
     };
 
     addStringCombo(openscpui::settingskeys::kUiLanguage, QStringLiteral("en"),
@@ -421,7 +417,9 @@ SettingsDialog::buildSettingBindings() const {
         },
     });
 
-    addBool(openscpui::settingskeys::kUiShowQueueOnEnqueue, true,
+    addStringCombo(openscpui::settingskeys::kUiLocalDeleteMode,
+                   QStringLiteral("trash"), localDeleteMode_);
+    addBool(openscpui::settingskeys::kUiShowQueueOnEnqueue, false,
             showQueueOnEnqueue_);
     addShortcut(openscpui::settingskeys::kShortcutOpenTransfers,
                 QStringLiteral("F12"), queueShortcutEdit_);
@@ -435,8 +433,6 @@ SettingsDialog::buildSettingBindings() const {
                         path = defaultDownloadDirPath();
                     return QDir::cleanPath(path);
                 });
-    addBool(openscpui::settingskeys::kSitesDeleteSecretsOnRemove, false,
-            deleteSecretsOnRemove_);
 
     bindings.push_back({
         QString::fromLatin1(openscpui::settingskeys::kDefaultProtocol),
@@ -508,15 +504,15 @@ SettingsDialog::buildSettingBindings() const {
 
     const int strictKhPolicy =
         static_cast<int>(openscp::KnownHostsPolicy::Strict);
+    const int askKhPolicy =
+        static_cast<int>(openscp::KnownHostsPolicy::AcceptNew);
     const int optionalIntegrity =
         static_cast<int>(openscp::TransferIntegrityPolicy::Optional);
-    addIntCombo(openscpui::settingskeys::kDefaultKnownHostsPolicy,
-                strictKhPolicy, defaultKnownHostsPolicy_, [](int value) {
-                    const int acceptNew =
-                        static_cast<int>(openscp::KnownHostsPolicy::AcceptNew);
+    addIntCombo(openscpui::settingskeys::kDefaultKnownHostsPolicy, askKhPolicy,
+                defaultKnownHostsPolicy_, [](int value) {
                     const int off =
                         static_cast<int>(openscp::KnownHostsPolicy::Off);
-                    return (value == strictKhPolicy || value == acceptNew ||
+                    return (value == strictKhPolicy || value == askKhPolicy ||
                             value == off)
                                ? value
                                : strictKhPolicy;
@@ -553,11 +549,6 @@ SettingsDialog::buildSettingBindings() const {
             openscpui::settingskeys::kDefaultNoHostVerificationTtlMinutes,
             noHostVerifyTtlMinSpin_);
 
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    addBool(openscpui::settingskeys::kMacKeychainRestrictive, false,
-            macKeychainRestrictive_);
-#endif
-
 #if !defined(__APPLE__) && !defined(Q_OS_MAC) && !defined(Q_OS_MACOS) &&       \
     !defined(Q_OS_WIN) && !defined(HAVE_LIBSECRET) &&                          \
     !defined(OPENSCP_BUILD_SECURE_ONLY)
@@ -587,6 +578,14 @@ SettingsDialog::buildSettingBindings() const {
     };
     for (const SpinBindingSpec &spec : plainSpinBindings)
         addSpin(spec.key, spec.defaultValue, spec.spin);
+
+    addStringCombo(openscpui::settingskeys::kTransferExistingFileMode,
+                   QStringLiteral("ask"), existingFileMode_);
+    addBool(openscpui::settingskeys::kTransferSkipSystemFiles, false,
+            skipSystemFiles_);
+    addBool(openscpui::settingskeys::kTransferKeepAwake, false, keepAwake_);
+    addBool(openscpui::settingskeys::kTransferAlertWhenFinished, false,
+            alertWhenFinished_);
 
     const int maximumDurability =
         static_cast<int>(openscp::LocalFileDurability::FileAndDirectory);
@@ -809,13 +808,10 @@ void SettingsDialog::setupSectionList(QListWidget *sectionList) const {
     sectionList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     sectionList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     sectionList->setFixedWidth(150);
-    sectionList->setStyleSheet(
-        "QListWidget { border: 1px solid palette(midlight); border-radius: "
-        "8px; padding: 6px; }"
-        "QListWidget::item { padding: 8px 10px; border-radius: 6px; margin: "
-        "1px 0; }"
-        "QListWidget::item:selected { background: palette(highlight); color: "
-        "palette(highlighted-text); }");
+    sectionList->setFrameShape(QFrame::NoFrame);
+    sectionList->viewport()->setAutoFillBackground(false);
+    sectionList->setIconSize(QSize(16, 16));
+    sectionList->setProperty(openscpui::kSectionListProperty, true);
 }
 
 void SettingsDialog::recalcSectionListWidth(QListWidget *sectionList) const {
@@ -833,7 +829,8 @@ void SettingsDialog::recalcSectionListWidth(QListWidget *sectionList) const {
 }
 
 QWidget *SettingsDialog::createFormPage(const PageBuildContext &ctx,
-                                        const QString &title) {
+                                        const QString &title,
+                                        const QString &iconName) {
     auto *scroll = new QScrollArea(ctx.pages);
     scroll->setProperty("settingsPageScroll", true);
     scroll->setWidgetResizable(true);
@@ -849,8 +846,11 @@ QWidget *SettingsDialog::createFormPage(const PageBuildContext &ctx,
     scroll->setWidget(page);
     if (ctx.pages)
         ctx.pages->addWidget(scroll);
-    if (ctx.sectionList)
-        ctx.sectionList->addItem(title);
+    if (ctx.sectionList) {
+        const QString icon = QStringLiteral(":/assets/icons/%1.svg");
+        new QListWidgetItem(openscpui::paletteIcon(icon.arg(iconName)), title,
+                            ctx.sectionList);
+    }
     recalcSectionListWidth(ctx.sectionList);
 
     return page;
@@ -881,7 +881,6 @@ QFormLayout *SettingsDialog::addSection(QWidget *page,
     form->setProperty("settingsFormLayout", true);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
     form->setHorizontalSpacing(kFormSpacing);
     form->setVerticalSpacing(kFormSpacing);
@@ -947,6 +946,9 @@ void SettingsDialog::normalizeFormAxes() {
         label->setFixedWidth(sharedWidth);
     }
 
+    for (const QFormLayout *form : findChildren<QFormLayout *>())
+        openscpui::centerRowLabels(*form);
+
     // Rows without a label (checks) start where the labelled fields do.
     const int fieldAxisIndent = sharedWidth + kFormSpacing;
     for (QWidget *checkRow : std::as_const(checkRows_)) {
@@ -963,7 +965,7 @@ void SettingsDialog::addLabeledRow(QFormLayout *target, QWidget *parent,
     auto *label = new QLabel(labelText, parent);
     label->setWordWrap(true);
     label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    label->setAlignment(target->labelAlignment() | Qt::AlignVCenter);
     label->setProperty("settingsFormLabel", true);
     label->setBuddy(buddy ? buddy : field);
     formLabels_.push_back(label);
@@ -1063,7 +1065,7 @@ void SettingsDialog::addBrowsePathRow(
     row->addWidget(browseButton);
 
     if (restoreButtonOut) {
-        auto *restoreButton = new QPushButton(tr("Restore default"), rowWidget);
+        auto *restoreButton = new QPushButton(tr("Reset"), rowWidget);
         configureInlineAction(restoreButton);
         restoreButton->setToolTip(restoreText);
         restoreButton->setAccessibleName(restoreText);
@@ -1105,7 +1107,8 @@ void SettingsDialog::addBrowsePathRow(
 }
 
 void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
-    QWidget *generalPage = createFormPage(ctx, tr("General"));
+    QWidget *generalPage = createFormPage(
+        ctx, tr("General"), QStringLiteral("action-open-settings"));
     QFormLayout *behaviorForm = addSection(generalPage, tr("Behavior"));
     langCombo_ = addComboRow(behaviorForm, generalPage, tr("Language:"));
     addComboItems(langCombo_, {{tr("Spanish"), QStringLiteral("es")},
@@ -1117,20 +1120,33 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
     addComboItems(clickMode_,
                   {{tr("Double click"), 2}, {tr("Single click"), 1}});
     openBehaviorMode_ =
-        addComboRow(behaviorForm, generalPage, tr("On file open:"));
+        addComboRow(behaviorForm, generalPage, tr("When opening a file:"));
     addComboItems(openBehaviorMode_,
                   {{tr("Always ask"), QStringLiteral("ask")},
                    {tr("Show folder"), QStringLiteral("reveal")},
                    {tr("Open file"), QStringLiteral("open")}});
+    localDeleteMode_ = addComboRow(behaviorForm, generalPage,
+                                   tr("When deleting on this computer:"));
+    localDeleteMode_->setObjectName(QStringLiteral("settingsLocalDeleteMode"));
+    localDeleteMode_->setToolTip(
+        tr("Servers have no Trash, so deleting there is always permanent."));
+    addComboItems(localDeleteMode_,
+                  {{tr("Move to the Trash"), QStringLiteral("trash")},
+                   {tr("Delete permanently"), QStringLiteral("permanent")}});
     addTrackedCheckRows(
         behaviorForm, generalPage,
         {{&showHidden_, tr("Show hidden files")},
-         {&showConnOnStart_, tr("Open Site Manager on startup")},
-         {&showConnOnDisconnect_, tr("Open Site Manager on disconnect")},
-         {&showQueueOnEnqueue_, tr("Open queue when enqueuing transfers")}});
+         {&reopenLocalFolders_, tr("Open the last used folders on startup")},
+         {&showQueueOnEnqueue_,
+          tr("Open the queue when transfers are added")}});
+    reopenLocalFolders_->setObjectName(
+        QStringLiteral("settingsReopenLocalFolders"));
+    reopenLocalFolders_->setToolTip(
+        tr("In the panels of this computer. Otherwise they start in your home "
+           "folder."));
     QFormLayout *filesForm = addSection(generalPage, tr("Files and window"));
     addBrowsePathRow(filesForm, generalPage, tr("Download folder:"),
-                     tr("Select download folder"), false,
+                     tr("Choose the download folder"), false,
                      defaultDownloadDirEdit_, defaultDownloadBrowseBtn_);
 
     resetMainLayoutBtn_ =
@@ -1149,18 +1165,16 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
     addLabeledRow(filesForm, generalPage, tr("Window layout:"),
                   resetMainLayoutRow, resetMainLayoutBtn_);
     connect(resetMainLayoutBtn_, &QPushButton::clicked, this, [this] {
-        const auto ret = UiAlerts::question(
-            this, tr("Restore layout"),
-            tr("Restore the main window layout and column sizes to their "
-               "defaults?"),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (ret != QMessageBox::Yes)
+        if (!UiAlerts::confirm(
+                this, QMessageBox::NoIcon, tr("Restore layout"),
+                tr("Restore the main window layout and column sizes to their "
+                   "defaults?"),
+                tr("Restore")))
             return;
 
         openscpui::AppSettings settings;
         removeSettingsKeys(
             &settings, {openscpui::settingskeys::kMainWindowGeometry,
-                        openscpui::settingskeys::kMainWindowState,
                         openscpui::settingskeys::kMainWindowSplitterState,
                         openscpui::settingskeys::kMainWindowLeftHeaderState,
                         openscpui::settingskeys::kMainWindowRightHeaderLocal,
@@ -1181,8 +1195,8 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
 
     QFormLayout *appearanceForm = addSection(generalPage, tr("Appearance"));
     addFormNote(appearanceForm, generalPage,
-                tr("The icon changes while OpenSCP runs; file managers and app "
-                   "launchers keep the installed one."));
+                tr("The icon changes only while OpenSCP is open. Folders and "
+                   "menus keep the standard one."));
     appIconStyle_ =
         addComboRow(appearanceForm, generalPage, tr("Application icon:"));
     using openscpui::AppIconStyle;
@@ -1196,13 +1210,12 @@ void SettingsDialog::buildGeneralPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildShortcutsPage(const PageBuildContext &ctx) {
-    QWidget *shortcutsPage = createFormPage(ctx, tr("Shortcuts"));
+    QWidget *shortcutsPage = createFormPage(
+        ctx, tr("Shortcuts"), QStringLiteral("settings-keyboard"));
     QFormLayout *shortcutsForm =
         addSection(shortcutsPage, tr("Keyboard shortcuts"));
-    addFormNote(
-        shortcutsForm, shortcutsPage,
-        tr("Select an action and press the new key combination directly in the "
-           "field."));
+    addFormNote(shortcutsForm, shortcutsPage,
+                tr("Choose a field and press the new keys."));
     queueShortcutEdit_ = new QKeySequenceEdit(shortcutsPage);
     setFieldWidth(queueShortcutEdit_);
     addLabeledRow(shortcutsForm, shortcutsPage, tr("Transfers shortcut:"),
@@ -1214,56 +1227,101 @@ void SettingsDialog::buildShortcutsPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
-    QWidget *transfersPage = createFormPage(ctx, tr("Transfers"));
-    QFormLayout *concurrencyForm =
-        addSection(transfersPage, tr("Concurrency and speed"));
-    maxConcurrentSpin_ = addSpinRow(
-        concurrencyForm, transfersPage, tr("Parallel tasks:"), 1, 8, 2,
-        QString(), 90, 1, tr("Maximum number of concurrent transfers."));
-    globalSpeedDefaultSpin_ = addSpinRow(
-        concurrencyForm, transfersPage, tr("Default global limit:"), 0,
-        1'000'000, 0, tr(" KB/s"), 120, 1, tr("0 = no global speed limit."));
+    QWidget *transfersPage = createFormPage(
+        ctx, tr("Transfers"), QStringLiteral("action-open-transfer-queue"));
+    QFormLayout *behaviorForm = addSection(transfersPage, tr("Behavior"));
+    existingFileMode_ = addComboRow(behaviorForm, transfersPage,
+                                    tr("When a file already exists:"));
+    existingFileMode_->setObjectName(
+        QStringLiteral("settingsExistingFileMode"));
+    existingFileMode_->setToolTip(
+        tr("For transfers between this computer and a server. A move leaves "
+           "in place the files that it skips.\nUploads with SCP only cannot "
+           "look first, so they replace the file."));
+    addComboItems(existingFileMode_,
+                  {{tr("Always ask"), QStringLiteral("ask")},
+                   {tr("Skip"), QStringLiteral("skip")},
+                   {tr("Copy if newer"), QStringLiteral("newer")},
+                   {tr("Keep both"), QStringLiteral("rename")}});
+    existingFileMode_->setItemData(
+        2,
+        tr("Replaces the file when the other one is newer, and skips it "
+           "otherwise. OpenSCP asks when the server does not tell the date."),
+        Qt::ToolTipRole);
+    existingFileMode_->setItemData(
+        3, tr("Adds a number to the name of the new file."), Qt::ToolTipRole);
+    addTrackedCheckRows(
+        behaviorForm, transfersPage,
+        {{&skipSystemFiles_, tr("Leave out .DS_Store, Thumbs.db and "
+                                "desktop.ini when uploading folders")},
+         {&keepAwake_,
+          tr("Keep the computer awake while files are transferred")},
+         {&alertWhenFinished_,
+          tr("Call attention when the transfers finish")}});
+    skipSystemFiles_->setObjectName(QStringLiteral("settingsSkipSystemFiles"));
+    skipSystemFiles_->setToolTip(
+        tr("Finder and Explorer keep these files in the folders they show. "
+           "Moving a folder takes them along."));
+    keepAwake_->setObjectName(QStringLiteral("settingsKeepAwake"));
+    keepAwake_->setToolTip(
+        tr("The screen may still turn off, and you can still put the computer "
+           "to sleep."));
+    alertWhenFinished_->setObjectName(
+        QStringLiteral("settingsAlertWhenFinished"));
+    alertWhenFinished_->setToolTip(
+        tr("While you use another application, the icon of OpenSCP stands out "
+           "in the Dock or the taskbar."));
+    QFormLayout *concurrencyForm = addSection(transfersPage, tr("Speed"));
+    maxConcurrentSpin_ =
+        addSpinRow(concurrencyForm, transfersPage, tr("Transfers at once:"), 1,
+                   8, 2, QString(), 90, 1,
+                   tr("How many files are transferred at the same time."));
+    globalSpeedDefaultSpin_ =
+        addSpinRow(concurrencyForm, transfersPage, tr("Speed limit:"), 0,
+                   1'000'000, 0, tr(" kB/s"), 120, 1,
+                   tr("For all the transfers together. 0 = no limit."));
     localFileDurability_ = new QComboBox(transfersPage);
     localFileDurability_->setObjectName(
         QStringLiteral("settingsLocalFileDurability"));
     setFieldWidth(localFileDurability_);
     addComboItems(
         localFileDurability_,
-        {{tr("Maximum (file and folder)"),
+        {{tr("Maximum"),
           static_cast<int>(openscp::LocalFileDurability::FileAndDirectory)},
-         {tr("File only"),
+         {tr("Only the file"),
           static_cast<int>(openscp::LocalFileDurability::File)},
-         {tr("Fast (operating-system buffers)"),
+         {tr("None (faster)"),
           static_cast<int>(openscp::LocalFileDurability::Buffered)}});
     localFileDurability_->setItemData(
         0,
-        tr("Synchronizes each downloaded file and its parent folder. This "
-           "best protects completed downloads against sudden power loss."),
+        tr("Waits until each downloaded file and its folder are written to the "
+           "disk. This protects best."),
         Qt::ToolTipRole);
     localFileDurability_->setItemData(
-        1, tr("Synchronizes each downloaded file but not its parent folder."),
+        1,
+        tr("Waits until each downloaded file is written to the disk, but not "
+           "its folder. After a power cut the file could be missing there."),
         Qt::ToolTipRole);
     localFileDurability_->setItemData(
         2,
-        tr("Relies on operating-system writeback. Faster for many small "
-           "files, but recent downloads can be lost after sudden power loss."),
+        tr("Does not wait for the disk. Faster with many small files, but a "
+           "power cut can lose the latest downloads."),
         Qt::ToolTipRole);
-    addLabeledRow(concurrencyForm, transfersPage, tr("Download durability:"),
+    addLabeledRow(concurrencyForm, transfersPage, tr("Power cut protection:"),
                   localFileDurability_);
-    QFormLayout *cleanupForm =
-        addSection(transfersPage, tr("Automatic cleanup"));
+    QFormLayout *cleanupForm = addSection(transfersPage, tr("Queue cleanup"));
     queueAutoClearModeDefault_ = new QComboBox(transfersPage);
     setFieldWidth(queueAutoClearModeDefault_);
-    addComboItems(queueAutoClearModeDefault_,
-                  {{tr("Off"), kQueueAutoClearOff},
-                   {tr("Completed"), kQueueAutoClearCompleted},
-                   {tr("Failed/Canceled"), kQueueAutoClearFailedCanceled},
-                   {tr("All finished"), kQueueAutoClearFinished}});
-    addLabeledRow(cleanupForm, transfersPage, tr("Queue auto-clear default:"),
+    addComboItems(
+        queueAutoClearModeDefault_,
+        {{tr("Nothing"), kQueueAutoClearOff},
+         {tr("Completed transfers"), kQueueAutoClearCompleted},
+         {tr("Failed or canceled transfers"), kQueueAutoClearFailedCanceled},
+         {tr("All finished transfers"), kQueueAutoClearFinished}});
+    addLabeledRow(cleanupForm, transfersPage, tr("Remove automatically:"),
                   queueAutoClearModeDefault_);
-    queueAutoClearMinutesDefaultSpin_ =
-        addSpinRow(cleanupForm, transfersPage, tr("Queue auto-clear after:"), 1,
-                   1440, 15, tr(" min"));
+    queueAutoClearMinutesDefaultSpin_ = addSpinRow(
+        cleanupForm, transfersPage, tr("After:"), 1, 1440, 15, tr(" min"));
     connect(queueAutoClearModeDefault_, &QComboBox::currentIndexChanged, this,
             [this](int) {
                 updateQueueAutoClearDefaultsUi();
@@ -1272,8 +1330,9 @@ void SettingsDialog::buildTransfersPage(const PageBuildContext &ctx) {
 }
 
 void SettingsDialog::buildSitesPage(const PageBuildContext &ctx) {
-    QWidget *sitesPage = createFormPage(ctx, tr("Sites"));
-    QFormLayout *sitesForm = addSection(sitesPage, tr("Connection defaults"));
+    QWidget *sitesPage =
+        createFormPage(ctx, tr("Sites"), QStringLiteral("place-server"));
+    QFormLayout *sitesForm = addSection(sitesPage, tr("For new connections"));
     defaultProtocol_ = new QComboBox(sitesPage);
     setFieldWidth(defaultProtocol_);
     addComboItems(
@@ -1283,132 +1342,91 @@ void SettingsDialog::buildSitesPage(const PageBuildContext &ctx) {
          {tr("FTP"), static_cast<int>(openscp::Protocol::Ftp)},
          {tr("FTPS"), static_cast<int>(openscp::Protocol::Ftps)},
          {tr("WebDAV"), static_cast<int>(openscp::Protocol::WebDav)}});
-    addLabeledRow(sitesForm, sitesPage, tr("Default protocol:"),
-                  defaultProtocol_);
+    addLabeledRow(sitesForm, sitesPage, tr("Protocol:"), defaultProtocol_);
     scpModeDefault_ = new QComboBox(sitesPage);
     setFieldWidth(scpModeDefault_);
-    addComboItems(scpModeDefault_,
-                  {{tr("Automatic (safe SFTP uploads)"),
-                    static_cast<int>(openscp::ScpTransferMode::Auto)},
-                   {tr("SCP only (uploads are non-atomic)"),
-                    static_cast<int>(openscp::ScpTransferMode::ScpOnly)}});
-    scpModeDefault_->setItemData(
-        0,
-        tr("Uploads use a temporary remote file and atomic rename through "
-           "SFTP."),
-        Qt::ToolTipRole);
-    scpModeDefault_->setItemData(
-        1,
-        tr("Classic SCP writes directly to the final remote path and "
-           "replaces a file of the same name without asking. A canceled or "
-           "failed upload may leave a partial destination."),
-        Qt::ToolTipRole);
-    addLabeledRow(sitesForm, sitesPage, tr("Default SCP mode:"),
-                  scpModeDefault_);
-    addTrackedCheckRows(
-        sitesForm, sitesPage,
-        {{&deleteSecretsOnRemove_,
-          tr("When deleting a site, also remove its stored credentials.")}});
+    openscpui::addScpModes(*scpModeDefault_);
+    addLabeledRow(sitesForm, sitesPage, tr("SCP mode:"), scpModeDefault_);
 }
 
 void SettingsDialog::buildSecurityPage(const PageBuildContext &ctx) {
-    QWidget *securityPage = createFormPage(ctx, tr("Security"));
-    QFormLayout *policiesForm =
-        addSection(securityPage, tr("Connection policies"));
-    defaultKnownHostsPolicy_ = new QComboBox(securityPage);
-    setFieldWidth(defaultKnownHostsPolicy_);
-    addComboItems(
-        defaultKnownHostsPolicy_,
-        {{tr("Strict"), static_cast<int>(openscp::KnownHostsPolicy::Strict)},
-         {tr("Accept new (TOFU)"),
-          static_cast<int>(openscp::KnownHostsPolicy::AcceptNew)},
-         {noVerificationPolicyText(
-              openscpui::settingskeys::kDefaultNoHostVerificationTtlMinutes),
-          static_cast<int>(openscp::KnownHostsPolicy::Off)}});
-    addLabeledRow(policiesForm, securityPage, tr("Default known_hosts policy:"),
-                  defaultKnownHostsPolicy_);
-    defaultIntegrityPolicy_ = new QComboBox(securityPage);
-    setFieldWidth(defaultIntegrityPolicy_);
-    addComboItems(
-        defaultIntegrityPolicy_,
-        {{tr("Optional (recommended)"),
-          static_cast<int>(openscp::TransferIntegrityPolicy::Optional)},
-         {tr("Required (strict)"),
-          static_cast<int>(openscp::TransferIntegrityPolicy::Required)},
-         {tr("Off (not recommended)"),
-          static_cast<int>(openscp::TransferIntegrityPolicy::Off)}});
-    addLabeledRow(policiesForm, securityPage, tr("Default integrity policy:"),
-                  defaultIntegrityPolicy_);
-    noHostVerifyTtlMinSpin_ = addSpinRow(
-        policiesForm, securityPage, tr("No-verification TTL:"), 1, 120,
-        openscpui::settingskeys::kDefaultNoHostVerificationTtlMinutes,
-        tr(" min"), 100, 1,
-        tr("Duration of the temporary exception for no host-key verification "
-           "policy."));
-    const auto showNoVerificationTtl = [this](int minutes) {
-        const int index = defaultKnownHostsPolicy_->findData(
-            static_cast<int>(openscp::KnownHostsPolicy::Off));
-        if (index >= 0) {
-            defaultKnownHostsPolicy_->setItemText(
-                index, noVerificationPolicyText(minutes));
-        }
-    };
-    connect(noHostVerifyTtlMinSpin_, qOverload<int>(&QSpinBox::valueChanged),
-            this, showNoVerificationTtl);
-    QFormLayout *ftpsForm = addSection(securityPage, tr("FTPS"));
-    addBrowsePathRow(ftpsForm, securityPage, tr("Default FTPS CA bundle:"),
-                     tr("Select FTPS CA bundle"), true,
+    QWidget *securityPage = createFormPage(ctx, tr("Security"),
+                                           QStringLiteral("settings-security"));
+    QFormLayout *newConnectionsForm =
+        addSection(securityPage, tr("For new connections"));
+    defaultKnownHostsPolicy_ =
+        addComboRow(newConnectionsForm, securityPage, tr("Server identity:"));
+    openscpui::addServerChecks(*defaultKnownHostsPolicy_);
+    defaultIntegrityPolicy_ =
+        addComboRow(newConnectionsForm, securityPage, tr("Check the copies:"));
+    openscpui::addCopyChecks(*defaultIntegrityPolicy_);
+    QFormLayout *ftpsForm =
+        addSection(securityPage, tr("For new FTPS connections"));
+    addBrowsePathRow(ftpsForm, securityPage, tr("Trusted certificates:"),
+                     tr("Choose a file of CA certificates (PEM)"), true,
                      ftpsCaCertPathDefaultEdit_,
-                     ftpsCaCertPathDefaultBrowseBtn_, tr("System CA bundle"));
+                     ftpsCaCertPathDefaultBrowseBtn_,
+                     tr("Those of the system"));
+    addTrackedCheckRows(ftpsForm, securityPage,
+                        {{&ftpsVerifyPeerDefault_,
+                          tr("Check the server certificate (recommended)")}});
+    QFormLayout *allConnectionsForm =
+        addSection(securityPage, tr("For all connections"));
+    noHostVerifyTtlMinSpin_ = addSpinRow(
+        allConnectionsForm, securityPage, tr("Repeat risk warnings after:"), 1,
+        120, openscpui::settingskeys::kDefaultNoHostVerificationTtlMinutes,
+        tr(" min"), 100, 1,
+        tr("If you go on after a warning, OpenSCP does not repeat it for that "
+           "server during this time."));
     addTrackedCheckRows(
-        ftpsForm, securityPage,
-        {{&ftpsVerifyPeerDefault_,
-          tr("Verify FTPS server certificate by default (recommended).")}});
-    QFormLayout *credentialsForm =
-        addSection(securityPage, tr("Credentials and terminal"));
-    addTrackedCheckRows(
-        credentialsForm, securityPage,
+        allConnectionsForm, securityPage,
         {{&knownHostsHashed_,
-          tr("Hash hostnames in known_hosts (recommended).")},
-         {&fpHex_, tr("Show fingerprint in HEX (colon) format (visual only).")},
-         {&terminalForceInteractiveLogin_,
-          tr("Force interactive login when using Open in terminal "
-             "(disable key/agent auth).")},
-         {&terminalEnableSftpCliFallback_,
-          tr("Enable automatic SFTP CLI fallback when using Open in "
-             "terminal.")}});
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    addTrackedCheckRows(
-        credentialsForm, securityPage,
-        {{&macKeychainRestrictive_,
-          tr("Use stricter Keychain accessibility (this device only).")}});
-#endif
+          tr("Hide server names in known_hosts (recommended)")},
+         {&fpHex_, tr("Show key fingerprints in hexadecimal (AB:CD:EF…)")}});
+    knownHostsHashed_->setToolTip(
+        tr("They are saved as a hash, so that file does not tell which "
+           "servers you use."));
 #if !defined(__APPLE__) && !defined(Q_OS_MAC) && !defined(Q_OS_MACOS) &&       \
     !defined(Q_OS_WIN) && !defined(HAVE_LIBSECRET) &&                          \
     !defined(OPENSCP_BUILD_SECURE_ONLY)
     addTrackedCheckRows(
-        credentialsForm, securityPage,
+        allConnectionsForm, securityPage,
         {{&insecureFallback_,
-          tr("Allow insecure credentials fallback (not recommended).")}});
+          tr("Save passwords without encryption if the system has no secure "
+             "storage (not recommended)")}});
 #endif
+    QFormLayout *terminalForm =
+        addSection(securityPage, tr("Open in terminal"));
+    addTrackedCheckRows(
+        terminalForm, securityPage,
+        {{&terminalForceInteractiveLogin_,
+          tr("Always ask for the password instead of using keys")},
+         {&terminalEnableSftpCliFallback_,
+          tr("Use SFTP if the server does not offer a terminal")}});
 }
 
 void SettingsDialog::buildNetworkPage(const PageBuildContext &ctx) {
-    QWidget *networkPage = createFormPage(ctx, tr("Network"));
-    QFormLayout *networkForm = addSection(networkPage, tr("Session health"));
-    sessionHealthIntervalSecSpin_ = addSpinRow(
-        networkForm, networkPage, tr("Session health check interval:"), 60,
-        86400, 600, tr(" s"));
+    QWidget *networkPage =
+        createFormPage(ctx, tr("Network"), QStringLiteral("settings-network"));
+    QFormLayout *networkForm = addSection(networkPage, tr("Connection"));
+    sessionHealthIntervalSecSpin_ =
+        addSpinRow(networkForm, networkPage, tr("Check the connection every:"),
+                   60, 86400, 600, tr(" s"), 100, 1,
+                   tr("If the server no longer answers, OpenSCP disconnects."));
 }
 
 void SettingsDialog::buildStagingPage(const PageBuildContext &ctx) {
-    QWidget *stagingPage = createFormPage(ctx, tr("Staging and drag-out"));
-    QFormLayout *folderForm = addSection(stagingPage, tr("Folder and cleanup"));
+    QWidget *stagingPage = createFormPage(ctx, tr("Dragging files"),
+                                          QStringLiteral("settings-staging"));
+    QFormLayout *folderForm = addSection(stagingPage, tr("Temporary folder"));
+    addFormNote(folderForm, stagingPage,
+                tr("Files that you drag from a server to another application "
+                   "are downloaded here first."));
     const QString defaultStagingRoot = openscpui::defaultStagingRootPath();
-    addBrowsePathRow(folderForm, stagingPage, tr("Staging folder:"),
-                     tr("Select staging folder"), false, stagingRootEdit_,
+    addBrowsePathRow(folderForm, stagingPage, tr("Folder:"),
+                     tr("Choose the temporary folder"), false, stagingRootEdit_,
                      stagingBrowseBtn_, QString(), defaultStagingRoot,
-                     tr("Restore default staging folder"),
+                     tr("Restore the default temporary folder"),
                      &stagingRestoreDefaultBtn_);
     stagingRootEdit_->setObjectName(QStringLiteral("settingsStagingRoot"));
     stagingBrowseBtn_->setObjectName(
@@ -1418,41 +1436,45 @@ void SettingsDialog::buildStagingPage(const PageBuildContext &ctx) {
     addTrackedCheckRows(
         folderForm, stagingPage,
         {{&autoCleanStaging_,
-          tr("Auto-clean staging after successful drag-out (recommended).")}});
+          tr("Delete the downloaded copies after dragging (recommended)")}});
     stagingRetentionDaysSpin_ =
-        addSpinRow(folderForm, stagingPage, tr("Startup cleanup retention:"), 1,
-                   365, 7, tr(" days"), 110);
-    QFormLayout *limitsForm = addSection(stagingPage, tr("Safety limits"));
-    stagingPrepTimeoutMsSpin_ = addSpinRow(
-        limitsForm, stagingPage, tr("Preparation timeout:"), 250, 60000, 2000,
-        tr(" ms"), 110, 250, tr("Time before showing the Wait/Cancel dialog."));
+        addSpinRow(folderForm, stagingPage, tr("Keep leftovers for:"), 1, 365,
+                   7, tr(" days"), 110, 1,
+                   tr("Copies left by an interrupted drag are deleted at "
+                      "startup after this time."));
+    QFormLayout *limitsForm =
+        addSection(stagingPage, tr("When dragging many files"));
+    stagingPrepTimeoutMsSpin_ =
+        addSpinRow(limitsForm, stagingPage, tr("Offer to cancel after:"), 250,
+                   60000, 2000, tr(" ms"), 110, 250,
+                   tr("How long preparing the files can take before OpenSCP "
+                      "asks whether to keep waiting."));
     stagingConfirmItemsSpin_ = addSpinRow(
-        limitsForm, stagingPage, tr("Confirm from items:"), 50, 100000,
+        limitsForm, stagingPage, tr("Ask above this count:"), 50, 100000,
         openscpui::settingskeys::kDefaultStagingConfirmationItems, QString(),
         110, 1,
-        tr("Item count threshold to request confirmation for large batches."));
+        tr("OpenSCP asks first when there are more files and folders than "
+           "this."));
     stagingConfirmMiBSpin_ = addSpinRow(
-        limitsForm, stagingPage, tr("Confirm from size:"), 128, 1024 * 1024,
-        openscpui::settingskeys::kDefaultStagingConfirmationMiB, tr(" MiB"),
-        120, 1,
-        tr("Estimated size threshold to request confirmation for large "
-           "batches."));
+        limitsForm, stagingPage, tr("Ask above this size:"), 128, 1024 * 1024,
+        openscpui::settingskeys::kDefaultStagingConfirmationMiB, tr(" MB"), 120,
+        1, tr("OpenSCP asks first when the files add up to more than this."));
     auto *rowWidget = new QWidget(stagingPage);
     auto *row = new QHBoxLayout(rowWidget);
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(6);
     maxDepthSpin_ = new QSpinBox(stagingPage);
+    maxDepthSpin_->setAccessibleName(tr("Levels of subfolders:"));
     maxDepthSpin_->setRange(4, 256);
     maxDepthSpin_->setValue(32);
     setCompactFieldWidth(maxDepthSpin_, kCompactFieldMaxWidth);
-    maxDepthSpin_->setToolTip(tr(
-        "Limit for recursive folder drag-out to avoid deep trees and loops."));
+    maxDepthSpin_->setToolTip(tr("What is deeper than this is left out."));
     auto *hint = new QLabel(tr("Recommended: 32"), stagingPage);
     row->addWidget(maxDepthSpin_);
     row->addWidget(hint);
     row->addStretch(1);
-    addLabeledRow(limitsForm, stagingPage, tr("Maximum depth:"), rowWidget,
-                  maxDepthSpin_);
+    addLabeledRow(limitsForm, stagingPage, tr("Levels of subfolders:"),
+                  rowWidget, maxDepthSpin_);
 }
 
 void SettingsDialog::setupSectionNavigation(const PageBuildContext &ctx) {
@@ -1472,7 +1494,8 @@ void SettingsDialog::setupSectionNavigation(const PageBuildContext &ctx) {
 void SettingsDialog::buildBottomButtons(QVBoxLayout *root) {
     auto *btnRow = new QWidget(this);
     auto *buttonLayout = new QHBoxLayout(btnRow);
-    buttonLayout->setContentsMargins(0, 0, 0, 0);
+    // Their right edge is that of the fields.
+    buttonLayout->setContentsMargins(0, 0, 12, 8);
     buttonLayout->addStretch();
     closeBtn_ = new QPushButton(tr("Close"), btnRow);
     applyBtn_ = new QPushButton(tr("Apply"), btnRow);
@@ -1518,16 +1541,17 @@ void SettingsDialog::connectDirtyTracking() {
 
     for (QComboBox *combo :
          {langCombo_, appIconStyle_, clickMode_, openBehaviorMode_,
-          defaultProtocol_, scpModeDefault_, defaultKnownHostsPolicy_,
-          defaultIntegrityPolicy_, localFileDurability_,
-          queueAutoClearModeDefault_}) {
+          localDeleteMode_, defaultProtocol_, scpModeDefault_,
+          defaultKnownHostsPolicy_, defaultIntegrityPolicy_, existingFileMode_,
+          localFileDurability_, queueAutoClearModeDefault_}) {
         bindDirtyFlag(combo, qOverload<int>(&QComboBox::currentIndexChanged));
     }
     for (QCheckBox *check :
-         {showHidden_, showConnOnStart_, showConnOnDisconnect_,
-          showQueueOnEnqueue_, deleteSecretsOnRemove_, ftpsVerifyPeerDefault_,
-          knownHostsHashed_, fpHex_, terminalForceInteractiveLogin_,
-          terminalEnableSftpCliFallback_, autoCleanStaging_}) {
+         {showHidden_, reopenLocalFolders_, showQueueOnEnqueue_,
+          skipSystemFiles_, keepAwake_, alertWhenFinished_,
+          ftpsVerifyPeerDefault_, knownHostsHashed_, fpHex_,
+          terminalForceInteractiveLogin_, terminalEnableSftpCliFallback_,
+          autoCleanStaging_}) {
         bindDirtyFlag(check, &QCheckBox::toggled);
     }
     for (QLineEdit *edit : {defaultDownloadDirEdit_, ftpsCaCertPathDefaultEdit_,
@@ -1548,9 +1572,6 @@ void SettingsDialog::connectDirtyTracking() {
                     &SettingsDialog::updateApplyFromControls);
         }
     }
-#if defined(Q_OS_MAC) || defined(Q_OS_MACOS) || defined(__APPLE__)
-    bindDirtyFlag(macKeychainRestrictive_, &QCheckBox::toggled);
-#endif
 }
 
 void SettingsDialog::connectInsecureFallbackGuard() {
@@ -1566,19 +1587,18 @@ void SettingsDialog::connectInsecureFallbackGuard() {
                 applyBtn_->setAutoDefault(false);
                 applyBtn_->setDefault(false);
             }
-            const auto ret = UiAlerts::warning(
-                this, tr("Enable insecure fallback"),
-                tr("This stores credentials unencrypted on disk using "
-                   "QSettings.\n"
-                   "On Linux, it is recommended to install and use "
-                   "libsecret/Secret Service for better security.\n\n"
-                   "Do you still want to enable insecure fallback?"),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+            const bool enable = UiAlerts::confirm(
+                this, QMessageBox::Warning, tr("Save without encryption"),
+                tr("Your passwords will be saved on the disk without "
+                   "encryption.\n\nOn Linux it is safer to use an OpenSCP "
+                   "built with libsecret, which keeps them in the keyring of "
+                   "the system."),
+                tr("Enable anyway"));
             if (applyBtn_) {
                 applyBtn_->setAutoDefault(prevAutoDefault);
                 applyBtn_->setDefault(prevDefault);
             }
-            if (ret != QMessageBox::Yes) {
+            if (!enable) {
                 insecureFallback_->blockSignals(true);
                 insecureFallback_->setChecked(false);
                 insecureFallback_->blockSignals(false);
@@ -1591,7 +1611,7 @@ void SettingsDialog::connectInsecureFallbackGuard() {
 SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("Settings"));
     resize(860, 620);
-    setMinimumSize(760, 560);
+    setMinimumSize(800, 560);
 
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(12, 12, 12, 12);
@@ -1603,6 +1623,7 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent) {
     root->addLayout(contentRow, 1);
 
     auto *sectionList = new QListWidget(this);
+    sectionList->setAccessibleName(windowTitle());
     setupSectionList(sectionList);
     contentRow->addWidget(sectionList);
 
@@ -1662,7 +1683,7 @@ void SettingsDialog::onApply() {
     if (prevLang != chosenLang) {
         UiAlerts::information(
             this, tr("Language"),
-            tr("Language changes take effect after restart."));
+            tr("The new language is used the next time you open OpenSCP."));
     }
     if (applyBtn_) {
         applyBtn_->setEnabled(false);

@@ -3,7 +3,6 @@
 #include "openscp/KeyboardInteractive.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cstddef>
 #include <limits>
 #include <string>
@@ -38,7 +37,7 @@ inline bool validateEndpointHost(std::string_view host, const char *fieldLabel,
         return false;
     }
     const auto forbiddenHostCharacter = [](const unsigned char ch) {
-        return ch < 0x20 || ch == 0x7f || std::isspace(ch) != 0 || ch == '/' ||
+        return ch < 0x20 || ch == 0x7f || ch == ' ' || ch == '/' ||
                ch == '\\' || ch == '@' || ch == '?' || ch == '#';
     };
     if (std::any_of(host.begin(), host.end(), forbiddenHostCharacter)) {

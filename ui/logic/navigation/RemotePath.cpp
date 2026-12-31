@@ -24,7 +24,8 @@ bool isSafeRemoteEntryName(const QString &name) {
 }
 
 QString normalizeRemotePath(const QString &rawPath) {
-    const QByteArray utf8 = rawPath.trimmed().toUtf8();
+    // Spaces at either end belong to the name; the dialogs trim typed paths.
+    const QByteArray utf8 = rawPath.toUtf8();
     const std::string normalized =
         openscp::normalizeRemotePath(std::string_view(
             utf8.constData(), static_cast<std::size_t>(utf8.size())));

@@ -65,9 +65,8 @@ std::optional<RemoteError> classifyMessage(const std::string &message,
     } else if (containsAny(lower, {"host key", "hostkey", "known_hosts",
                                    "fingerprint", "unknown host"})) {
         error.kind = RemoteErrorKind::Certificate;
-    } else if (containsAny(lower,
-                           {"authentication", "password", "publickey",
-                            "private key", "sin credenciales", "credential"})) {
+    } else if (containsAny(lower, {"authentication", "password", "publickey",
+                                   "private key", "credential"})) {
         error.kind = RemoteErrorKind::Authentication;
     } else if (containsAny(lower, {"permission denied", "write protect",
                                    "access denied"})) {
@@ -82,7 +81,7 @@ std::optional<RemoteError> classifyMessage(const std::string &message,
                             "already connected", "cannot be used together"})) {
         error.kind = RemoteErrorKind::InvalidRequest;
     } else if (containsAny(lower,
-                           {"local file", "local .part", "local read",
+                           {"local file", "local partial", "local read",
                             "local write", "local seek", "sync local",
                             "finalize local", "finalize atomic download"})) {
         error.kind = errno == ENOSPC ? RemoteErrorKind::InsufficientSpace
@@ -158,8 +157,7 @@ RemoteError classifyFailure(const std::string &message,
     if (auto messageError = classifyMessage(message, lower))
         return *messageError;
 
-    const unsigned long sftpCode =
-        sftp ? libssh2_sftp_last_error(sftp) : LIBSSH2_FX_OK;
+    const unsigned long sftpCode = lastSftpError(session, sftp);
     if (auto sftpError = classifySftpCode(message, sftpCode, mutation))
         return *sftpError;
 
@@ -253,6 +251,14 @@ RemoteError classifyFailure(const std::string &message,
         (mutation || lower.find("finalize upload") != std::string::npos) &&
         isUncertain(error.kind);
     return error;
+}
+
+unsigned long lastSftpError(_LIBSSH2_SESSION *session, _LIBSSH2_SFTP *sftp) {
+    return session && sftp &&
+                   libssh2_session_last_errno(session) ==
+                       LIBSSH2_ERROR_SFTP_PROTOCOL
+               ? libssh2_sftp_last_error(sftp)
+               : LIBSSH2_FX_OK;
 }
 
 } // namespace openscp::libssh2detail

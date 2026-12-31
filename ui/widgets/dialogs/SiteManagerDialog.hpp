@@ -9,7 +9,7 @@ class QLineEdit;
 class QPushButton;
 class QSortFilterProxyModel;
 class QStackedWidget;
-class QTableView;
+class QListView;
 class QWidget;
 class SiteListModel;
 
@@ -18,6 +18,11 @@ class SiteManagerDialog : public QDialog {
     public:
     explicit SiteManagerDialog(QWidget *parent = nullptr);
     bool selectedOptions(openscp::SessionOptions &out) const;
+    // A site's options with its saved credentials and the global security
+    // preferences, as a connection needs them.
+    static void optionsForConnection(const SiteEntry &site,
+                                     openscp::SessionOptions &out,
+                                     QWidget *parent);
     bool selectedSite(SiteEntry &out) const;
     void reloadFromSettings();
 
@@ -35,6 +40,9 @@ class SiteManagerDialog : public QDialog {
     // Saves and shows `sites`; when saving fails, warns and shows what is
     // stored.
     bool storeSites(const QVector<SiteEntry> &sites);
+    // Deletes what was saved only for a site that is gone.
+    void forgetSite(const SiteEntry &removed,
+                    const QVector<SiteEntry> &remainingSites);
     // Asks whether to remove the host key of a removed site from known_hosts,
     // unless another of `remainingSites` still connects to that server.
     void offerHostKeyRemoval(const SiteEntry &removed,
@@ -48,7 +56,7 @@ class SiteManagerDialog : public QDialog {
     SiteListModel *model_ = nullptr;
     QSortFilterProxyModel *proxy_ = nullptr;
     QStackedWidget *contentStack_ = nullptr;
-    QTableView *table_ = nullptr;
+    QListView *list_ = nullptr;
     QWidget *emptyState_ = nullptr;
     QLineEdit *search_ = nullptr;
     QPushButton *emptyAddButton_ = nullptr;

@@ -175,8 +175,12 @@ the keyboard and screen-reader matrix in
   wake-up can arrive before the wait and be lost.
 - Changes to persisted formats require explicit decisions about schema and
   versioning, together with tests for the resulting behavior.
+- When a change makes OpenSCP save or send something new, or keep it elsewhere
+  or for longer, update [PRIVACY.md](PRIVACY.md) and its date.
 - Never persist passwords, passphrases, or proxy credentials in plain settings
   or transfer-queue data.
+- Delete local folders only with `removeLocalEntry()`, which refuses the paths
+  that no command should reach.
 - Add tests for success, failure, cancellation, malformed input, and concurrent
   behavior when those paths are relevant.
 - In tests, wait for what another thread produces with `waitUntil` or
@@ -184,6 +188,10 @@ the keyboard and screen-reader matrix in
   starts it, and do not use a fixed sleep to wait for another thread.
 - Tests should link the production target that owns the behavior; do not compile
   private copies of production `.cpp` files.
+- A test that uses real files works only inside its own `TemporaryDir`, which
+  ends the case when it cannot be created. One that deletes, moves or replaces
+  them returns when something it needs is missing, such as a panel that does not
+  show its folder, and answers Yes only to a question about that folder.
 
 Do not globally suppress a warning to accommodate new code. A narrow
 suppression needs a documented compatibility reason or false positive.
@@ -305,10 +313,22 @@ change is needed, what changed, and which checks you actually ran.
 Dependabot proposes updates of the GitHub Actions and of vcpkg's
 `builtin-baseline`, which pins the Windows libraries. Release builds pin the
 rest by hand: OpenSSL, libssh2, and tinyxml2 in
-`scripts/ci/build_macos_release_deps.sh` for macOS, and OpenSSL in the vcpkg
-overlay port `vcpkg-ports/openssl` for Windows. When a new baseline changes
-vcpkg's own OpenSSL port, the Windows CI job warns, and
-`vcpkg-ports/README.md` explains how to copy the port again.
+`scripts/ci/build_macos_release_deps.sh` for macOS, OpenSSL in the vcpkg
+overlay port `vcpkg-ports/openssl` for Windows, and libssh2 in the manifest
+under `packaging/flatpak` for the Flatpak. When a new baseline changes vcpkg's
+own OpenSSL port, the Windows CI job warns, and `vcpkg-ports/README.md`
+explains how to copy the port again.
+
+libssh2 can go years without a release, so macOS and the Flatpak also apply
+the security fixes in `packaging/libssh2-<version>-security.patch`, which lists
+the commit of each one; vcpkg's port brings its own.
+
+Nothing proposes updates for the other pins or watches for new security
+fixes. Before each release, check both for the libraries above and for Qt,
+Sparkle (`scripts/ci/fetch_sparkle.sh`), the AppImage tools and runtime
+(`release-artifacts.yml`), the Rocky Linux image under `packaging/linux`, the
+Flatpak's KDE runtime, and the Windows packagers
+(`scripts/ci/install_windows_packagers.ps1`).
 
 Every Monday the **Pinned Dependency Updates** workflow runs
 `scripts/release/update-pinned-deps.py`, which looks for the newest release
@@ -318,7 +338,8 @@ build on macOS and Windows as release builds do, the workflow opens a pull
 request against `dev` and assigns it to the repository owner, so GitHub emails
 them. A newer series or major version is mentioned there but never taken. When
 a build fails, GitHub instead emails the failed run to whoever last changed the
-workflow's schedule.
+workflow's schedule. The run does not build the Flatpak, which takes the same
+libssh2 archive as macOS.
 
 The workflow needs **Allow GitHub Actions to create and approve pull requests**
 in the repository's Actions settings. GitHub starts no workflows for pull

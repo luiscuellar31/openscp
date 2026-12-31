@@ -72,7 +72,7 @@ while IFS= read -r source_file; do
         ;;
     esac
 done < <(
-    find core ui tests -type f \
+    find core fuzz ui tests -type f \
         \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' \
         -o -name '*.h' -o -name '*.hh' -o -name '*.hpp' \) \
         -print | LC_ALL=C sort
@@ -93,6 +93,32 @@ if [[ -n "$uncatalogued_settings_keys" ]]; then
     printf '%s\n' \
         "Fixed QSettings paths must be declared in ui/logic/common/AppSettings.hpp:" \
         "$uncatalogued_settings_keys" >&2
+    exit 1
+fi
+
+# These skip the checks of removeLocalEntry(), and for an empty path
+# removeRecursively() empties the folder where the program started.
+unchecked_removals="$(
+    grep -rEn 'removeRecursively|remove_all' core/src core/include ui \
+        --include='*.cpp' --include='*.h' --include='*.hpp' \
+        --include='*.mm' || true
+)"
+if [[ -n "$unchecked_removals" ]]; then
+    printf '%s\n' \
+        "Folders must be deleted with removeLocalEntry():" \
+        "$unchecked_removals" >&2
+    exit 1
+fi
+
+# Without its folder, a QTemporaryDir gives empty paths, and a test would work
+# in the folder where the program started.
+unchecked_folders="$(
+    grep -rEn 'QTemporaryDir +[A-Za-z_]+[;({]' tests --include='*.cpp' || true
+)"
+if [[ -n "$unchecked_folders" ]]; then
+    printf '%s\n' \
+        "Tests must use TemporaryDir from tests/QtTestSupport.hpp:" \
+        "$unchecked_folders" >&2
     exit 1
 fi
 
@@ -261,5 +287,5 @@ if [[ "$RUN_CPPCHECK" -eq 1 ]]; then
         --suppress=unknownMacro \
         --suppress=uninitMemberVarNoCtor \
         --quiet \
-        core/include core/src ui tests
+        core/include core/src fuzz ui tests
 fi

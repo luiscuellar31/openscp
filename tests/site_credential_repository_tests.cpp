@@ -142,6 +142,25 @@ OPENSCP_TEST(testSaveKeepsCredentialsThatCouldNotBeRead, test) {
                "a value typed for an unreadable credential should replace it");
 }
 
+OPENSCP_TEST(testANewSiteHasNoCredentialsToRemove, test) {
+    // Without a keyring, as Linux may be, adding a site that needs no password
+    // warned that its three credentials could not be saved.
+    FakeSecretBackend backend;
+    backend.deleteStatus = SecretStore::DeleteStatus::BackendError;
+    SiteCredentialRepository repository(backend.interface());
+    const SiteEntry entry = site();
+    openscp::SessionOptions options = entry.opt;
+    test.check(repository.saveNew(entry, options).issues.isEmpty(),
+               "a new site without credentials should have none to report");
+
+    options.password = "password";
+    test.check(repository.saveNew(entry, options).issues.isEmpty() &&
+                   repository.copy(entry, site(QStringLiteral("site-2")))
+                       .issues.isEmpty() &&
+                   backend.values.size() == 2,
+               "a new site and its duplicate should only save what they have");
+}
+
 OPENSCP_TEST(testStableCredentialCopy, test) {
     FakeSecretBackend backend;
     SiteCredentialRepository repository(backend.interface());
@@ -176,7 +195,9 @@ OPENSCP_TEST(testFailureReporting, test) {
     const auto result = repository.save(entry, options);
     test.check(!result.anyCredentialHandled && result.issues.size() == 1,
                "backend failures should be returned structurally");
-    test.check(!result.issueMessages().value(0).isEmpty(),
+    test.check(result.issueMessages() ==
+                   QStringList{QStringLiteral(
+                       "Password: the secure storage did not allow it")},
                "backend failures should have a user-facing description");
 }
 

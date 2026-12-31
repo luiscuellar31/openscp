@@ -1,22 +1,28 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "logic/common/AppSettings.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPalette>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QTimer>
 #include <QToolButton>
 
 #include <algorithm>
 #include <iostream>
+#include <optional>
 #include <string>
 
 namespace {
@@ -119,6 +125,12 @@ OPENSCP_TEST(testSavedSiteFormStartsCompact, test) {
     test.check(!pathRow->isHidden() && !keyRow->isHidden() &&
                    !proxyType->isHidden() && !knownHostsRow->isHidden(),
                "expanding sections should reveal their detailed fields");
+    // Users could think that the encryption of SFTP covered the proxy too.
+    auto *proxyNote =
+        dialog.findChild<QLabel *>(QStringLiteral("connectionProxyNote"));
+    test.check(proxyNote && !proxyNote->isHidden() &&
+                   proxyNote->width() >= proxyNote->sizeHint().width(),
+               "a proxy should show whole that its login is not encrypted");
     const bool compactAtScreenLimit =
         dialog.screen() &&
         compactFrameHeight >=
@@ -227,7 +239,7 @@ OPENSCP_TEST(testConfiguredSectionsExpandWhenEditing, test) {
     options.proxy_type = openscp::ProxyType::Socks5;
     options.proxy_host = "proxy.example";
     options.proxy_port = 1080;
-    options.known_hosts_policy = openscp::KnownHostsPolicy::AcceptNew;
+    options.known_hosts_policy = openscp::KnownHostsPolicy::Off;
 
     dialog.setOptions(options);
     auto *sshToggle = sectionToggle(dialog, "connectionSshKeySectionToggle");
@@ -258,6 +270,49 @@ OPENSCP_TEST(testConfiguredSectionsExpandWhenEditing, test) {
                "disclosure state must not change connection semantics");
 }
 
+OPENSCP_TEST(testTabFollowsTheForm, test) {
+    // Tab went from the protocol up to the site name, then down to the startup
+    // folders and back up to the host, and reached the section headers last.
+    clearSettings();
+    ConnectionDialog dialog;
+    dialog.setSiteNameVisible(true);
+    dialog.show();
+    for (QToolButton *button : dialog.findChildren<QToolButton *>()) {
+        if (button->objectName().endsWith(QStringLiteral("SectionToggle")))
+            button->setChecked(true);
+    }
+    auto *protocol =
+        dialog.findChild<QComboBox *>(QStringLiteral("connectionProtocol"));
+    auto *scrollArea = dialog.findChild<QScrollArea *>(
+        QStringLiteral("connectionOptionsScrollArea"));
+    test.check(protocol && scrollArea, "the dialog should have its form");
+    if (!protocol || !scrollArea)
+        return;
+    const QWidget *form = scrollArea->widget();
+    for (int index = 0; index < protocol->count(); ++index) {
+        protocol->setCurrentIndex(index);
+        QApplication::processEvents();
+        int visited = 0;
+        QRect previous;
+        for (QWidget *field = dialog.nextInFocusChain(); field != &dialog;
+             field = field->nextInFocusChain()) {
+            if (!form->isAncestorOf(field) || !field->isVisible() ||
+                !(field->focusPolicy() & Qt::TabFocus) || field->focusProxy())
+                continue;
+            const QRect current(field->mapTo(form, QPoint()), field->size());
+            // The next field is in a later row, or later in the same one.
+            test.check(previous.isNull() || current.top() > previous.bottom() ||
+                           current.left() > previous.right(),
+                       protocol->currentText().toStdString() +
+                           ": Tab should not go back up to " +
+                           field->objectName().toStdString());
+            previous = current;
+            ++visited;
+        }
+        test.check(visited > 10, "Tab should visit the whole form");
+    }
+}
+
 OPENSCP_TEST(testEditingKeepsTheJumpHost, test) {
     // Windows used to drop a saved site's jump host when the site was edited.
     clearSettings();
@@ -282,6 +337,142 @@ OPENSCP_TEST(testEditingKeepsTheJumpHost, test) {
                "editing a site should keep its SSH jump host");
 }
 
+OPENSCP_TEST(testAJumpHostNeedsItsName, test) {
+    // The form took the empty name for no jump host at all, and the
+    // connection went straight to the server without a word.
+    clearSettings();
+    ConnectionDialog dialog;
+    auto *jump =
+        dialog.findChild<QCheckBox *>(QStringLiteral("connectionJumpEnabled"));
+    auto *jumpHost =
+        dialog.findChild<QLineEdit *>(QStringLiteral("connectionJumpHost"));
+    test.check(jump && jumpHost, "the form should have its jump host");
+    if (!jump || !jumpHost)
+        return;
+    dialog.show();
+    jump->setChecked(true);
+    jumpHost->setText(QStringLiteral("  "));
+    bool warned = false;
+    QTimer::singleShot(0, &dialog, [&warned] {
+        if (auto *box = qobject_cast<QMessageBox *>(
+                QApplication::activeModalWidget())) {
+            warned = true;
+            box->accept();
+        }
+    });
+    dialog.accept();
+    test.check(warned && dialog.isVisible() && jumpHost->isVisible(),
+               "an empty jump host should keep the form open and be shown");
+
+    jumpHost->setText(QStringLiteral("bastion.example"));
+    dialog.accept();
+    test.check(!dialog.isVisible() && dialog.result() == QDialog::Accepted &&
+                   dialog.options().jump_host ==
+                       std::optional<std::string>("bastion.example"),
+               "a named jump host should be accepted");
+}
+
+OPENSCP_TEST(testANewConnectionAsksAboutAnUnknownServer, test) {
+    // It refused any server that was not in known_hosts yet, so the first
+    // connection to each one failed.
+    using openscp::KnownHostsPolicy;
+    clearSettings();
+    const auto policyWith = [](const QVariant &stored) {
+        if (stored.isValid()) {
+            openscpui::AppSettings().setValue(
+                openscpui::settingskeys::kDefaultKnownHostsPolicy, stored);
+        }
+        return ConnectionDialog().options().known_hosts_policy;
+    };
+    test.check(policyWith({}) == KnownHostsPolicy::AcceptNew,
+               "a new connection should ask the first time");
+    test.check(policyWith(static_cast<int>(KnownHostsPolicy::Strict)) ==
+                   KnownHostsPolicy::Strict,
+               "what was chosen in Settings should be kept");
+    test.check(policyWith(999) == KnownHostsPolicy::Strict,
+               "an unknown value should be the strictest one");
+}
+
+OPENSCP_TEST(testTheSecuritySectionSaysHowTheServerIsChecked, test) {
+    using openscp::KnownHostsPolicy;
+    clearSettings();
+    ConnectionDialog dialog;
+    auto *toggle = sectionToggle(dialog, "connectionSecuritySectionToggle");
+    auto *summary = dialog.findChild<QLabel *>(
+        QStringLiteral("connectionSecuritySectionSummary"));
+    test.check(toggle && summary, "the form should have its security section");
+    if (!toggle || !summary)
+        return;
+    const auto summaryWith = [&](KnownHostsPolicy policy) {
+        openscp::SessionOptions options;
+        options.host = "files.example";
+        options.known_hosts_policy = policy;
+        dialog.setOptions(options);
+        return summary->toolTip();
+    };
+    test.check(summaryWith(KnownHostsPolicy::AcceptNew) ==
+                       QStringLiteral("Default security") &&
+                   !toggle->isChecked(),
+               "asking the first time is the default");
+    test.check(summaryWith(KnownHostsPolicy::Strict) ==
+                       QStringLiteral("Only known servers (strict)") &&
+                   !toggle->isChecked(),
+               "a strict site should say so with its section closed");
+    test.check(summaryWith(KnownHostsPolicy::Off) ==
+                       QStringLiteral("Does not check the server") &&
+                   toggle->isChecked(),
+               "a site that checks nothing should open the section");
+}
+
+OPENSCP_TEST(testARecentServerFollowsSettings, test) {
+    // The history only has the address and the account of a server, and the
+    // form took the rest from the core instead of from Settings.
+    clearSettings();
+    {
+        openscpui::AppSettings settings;
+        settings.setValue(openscpui::settingskeys::kDefaultKnownHostsPolicy,
+                          static_cast<int>(openscp::KnownHostsPolicy::Off));
+        settings.setValue(
+            openscpui::settingskeys::kDefaultTransferIntegrityPolicy,
+            static_cast<int>(openscp::TransferIntegrityPolicy::Required));
+        settings.setValue(openscpui::settingskeys::kFtpsCaCertPathDefault,
+                          QStringLiteral("/ca/office.pem"));
+        settings.setValue(
+            openscpui::settingskeys::kDefaultScpTransferMode,
+            QString::fromLatin1(openscp::scpTransferModeStorageName(
+                openscp::ScpTransferMode::ScpOnly)));
+    }
+    openscp::SessionOptions recent;
+    recent.host = "files.example";
+    recent.port = 2222;
+    recent.username = "alice";
+    ConnectionDialog ssh;
+    ssh.setRecentServer(recent);
+    const openscp::SessionOptions asked = ssh.options();
+    test.check(asked.host == recent.host && asked.port == recent.port &&
+                   asked.username == recent.username,
+               "the form should have the server of the history");
+    test.check(asked.known_hosts_policy == openscp::KnownHostsPolicy::Off &&
+                   asked.transfer_integrity_policy ==
+                       openscp::TransferIntegrityPolicy::Required,
+               "an SSH server should be checked as Settings say");
+
+    recent.protocol = openscp::Protocol::Scp;
+    ConnectionDialog scp;
+    scp.setRecentServer(recent);
+    test.check(scp.options().scp_transfer_mode ==
+                   openscp::ScpTransferMode::ScpOnly,
+               "an SCP server should use the mode chosen in Settings");
+
+    recent.protocol = openscp::Protocol::Ftps;
+    recent.port = 21;
+    ConnectionDialog ftps;
+    ftps.setRecentServer(recent);
+    test.check(ftps.options().ftps_ca_cert_path ==
+                   std::optional<std::string>("/ca/office.pem"),
+               "an FTPS server should be checked as Settings say");
+}
+
 OPENSCP_TEST(testEditingKeepsAWebDavBasePathWithPercentSigns, test) {
     // The dialog showed a folder named "a%20b" as typed, and reading it back
     // decoded it into "a b".
@@ -301,12 +492,45 @@ OPENSCP_TEST(testEditingKeepsAWebDavBasePathWithPercentSigns, test) {
 OPENSCP_TEST(testAcceptButtonCanDescribeTheAction, test) {
     clearSettings();
     ConnectionDialog dialog;
-    dialog.setAcceptButtonText(QStringLiteral("Add site"));
     auto *acceptButton = dialog.findChild<QPushButton *>(
         QStringLiteral("connectionAcceptButton"));
+    // It said OK.
+    test.check(acceptButton &&
+                   acceptButton->text() == QStringLiteral("Connect"),
+               "a quick connection should say what its button does");
+    dialog.setAcceptButtonText(QStringLiteral("Add site"));
     test.check(acceptButton &&
                    acceptButton->text() == QStringLiteral("Add site"),
                "callers should be able to name the resulting action");
+}
+
+// "Show" and "Hide" became an eye, which screen readers know only by name.
+OPENSCP_TEST(testPasswordEyeShowsThePassword, test) {
+    clearSettings();
+    ConnectionDialog dialog;
+    auto *eye = dialog.findChild<QToolButton *>(
+        QStringLiteral("connectionShowPassword"));
+    auto *password =
+        dialog.findChild<QLineEdit *>(QStringLiteral("connectionPassword"));
+    test.check(eye && password && !eye->icon().isNull() &&
+                   !eye->accessibleName().trimmed().isEmpty() &&
+                   password->echoMode() == QLineEdit::Password,
+               "the password should start hidden, beside a named eye");
+    // Drawn without a frame, the eye shows the keyboard's focus through the
+    // shared indicator, as the section headers do.
+    test.check(
+        eye && eye->focusPolicy() != Qt::NoFocus &&
+            eye->findChild<QWidget *>(QStringLiteral("keyboardFocusIndicator"),
+                                      Qt::FindDirectChildrenOnly),
+        "the eye should take the keyboard focus and show it");
+    if (!eye || !password)
+        return;
+    eye->click();
+    test.check(eye->isChecked() && password->echoMode() == QLineEdit::Normal,
+               "the eye should show the password");
+    eye->click();
+    test.check(!eye->isChecked() && password->echoMode() == QLineEdit::Password,
+               "the eye should hide it again");
 }
 
 OPENSCP_TEST(testDisclosureHeadersFollowPaletteAndInputModality, test) {

@@ -61,9 +61,8 @@ struct HandleCloser {
 bool startWindowsSetup(const QString &setup, const UpdateArtifact &artifact,
                        const QStringList &arguments, WindowsSetupScope scope,
                        QString &error) {
-    error = QCoreApplication::translate(
-        "UpdateController", "Could not start the update installer. The current "
-                            "version is still installed.");
+    error = QCoreApplication::translate("UpdateController",
+                                        "The installer could not be opened.");
 #ifdef Q_OS_WIN
     if (artifact.size <= 0 || artifact.size > kMaximumUpdateSize ||
         artifact.sha256.size() != 32)
@@ -97,8 +96,8 @@ bool startWindowsSetup(const QString &setup, const UpdateArtifact &artifact,
     }
     if (total != artifact.size || hash.result() != artifact.sha256) {
         error = QCoreApplication::translate(
-            "UpdateController", "The downloaded update does not match its "
-                                "signed description. It was not installed.");
+            "UpdateController", "The downloaded file is not the one that was "
+                                "published, so it was not used.");
         return false;
     }
 
@@ -124,8 +123,8 @@ bool startWindowsSetup(const QString &setup, const UpdateArtifact &artifact,
             if (failure == ERROR_CANCELLED)
                 error = QCoreApplication::translate(
                     "UpdateController",
-                    "The update was not installed because administrator "
-                    "approval was declined.");
+                    "Windows asked for the permission of an administrator, and "
+                    "it was not given.");
             return false;
         }
         if (info.hProcess)
