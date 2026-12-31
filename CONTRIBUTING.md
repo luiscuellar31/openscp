@@ -175,6 +175,8 @@ the keyboard and screen-reader matrix in
   wake-up can arrive before the wait and be lost.
 - Changes to persisted formats require explicit decisions about schema and
   versioning, together with tests for the resulting behavior.
+- When a change makes OpenSCP save or send something new, or keep it elsewhere
+  or for longer, update [PRIVACY.md](PRIVACY.md) and its date.
 - Never persist passwords, passphrases, or proxy credentials in plain settings
   or transfer-queue data.
 - Add tests for success, failure, cancellation, malformed input, and concurrent

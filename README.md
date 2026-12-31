@@ -215,6 +215,7 @@ troubleshooting, see [Building OpenSCP](docs/BUILDING.md).
 - [Accessibility testing](docs/ACCESSIBILITY.md)
 - [Contributing and translations](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
+- [Privacy policy](PRIVACY.md)
 - [Licensing](docs/LICENSING.md)
 
 ## Roadmap
