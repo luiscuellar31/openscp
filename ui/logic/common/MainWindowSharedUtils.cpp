@@ -811,6 +811,19 @@ bool isSameEntry(const QString &left, const QString &right) {
                localFilesystemPath(rightInfo.absolutePath()), error);
 }
 
+// A path next to `dstPath` for `entry` while it is copied or replaced. A folder
+// gets a hidden name. A file does not: a Samba share hides a file renamed to
+// one with a dot in front, and it stays hidden after the next rename.
+QString temporaryPath(const QString &dstPath, const QString &purpose,
+                      const QFileInfo &entry) {
+    const bool folder = isLocalFolder(entry) && !isLocalLink(entry);
+    const QString name =
+        QStringLiteral("openscp-%1-%2")
+            .arg(purpose, QUuid::createUuid().toString(QUuid::WithoutBraces));
+    return QFileInfo(dstPath).dir().filePath(folder ? QLatin1Char('.') + name
+                                                    : name);
+}
+
 bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
                const std::function<bool()> &shouldCancel, bool replace,
                CopiedEntries *copied = nullptr) {
@@ -838,14 +851,8 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
         return false;
     }
 
-    const QString token = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QString stagedPath =
-        QDir(destinationParent)
-            .filePath(QStringLiteral(".openscp-stage-") + token);
-    const QString backupPath =
-        QDir(destinationParent)
-            .filePath(QStringLiteral(".openscp-backup-") + token);
-
+        temporaryPath(dstPath, QStringLiteral("stage"), srcInfo);
     if (!copyEntryToEmptyDestination(srcPath, stagedPath, error, shouldCancel,
                                      copied) ||
         copyCanceled(shouldCancel, error)) {
@@ -861,6 +868,8 @@ bool copyEntry(const QString &srcPath, const QString &dstPath, QString &error,
         (void)removeLocalEntry(stagedPath);
         return destinationExists(dstPath, error);
     }
+    const QString backupPath =
+        temporaryPath(dstPath, QStringLiteral("backup"), QFileInfo(dstPath));
     if (hadDestination && !renameEntry(dstPath, backupPath)) {
         (void)removeLocalEntry(stagedPath);
         error = withPath(
@@ -1016,10 +1025,8 @@ bool moveLocalEntry(const QString &srcPath, const QString &dstPath,
         return destinationExists(dstPath, error);
     QString backupPath;
     if (hadDestination) {
-        const QString token =
-            QUuid::createUuid().toString(QUuid::WithoutBraces);
-        backupPath = QDir(QFileInfo(dstPath).dir())
-                         .filePath(QStringLiteral(".openscp-backup-") + token);
+        backupPath = temporaryPath(dstPath, QStringLiteral("backup"),
+                                   QFileInfo(dstPath));
         QString backupError;
         if (renameLocalEntry(dstPath, backupPath, &backupError) !=
             LocalRenameResult::Moved) {

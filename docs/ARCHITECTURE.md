@@ -559,7 +559,9 @@ one target, as "Makefile" and "makefile" have on a volume that ignores case,
 fails instead of replacing the first. A copy also fails when it cannot read
 something, such as a folder without permission or a name that Qt cannot write. A
 move to another disk deletes the source only if nothing was added or changed
-there since the copy read it; otherwise all of it stays.
+there since the copy read it; otherwise all of it stays. While a copy is made, a
+folder has a hidden name in its destination and a file a visible one: a Samba
+share would keep a file hidden afterwards.
 
 Every local deletion goes through `removeLocalEntry()`, the last barrier if a
 command is ever handed the wrong path. It refuses a path that is not absolute, a

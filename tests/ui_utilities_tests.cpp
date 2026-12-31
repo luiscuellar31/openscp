@@ -1077,6 +1077,36 @@ OPENSCP_TEST(testLocalCopiesSkipWhatHasNoPlaceAtTheDestination, test) {
     }
 }
 
+// On a Samba share, a file that had a name with a dot in front meanwhile stayed
+// hidden, and no program could write over it.
+OPENSCP_TEST(testAFileIsNotHiddenWhileItIsCopied, test) {
+    TemporaryDir temporary;
+    const QDir root(temporary.path());
+    const QString source = root.filePath(QStringLiteral("source"));
+    const QDir folder(root.filePath(QStringLiteral("folder")));
+    const QString copy = folder.filePath(QStringLiteral("copy"));
+    test.check(root.mkpath(folder.path()) && writeLocalFile(source, "new") &&
+                   writeLocalFile(copy, "old"),
+               "the files should exist");
+    bool staged = false;
+    bool dotted = false;
+    QString error;
+    const bool copied = copyLocalEntry(
+        source, copy, error,
+        [&] {
+            const QStringList names =
+                folder.entryList(QDir::Files | QDir::Hidden);
+            staged |= names.size() == 2;
+            for (const QString &name : names)
+                dotted |= name.startsWith(QLatin1Char('.'));
+            return false;
+        },
+        true);
+    test.check(copied && staged && !dotted && readLocalFile(copy) == "new",
+               "a copy of a file should not have a name with a dot in front: " +
+                   error.toStdString());
+}
+
 // The source went once the copy ended, also what another program had written
 // there meanwhile. Later only that stayed, and moving it again replaced the
 // complete copy with it.
