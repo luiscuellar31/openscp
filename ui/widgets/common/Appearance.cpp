@@ -4,6 +4,7 @@
 #include <QFormLayout>
 #include <QPainter>
 #include <QPalette>
+#include <QStyleOption>
 #include <QWidget>
 
 namespace openscpui {
@@ -38,6 +39,13 @@ void fillRounded(QPainter *painter, const QRect &area, const QBrush &brush,
     painter->drawRoundedRect(QRectF(area).adjusted(1, 1, -1, -1), corner,
                              corner);
     painter->restore();
+}
+
+QRect besideFirstLine(const QStyleOptionButton &check) {
+    const auto otherLines =
+        static_cast<int>(check.text.count(QLatin1Char('\n')));
+    return check.rect.translated(0, -otherLines *
+                                        check.fontMetrics.lineSpacing() / 2);
 }
 
 QFont textFont() {

@@ -5,6 +5,7 @@
 #include "widgets/common/FusionAppStyle.hpp"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QHeaderView>
@@ -284,6 +285,25 @@ OPENSCP_TEST(testTheEdgeOfAFieldCanBeSeenInTheDark, test) {
                    },
                    number),
                "that of a number should too");
+}
+
+OPENSCP_TEST(testTheBoxOfALongCheckIsBesideItsFirstLine, test) {
+    const std::unique_ptr<QStyle> style = fusionStyle();
+    QCheckBox check(QStringLiteral("First\nSecond\nThird"));
+    check.setStyle(style.get());
+    check.setPalette(kLightTheme);
+    check.resize(check.sizeHint());
+    const QImage picture = check.grab().toImage();
+    int first = picture.height();
+    int last = 0;
+    for (int y = 0; y < picture.height(); ++y) {
+        if (picture.pixelColor(1, y) == picture.pixelColor(1, 0))
+            continue;
+        first = qMin(first, y);
+        last = y;
+    }
+    test.check(first < last && last < picture.height() / 2,
+               "it should not be halfway down the text");
 }
 
 OPENSCP_TEST(testAPressedButtonIsLighterInTheDark, test) {

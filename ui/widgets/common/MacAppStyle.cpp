@@ -146,13 +146,9 @@ void MacAppStyle::drawIndicator(PrimitiveElement element,
                                 : element,
                             &indicator, &apart, widget);
     apart.end();
-    // Beside the first line of a long text, not halfway down it.
-    QPoint place = option->rect.topLeft();
-    if (const auto *button =
-            qstyleoption_cast<const QStyleOptionButton *>(option))
-        place.ry() -= static_cast<int>(button->text.count(QLatin1Char('\n'))) *
-                      button->fontMetrics.lineSpacing() / 2;
-    painter->drawPixmap(place, picture);
+    const auto *check = qstyleoption_cast<const QStyleOptionButton *>(option);
+    const QRect place = check ? besideFirstLine(*check) : option->rect;
+    painter->drawPixmap(place.topLeft(), picture);
 }
 
 void MacAppStyle::drawControl(ControlElement element,

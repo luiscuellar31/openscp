@@ -89,12 +89,16 @@ void FusionAppStyle::drawPrimitive(PrimitiveElement element,
             break;
         drawDarkFieldEdge(painter, option->rect, option->palette);
         return;
-    case PE_IndicatorCheckBox:
+    case PE_IndicatorCheckBox: {
         AppStyle::drawPrimitive(element, option, painter, widget);
-        if (dark &&
+        const auto *check =
+            qstyleoption_cast<const QStyleOptionButton *>(option);
+        if (check && dark &&
             !(focused && option->state.testFlag(State_KeyboardFocusChange)))
-            drawDarkFieldEdge(painter, option->rect, option->palette, 0);
+            drawDarkFieldEdge(painter, besideFirstLine(*check), option->palette,
+                              0);
         return;
+    }
     case PE_FrameTabWidget:
         AppStyle::drawPrimitive(element, option, painter, widget);
         // Its last row is a shadow.

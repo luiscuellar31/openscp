@@ -134,6 +134,15 @@ void AppStyle::drawPrimitive(PrimitiveElement element,
             isButtonList(widget))
             painter->fillRect(area, hoverColor(option->palette));
         return;
+    case PE_IndicatorCheckBox:
+        if (const auto *check =
+                qstyleoption_cast<const QStyleOptionButton *>(option)) {
+            QStyleOptionButton box(*check);
+            box.rect = besideFirstLine(*check);
+            QProxyStyle::drawPrimitive(element, &box, painter, widget);
+            return;
+        }
+        break;
     case PE_PanelItemViewItem:
         if (!isSectionList(widget))
             break;

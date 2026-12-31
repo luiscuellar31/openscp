@@ -9,6 +9,7 @@ class QFormLayout;
 class QPainter;
 class QPalette;
 class QRect;
+class QStyleOptionButton;
 
 namespace openscpui {
 
@@ -27,6 +28,9 @@ QColor hoverColor(const QPalette &palette, bool pressed = false);
 // Fills what is inside the edge of an area.
 void fillRounded(QPainter *painter, const QRect &area, const QBrush &brush,
                  qreal corner);
+// Where the box of a check goes: beside the first line of a long text, not
+// halfway down it.
+QRect besideFirstLine(const QStyleOptionButton &check);
 // The application's font, for the widgets to which macOS gives a smaller one.
 QFont textFont();
 // The system's font for headers and other secondary text.
