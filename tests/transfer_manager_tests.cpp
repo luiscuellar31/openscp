@@ -2419,28 +2419,33 @@ class WritingDownloadClient final : public DownloadMockClient {
 };
 
 OPENSCP_TEST(testDownloadsWhoseNamesDifferOnlyInCaseKeepBothFiles, test) {
-    // On Windows and macOS, "Makefile" and "makefile" are one local file, so
-    // the second download replaced the first; with Move, the first remote file
-    // was already gone.
+    // On a volume that ignores case, as those of Windows and macOS or an exFAT
+    // stick on Linux, "Makefile" and "makefile" are one local file, so the
+    // second download replaced the first; with Move, the first remote file was
+    // already gone.
     WritingDownloadClient baseClient;
     TransferManager manager;
     configureManager(manager, baseClient, testOptions());
     TemporaryDir destination;
-    const QString upper = QStringLiteral("/remote/Makefile");
-    const QString lower = QStringLiteral("/remote/makefile");
-    manager.enqueueDownloads({{upper, destination.filePath("Makefile")},
-                              {lower, destination.filePath("makefile")}},
-                             testBatchOptions());
+    QStringList sources{QStringLiteral("/remote/Makefile"),
+                        QStringLiteral("/remote/makefile"),
+                        QString::fromUtf8("/remote/\xc3\x8dndice general"),
+                        QString::fromUtf8("/remote/\xc3\xadndice general")};
+    QVector<QPair<QString, QString>> downloads;
+    for (const QString &source : std::as_const(sources))
+        downloads.push_back(
+            {source, destination.filePath(QFileInfo(source).fileName())});
+    manager.enqueueDownloads(downloads, testBatchOptions());
     test.check(waitUntil([&] {
                    const auto tasks = manager.tasksSnapshot();
-                   return tasks.size() == 2 &&
+                   return tasks.size() == sources.size() &&
                           std::all_of(tasks.cbegin(), tasks.cend(),
                                       [](const TransferTask &task) {
                                           return task.status ==
                                                  TransferTask::Status::Done;
                                       });
                }),
-               "both downloads should finish");
+               "the downloads should finish");
     QStringList contents;
     for (const QFileInfo &entry :
          QDir(destination.path())
@@ -2451,7 +2456,8 @@ OPENSCP_TEST(testDownloadsWhoseNamesDifferOnlyInCaseKeepBothFiles, test) {
             contents.push_back(QString::fromUtf8(file.readAll()));
     }
     contents.sort();
-    test.check(contents == QStringList{upper, lower},
+    sources.sort();
+    test.check(contents == sources,
                "each download should keep its own file: " +
                    contents.join(QStringLiteral(", ")).toStdString());
 }
