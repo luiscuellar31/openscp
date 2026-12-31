@@ -5,6 +5,7 @@
 #include "logic/common/MainWindowSharedUtils.hpp"
 #include "logic/common/RowSelection.hpp"
 #include "logic/common/StagingStore.hpp"
+#include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/common/UiFormatters.hpp"
 #include "logic/remote/RemoteModel.hpp"
@@ -33,6 +34,7 @@
 #include <QShortcut>
 #include <QShowEvent>
 #include <QStatusBar>
+#include <QStyledItemDelegate>
 #include <QTimer>
 #include <QUrl>
 #include <QVector>
@@ -116,6 +118,24 @@ QPair<int, quint64> loadStagingConfirmThresholds() {
 }
 
 } // namespace
+
+class DragAwareTreeView::DateDelegate final : public QStyledItemDelegate {
+    public:
+    explicit DateDelegate(DragAwareTreeView *view)
+        : QStyledItemDelegate(view), view_(view) {}
+
+    protected:
+    void initStyleOption(QStyleOptionViewItem *option,
+                         const QModelIndex &index) const override {
+        QStyledItemDelegate::initStyleOption(option, index);
+        // It has no place yet when the view asks how much it needs.
+        if (option->rect.isValid() && option->rect.width() < view_->dateWidth_)
+            option->text = index.data(openscpui::kShortDateRole).toString();
+    }
+
+    private:
+    const DragAwareTreeView *view_;
+};
 
 struct DragAwareTreeView::RemoteDragStagingState {
     QVector<RemoteDragTarget> targets;
@@ -207,14 +227,40 @@ void DragAwareTreeView::fitNameColumn() {
     // that no other one moves when it comes and goes. Its own width is the one
     // it has when it does not stretch.
     columns->setStretchLastSection(false);
-    const int others = columns->length() - columns->sectionSize(0);
     const bool floating = style()->styleHint(QStyle::SH_ScrollBar_Transient,
                                              nullptr, verticalScrollBar());
     const int scrollBar =
         floating ? 0 : verticalScrollBar()->sizeHint().width();
-    columns->resizeSection(0, qMax(kNarrowestName, width() - 2 * frameWidth() -
-                                                       scrollBar - others));
+    const auto roomForNames = [&] {
+        const int others = columns->length() - columns->sectionSize(0);
+        return width() - 2 * frameWidth() - scrollBar - others;
+    };
+    // Unless someone gave the dates another width.
+    const auto resizeDates = [&](int from, int to) {
+        if (columns->sectionSize(dateColumn_) == from)
+            columns->resizeSection(dateColumn_, to);
+    };
+    resizeDates(dateWidthWithoutTime_, dateWidth_);
+    if (roomForNames() < kNarrowestName)
+        resizeDates(dateWidth_, dateWidthWithoutTime_);
+    columns->resizeSection(0, qMax(kNarrowestName, roomForNames()));
     columns->setStretchLastSection(true);
+}
+
+void DragAwareTreeView::setDateColumn(int column, int wholeWidth,
+                                      int widthWithoutTime) {
+    // The local and the remote files have them in different columns.
+    QAbstractItemDelegate *dates = itemDelegateForColumn(dateColumn_);
+    if (dates)
+        setItemDelegateForColumn(dateColumn_, nullptr);
+    else
+        dates = new DateDelegate(this);
+    setItemDelegateForColumn(column, dates);
+    dateColumn_ = column;
+    dateWidth_ = wholeWidth;
+    dateWidthWithoutTime_ = widthWithoutTime;
+    header()->resizeSection(column, wholeWidth);
+    fitNameColumn();
 }
 
 void DragAwareTreeView::showEvent(QShowEvent *event) {

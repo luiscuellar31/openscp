@@ -60,10 +60,14 @@ class LocalFileModel final : public QFileSystemModel {
             return formatByteSize(static_cast<quint64>(size(index)));
         }
         // Qt's own asks the system how to write each date, slow on macOS.
-        if (index.column() == 3 && role == Qt::DisplayRole) {
+        if (index.column() == 3 &&
+            (role == Qt::DisplayRole || role == openscpui::kShortDateRole)) {
             const QDateTime modified = lastModified(index);
-            return modified.isValid() ? openscpui::localShortTime(modified)
-                                      : QString();
+            if (!modified.isValid())
+                return QString();
+            return role == Qt::DisplayRole
+                       ? openscpui::localShortTime(modified)
+                       : openscpui::localShortDate(modified);
         }
         return QFileSystemModel::data(index, role);
     }
@@ -832,9 +836,15 @@ void MainWindow::applyDefaultPanelColumns(QTreeView *view, bool remote) {
         return view->fontMetrics().horizontalAdvance(longest) + 16;
     };
     header->resizeSection(1, widthFor(formatByteSize(1023)));
-    header->resizeSection(dateColumn,
-                          widthFor(openscpui::localShortTime(
-                              QDateTime(QDate(2028, 12, 28), QTime(22, 58)))));
-    if (auto *files = qobject_cast<DragAwareTreeView *>(view))
-        files->fitNameColumn();
+    if (auto *files = qobject_cast<DragAwareTreeView *>(view)) {
+        const QDateTime longest(QDate(2028, 12, 28), QTime(22, 58));
+        const QString title =
+            header->model()->headerData(dateColumn, Qt::Horizontal).toString();
+        const int arrow = header->style()->pixelMetric(
+            QStyle::PM_HeaderMarkSize, nullptr, header);
+        files->setDateColumn(dateColumn,
+                             widthFor(openscpui::localShortTime(longest)),
+                             qMax(widthFor(openscpui::localShortDate(longest)),
+                                  widthFor(title) + arrow));
+    }
 }

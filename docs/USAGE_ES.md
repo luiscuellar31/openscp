@@ -49,7 +49,8 @@ conexión no es segura, y el tiempo que llevas conectado. Una conexión que no e
 segura también tiene su advertencia sobre los archivos del servidor.
 
 Un clic derecho en los títulos de una lista muestra u oculta sus columnas. Los
-nombres ocupan el espacio que dejan las demás.
+nombres ocupan el espacio que dejan las demás. En un panel angosto, las fechas
+se muestran sin su hora.
 
 ## Navegación por rutas
 

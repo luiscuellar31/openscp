@@ -16,18 +16,20 @@ inline qint64 resolvedNow(qint64 nowMs) {
 struct ShortTimeStyle {
     QLocale locale;
     QString format;
+    QString dateFormat;
 };
 
 inline const ShortTimeStyle &systemShortTimeStyle() {
     static const ShortTimeStyle style = [] {
         const QLocale system = QLocale::system();
         const QString format = system.dateTimeFormat(QLocale::ShortFormat);
+        const QString dateFormat = system.dateFormat(QLocale::ShortFormat);
 #ifdef Q_OS_MACOS
         // The system locale would ask again for each AM or PM.
         return ShortTimeStyle{QLocale(system.language(), system.territory()),
-                              format};
+                              format, dateFormat};
 #else
-        return ShortTimeStyle{system, format};
+        return ShortTimeStyle{system, format, dateFormat};
 #endif
     }();
     return style;
@@ -40,6 +42,14 @@ inline QString localShortTime(const QDateTime &dt) {
         return QStringLiteral("—");
     const ShortTimeStyle &style = systemShortTimeStyle();
     return style.locale.toString(dt, style.format);
+}
+
+// The same without its time, and the role under which the models of the panels
+// give it, for a column without room for both.
+inline constexpr int kShortDateRole = Qt::UserRole + 100;
+inline QString localShortDate(const QDateTime &dt) {
+    const ShortTimeStyle &style = systemShortTimeStyle();
+    return style.locale.toString(dt.date(), style.dateFormat);
 }
 
 // Overload for epoch seconds, shown in LOCAL time.

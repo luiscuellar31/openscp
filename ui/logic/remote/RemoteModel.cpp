@@ -69,6 +69,10 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const {
     // Sizes line up at their end, as in the local panel.
     if (role == Qt::TextAlignmentRole && index.column() == 1)
         return static_cast<int>(Qt::AlignTrailing | Qt::AlignVCenter);
+    if (role == openscpui::kShortDateRole && index.column() == 2 &&
+        item.mtime > 0)
+        return openscpui::localShortDate(
+            QDateTime::fromSecsSinceEpoch(static_cast<qint64>(item.mtime)));
     if (role == Qt::DisplayRole) {
         switch (index.column()) {
         case 0:

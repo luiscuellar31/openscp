@@ -1,6 +1,7 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
 #include "logic/common/AppSettings.hpp"
+#include "logic/common/TimeUtils.hpp"
 #include "logic/common/UiAlerts.hpp"
 #include "logic/transfers/TransferManager.hpp"
 #include "widgets/common/AppStyle.hpp"
@@ -58,6 +59,7 @@
 #include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QStyleFactory>
+#include <QStyleOption>
 #include <QTableView>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
@@ -963,6 +965,65 @@ OPENSCP_TEST(testTheNamesOfAFilePanelTakeItsFreeRoom, test) {
     flushUiEvents();
     test.check(columns->sectionSize(0) >= 150,
                "a narrow panel should still show its names");
+}
+
+// In a small window they were cut, and the panel had to scroll sideways.
+OPENSCP_TEST(testDatesLeaveOutTheirTimeInANarrowPanel, test) {
+    // Keeps the last text that a cell wrote: the one of the last column.
+    class WritingStyle final : public QProxyStyle {
+        public:
+        void drawControl(ControlElement element, const QStyleOption *option,
+                         QPainter *painter,
+                         const QWidget *widget) const override {
+            if (element == CE_ItemViewItem)
+                written =
+                    static_cast<const QStyleOptionViewItem *>(option)->text;
+            QProxyStyle::drawControl(element, option, painter, widget);
+        }
+        mutable QString written;
+    };
+    WritingStyle style;
+    QStandardItemModel model(1, 3);
+    model.setHorizontalHeaderLabels({QString(), QString(), QString()});
+    const QString day = QStringLiteral("12/28/28");
+    const QString whole = day + QStringLiteral(" 10:58 PM");
+    auto *date = new QStandardItem(whole);
+    date->setData(day, openscpui::kShortDateRole);
+    model.setItem(0, 2, date);
+    DragAwareTreeView panel;
+    panel.setStyle(&style);
+    panel.setModel(&model);
+    panel.header()->resizeSection(1, 60);
+    const auto widthFor = [&](const QString &text) {
+        return panel.fontMetrics().horizontalAdvance(text) + 16;
+    };
+    panel.setDateColumn(2, widthFor(whole), widthFor(day));
+    panel.show();
+
+    const auto writtenDate = [&] {
+        flushUiEvents();
+        panel.viewport()->grab();
+        return style.written;
+    };
+    // Too little for the other columns and a name of 150.
+    const int narrow = 60 + widthFor(whole) + 140;
+    panel.resize(500, 160);
+    test.check(writtenDate() == whole &&
+                   panel.header()->sectionSize(2) >= widthFor(whole),
+               "with room, a date should have its time");
+    panel.resize(narrow, 160);
+    test.check(writtenDate() == day && panel.header()->sectionSize(0) > 150 &&
+                   panel.horizontalScrollBar()->maximum() == 0,
+               "without it, the names should have the room of the time");
+    panel.resize(500, 160);
+    test.check(writtenDate() == whole,
+               "a wider panel should show the time again");
+
+    panel.header()->resizeSection(2, widthFor(whole) + 40);
+    panel.resize(narrow, 160);
+    flushUiEvents();
+    test.check(panel.header()->sectionSize(2) >= widthFor(whole) + 40,
+               "a width chosen by hand should stay");
 }
 
 // It is a list to go through, and a click or a key on a site connects to it.

@@ -37,6 +37,9 @@ class DragAwareTreeView : public QTreeView {
     // Gives the names the room that the other columns leave, as it does by
     // itself when the view is resized and when a column shows or hides.
     void fitNameColumn();
+    // Says which column has the dates and its width with and without their
+    // time, which they leave out when the names need the room.
+    void setDateColumn(int column, int wholeWidth, int widthWithoutTime);
 
     protected:
     void startDrag(Qt::DropActions supportedActions) override;
@@ -91,6 +94,10 @@ class DragAwareTreeView : public QTreeView {
     QString buildStagingRoot() const;
 
     // State
+    class DateDelegate;
+    int dateColumn_ = -1;
+    int dateWidth_ = 0;
+    int dateWidthWithoutTime_ = 0;
     QPointer<TransferManager> transferMgr_;         // not owned
     QPointer<RemoteOperationController> remoteOps_; // not owned
     QFrame *overlay_ = nullptr;            // owned by this (viewport child)

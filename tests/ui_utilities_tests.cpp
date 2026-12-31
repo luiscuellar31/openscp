@@ -156,6 +156,11 @@ OPENSCP_TEST(testShortTimesReadAsTheSystemWritesThem, test) {
     test.check(openscpui::localShortTime(QDateTime()) == QStringLiteral("—") &&
                    openscpui::localShortTime(quint64(0)) == QStringLiteral("—"),
                "an unknown time should be a dash");
+    test.check(
+        openscpui::localShortDate(evening) ==
+            QLocale::system().toString(evening.date(), QLocale::ShortFormat),
+        "so should a date alone: " +
+            openscpui::localShortDate(evening).toStdString());
 }
 
 OPENSCP_TEST(testPathDepthOrdering, test) {

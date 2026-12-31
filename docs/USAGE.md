@@ -48,7 +48,8 @@ secure, and how long you have been connected. A connection that is not secure
 also has its warning over the files of the server.
 
 A right click on the titles of a list shows or hides its columns. The names take
-the room that the other columns leave.
+the room that the other columns leave. In a narrow panel, the dates leave out
+their time.
 
 ## Path navigation
 
