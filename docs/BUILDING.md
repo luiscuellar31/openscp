@@ -264,21 +264,23 @@ Neither is code-signed.
 
 The icon is drawn by
 [`scripts/icons/generate-icon.swift`](../scripts/icons/generate-icon.swift)
-from two public-domain Tango drawings, in three styles: `standard`, the
-free-standing drawing, and `macos-light` and `macos-dark`, the drawing on
-Apple's icon shape. It writes each style's 1024-pixel image to
-`assets/icons/app/<style>/openscp-1024.png`, in sRGB.
+with the shapes of two public-domain Tango drawings and the finish of the
+interface's icons, in three styles: `standard`, the free-standing drawing, and
+`macos-light` and `macos-dark`, the drawing on Apple's icon shape. It writes
+each style to `assets/icons/app/<style>/openscp-<size>.png`, in sRGB, at nine
+sizes from 16 to 1024 pixels. It draws each size on its own, so that the small
+ones stay sharp.
 
-The sizes derived from those images, from 16 to 512 pixels, are committed with
-them, as are the macOS bundle icon `assets/macos/OpenSCP.icns`, made from
-`macos-light`, the Windows icon `assets/windows/OpenSCP.ico`, made from
-`standard`, and the snap icon `packaging/snap/icon.png`. Ordinary builds
-therefore need no image tools. After changing the artwork, regenerate them on
-macOS with Swift, Python 3, and the system `sips` and `iconutil` tools:
+Those images are committed, as are the macOS bundle icon
+`assets/macos/OpenSCP.icns`, made from `macos-light`, the Windows icon
+`assets/windows/OpenSCP.ico`, made from `standard`, and the snap icon
+`packaging/snap/icon.png`. Ordinary builds therefore need no image tools. After
+changing the artwork, regenerate them on macOS 14 or later with Swift, Python 3,
+and the system `iconutil` tool:
 
 ```bash
 swift scripts/icons/generate-icon.swift
-python3 scripts/icons/generate-icon-sizes.py
+python3 scripts/icons/pack-icon.py
 ```
 
 The application embeds every style and shows the one chosen under

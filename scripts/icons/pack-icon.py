@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Derive the icon sizes, the macOS bundle icon, the Windows icon and the snap
-icon from the 1024-pixel icons, on macOS, with the system sips and iconutil
-tools."""
+"""Pack the sizes that generate-icon.swift draws into the macOS bundle icon, the
+Windows icon and the snap icon, on macOS, with the system iconutil tool."""
 
 from pathlib import Path
 import shutil
@@ -11,9 +10,6 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ICONS = ROOT / "assets/icons/app"
-STYLES = ("standard", "macos-light", "macos-dark")
-# The sizes desktops and the application use; CMakeLists.txt lists them too.
-SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 # Finder, and the Dock while OpenSCP is closed, show macOS's default style.
 BUNDLE_STYLE = "macos-light"
 # The sizes an iconset holds, each of them also at twice the size.
@@ -21,19 +17,6 @@ ICONSET_SIZES = (16, 32, 128, 256, 512)
 # Explorer and the taskbar show the standard style; an .ico holds at most
 # 256 pixels.
 WINDOWS_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
-
-
-def resample(source, size, output):
-    subprocess.run(
-        [
-            "sips",
-            "--resampleHeightWidth", str(size), str(size),
-            str(source),
-            "--out", str(output),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-    )
 
 
 def write_windows_icon(output):
@@ -56,18 +39,15 @@ def write_windows_icon(output):
 
 
 def main():
-    for style in STYLES:
-        master = ICONS / style / "openscp-1024.png"
-        for size in SIZES:
-            resample(master, size, ICONS / style / f"openscp-{size}.png")
-
-    master = ICONS / BUNDLE_STYLE / "openscp-1024.png"
     with tempfile.TemporaryDirectory() as directory:
         iconset = Path(directory) / "OpenSCP.iconset"
         iconset.mkdir()
         for size in ICONSET_SIZES:
-            resample(master, size, iconset / f"icon_{size}x{size}.png")
-            resample(master, 2 * size, iconset / f"icon_{size}x{size}@2x.png")
+            for scale, suffix in ((1, ""), (2, "@2x")):
+                shutil.copyfile(
+                    ICONS / BUNDLE_STYLE / f"openscp-{scale * size}.png",
+                    iconset / f"icon_{size}x{size}{suffix}.png",
+                )
         subprocess.run(
             ["iconutil", "-c", "icns", str(iconset),
              "-o", str(ROOT / "assets/macos/OpenSCP.icns")],

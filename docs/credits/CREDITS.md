@@ -9,9 +9,9 @@ OpenSCP bundles or links against:
 **Project:**
 [Tango Icon Library](https://commons.wikimedia.org/wiki/Category:Tango_project)
 
-**Notes:** The application icon is drawn from Rocket000's Tango-style padlock
-and the Tango `edit-redo.svg` arrow by Jakub Steiner, whose paths, gradients
-and opacities `scripts/icons/generate-icon.swift` reproduces.
+**Notes:** The application icon has the shapes of Rocket000's Tango-style
+padlock and of the Tango `edit-redo.svg` arrow by Jakub Steiner, which
+`scripts/icons/generate-icon.swift` draws with its own colors and finish.
 
 ## Qt 6
 
