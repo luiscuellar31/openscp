@@ -12,6 +12,7 @@
 
 #include <chrono>
 #include <functional>
+#include <string>
 
 namespace {
 
@@ -51,11 +52,12 @@ OPENSCP_TEST(testSecondLaunchAsksTheFirstToShowItsWindow, test) {
     environment.insert(QString::fromLatin1(kLaterLaunchFolder), folder.path());
     later.setProcessEnvironment(environment);
     later.start(QCoreApplication::applicationFilePath(), {});
-    test.check(processEventsUntil([&] {
-                   return later.state() == QProcess::NotRunning &&
-                          activations == 1;
-               }),
-               "the first launch should be asked to show its window");
+    const bool asked = processEventsUntil([&] {
+        return later.state() == QProcess::NotRunning && activations == 1;
+    });
+    test.check(asked, "the first launch should be asked once to show its "
+                      "window, not " +
+                          std::to_string(activations) + " times");
     test.check(later.exitStatus() == QProcess::NormalExit &&
                    later.exitCode() ==
                        static_cast<int>(SingleInstance::Role::Forwarded),

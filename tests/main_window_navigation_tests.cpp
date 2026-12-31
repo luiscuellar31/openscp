@@ -648,10 +648,18 @@ OPENSCP_TEST(testPanelMenuSharesTheCommandsOfTheKeys, test) {
             ? qobject_cast<QFileSystemModel *>(parts.leftView->model())
             : nullptr;
     TemporaryDir folder;
-    test.check(menuAction && files, "the menu needs an entry of the panel");
+    const QString entry = folder.filePath(QStringLiteral("entry"));
+    test.check(menuAction && files && QDir().mkpath(entry),
+               "the menu needs an entry of the panel");
     if (!menuAction || !files)
         return;
-    parts.leftView->selectionModel()->select(files->index(folder.path()),
+    parts.leftPath->pathRequested(folder.path());
+    test.check(
+        openscp::testsupport::waitUntil(
+            [&] { return files->rowCount(parts.leftView->rootIndex()) == 1; },
+            std::chrono::milliseconds(5000)),
+        "the panel should list its folder");
+    parts.leftView->selectionModel()->select(files->index(entry),
                                              QItemSelectionModel::Select |
                                                  QItemSelectionModel::Rows);
     menuAction->trigger();
