@@ -723,7 +723,7 @@ Each kind of persisted data has one owner:
 | `AppSettings` | Application identity, settings keys, and defaults that several readers share. |
 | `SavedSitesPersistence` | Current saved-site format and validation. |
 | `SiteCredentialRepository` | Stable credential keys and secure storage. |
-| `SecretStore` | Keychain, Secret Service/libsecret, and platform encryption. |
+| `SecretStore` | Keychain, Secret Service/libsecret, and platform encryption. In KDE it starts the wallet first. |
 | `NavigationStore` | Local history and session-scoped remote history and favorites. |
 | `TransferQueuePersistence` | Versioned, atomic storage for unfinished transfers. |
 
