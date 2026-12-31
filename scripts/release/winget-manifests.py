@@ -15,7 +15,7 @@ import re
 
 PACKAGE = "luiscuellar31.OpenSCP"
 REPOSITORY = "https://github.com/luiscuellar31/openscp"
-MANIFEST_VERSION = "1.10.0"
+MANIFEST_VERSION = "1.28.0"
 # packaging/windows/OpenSCP.iss: Windows lists the setup's AppId with "_is1".
 SETUP_PRODUCT_CODE = "{2C03B5C3-87DD-4DAB-B609-F89E831909E6}_is1"
 # packaging/windows/OpenSCP.wxs: the UpgradeCode that every version shares.
@@ -75,6 +75,7 @@ def build_manifests(assets: Path, version: str) -> dict:
         "Publisher: OpenSCP contributors\n"
         f"PublisherUrl: {REPOSITORY}\n"
         f"PublisherSupportUrl: {REPOSITORY}/issues\n"
+        f"PrivacyUrl: {REPOSITORY}/blob/main/PRIVACY.md\n"
         "PackageName: OpenSCP\n"
         f"PackageUrl: {REPOSITORY}\n"
         "License: GPL-3.0-only\n"

@@ -222,6 +222,7 @@ pasos manuales, empaquetado y solución de problemas.
 - [Pruebas de accesibilidad](docs/ACCESSIBILITY.md)
 - [Contribuciones y traducciones](CONTRIBUTING.md)
 - [Política de seguridad](SECURITY.md)
+- [Política de privacidad](PRIVACY.md)
 - [Licenciamiento](docs/LICENSING.md)
 
 ## Roadmap
