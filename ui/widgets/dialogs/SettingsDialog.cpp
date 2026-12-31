@@ -57,7 +57,7 @@ constexpr int kFieldMaxWidth = 520;
 constexpr int kPathFieldMinWidth = 120;
 constexpr int kCompactFieldMaxWidth = 180;
 constexpr int kFormLabelMinWidth = 150;
-constexpr int kFormLabelMaxWidth = 190;
+constexpr int kFormLabelMaxWidth = 240;
 constexpr int kFormSpacing = 10;
 
 using ComboItem = QPair<QString, QVariant>;
@@ -1618,7 +1618,7 @@ void SettingsDialog::connectInsecureFallbackGuard() {
 SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("Settings"));
     resize(860, 620);
-    setMinimumSize(760, 560);
+    setMinimumSize(800, 560);
 
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(12, 12, 12, 12);

@@ -6481,7 +6481,7 @@ Geben Sie einen anderen Namen ein.</translation>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1132"/>
         <source>When deleting on this computer:</source>
-        <translation>Beim Löschen auf diesem Computer:</translation>
+        <translation>Löschen auf diesem Computer:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1135"/>
@@ -6744,7 +6744,7 @@ Mit „Nur SCP“ können Uploads vorher nicht nachsehen und ersetzen daher die 
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1384"/>
         <source>Repeat risk warnings after:</source>
-        <translation>Risikowarnungen wiederholen nach:</translation>
+        <translation>Risikowarnung wiederholen nach:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1387"/>

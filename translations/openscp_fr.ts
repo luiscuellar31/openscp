@@ -6990,7 +6990,7 @@ Voulez-vous tout de même activer le repli non sécurisé ?</translation>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1132"/>
         <source>When deleting on this computer:</source>
-        <translation>À la suppression sur cet ordinateur :</translation>
+        <translation>Suppression sur cet ordinateur :</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1135"/>
@@ -7055,7 +7055,7 @@ Voulez-vous tout de même activer le repli non sécurisé ?</translation>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1313"/>
         <source>Power cut protection:</source>
-        <translation>Protection contre les coupures de courant :</translation>
+        <translation>En cas de coupure de courant :</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1315"/>
@@ -7166,7 +7166,7 @@ Voulez-vous tout de même activer le repli non sécurisé ?</translation>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1384"/>
         <source>Repeat risk warnings after:</source>
-        <translation>Répéter les avertissements de risque après :</translation>
+        <translation>Répéter les avertissements après :</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1387"/>
