@@ -894,6 +894,35 @@ OPENSCP_TEST(testFilePanelShowsKeyboardOnlyFocusOutline, test) {
                "Shift+Esc should reveal the panel focus outline");
 }
 
+// They were painted over it, so that side was missing.
+OPENSCP_TEST(testTheFocusOutlineStaysOverTheScrollBars, test) {
+    OrderedFocusWindow window;
+    auto *layout = new QVBoxLayout(&window);
+    auto *beforePanel = new QLineEdit(&window);
+    auto *panel = new DragAwareTreeView(&window);
+    QStandardItemModel model(80, 1);
+    panel->setModel(&model);
+    layout->addWidget(beforePanel);
+    layout->addWidget(panel);
+    window.order = {beforePanel, panel};
+    window.resize(420, 280);
+    window.show();
+    beforePanel->setFocus(Qt::TabFocusReason);
+    sendKey(beforePanel, Qt::Key_Tab);
+
+    const auto isWhole = [&] {
+        flushUiEvents();
+        const QImage picture = panel->grab().toImage();
+        const QColor outline = panel->palette().color(QPalette::Highlight);
+        return picture.pixelColor(picture.width() - 1, picture.height() / 2) ==
+               outline;
+    };
+    test.check(isWhole(), "the outline should be whole");
+    window.resize(420, 320);
+    model.setRowCount(160);
+    test.check(isWhole(), "nor should a new layout of the list cut it");
+}
+
 // Name, Size and Modified left empty room or needed to scroll sideways.
 OPENSCP_TEST(testTheNamesOfAFilePanelTakeItsFreeRoom, test) {
     QStandardItemModel model(80, 3);

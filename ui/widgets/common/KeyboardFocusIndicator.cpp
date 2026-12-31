@@ -2,8 +2,10 @@
 
 #include "widgets/common/InputModalityTracker.hpp"
 
+#include <QAbstractScrollArea>
 #include <QEvent>
 #include <QPainter>
+#include <QScrollBar>
 #include <QStyle>
 #include <QVariant>
 
@@ -25,6 +27,12 @@ KeyboardFocusIndicator::KeyboardFocusIndicator(QWidget *target)
     setFocusPolicy(Qt::NoFocus);
     target_->setProperty("keyboardFocusVisible", false);
     target_->installEventFilter(this);
+    // A list puts them over the outline each time it lays them out.
+    if (const auto *list = qobject_cast<QAbstractScrollArea *>(target_)) {
+        for (const QScrollBar *bar :
+             {list->horizontalScrollBar(), list->verticalScrollBar()})
+            bar->parentWidget()->installEventFilter(this);
+    }
     if (InputModalityTracker *tracker = inputModalityTracker()) {
         connect(tracker, &InputModalityTracker::modalityChanged, this,
                 [this](InputModality modality) {
@@ -51,8 +59,11 @@ void KeyboardFocusIndicator::setKeyboardFocusVisible(bool visible) {
 }
 
 bool KeyboardFocusIndicator::eventFilter(QObject *watched, QEvent *event) {
-    if (watched != target_)
+    if (watched != target_) {
+        if (event->type() == QEvent::ZOrderChange && isVisible())
+            raise();
         return QWidget::eventFilter(watched, event);
+    }
 
     if (event->type() == QEvent::FocusIn) {
         const InputModalityTracker *tracker = inputModalityTracker();
