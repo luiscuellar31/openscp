@@ -460,6 +460,14 @@ const SecretSchema *openscp_schema() {
     return &schema;
 }
 
+// Whether the system has no keyring, so nothing can be saved in one. KDE's
+// wallet looks the same until something starts it, so there it is a failure.
+bool systemHasNoKeyring(const GError *error) {
+    return g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) &&
+           !qEnvironmentVariable("XDG_CURRENT_DESKTOP")
+                .contains(QLatin1String("KDE"));
+}
+
 } // namespace
 
 SecretStore::PersistResult
@@ -493,8 +501,11 @@ SecretStore::LoadResult SecretStore::getSecret(const QString &key) const {
         openscp_schema(), nullptr, &gerr, "key", keyUtf8.constData(), nullptr);
     if (!pw) {
         if (gerr) {
+            const bool noKeyring = systemHasNoKeyring(gerr);
             const QString detail = QString::fromUtf8(gerr->message);
             g_error_free(gerr);
+            if (noKeyring)
+                return {LoadStatus::Missing, {}, {}};
             return {LoadStatus::BackendError, {}, detail};
         }
         return {LoadStatus::Missing, {}, {}};
@@ -523,8 +534,11 @@ SecretStore::DeleteResult SecretStore::removeSecret(const QString &key) {
     const gboolean removed = secret_password_clear_sync(
         openscp_schema(), nullptr, &gerr, "key", keyUtf8.constData(), nullptr);
     if (gerr) {
+        const bool noKeyring = systemHasNoKeyring(gerr);
         const QString detail = QString::fromUtf8(gerr->message);
         g_error_free(gerr);
+        if (noKeyring)
+            return {DeleteStatus::Missing, {}};
         return {DeleteStatus::BackendError, detail};
     }
     return {removed ? DeleteStatus::Removed : DeleteStatus::Missing, {}};

@@ -47,7 +47,7 @@ class SiteCredentialRepository {
     save(const SiteEntry &site, const openscp::SessionOptions &options,
          const QVector<SiteCredentialKind> &keepWhenEmpty = {});
     // For a site just created, which has nothing stored to remove. Trying to
-    // would fail where Linux has no keyring.
+    // would fail where the keyring of Linux does not answer.
     [[nodiscard]] SiteCredentialOperationResult
     saveNew(const SiteEntry &site, const openscp::SessionOptions &options);
     [[nodiscard]] SiteCredentialOperationResult
