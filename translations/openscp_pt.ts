@@ -45,7 +45,7 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         <translation>Nenhum arquivo de licença foi encontrado nesta instalação.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="313"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="314"/>
         <source>Report an issue</source>
         <translation>Reportar um problema</translation>
     </message>
@@ -73,32 +73,32 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         <translation>Abrir a pasta que contém as licenças de terceiros.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="294"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="295"/>
         <source>Copy diagnostics</source>
         <translation>Copiar diagnóstico</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="297"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="298"/>
         <source>Copy version and environment details for support.</source>
         <translation>Copiar versão e detalhes do ambiente para suporte.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="300"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="301"/>
         <source>Diagnostics unavailable</source>
         <translation>Diagnóstico indisponível</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="301"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="302"/>
         <source>Could not access the system clipboard.</source>
         <translation>Não foi possível acessar a área de transferência do sistema.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="306"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="307"/>
         <source>Diagnostics copied</source>
         <translation>Diagnóstico copiado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="307"/>
+        <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="308"/>
         <source>Diagnostic information was copied to your clipboard.</source>
         <translation>As informações de diagnóstico foram copiadas para a área de transferência.</translation>
     </message>
@@ -106,27 +106,27 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
 <context>
     <name>AppSettings</name>
     <message>
-        <location filename="../ui/logic/common/AppSettings.cpp" line="37"/>
+        <location filename="../ui/logic/common/AppSettings.cpp" line="38"/>
         <source>The settings file could not be accessed.</source>
         <translation>Não foi possível acessar o arquivo de configurações.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/AppSettings.cpp" line="40"/>
+        <location filename="../ui/logic/common/AppSettings.cpp" line="41"/>
         <source>The settings file is damaged.</source>
         <translation>O arquivo de configurações está danificado.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/AppSettings.cpp" line="43"/>
+        <location filename="../ui/logic/common/AppSettings.cpp" line="44"/>
         <source>The settings could not be saved.</source>
         <translation>Não foi possível salvar as configurações.</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/AppSettings.cpp" line="164"/>
+        <location filename="../ui/logic/common/AppSettings.cpp" line="177"/>
         <source>Could not make the settings file private: %1</source>
         <translation>Não foi possível tornar privado o arquivo de configurações: %1</translation>
     </message>
     <message>
-        <location filename="../ui/logic/common/AppSettings.cpp" line="176"/>
+        <location filename="../ui/logic/common/AppSettings.cpp" line="189"/>
         <source>Other users of this computer can read the settings file: %1</source>
         <translation>Outros usuários deste computador podem ler o arquivo de configurações: %1</translation>
     </message>
@@ -892,8 +892,8 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         <translation type="vanished">Arquivos temporários mantidos em: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="322"/>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="658"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="368"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="704"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -905,11 +905,11 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="516"/>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="654"/>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="782"/>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1077"/>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1124"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="562"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="700"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="828"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1123"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1170"/>
         <source>Preparing files…</source>
         <translation>Preparando arquivos…</translation>
     </message>
@@ -918,48 +918,48 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         <translation type="vanished">Confirmar preparação temporária</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="257"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="303"/>
         <source>The files are still being prepared. Please wait.</source>
         <translation>Os arquivos ainda estão sendo preparados. Aguarde um momento.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="290"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="336"/>
         <source>What was downloaded is in: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;</source>
         <translation>O que foi baixado está em: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="314"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="360"/>
         <source>Preparing files</source>
         <translation>Preparando arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="321"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="367"/>
         <source>File preparation progress</source>
         <translation>Progresso da preparação de arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="324"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="370"/>
         <source>Cancel preparing files for drag and drop</source>
         <translation>Cancelar a preparação de arquivos para arrastar e soltar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="431"/>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="432"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="477"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="478"/>
         <source>Nothing to drag</source>
         <translation>Nada para arrastar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="513"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="559"/>
         <source>at least %1</source>
         <translation>pelo menos %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="781"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="827"/>
         <source>Waiting for some transfers to finish…</source>
         <translation>Esperando algumas transferências terminarem…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="974"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1020"/>
         <source>Could not prepare %1 of %n items. The rest is in:</source>
         <translation>
             <numerusform>Não foi possível preparar %1 de %n item. O resto está em:</numerusform>
@@ -967,12 +967,12 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="995"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1041"/>
         <source>There was nothing ready to drag. What was downloaded is in:</source>
         <translation>Não havia nada pronto para arrastar. O que foi baixado está em:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1072"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1118"/>
         <source>Could not create the temporary folder for the files.</source>
         <translation>Não foi possível criar a pasta temporária para os arquivos.</translation>
     </message>
@@ -1001,7 +1001,7 @@ Use um pacote oficial para ver as informações completas de licenças.</transla
         <translation type="vanished">~%1 (alguns desconhecidos)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="517"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="563"/>
         <source>Prepare %Ln items%1 to drag them?
 They are first downloaded to a temporary folder.</source>
         <translation>
@@ -1012,7 +1012,7 @@ Antes, eles são baixados para uma pasta temporária.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="655"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="701"/>
         <source>The files to drag are still being prepared.</source>
         <translation>Os arquivos que você está arrastando ainda estão sendo preparados.</translation>
     </message>
@@ -1028,7 +1028,7 @@ Antes, eles são baixados para uma pasta temporária.</numerusform>
         <translation type="vanished">Você vai preparar %1 elementos%2. Continuar?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="521"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="567"/>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
@@ -1037,7 +1037,7 @@ Antes, eles são baixados para uma pasta temporária.</numerusform>
         <translation type="vanished">Ainda preparando arquivos para arrastar para fora. Aguardar ou cancelar?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="656"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="702"/>
         <source>Wait</source>
         <translation>Aguardar</translation>
     </message>
@@ -1638,14 +1638,14 @@ Sobrescrever?</translation>
         <translation type="vanished">A ação de abrir no terminal não é suportada nesta plataforma.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="432"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="488"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="437"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="493"/>
         <source>Up</source>
         <translation>Acima</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="433"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="489"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="438"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="494"/>
         <source>Home</source>
         <translation>Início</translation>
     </message>
@@ -1680,8 +1680,8 @@ Sobrescrever?</translation>
         <translation>Mover</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="455"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="522"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="460"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="527"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="514"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="547"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="553"/>
@@ -1696,33 +1696,33 @@ Sobrescrever?</translation>
         <translation>Excluir</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="517"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="522"/>
         <source>Copy to left panel</source>
         <translation>Copiar para o painel esquerdo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="520"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="525"/>
         <source>Move to left panel</source>
         <translation>Mover para o painel esquerdo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="459"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="526"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="464"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="531"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="767"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="581"/>
         <source>New folder</source>
         <translation>Nova pasta</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="220"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="225"/>
         <source>Connect to a server</source>
         <translation>Conectar a um servidor</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="240"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="639"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="663"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="686"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="245"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="644"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="668"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="691"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="192"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="209"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="721"/>
@@ -1730,7 +1730,7 @@ Sobrescrever?</translation>
         <translation>Este computador</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="278"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="283"/>
         <source>With this protocol the server does not show its files.
 Uploads go to the folder written above.
 To download a file you have to write its path.</source>
@@ -1739,78 +1739,78 @@ Os envios vão para a pasta escrita acima.
 Para baixar um arquivo, você precisa digitar o caminho dele.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="284"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="289"/>
         <source>Upload files…</source>
         <translation>Enviar arquivos…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="286"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="291"/>
         <source>Download a file…</source>
         <translation>Baixar um arquivo…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="319"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="367"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="324"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="372"/>
         <source>On this computer</source>
         <translation>Neste computador</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="319"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="369"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="324"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="374"/>
         <source>On the server</source>
         <translation>No servidor</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="319"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="372"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="324"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="377"/>
         <source>In the left panel</source>
         <translation>No painel esquerdo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="320"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="371"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="325"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="376"/>
         <source>In the right panel</source>
         <translation>No painel direito</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="354"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="359"/>
         <source>Connect to a server first</source>
         <translation>Primeiro, conecte-se a um servidor</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="358"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="363"/>
         <source>Upload the selection to the server (F5)</source>
         <translation>Enviar a seleção para o servidor (F5)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="359"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="364"/>
         <source>Select on the left what you want to upload</source>
         <translation>Selecione à esquerda o que deseja enviar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="361"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="366"/>
         <source>Download a file by its path</source>
         <translation>Baixar um arquivo pelo caminho</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="362"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="367"/>
         <source>Download the selection (F5)</source>
         <translation>Baixar a seleção (F5)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="363"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="542"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="368"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="547"/>
         <source>Select on the right what you want to download</source>
         <translation>Selecione à direita o que deseja baixar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="365"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="370"/>
         <source>This protocol cannot synchronize folders</source>
         <translation>Este protocolo não pode sincronizar pastas</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="435"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="491"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="440"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="496"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="71"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="270"/>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="466"/>
@@ -1818,8 +1818,8 @@ Para baixar um arquivo, você precisa digitar o caminho dele.</translation>
         <translation>Pesquisar arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="464"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="531"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="469"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="536"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="682"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="707"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="622"/>
@@ -1829,8 +1829,8 @@ Para baixar um arquivo, você precisa digitar o caminho dele.</translation>
         <translation>Renomear</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="462"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="529"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="467"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="534"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="780"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="604"/>
         <source>New file</source>
@@ -1841,7 +1841,7 @@ Para baixar um arquivo, você precisa digitar o caminho dele.</translation>
         <translation type="vanished">Abrir pasta direita</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="513"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="518"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="95"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="121"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="131"/>
@@ -1905,7 +1905,7 @@ What they already did is not undone, and the rest stays as it was.</source>
 O que já foi feito não é desfeito, e o restante fica como estava.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1098"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1101"/>
         <source>Restored the window layout</source>
         <translation>Layout da janela restaurado</translation>
     </message>
@@ -1934,64 +1934,64 @@ Os downloads exigem informar um caminho de arquivo remoto.</translation>
         <translation type="vanished">Painel local</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="181"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="186"/>
         <source>Local panel - left</source>
         <translation>Painel local - esquerdo</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="374"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="182"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="187"/>
         <source>Local panel - right</source>
         <translation>Painel local - direito</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1287"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1289"/>
         <source>The site could not be saved.
 %1</source>
         <translation>Não foi possível salvar o site.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1289"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1291"/>
         <source>The site was not saved</source>
         <translation>O site não foi salvo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1300"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1323"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1302"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1325"/>
         <source>The site was saved</source>
         <translation>O site foi salvo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1301"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1326"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1303"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1328"/>
         <source>That site was already saved as “%1”</source>
         <translation>Esse site já estava salvo como “%1”</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1315"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1317"/>
         <source>Passwords not saved</source>
         <translation>Senhas não salvas</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1316"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1318"/>
         <source>Could not save all the passwords of this site.
 %1</source>
         <translation>Não foi possível salvar todas as senhas deste site.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1322"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1324"/>
         <source>The site and its passwords were saved</source>
         <translation>O site e suas senhas foram salvos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1325"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1327"/>
         <source>The passwords of “%1” were updated</source>
         <translation>As senhas de “%1” foram atualizadas</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1362"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1364"/>
         <source>Remote panel</source>
         <translation>Painel remoto</translation>
     </message>
@@ -2192,13 +2192,13 @@ Continuar?</translation>
         <translation type="vanished">A pasta atual não existe.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="494"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="499"/>
         <source>Refresh</source>
         <translation>Atualizar</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="285"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="506"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="511"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="313"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="330"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="346"/>
@@ -2208,7 +2208,7 @@ Continuar?</translation>
         <translation>Download</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="510"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="515"/>
         <source>Upload…</source>
         <translation>Enviar…</translation>
     </message>
@@ -2217,22 +2217,22 @@ Continuar?</translation>
         <translation type="vanished">Selecione itens para baixar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="684"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="689"/>
         <source>%1 free</source>
         <translation>%1 livres</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="714"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="719"/>
         <source>Not connected</source>
         <translation>Sem conexão</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="721"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="726"/>
         <source>%1, not secure</source>
         <translation>%1, não seguro</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="723"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="728"/>
         <source>Connected %1</source>
         <translation>Conectado há %1</translation>
     </message>
@@ -2250,12 +2250,12 @@ Continuar?</translation>
         <translation>Não foi possível salvar o histórico e os favoritos: %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="446"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="451"/>
         <source>Open &amp;left folder</source>
         <translation>Abrir pasta &amp;esquerda</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="504"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="509"/>
         <source>Open &amp;right folder</source>
         <translation>Abrir pasta di&amp;reita</translation>
     </message>
@@ -2295,7 +2295,7 @@ Continuar?</translation>
         <translation>&amp;Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="632"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="637"/>
         <source>Saved sites</source>
         <translation>Sites salvos</translation>
     </message>
@@ -2309,7 +2309,7 @@ Continuar?</translation>
         <translation type="vanished">Histórico</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="571"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="576"/>
         <source>More actions</source>
         <translation>Mais ações</translation>
     </message>
@@ -2325,7 +2325,7 @@ Continuar?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="402"/>
-        <location filename="../ui/app/MainWindow.cpp" line="468"/>
+        <location filename="../ui/app/MainWindow.cpp" line="470"/>
         <source>&amp;About OpenSCP</source>
         <translation>&amp;Sobre o OpenSCP</translation>
     </message>
@@ -2335,37 +2335,37 @@ Continuar?</translation>
         <translation>&amp;Configurações…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="423"/>
+        <location filename="../ui/app/MainWindow.cpp" line="425"/>
         <source>&amp;Quit</source>
         <translation>Sa&amp;ir</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="429"/>
+        <location filename="../ui/app/MainWindow.cpp" line="431"/>
         <source>&amp;File</source>
         <translation>&amp;Arquivo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="450"/>
+        <location filename="../ui/app/MainWindow.cpp" line="452"/>
         <source>&amp;Help</source>
         <translation>Aj&amp;uda</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="475"/>
+        <location filename="../ui/app/MainWindow.cpp" line="477"/>
         <source>&amp;Report a bug</source>
         <translation>&amp;Informar um erro</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="573"/>
+        <location filename="../ui/app/MainWindow.cpp" line="575"/>
         <source>The server no longer answers, so OpenSCP disconnects.</source>
         <translation>O servidor não responde mais, então o OpenSCP se desconecta.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="680"/>
+        <location filename="../ui/app/MainWindow.cpp" line="682"/>
         <source>The folder could not be opened, but you are still connected. Use “Refresh” to try again.</source>
         <translation>Não foi possível abrir a pasta, mas a conexão continua aberta. Use “Atualizar” para tentar de novo.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="684"/>
+        <location filename="../ui/app/MainWindow.cpp" line="686"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="366"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="372"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="444"/>
@@ -2387,31 +2387,31 @@ Continuar?</translation>
         <translation>Servidor</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="685"/>
+        <location filename="../ui/app/MainWindow.cpp" line="687"/>
         <source>Could not open the folder on the server.
 %1</source>
         <translation>Não foi possível abrir a pasta no servidor.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="757"/>
+        <location filename="../ui/app/MainWindow.cpp" line="759"/>
         <source>The connection to the server was lost and could not be opened again.
 %1</source>
         <translation>A conexão com o servidor foi perdida e não pôde ser reaberta.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="801"/>
+        <location filename="../ui/app/MainWindow.cpp" line="803"/>
         <source>The transfers wait until you resume them</source>
         <translation>As transferências esperam até você retomá-las</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="900"/>
+        <location filename="../ui/app/MainWindow.cpp" line="903"/>
         <source>Passwords are saved without encryption</source>
         <translation>As senhas são salvas sem criptografia</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="906"/>
+        <location filename="../ui/app/MainWindow.cpp" line="909"/>
         <source>This system has no secure storage, so they go to a file that other programs can read.
 To stop, turn this off in Settings, Security:
 %1
@@ -2422,12 +2422,12 @@ Para evitar isso, desative isto em Configurações, Segurança:
 Se você definiu a variável OPENSCP_ENABLE_INSECURE_FALLBACK, remova-a também.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1056"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1059"/>
         <source>Still working</source>
         <translation>Ainda há trabalho em andamento</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1057"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1060"/>
         <source>OpenSCP is still copying, moving or deleting files on this computer.
 
 If you stop it, what is already done is not undone, and the rest stays as it was.</source>
@@ -2444,39 +2444,39 @@ If you stop them, what they already did is not undone, and the rest stays as it 
 Se você as interromper, o que já foi feito não é desfeito e o restante fica como estava.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1060"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1063"/>
         <source>Stop and quit</source>
         <translation>Interromper e sair</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1530"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1573"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1575"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1675"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1533"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1576"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1578"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1678"/>
         <source>Connect to a server to see its favorites</source>
         <translation>Conecte-se a um servidor para ver os favoritos dele</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1586"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1587"/>
-        <location filename="../ui/app/MainWindow.cpp" line="1595"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="424"/>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="480"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1589"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1590"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1598"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="429"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="485"/>
         <source>Add this folder to favorites</source>
         <translation>Adicionar esta pasta aos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1594"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1597"/>
         <source>Remove this folder from favorites</source>
         <translation>Remover esta pasta dos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1639"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1642"/>
         <source>Disconnect from this server before you open another one.</source>
         <translation>Desconecte-se deste servidor antes de abrir outro.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1681"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1684"/>
         <source>Connect to a server to open its recent folders.</source>
         <translation>Conecte-se a um servidor para abrir as pastas recentes dele.</translation>
     </message>
@@ -2489,7 +2489,7 @@ Se você as interromper, o que já foi feito não é desfeito e o restante fica 
         <translation type="vanished">Protocolo e tempo de conexão</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="802"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="807"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -2497,7 +2497,7 @@ Se você as interromper, o que já foi feito não é desfeito e o restante fica 
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="806"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="811"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selecionado</numerusform>
@@ -2574,7 +2574,7 @@ O que não terminou fica como estava.</translation>
         <translation type="vanished">Sincronizar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="364"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="369"/>
         <source>Compare and synchronize the current folders</source>
         <translation>Comparar e sincronizar as pastas atuais</translation>
     </message>
@@ -2636,7 +2636,7 @@ O que não terminou fica como estava.</translation>
         <translation type="vanished">Tempo decorrido da sessão de conexão atual</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="951"/>
+        <location filename="../ui/app/MainWindow.cpp" line="954"/>
         <source>Unknown</source>
         <translation>Desconhecido</translation>
     </message>
@@ -2801,14 +2801,14 @@ Deseja continuar?</translation>
         <translation type="vanished">Confirmação adicional requerida</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="666"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="668"/>
         <source>To confirm, type exactly %1</source>
         <translation>Para confirmar, digite exatamente %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="672"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="857"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1190"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="674"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="859"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1192"/>
         <source>Connection canceled</source>
         <translation>Conexão cancelada</translation>
     </message>
@@ -3414,12 +3414,12 @@ Continuar?</translation>
         <translation>Alterar permissões…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="450"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="455"/>
         <source>Copy to right panel</source>
         <translation>Copiar para o painel direito</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="453"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="458"/>
         <source>Move to right panel</source>
         <translation>Mover para o painel direito</translation>
     </message>
@@ -3599,13 +3599,13 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation type="vanished">Confiar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="762"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="764"/>
         <source>Connect without saving</source>
         <translation>Conectar sem salvar</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="765"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="874"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="767"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="876"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="43"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="33"/>
         <location filename="../ui/app/MainWindowSync.cpp" line="168"/>
@@ -3643,28 +3643,28 @@ Não foi possível salvar a impressão digital. Conexão permitida somente desta
         <translation type="vanished">Já há uma conexão em andamento</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="874"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="876"/>
         <source>Connecting…</source>
         <translation>Conectando…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="881"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="883"/>
         <source>Canceling connection…</source>
         <translation>Cancelando conexão…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="949"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="951"/>
         <source>Password required</source>
         <translation>Senha obrigatória</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="946"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="948"/>
         <source>Verification code required</source>
         <translation>Código de verificação obrigatório</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="306"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="850"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="852"/>
         <source>Proxy and jump host</source>
         <translation>Proxy e servidor intermediário</translation>
     </message>
@@ -3694,7 +3694,7 @@ Escolha apenas um.</translation>
         <translation>Desconectado. Algumas transferências ainda estão parando em segundo plano.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="644"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="646"/>
         <source>This connection is not encrypted.
 
 Anyone who can watch the network could read or change your password, your files and their names. Connect only on a network you trust.</source>
@@ -3703,7 +3703,7 @@ Anyone who can watch the network could read or change your password, your files 
 Qualquer pessoa que possa ver a rede poderia ler ou alterar sua senha, seus arquivos e os nomes deles. Conecte-se somente em uma rede de confiança.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="648"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="650"/>
         <source>The certificate of the server will not be checked.
 
 The connection is encrypted, but someone could pose as the server and read or change everything you send and receive.</source>
@@ -3712,7 +3712,7 @@ The connection is encrypted, but someone could pose as the server and read or ch
 A conexão é criptografada, mas alguém pode se passar pelo servidor e ler ou alterar tudo o que você envia e recebe.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="652"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="654"/>
         <source>The identity of the server will not be checked.
 
 Someone could pose as the server and read or change everything you send and receive.</source>
@@ -3721,80 +3721,80 @@ Someone could pose as the server and read or change everything you send and rece
 Alguém pode se passar por ele e ler ou alterar tudo o que você envia e recebe.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="657"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="659"/>
         <source>Security risk</source>
         <translation>Risco de segurança</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="665"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="667"/>
         <source>Confirm the risk</source>
         <translation>Confirme o risco</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="673"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="675"/>
         <source>OpenSCP did not connect, because %1 was not typed.</source>
         <translation>O OpenSCP não se conectou porque %1 não foi digitado.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="688"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="690"/>
         <source>This warning will not be shown again for this server until %1</source>
         <translation>Este aviso não aparecerá de novo para este servidor até %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="814"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="816"/>
         <source>Please wait: the transfers of the last connection are still stopping (%1 s)</source>
         <translation>Aguarde: as transferências da conexão anterior ainda estão parando (%1 s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="821"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="823"/>
         <source>OpenSCP is already connecting</source>
         <translation>O OpenSCP já está se conectando</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="826"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="828"/>
         <source>There is already a connection to a server</source>
         <translation>Já existe uma conexão com um servidor</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="833"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="835"/>
         <source>Not available with this protocol</source>
         <translation>Não disponível com este protocolo</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="839"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="841"/>
         <source>OpenSCP cannot use %1 yet.</source>
         <translation>O OpenSCP ainda não pode usar %1.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="843"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="845"/>
         <source>%1 cannot use an SSH jump host.</source>
         <translation>%1 não pode usar um servidor intermediário SSH.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="846"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="848"/>
         <source>%1 cannot use a proxy.</source>
         <translation>%1 não pode usar um proxy.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="851"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="853"/>
         <source>A proxy and an SSH jump host cannot be used at the same time.
 Edit the site and keep only one of them.</source>
         <translation>Não é possível usar um proxy e um servidor intermediário SSH ao mesmo tempo.
 Edite o site e mantenha apenas um.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="943"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="945"/>
         <source>Information required</source>
         <translation>Informação obrigatória</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1196"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1198"/>
         <source>Connection error</source>
         <translation>Erro de conexão</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="803"/>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1197"/>
+        <location filename="../ui/app/MainWindow.cpp" line="805"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1199"/>
         <source>Could not connect to the server.
 %1</source>
         <translation>Não foi possível conectar ao servidor.
@@ -3890,12 +3890,12 @@ Someone could pose as the server and read or modify everything you send and rece
 Alguém pode se passar pelo servidor e ler ou modificar tudo o que você envia e recebe.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="658"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="660"/>
         <source>Connect anyway</source>
         <translation>Conectar mesmo assim</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="761"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="763"/>
         <source>Trust and connect</source>
         <translation>Confiar e conectar</translation>
     </message>
@@ -3904,27 +3904,27 @@ Alguém pode se passar pelo servidor e ler ou modificar tudo o que você envia e
         <translation type="vanished">Aguarde: a limpeza de transferências anterior ainda está em execução (%1s)</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1193"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1195"/>
         <source>Could not connect to %1</source>
         <translation>Não foi possível conectar a %1</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1211"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1213"/>
         <source>Not secure: FTP is not encrypted</source>
         <translation>Não seguro: FTP não é criptografado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1214"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1216"/>
         <source>Not secure: HTTP is not encrypted</source>
         <translation>Não seguro: HTTP não é criptografado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1220"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1222"/>
         <source>Risk: the certificate is not checked</source>
         <translation>Risco: o certificado não é verificado</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1222"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1224"/>
         <source>Risk: the server is not checked</source>
         <translation>Risco: o servidor não é verificado</translation>
     </message>
@@ -3945,7 +3945,7 @@ Alguém pode se passar pelo servidor e ler ou modificar tudo o que você envia e
         <translation type="vanished">Credenciais atualizadas.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1413"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1415"/>
         <source>Connected to %1</source>
         <translation>Conectado a %1</translation>
     </message>
@@ -4104,8 +4104,8 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
 %2</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="572"/>
-        <location filename="../ui/app/MainWindow.cpp" line="756"/>
+        <location filename="../ui/app/MainWindow.cpp" line="574"/>
+        <location filename="../ui/app/MainWindow.cpp" line="758"/>
         <source>Connection lost</source>
         <translation>Conexão perdida</translation>
     </message>
@@ -4178,7 +4178,7 @@ O OpenSCP vai desconectar para evitar operações inconsistentes.
         <translation type="vanished">Já existe uma sessão remota ativa</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="838"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="840"/>
         <source>Protocol not available</source>
         <translation>Protocolo indisponível</translation>
     </message>
@@ -4250,7 +4250,7 @@ Destino: %2</numerusform>
         <translation type="vanished">A pasta remota não está disponível. A sessão permanece conectada; use Atualizar para tentar novamente.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="797"/>
+        <location filename="../ui/app/MainWindow.cpp" line="799"/>
         <source>Transfer queue</source>
         <translation>Fila de transferências</translation>
     </message>
@@ -4267,12 +4267,12 @@ Destino: %2</numerusform>
         <translation type="vanished">Conecte-se a um servidor remoto para usar os favoritos remotos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1555"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1558"/>
         <source>Added %1 to Favorites</source>
         <translation>%1 adicionado aos Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="1556"/>
+        <location filename="../ui/app/MainWindow.cpp" line="1559"/>
         <source>Removed %1 from Favorites</source>
         <translation>%1 removido dos Favoritos</translation>
     </message>
@@ -4363,7 +4363,7 @@ Continue at your own risk?</source>
 Continuar por sua conta e risco?</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="656"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="658"/>
         <source>Insecure connection</source>
         <translation>Conexão insegura</translation>
     </message>
@@ -4422,7 +4422,7 @@ Confiar nesta chave? As conexões seguintes recusarão qualquer outra chave.</tr
         <translation type="vanished">Risco: a chave de host SSH não é verificada</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowConnection.cpp" line="1286"/>
+        <location filename="../ui/app/MainWindowConnection.cpp" line="1288"/>
         <source>Site not saved</source>
         <translation>Site não salvo</translation>
     </message>
@@ -5871,48 +5871,48 @@ Você pode continuar usando a versão que tem.</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="102"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="106"/>
         <source>Passwords not saved</source>
         <translation>Senhas não salvas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="103"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="107"/>
         <source>Could not save all the passwords of this site.
 %1</source>
         <translation>Não foi possível salvar todas as senhas deste site.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="111"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="115"/>
         <source>Passwords not read</source>
         <translation>Senhas não lidas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="112"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="116"/>
         <source>Could not read all the saved passwords of this site.
 %1</source>
         <translation>Não foi possível ler todas as senhas salvas deste site.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="138"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="142"/>
         <source>Duplicate name</source>
         <translation>Nome duplicado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="139"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="143"/>
         <source>There is already a site named “%1”.
 Write another name.</source>
         <translation>Já existe um site chamado “%1”.
 Escreva outro nome.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="144"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="148"/>
         <source>Name missing</source>
         <translation>Falta o nome</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="145"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="149"/>
         <source>Write a name to save this connection.</source>
         <translation>Escreva um nome para salvar esta conexão.</translation>
     </message>
@@ -5948,8 +5948,8 @@ Escreva outro nome.</translation>
 <context>
     <name>RemoteModel</name>
     <message>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="97"/>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="100"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="101"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="104"/>
         <source>Folder</source>
         <translation>Pasta</translation>
     </message>
@@ -5958,22 +5958,22 @@ Escreva outro nome.</translation>
         <translation type="vanished">Tamanho: desconhecido (não informado pelo servidor)</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="102"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="106"/>
         <source>The server does not say its size</source>
         <translation>O servidor não informa o tamanho</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="104"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="108"/>
         <source>File</source>
         <translation>Arquivo</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="293"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="297"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="295"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="299"/>
         <source>Size</source>
         <translation>Tamanho</translation>
     </message>
@@ -5986,7 +5986,7 @@ Escreva outro nome.</translation>
         <translation type="vanished">Data</translation>
     </message>
     <message>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="299"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="303"/>
         <source>Permissions</source>
         <translation>Permissões</translation>
     </message>
@@ -5996,8 +5996,8 @@ Escreva outro nome.</translation>
         <translation>Carregando…</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindowLayout.cpp" line="81"/>
-        <location filename="../ui/logic/remote/RemoteModel.cpp" line="297"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="85"/>
+        <location filename="../ui/logic/remote/RemoteModel.cpp" line="301"/>
         <source>Modified</source>
         <translation>Modificado</translation>
     </message>
@@ -6241,17 +6241,17 @@ Escreva outro nome.</translation>
 <context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1620"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1612"/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1114"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1111"/>
         <source>General</source>
         <translation>Geral</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1217"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1214"/>
         <source>Shortcuts</source>
         <translation>Atalhos</translation>
     </message>
@@ -6260,42 +6260,42 @@ Escreva outro nome.</translation>
         <translation type="vanished">Selecione uma ação e pressione a nova combinação de teclas diretamente no campo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1116"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1113"/>
         <source>Language:</source>
         <translation>Idioma:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1076"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1073"/>
         <source>Set this path to %1</source>
         <translation>Definir este caminho como %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1071"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1068"/>
         <source>Reset</source>
         <translation>Restaurar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1117"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1114"/>
         <source>Spanish</source>
         <translation>Espanhol</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1118"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1115"/>
         <source>English</source>
         <translation>Inglês</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1122"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1119"/>
         <source>Open with:</source>
         <translation>Abrir com:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1124"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1121"/>
         <source>Double click</source>
         <translation>Duplo clique</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1124"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1121"/>
         <source>Single click</source>
         <translation>Clique único</translation>
     </message>
@@ -6304,23 +6304,23 @@ Escreva outro nome.</translation>
         <translation type="vanished">Ao abrir arquivos:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1128"/>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1245"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1125"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1242"/>
         <source>Always ask</source>
         <translation>Perguntar sempre</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1129"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1126"/>
         <source>Show folder</source>
         <translation>Mostrar pasta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1130"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1127"/>
         <source>Open file</source>
         <translation>Abrir arquivo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1141"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1138"/>
         <source>Show hidden files</source>
         <translation>Mostrar arquivos ocultos</translation>
     </message>
@@ -6337,22 +6337,22 @@ Escreva outro nome.</translation>
         <translation type="vanished">Abrir fila ao enfileirar transferências</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1224"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1221"/>
         <source>Transfers shortcut:</source>
         <translation>Atalho de Transferências:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1228"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1225"/>
         <source>History shortcut:</source>
         <translation>Atalho de Histórico:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1065"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1062"/>
         <source>Choose…</source>
         <translation>Escolher…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1151"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1148"/>
         <source>Download folder:</source>
         <translation>Pasta de downloads:</translation>
     </message>
@@ -6361,43 +6361,43 @@ Escreva outro nome.</translation>
         <translation type="vanished">Selecione a pasta de downloads</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1156"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1153"/>
         <source>Restore default sizes</source>
         <translation>Restaurar tamanhos padrão</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1168"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1165"/>
         <source>Window layout:</source>
         <translation>Layout da janela:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1172"/>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1193"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1169"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1190"/>
         <source>Restore layout</source>
         <translation>Restaurar layout</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1173"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1170"/>
         <source>Restore the main window layout and column sizes to their defaults?</source>
         <translation>Restaurar o layout da janela principal e os tamanhos das colunas para os padrões?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1194"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1191"/>
         <source>Default layout restored.</source>
         <translation>Layout padrão restaurado.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1195"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1192"/>
         <source>Default layout will be used the next time the app starts.</source>
         <translation>O layout padrão será usado na próxima vez que o aplicativo iniciar.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1201"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1198"/>
         <source>The icon changes only while OpenSCP is open. Folders and menus keep the standard one.</source>
         <translation>O ícone muda somente enquanto o OpenSCP está aberto. As pastas e os menus mantêm o padrão.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1234"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1231"/>
         <source>Transfers</source>
         <translation>Transferências</translation>
     </message>
@@ -6442,22 +6442,22 @@ Escreva outro nome.</translation>
         <translation type="vanished">Limpar fila automaticamente após:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1337"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1334"/>
         <source>Sites</source>
         <translation>Sites</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1343"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1340"/>
         <source>SFTP</source>
         <translation>SFTP</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1344"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1341"/>
         <source>SCP</source>
         <translation>SCP</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1345"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1342"/>
         <source>FTP</source>
         <translation>FTP</translation>
     </message>
@@ -6482,8 +6482,8 @@ Escreva outro nome.</translation>
         <translation type="vanished">Restaurar padrão</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1115"/>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1235"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1112"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1232"/>
         <source>Behavior</source>
         <translation>Comportamento</translation>
     </message>
@@ -6496,47 +6496,47 @@ Escreva outro nome.</translation>
         <translation type="vanished">Para os arquivos deste computador. Os servidores não têm Lixeira, portanto a exclusão neles é sempre permanente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1137"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1134"/>
         <source>Move to the Trash</source>
         <translation>Mover para a Lixeira</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1138"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1135"/>
         <source>Delete permanently</source>
         <translation>Excluir permanentemente</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1142"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1139"/>
         <source>Open the last used folders on startup</source>
         <translation>Abrir as últimas pastas usadas na inicialização</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1144"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1141"/>
         <source>Open the queue when transfers are added</source>
         <translation>Abrir a fila ao adicionar transferências</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1148"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1145"/>
         <source>In the panels of this computer. Otherwise they start in your home folder.</source>
         <translation>Nos painéis deste computador. Caso contrário, eles começam na sua pasta pessoal.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1150"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1147"/>
         <source>Files and window</source>
         <translation>Arquivos e janela</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1152"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1149"/>
         <source>Choose the download folder</source>
         <translation>Escolha a pasta de downloads</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1175"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1172"/>
         <source>Restore</source>
         <translation>Restaurar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1199"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1196"/>
         <source>Appearance</source>
         <translation>Aparência</translation>
     </message>
@@ -6545,99 +6545,99 @@ Escreva outro nome.</translation>
         <translation type="vanished">O ícone muda enquanto o OpenSCP está aberto; gerenciadores de arquivos e lançadores de aplicativos mantêm o instalado.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1204"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1201"/>
         <source>Application icon:</source>
         <translation>Ícone do aplicativo:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1208"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1205"/>
         <source>Standard</source>
         <translation>Padrão</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1209"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1206"/>
         <source>macOS, light</source>
         <translation>macOS, claro</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1211"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1208"/>
         <source>macOS, dark</source>
         <translation>macOS, escuro</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1219"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1216"/>
         <source>Keyboard shortcuts</source>
         <translation>Atalhos de teclado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1221"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1218"/>
         <source>Choose a field and press the new keys.</source>
         <translation>Escolha um campo e pressione as novas teclas.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1237"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1234"/>
         <source>When a file already exists:</source>
         <translation>Quando um arquivo já existir:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1241"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1238"/>
         <source>For transfers between this computer and a server. A move leaves in place the files that it skips.
 Uploads with SCP only cannot look first, so they replace the file.</source>
         <translation>Para as transferências entre este computador e um servidor. Ao mover, os arquivos ignorados permanecem onde estão.
 Com “Somente SCP”, os envios não podem verificar antes e, por isso, substituem o arquivo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1246"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1243"/>
         <source>Skip</source>
         <translation>Ignorar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1247"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1244"/>
         <source>Copy if newer</source>
         <translation>Copiar se for mais recente</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1248"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1245"/>
         <source>Keep both</source>
         <translation>Manter ambos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1251"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1248"/>
         <source>Replaces the file when the other one is newer, and skips it otherwise. OpenSCP asks when the server does not tell the date.</source>
         <translation>Substitui o arquivo se o outro for mais recente; caso contrário, ignora-o. O OpenSCP pergunta quando o servidor não informa a data.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1255"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1252"/>
         <source>Adds a number to the name of the new file.</source>
         <translation>Adiciona um número ao nome do novo arquivo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1258"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1255"/>
         <source>Leave out .DS_Store, Thumbs.db and desktop.ini when uploading folders</source>
         <translation>Deixar .DS_Store, Thumbs.db e desktop.ini fora do upload de pastas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1261"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1258"/>
         <source>Keep the computer awake while files are transferred</source>
         <translation>Manter o computador ativo enquanto os arquivos são transferidos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1263"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1260"/>
         <source>Call attention when the transfers finish</source>
         <translation>Avisar pelo ícone quando as transferências terminarem</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1266"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1263"/>
         <source>Finder and Explorer keep these files in the folders they show. Moving a folder takes them along.</source>
         <translation>O Finder e o Explorador guardam esses arquivos nas pastas que mostram. Mover uma pasta os leva junto.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1270"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1267"/>
         <source>The screen may still turn off, and you can still put the computer to sleep.</source>
         <translation>A tela ainda pode desligar, e você ainda pode suspender o computador.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1275"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1272"/>
         <source>While you use another application, the icon of OpenSCP stands out in the Dock or the taskbar.</source>
         <translation>Enquanto você usa outro aplicativo, o ícone do OpenSCP se destaca no Dock ou na barra de tarefas.</translation>
     </message>
@@ -6646,7 +6646,7 @@ Com “Somente SCP”, os envios não podem verificar antes e, por isso, substit
         <translation type="vanished">Concorrência e velocidade</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1284"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1281"/>
         <source> kB/s</source>
         <translation> kB/s</translation>
     </message>
@@ -6699,7 +6699,7 @@ Com “Somente SCP”, os envios não podem verificar antes e, por isso, substit
         <translation type="vanished">Os envios usam um arquivo remoto temporário e renomeação atômica via SFTP.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1468"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1460"/>
         <source> MB</source>
         <translation> MB</translation>
     </message>
@@ -6712,7 +6712,7 @@ On Linux, it is safer to install and use libsecret/Secret Service.</source>
 No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1604"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1596"/>
         <source>Enable anyway</source>
         <translation>Ativar mesmo assim</translation>
     </message>
@@ -6721,7 +6721,7 @@ No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
         <translation type="vanished">O SCP clássico grava diretamente no caminho remoto final. Um envio cancelado ou com falha pode deixar um arquivo de destino incompleto.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1361"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1353"/>
         <source>Security</source>
         <translation>Segurança</translation>
     </message>
@@ -6802,8 +6802,8 @@ No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
         <translation type="vanished">Permitir armazenamento alternativo não seguro de credenciais (não recomendado).</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1327"/>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1386"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1324"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1378"/>
         <source> min</source>
         <translation> min</translation>
     </message>
@@ -6816,22 +6816,22 @@ No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
         <translation type="vanished">TTL da exceção sem verificação:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1418"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1410"/>
         <source>Network</source>
         <translation>Rede</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1419"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1411"/>
         <source>Connection</source>
         <translation>Conexão</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1421"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1413"/>
         <source>Check the connection every:</source>
         <translation>Verificar a conexão a cada:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1422"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1414"/>
         <source> s</source>
         <translation> s</translation>
     </message>
@@ -6856,7 +6856,7 @@ No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
         <translation type="vanished">Limpar automaticamente a pasta temporária após um arraste bem-sucedido para fora do aplicativo (recomendado).</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1450"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1442"/>
         <source> days</source>
         <translation> dias</translation>
     </message>
@@ -6865,7 +6865,7 @@ No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
         <translation type="vanished">Retenção da limpeza na inicialização:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1457"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1449"/>
         <source> ms</source>
         <translation> ms</translation>
     </message>
@@ -6926,7 +6926,7 @@ No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
         <translation type="vanished">Limite do arraste recursivo de pastas para evitar estruturas muito profundas e ciclos.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1480"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1472"/>
         <source>Recommended: 32</source>
         <translation>Recomendado: 32</translation>
     </message>
@@ -6935,12 +6935,12 @@ No Linux, é mais seguro instalar e usar libsecret/Secret Service.</translation>
         <translation type="vanished">Profundidade máxima:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1508"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1500"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1509"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1501"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
@@ -6959,7 +6959,7 @@ No Linux, recomenda-se instalar e usar libsecret/Secret Service para maior segur
 Deseja ativar o armazenamento alternativo não seguro mesmo assim?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1693"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1685"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
@@ -6968,350 +6968,348 @@ Deseja ativar o armazenamento alternativo não seguro mesmo assim?</translation>
         <translation type="vanished">A mudança de idioma será aplicada após reiniciar.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1119"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1116"/>
         <source>French</source>
         <translation>Francês</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1120"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1117"/>
         <source>German</source>
         <translation>Alemão</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1121"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1118"/>
         <source>Portuguese</source>
         <translation>Português</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1126"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1123"/>
         <source>When opening a file:</source>
         <translation>Ao abrir um arquivo:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1132"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1129"/>
         <source>When deleting on this computer:</source>
         <translation>Ao excluir neste computador:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1135"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1132"/>
         <source>Servers have no Trash, so deleting there is always permanent.</source>
         <translation>Os servidores não têm Lixeira, portanto a exclusão neles é sempre permanente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1277"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1274"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1279"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1276"/>
         <source>Transfers at once:</source>
         <translation>Transferências simultâneas:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1281"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1278"/>
         <source>How many files are transferred at the same time.</source>
         <translation>Quantos arquivos são transferidos ao mesmo tempo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1283"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1280"/>
         <source>Speed limit:</source>
         <translation>Limite de velocidade:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1285"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1282"/>
         <source>For all the transfers together. 0 = no limit.</source>
         <translation>Para todas as transferências juntas. 0 = sem limite.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1292"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1289"/>
         <source>Maximum</source>
         <translation>Máxima</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1294"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1291"/>
         <source>Only the file</source>
         <translation>Somente o arquivo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1296"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1293"/>
         <source>None (faster)</source>
         <translation>Nenhuma (mais rápido)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1300"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1297"/>
         <source>Waits until each downloaded file and its folder are written to the disk. This protects best.</source>
         <translation>Espera até que cada arquivo baixado e sua pasta sejam gravados no disco. É a melhor proteção.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1305"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1302"/>
         <source>Waits until each downloaded file is written to the disk, but not its folder. After a power cut the file could be missing there.</source>
         <translation>Espera até que cada arquivo baixado seja gravado no disco, mas não sua pasta. Depois de uma queda de energia, o arquivo pode não aparecer nela.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1310"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1307"/>
         <source>Does not wait for the disk. Faster with many small files, but a power cut can lose the latest downloads.</source>
         <translation>Não espera pelo disco. É mais rápido com muitos arquivos pequenos, mas uma queda de energia pode causar a perda dos últimos downloads.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1313"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1310"/>
         <source>Power cut protection:</source>
         <translation>Proteção contra queda de energia:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1315"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1312"/>
         <source>Queue cleanup</source>
         <translation>Limpeza da fila</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1320"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1317"/>
         <source>Nothing</source>
         <translation>Nada</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1321"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1318"/>
         <source>Completed transfers</source>
         <translation>As concluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1322"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1319"/>
         <source>Failed or canceled transfers</source>
         <translation>As que falharam ou foram canceladas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1323"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1320"/>
         <source>All finished transfers</source>
         <translation>Todas as finalizadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1324"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1321"/>
         <source>Remove automatically:</source>
         <translation>Remover automaticamente:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1327"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1324"/>
         <source>After:</source>
         <translation>Depois de:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1338"/>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1364"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1335"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1356"/>
         <source>For new connections</source>
         <translation>Para as novas conexões</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1346"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1343"/>
         <source>FTPS</source>
         <translation>FTPS</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1348"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1345"/>
         <source>Protocol:</source>
         <translation>Protocolo:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1352"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1349"/>
         <source>SCP mode:</source>
         <translation>Modo SCP:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1353"/>
         <source>Saved sites</source>
-        <translation>Sites salvos</translation>
+        <translation type="vanished">Sites salvos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1357"/>
         <source>When deleting a site, also delete its saved passwords</source>
-        <translation>Ao excluir um site, excluir também suas senhas salvas</translation>
+        <translation type="vanished">Ao excluir um site, excluir também suas senhas salvas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1366"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1358"/>
         <source>Server identity:</source>
         <translation>Identidade do servidor:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1369"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1361"/>
         <source>Check the copies:</source>
         <translation>Verificar as cópias:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1372"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1364"/>
         <source>For new FTPS connections</source>
         <translation>Para as novas conexões FTPS</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1373"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1365"/>
         <source>Trusted certificates:</source>
         <translation>Certificados confiáveis:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1374"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1366"/>
         <source>Choose a file of CA certificates (PEM)</source>
         <translation>Escolha um arquivo de certificados de CA (PEM)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1377"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1369"/>
         <source>Those of the system</source>
         <translation>Os do sistema</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1380"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1372"/>
         <source>Check the server certificate (recommended)</source>
         <translation>Verificar o certificado do servidor (recomendado)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1382"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1374"/>
         <source>For all connections</source>
         <translation>Para todas as conexões</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1384"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1376"/>
         <source>Repeat risk warnings after:</source>
         <translation>Repetir os avisos de risco após:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1387"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1379"/>
         <source>If you go on after a warning, OpenSCP does not repeat it for that server during this time.</source>
         <translation>Se você continuar após um aviso, o OpenSCP não o repetirá para esse servidor durante esse tempo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1392"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1384"/>
         <source>Hide server names in known_hosts (recommended)</source>
         <translation>Ocultar os nomes dos servidores em known_hosts (recomendado)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1393"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1385"/>
         <source>Show key fingerprints in hexadecimal (AB:CD:EF…)</source>
         <translation>Mostrar as impressões digitais das chaves em hexadecimal (AB:CD:EF…)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1395"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1387"/>
         <source>They are saved as a hash, so that file does not tell which servers you use.</source>
         <translation>Eles são salvos como hash, para que esse arquivo não revele quais servidores você usa.</translation>
     </message>
     <message>
-        <location filename="../ui/app/MainWindow.cpp" line="910"/>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1403"/>
+        <location filename="../ui/app/MainWindow.cpp" line="913"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1395"/>
         <source>Save passwords without encryption if the system has no secure storage (not recommended)</source>
         <translation>Salvar as senhas sem criptografia se o sistema não tiver um armazenamento seguro (não recomendado)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1407"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1399"/>
         <source>Open in terminal</source>
         <translation>Abrir no terminal</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1411"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1403"/>
         <source>Always ask for the password instead of using keys</source>
         <translation>Sempre pedir a senha em vez de usar chaves</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1413"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1405"/>
         <source>Use SFTP if the server does not offer a terminal</source>
         <translation>Usar SFTP se o servidor não oferecer um terminal</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1423"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1415"/>
         <source>If the server no longer answers, OpenSCP disconnects.</source>
         <translation>Se o servidor não responder mais, o OpenSCP se desconecta.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1427"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1419"/>
         <source>Dragging files</source>
         <translation>Arrastar arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1429"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1421"/>
         <source>Temporary folder</source>
         <translation>Pasta temporária</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1431"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1423"/>
         <source>Files that you drag from a server to another application are downloaded here first.</source>
         <translation>Os arquivos que você arrasta de um servidor para outro aplicativo são baixados primeiro aqui.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1434"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1426"/>
         <source>Folder:</source>
         <translation>Pasta:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1435"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1427"/>
         <source>Choose the temporary folder</source>
         <translation>Escolha a pasta temporária</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1437"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1429"/>
         <source>Restore the default temporary folder</source>
         <translation>Restaurar a pasta temporária padrão</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1447"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1439"/>
         <source>Delete the downloaded copies after dragging (recommended)</source>
         <translation>Excluir as cópias baixadas depois de arrastar (recomendado)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1449"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1441"/>
         <source>Keep leftovers for:</source>
         <translation>Manter os restos por:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1451"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1443"/>
         <source>Copies left by an interrupted drag are deleted at startup after this time.</source>
         <translation>As cópias deixadas por um arraste interrompido são excluídas na inicialização após esse tempo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1454"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1446"/>
         <source>When dragging many files</source>
         <translation>Ao arrastar muitos arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1456"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1448"/>
         <source>Offer to cancel after:</source>
         <translation>Oferecer cancelar após:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1458"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1450"/>
         <source>How long preparing the files can take before OpenSCP asks whether to keep waiting.</source>
         <translation>Quanto a preparação dos arquivos pode demorar antes que o OpenSCP pergunte se você quer continuar esperando.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1461"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1453"/>
         <source>Ask above this count:</source>
         <translation>Confirmar por quantidade:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1464"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1456"/>
         <source>OpenSCP asks first when there are more files and folders than this.</source>
         <translation>O OpenSCP pergunta antes se houver mais arquivos e pastas do que isso.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1467"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1459"/>
         <source>Ask above this size:</source>
         <translation>Confirmar por tamanho:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1469"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1461"/>
         <source>OpenSCP asks first when the files add up to more than this.</source>
         <translation>O OpenSCP pergunta antes se os arquivos somarem mais do que isso.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1475"/>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1484"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1467"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1476"/>
         <source>Levels of subfolders:</source>
         <translation>Níveis de subpastas:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1479"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1471"/>
         <source>What is deeper than this is left out.</source>
         <translation>O que estiver mais fundo fica de fora.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1599"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1591"/>
         <source>Save without encryption</source>
         <translation>Salvar sem criptografia</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1600"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1592"/>
         <source>Your passwords will be saved on the disk without encryption.
 
 On Linux it is safer to use an OpenSCP built with libsecret, which keeps them in the keyring of the system.</source>
@@ -7320,7 +7318,7 @@ On Linux it is safer to use an OpenSCP built with libsecret, which keeps them in
 No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda no chaveiro do sistema.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1694"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1686"/>
         <source>The new language is used the next time you open OpenSCP.</source>
         <translation>O novo idioma será usado na próxima vez que você abrir o OpenSCP.</translation>
     </message>
@@ -7329,7 +7327,7 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
         <translation type="vanished"> KB/s</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1347"/>
+        <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1344"/>
         <source>WebDAV</source>
         <translation>WebDAV</translation>
     </message>
@@ -7410,7 +7408,7 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
         <translation type="vanished">Gerenciador de sites</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="215"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="219"/>
         <source>No saved sites</source>
         <translation>Nenhum site salvo</translation>
     </message>
@@ -7423,89 +7421,89 @@ No Linux, é mais seguro usar um OpenSCP compilado com libsecret, que as guarda 
         <translation type="vanished">Adicionar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="249"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="253"/>
         <source>Add</source>
         <translation>Adicionar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="252"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="256"/>
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="258"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="557"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="262"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="553"/>
         <source>Delete</source>
         <translation>Excluir</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="261"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="265"/>
         <source>Connect</source>
         <translation>Conectar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="266"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="270"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="314"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="325"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="318"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="329"/>
         <source>Sites not saved</source>
         <translation>Sites não salvos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="240"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="388"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="390"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="244"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="392"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="394"/>
         <source>Add site</source>
         <translation>Adicionar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="165"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="169"/>
         <source>Saved sites</source>
         <translation>Sites salvos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="172"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="176"/>
         <source>Search by name, server, user or protocol…</source>
         <translation>Pesquisar por nome, servidor, usuário ou protocolo…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="227"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="231"/>
         <source>Save the details of a server here, so you do not have to write them every time.</source>
         <translation>Salve aqui os dados de um servidor para não precisar digitá-los toda vez.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="315"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="326"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="319"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="330"/>
         <source>The change could not be saved.
 %1</source>
         <translation>Não foi possível salvar a alteração.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="441"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="445"/>
         <source>Edit site</source>
         <translation>Editar site</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="443"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="447"/>
         <source>Save</source>
         <translation>Salvar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="530"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="534"/>
         <source>Copy passwords</source>
         <translation>Copiar senhas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="531"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="535"/>
         <source>Copy the saved passwords of “%1” to the duplicate too?</source>
         <translation>Copiar também para a duplicata as senhas salvas de “%1”?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="552"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="550"/>
         <source>Delete the site “%1” and its saved passwords?
 
 This cannot be undone.</source>
@@ -7514,34 +7512,33 @@ This cannot be undone.</source>
 Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="555"/>
         <source>Delete the site “%1”?
 
 This cannot be undone.</source>
-        <translation>Excluir o site “%1”?
+        <translation type="vanished">Excluir o site “%1”?
 
 Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="576"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="578"/>
         <source>Passwords not deleted</source>
         <translation>Senhas não excluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="577"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="579"/>
         <source>Could not delete all the saved passwords of this site.
 %1</source>
         <translation>Não foi possível excluir todas as senhas salvas deste site.
 %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="617"/>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="628"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="631"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="642"/>
         <source>Remove the key of the server</source>
         <translation>Remover a chave do servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="618"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="632"/>
         <source>Also remove the saved key of %1?
 
 It is in %2. Other programs that use this file, such as ssh, will not recognize the server until its key is accepted again.</source>
@@ -7550,7 +7547,7 @@ It is in %2. Other programs that use this file, such as ssh, will not recognize 
 Ela está em %2. Outros programas que usam este arquivo, como o ssh, não reconhecerão o servidor até que sua chave seja aceita novamente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="629"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="643"/>
         <source>Could not remove the key of the server.
 %1
 %2</source>
@@ -7563,12 +7560,12 @@ Ela está em %2. Outros programas que usam este arquivo, como o ssh, não reconh
         <translation type="vanished">Copiar também para a duplicata as credenciais salvas de «%1»?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="533"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="537"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="533"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="537"/>
         <source>Do not copy</source>
         <translation>Não copiar</translation>
     </message>
@@ -7589,7 +7586,7 @@ This cannot be undone.</source>
 Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="556"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="549"/>
         <source>Delete site</source>
         <translation>Excluir site</translation>
     </message>
@@ -7616,12 +7613,12 @@ Other programs that use this file, such as ssh, will not recognize the server un
 Outros programas que usam este arquivo, como o ssh, não reconhecerão o servidor até que sua chave seja aceita novamente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="622"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="636"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="622"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="636"/>
         <source>Keep</source>
         <translation>Manter</translation>
     </message>
@@ -7636,27 +7633,27 @@ Outros programas que usam este arquivo, como o ssh, não reconhecerão o servido
         <translation type="vanished">Pesquisar por nome, protocolo, host ou usuário…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="173"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="177"/>
         <source>Search saved sites</source>
         <translation>Pesquisar sites salvos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="255"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="259"/>
         <source>Duplicate</source>
         <translation>Duplicar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="507"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="511"/>
         <source>Unnamed site</source>
         <translation>Site sem nome</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="509"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="513"/>
         <source>%1 copy</source>
         <translation>Cópia de %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="515"/>
+        <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="519"/>
         <source>%1 copy %2</source>
         <translation>Cópia %2 de %1</translation>
     </message>
@@ -7885,96 +7882,96 @@ Copiar suas credenciais salvas para a duplicata?</translation>
         <translation type="vanished">Remoto → Local</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="326"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="327"/>
         <source>Copy direction</source>
         <translation>Direção da cópia</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="185"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="334"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="186"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="335"/>
         <source>Source</source>
         <translation>Origem</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="63"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="64"/>
         <source>Skip</source>
         <translation>Ignorar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="111"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="112"/>
         <source>uncertain data</source>
         <translation>dados incertos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="114"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="115"/>
         <source>contents compared</source>
         <translation>conteúdo comparado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="187"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="335"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="188"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="336"/>
         <source>Destination</source>
         <translation>Destino</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="206"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="207"/>
         <source>Path</source>
         <translation>Caminho</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="208"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="209"/>
         <source>In the source</source>
         <translation>Na origem</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="210"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="211"/>
         <source>In the destination</source>
         <translation>No destino</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="314"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="315"/>
         <source>Compare and synchronize folders</source>
         <translation>Comparar e sincronizar pastas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="319"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="320"/>
         <source>Folders</source>
         <translation>Pastas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="322"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="323"/>
         <source>This computer → Server</source>
         <translation>Este computador → Servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="324"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="325"/>
         <source>Server → This computer</source>
         <translation>Servidor → Este computador</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="338"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="339"/>
         <source>Filters</source>
         <translation>Filtros</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="345"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="351"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="346"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="352"/>
         <source>Saved filter</source>
         <translation>Filtro salvo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="346"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="347"/>
         <source>Save filter…</source>
         <translation>Salvar filtro…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="347"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="847"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="348"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="849"/>
         <source>Delete filter</source>
         <translation>Excluir filtro</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="356"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="357"/>
         <source>The name of a folder covers everything in it.
 * stands for any text in a name, ? for one character, and ** also for the folders in between: photos/**/*.jpg
 Upper and lower case are different.</source>
@@ -7983,70 +7980,70 @@ Upper and lower case are different.</source>
 Maiúsculas e minúsculas são diferentes.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="361"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="362"/>
         <source>Everything, or for example: *.jpg; photos</source>
         <translation>Tudo, ou por exemplo: *.jpg; fotos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="363"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="364"/>
         <source>Only what matches is compared. Separate several patterns with semicolons.</source>
         <translation>Só é comparado o que corresponde. Separe vários padrões com ponto e vírgula.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="371"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="372"/>
         <source>Nothing, or for example: *.tmp; backups</source>
         <translation>Nada, ou por exemplo: *.tmp; backups</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="373"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="374"/>
         <source>What matches is left out. Write one pattern per line, or separate them with semicolons.</source>
         <translation>O que corresponde fica de fora. Escreva um padrão por linha, ou separe-os com ponto e vírgula.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="383"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="384"/>
         <source>Delete what the source does not have</source>
         <translation>Excluir o que não estiver na origem</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="385"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="386"/>
         <source>If this is off, what is only in the destination stays there.</source>
         <translation>Se estiver desativado, o que está somente no destino continua lá.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="389"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="390"/>
         <source>Deleting is permanent, so OpenSCP asks first.</source>
         <translation>A exclusão é permanente, por isso o OpenSCP pergunta antes.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="426"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="563"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="427"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="565"/>
         <source>Compare the contents…</source>
         <translation>Comparar o conteúdo…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="429"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="430"/>
         <source>Compares files by their contents (SHA-256), not only by size and date.
 Select some rows to compare only those.</source>
         <translation>Compara os arquivos pelo conteúdo (SHA-256), não só por tamanho e data.
 Selecione algumas linhas para comparar somente essas.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="562"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="564"/>
         <source>Comparing the contents…</source>
         <translation>Comparando o conteúdo…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="677"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="679"/>
         <source>(current folder of this computer)</source>
         <translation>(pasta atual deste computador)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="680"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="682"/>
         <source>(current folder of the server)</source>
         <translation>(pasta atual do servidor)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="733"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="735"/>
         <source>%n files to copy</source>
         <translation>
             <numerusform>%n arquivo a copiar</numerusform>
@@ -8054,12 +8051,12 @@ Selecione algumas linhas para comparar somente essas.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="737"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="739"/>
         <source>more than %1</source>
         <translation>mais de %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="740"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="742"/>
         <source>%n folders to create</source>
         <translation>
             <numerusform>%n pasta a criar</numerusform>
@@ -8067,7 +8064,7 @@ Selecione algumas linhas para comparar somente essas.</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="742"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="744"/>
         <source>%n items to delete</source>
         <translation>
             <numerusform>%n item a excluir</numerusform>
@@ -8075,7 +8072,7 @@ Selecione algumas linhas para comparar somente essas.</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="748"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="750"/>
         <source>%n skipped</source>
         <translation>
             <numerusform>%n ignorado</numerusform>
@@ -8083,32 +8080,32 @@ Selecione algumas linhas para comparar somente essas.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="777"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="779"/>
         <source>None</source>
         <translation>Nenhum</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="802"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="804"/>
         <source>Save filter</source>
         <translation>Salvar filtro</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="802"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="804"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="848"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="850"/>
         <source>Delete the filter “%1”?</source>
         <translation>Excluir o filtro “%1”?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="947"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="949"/>
         <source>Select at least one change in the “Action” column.</source>
         <translation>Marque pelo menos uma alteração na coluna “Ação”.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="953"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="955"/>
         <source>Delete at the destination</source>
         <translation>Excluir no destino</translation>
     </message>
@@ -8133,7 +8130,7 @@ Selecione algumas linhas para comparar somente essas.</translation>
         <translation type="vanished">Padrões glob separados por ponto e vírgula. *, ? e ** são aceitos.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="366"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="367"/>
         <source>Include</source>
         <translation>Incluir</translation>
     </message>
@@ -8146,12 +8143,12 @@ Selecione algumas linhas para comparar somente essas.</translation>
         <translation type="vanished">Arquivos, pastas e descendentes correspondentes são omitidos.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="376"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="377"/>
         <source>Exclude</source>
         <translation>Excluir</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="381"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="382"/>
         <source>Include hidden files</source>
         <translation>Incluir arquivos ocultos</translation>
     </message>
@@ -8172,12 +8169,12 @@ Selecione algumas linhas para comparar somente essas.</translation>
         <translation type="vanished">Exclui os itens que existem somente no destino, após a sua confirmação.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="424"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="425"/>
         <source>Select all changes</source>
         <translation>Marcar todas as alterações</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="425"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="426"/>
         <source>Select none</source>
         <translation>Desmarcar todas</translation>
     </message>
@@ -8190,7 +8187,7 @@ Selecione algumas linhas para comparar somente essas.</translation>
         <translation type="vanished">Calcular somas de verificação sob demanda para os arquivos selecionados.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="469"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="471"/>
         <source>Synchronize</source>
         <translation>Sincronizar</translation>
     </message>
@@ -8199,7 +8196,7 @@ Selecione algumas linhas para comparar somente essas.</translation>
         <translation type="vanished">Calculando somas de verificação…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="658"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="660"/>
         <source>Comparing folders…</source>
         <translation>Comparando pastas…</translation>
     </message>
@@ -8230,7 +8227,7 @@ Selecione algumas linhas para comparar somente essas.</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="746"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="748"/>
         <source>%n conflicts</source>
         <translation>
             <numerusform>%n conflito</numerusform>
@@ -8245,7 +8242,7 @@ Selecione algumas linhas para comparar somente essas.</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="954"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="956"/>
         <source>Permanently delete %n items at the destination?
 
 They do not exist in the source. The preview shows which ones they are.</source>
@@ -8259,7 +8256,7 @@ Eles não existem na origem. A visualização mostra quais são.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="957"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="959"/>
         <source>Delete and synchronize</source>
         <translation>Excluir e sincronizar</translation>
     </message>
@@ -8295,13 +8292,13 @@ Eles não existem na origem. A visualização mostra quais são.</numerusform>
         <translation type="vanished">Excluir a predefinição “%1”?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="849"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="851"/>
         <source>Delete</source>
         <translation>Excluir</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="744"/>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="946"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="746"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="948"/>
         <source>Nothing to synchronize</source>
         <translation>Nada para sincronizar</translation>
     </message>
@@ -8322,32 +8319,32 @@ Eles não existem na origem. A visualização mostra quais são.</numerusform>
         <translation type="vanished">Executar espelhamento</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="51"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="52"/>
         <source>Keep</source>
         <translation>Manter</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="53"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="54"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="55"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="56"/>
         <source>Create folder</source>
         <translation>Criar pasta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="57"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="58"/>
         <source>Delete file</source>
         <translation>Excluir arquivo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="59"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="60"/>
         <source>Delete folder</source>
         <translation>Excluir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="61"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="62"/>
         <source>Conflict</source>
         <translation>Conflito</translation>
     </message>
@@ -8356,32 +8353,32 @@ Eles não existem na origem. A visualização mostra quais são.</numerusform>
         <translation type="vanished">Desconhecido</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="71"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="72"/>
         <source>File</source>
         <translation>Arquivo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="73"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="74"/>
         <source>Folder</source>
         <translation>Pasta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="75"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="76"/>
         <source>Symbolic link</source>
         <translation>Link simbólico</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="77"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="78"/>
         <source>Other</source>
         <translation>Outro</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="100"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="101"/>
         <source>unknown size</source>
         <translation>tamanho desconhecido</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="107"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="108"/>
         <source>unknown date</source>
         <translation>data desconhecida</translation>
     </message>
@@ -8498,12 +8495,12 @@ Eles não existem na origem. A visualização mostra quais são.</numerusform>
         <translation type="vanished">Metadados do destino</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="213"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="214"/>
         <source>Action</source>
         <translation>Ação</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="215"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="216"/>
         <source>Reason</source>
         <translation>Motivo</translation>
     </message>
@@ -9040,7 +9037,7 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
     </message>
     <message>
         <location filename="../ui/logic/transfers/TransferPresentation.cpp" line="37"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="300"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="301"/>
         <source>Error</source>
         <translation>Erro</translation>
     </message>
@@ -9050,166 +9047,166 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="292"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="293"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="294"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="295"/>
         <source>Source</source>
         <translation>Origem</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="296"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="297"/>
         <source>Destination</source>
         <translation>Destino</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="282"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="283"/>
         <source>Status</source>
         <translation>Estado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="284"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="285"/>
         <source>Progress</source>
         <translation>Progresso</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="290"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="291"/>
         <source>Time left</source>
         <translation>Restante</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="298"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="299"/>
         <source>Attempts</source>
         <translation>Tentativas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="390"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="391"/>
         <source>Upload</source>
         <translation>Upload</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="392"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="393"/>
         <source>Download</source>
         <translation>Download</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="394"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="395"/>
         <source>Create folder on this computer</source>
         <translation>Criar pasta neste computador</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="397"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="398"/>
         <source>Create folder on the server</source>
         <translation>Criar pasta no servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="399"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="400"/>
         <source>Delete file on this computer</source>
         <translation>Excluir arquivo deste computador</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="401"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="402"/>
         <source>Delete folder on this computer</source>
         <translation>Excluir pasta deste computador</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="404"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="405"/>
         <source>Delete file on the server</source>
         <translation>Excluir arquivo do servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="406"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="407"/>
         <source>Delete folder on the server</source>
         <translation>Excluir pasta do servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="790"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="792"/>
         <source>Transfer queue</source>
         <translation>Fila de transferências</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="953"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1581"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="951"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1579"/>
         <source>At once: %1</source>
         <translation>Simultâneas: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="956"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1587"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="954"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1585"/>
         <source>No speed limit</source>
         <translation>Sem limite de velocidade</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="976"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1013"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="974"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1011"/>
         <source>Pause</source>
         <translation>Pausar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="977"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1014"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="975"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1012"/>
         <source>Resume</source>
         <translation>Retomar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1015"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1013"/>
         <source>Retry</source>
         <translation>Tentar novamente</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1018"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1016"/>
         <source>Remove completed</source>
         <translation>Remover as concluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1019"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1017"/>
         <source>Remove failed or canceled</source>
         <translation>Remover as que falharam ou foram canceladas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1028"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1026"/>
         <source>Resume the queue and the paused transfers</source>
         <translation>Retomar a fila e as transferências pausadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1030"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1028"/>
         <source>Retry the transfers that failed or were canceled</source>
         <translation>Tentar novamente as transferências que falharam ou foram canceladas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1033"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1031"/>
         <source>Speed limit and queue cleanup</source>
         <translation>Limite de velocidade e limpeza da fila</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1035"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1033"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1126"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1124"/>
         <source>Speed limit</source>
         <translation>Limite de velocidade</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1127"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1125"/>
         <source>Apply limit</source>
         <translation>Aplicar limite</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1692"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1690"/>
         <source>Remove finished</source>
         <translation>Remover as finalizadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1693"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1691"/>
         <source>Remove selected</source>
         <translation>Remover seleção</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1695"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1693"/>
         <source>Remove selected and delete incomplete files</source>
         <translation>Remover seleção e excluir arquivos incompletos</translation>
     </message>
@@ -9227,17 +9224,17 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation>(sem nome)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="280"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="281"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="286"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="287"/>
         <source>Transferred</source>
         <translation>Transferido</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="288"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="289"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
@@ -9246,7 +9243,7 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">ETA</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="802"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="804"/>
         <source>Show:</source>
         <translation>Mostrar:</translation>
     </message>
@@ -9255,7 +9252,7 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">Todos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="814"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="816"/>
         <source>Show all transfers</source>
         <translation>Mostrar todas as transferências</translation>
     </message>
@@ -9264,7 +9261,7 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">Ativas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="816"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="818"/>
         <source>Show active transfers</source>
         <translation>Mostrar as transferências ativas</translation>
     </message>
@@ -9273,52 +9270,52 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">Erros</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="818"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="820"/>
         <source>Show transfers with errors or warnings</source>
         <translation>Mostrar transferências com erros ou avisos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="820"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="822"/>
         <source>Show completed transfers</source>
         <translation>Mostrar as transferências concluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="822"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="824"/>
         <source>Show canceled transfers</source>
         <translation>Mostrar as transferências canceladas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="846"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="848"/>
         <source>Transfers</source>
         <translation>Transferências</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="848"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="850"/>
         <source>Transfer queue. Select one or more rows to manage them.</source>
         <translation>Fila de transferências. Selecione uma ou mais linhas para gerenciá-las.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="970"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="968"/>
         <source>Selected transfers</source>
         <translation>Transferências selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="975"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="973"/>
         <source>Selected:</source>
         <translation>Selecionadas:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="978"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="976"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="979"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="977"/>
         <source>Limit…</source>
         <translation>Limitar…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="939"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="937"/>
         <source>Transfer summary</source>
         <translation>Resumo das transferências</translation>
     </message>
@@ -9331,12 +9328,12 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">Ativas: 0</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="950"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="948"/>
         <source>Running: 0</source>
         <translation>Em andamento: 0</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="952"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="950"/>
         <source>Paused: 0</source>
         <translation>Pausadas: 0</translation>
     </message>
@@ -9361,8 +9358,8 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">Limite global: sem limite</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1002"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1009"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1000"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1007"/>
         <source>Transfer queue actions</source>
         <translation>Ações da fila de transferências</translation>
     </message>
@@ -9375,7 +9372,7 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">Limpar</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1021"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1019"/>
         <source>Options…</source>
         <translation>Opções…</translation>
     </message>
@@ -9392,7 +9389,7 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         <translation type="vanished">Configurar limites de velocidade e limpeza automática</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1107"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1105"/>
         <source>Queue options</source>
         <translation>Opções da fila</translation>
     </message>
@@ -9416,39 +9413,39 @@ Se você fechar o OpenSCP antes que terminem, elas não estarão lá quando abri
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1526"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1524"/>
         <source>No transfers in the queue
 Transfers will appear here when they start.</source>
         <translation>Não há transferências na fila
 As transferências aparecerão aqui quando forem iniciadas.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1528"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1526"/>
         <source>No transfers match this filter</source>
         <translation>Nenhuma transferência corresponde a este filtro</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1586"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1584"/>
         <source>Speed limit: %1</source>
         <translation>Limite de velocidade: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1682"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1680"/>
         <source>Pause selected</source>
         <translation>Pausar seleção</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1683"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1681"/>
         <source>Resume selected</source>
         <translation>Retomar seleção</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1685"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1683"/>
         <source>Cancel selected</source>
         <translation>Cancelar seleção</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1016"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1014"/>
         <source>Cancel all</source>
         <translation>Cancelar tudo</translation>
     </message>
@@ -9461,7 +9458,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Limpar falhas/canceladas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1026"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1024"/>
         <source>Pause all queued and running transfers</source>
         <translation>Pausar todas as transferências na fila e em andamento</translation>
     </message>
@@ -9470,22 +9467,22 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Retomar a fila pausada e as tarefas pausadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="982"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="980"/>
         <source>Pause the selected transfers</source>
         <translation>Pausar transferências selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="983"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="981"/>
         <source>Resume the selected transfers</source>
         <translation>Retomar transferências selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="984"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="982"/>
         <source>Cancel the selected transfers</source>
         <translation>Cancelar transferências selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1032"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1030"/>
         <source>Cancel all queued, running, and paused transfers</source>
         <translation>Cancelar todas as transferências na fila, em andamento e pausadas</translation>
     </message>
@@ -9494,12 +9491,12 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Tentar novamente transferências com status Erro ou Cancelado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1037"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1035"/>
         <source>Close the transfer queue</source>
         <translation>Fechar a fila de transferências</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1684"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1682"/>
         <source>Limit selected</source>
         <translation>Limitar seleção</translation>
     </message>
@@ -9516,7 +9513,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Todas concluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1156"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1154"/>
         <source> min</source>
         <translation> min</translation>
     </message>
@@ -9529,7 +9526,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Aplicar o limite global de velocidade à fila de transferências</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="986"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="984"/>
         <source>Set a speed limit for the selected transfers</source>
         <translation>Definir um limite de velocidade para as transferências selecionadas</translation>
     </message>
@@ -9542,8 +9539,8 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Atraso da limpeza automática</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1448"/>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1688"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1446"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1686"/>
         <source>Show folder</source>
         <translation>Mostrar pasta</translation>
     </message>
@@ -9556,12 +9553,12 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Ativas: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1577"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1575"/>
         <source>Running: %1</source>
         <translation>Em andamento: %1</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1579"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1577"/>
         <source>Paused: %1</source>
         <translation>Pausadas: %1</translation>
     </message>
@@ -9582,17 +9579,17 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Limite global: %1 KB/s</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1686"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1684"/>
         <source>Retry selected</source>
         <translation>Tentar novamente seleção</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1689"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1687"/>
         <source>Copy source path</source>
         <translation>Copiar caminho de origem</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1690"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1688"/>
         <source>Copy destination path</source>
         <translation>Copiar caminho de destino</translation>
     </message>
@@ -9645,67 +9642,67 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Excluir pasta remota</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1007"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1005"/>
         <source>Queue</source>
         <translation>Fila</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1125"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1123"/>
         <source> kB/s</source>
         <translation> kB/s</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1130"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1128"/>
         <source>Apply this limit to all the transfers together</source>
         <translation>Aplicar este limite a todas as transferências juntas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1133"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1131"/>
         <source>Speed limit:</source>
         <translation>Limite de velocidade:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1138"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1136"/>
         <source>Nothing</source>
         <translation>Nada</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1141"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1139"/>
         <source>Completed transfers</source>
         <translation>As concluídas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1144"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1142"/>
         <source>Failed or canceled transfers</source>
         <translation>As que falharam ou foram canceladas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1147"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1145"/>
         <source>All finished transfers</source>
         <translation>Todas as finalizadas</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1149"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1147"/>
         <source>Remove automatically</source>
         <translation>Remover automaticamente</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1150"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1148"/>
         <source>Remove automatically:</source>
         <translation>Remover automaticamente:</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1157"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1155"/>
         <source>Remove after</source>
         <translation>Remover depois de</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1158"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1156"/>
         <source>After:</source>
         <translation>Depois de:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1387"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1385"/>
         <source>Limit for %n transfers</source>
         <translation>
             <numerusform>Limite para %n transferência</numerusform>
@@ -9713,32 +9710,32 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1388"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1386"/>
         <source>kB/s (0 = no limit)</source>
         <translation>kB/s (0 = sem limite)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1566"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1564"/>
         <source>All (%1)</source>
         <translation>Todas (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1568"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1566"/>
         <source>Active (%1)</source>
         <translation>Ativas (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1571"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1569"/>
         <source>Errors (%1)</source>
         <translation>Erros (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1573"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1571"/>
         <source>Completed (%1)</source>
         <translation>Concluídas (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1575"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1573"/>
         <source>Canceled (%1)</source>
         <translation>Canceladas (%1)</translation>
     </message>
@@ -9885,38 +9882,38 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
 <context>
     <name>openscpui::FavoritesDialog</name>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="143"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="147"/>
         <source>Favorites</source>
         <translation>Favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="146"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="150"/>
         <source>This computer</source>
         <translation>Este computador</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="147"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="151"/>
         <source>Server</source>
         <translation>Servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="148"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="195"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="152"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="199"/>
         <source>Remove all</source>
         <translation>Remover todos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="158"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="162"/>
         <source>No favorites yet. Add one with the star of the path bar.</source>
         <translation>Ainda não há favoritos. Adicione um com a estrela da barra do caminho.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="165"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="169"/>
         <source>Connect to a server to see its favorites</source>
         <translation>Conecte-se a um servidor para ver os favoritos dele</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="194"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="198"/>
         <source>Remove all the favorites in this list?</source>
         <translation>Remover todos os favoritos desta lista?</translation>
     </message>
@@ -9929,7 +9926,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Remoto</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="148"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="152"/>
         <source>Remove from favorites</source>
         <translation>Remover dos favoritos</translation>
     </message>
@@ -9946,7 +9943,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Conecte-se a um servidor remoto para usar os favoritos remotos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="183"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="187"/>
         <source>Favorite removed</source>
         <translation>Favorito removido</translation>
     </message>
@@ -9958,7 +9955,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
 <context>
     <name>openscpui::HistoryDialog</name>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="207"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="211"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -9975,15 +9972,15 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Servidores recentes</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="213"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="252"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="217"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="256"/>
         <source>Add to favorites</source>
         <translation>Adicionar aos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="213"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="269"/>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="271"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="217"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="273"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="275"/>
         <source>Clear history</source>
         <translation>Limpar histórico</translation>
     </message>
@@ -9992,47 +9989,47 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Nenhum histórico recente</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="210"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="214"/>
         <source>Folders of this computer</source>
         <translation>Pastas deste computador</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="211"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="215"/>
         <source>Folders of the server</source>
         <translation>Pastas do servidor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="212"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="216"/>
         <source>Servers</source>
         <translation>Servidores</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="222"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="226"/>
         <source>Nothing here yet</source>
         <translation>Ainda não há nada aqui</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="226"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="230"/>
         <source>Connect to a server to see its recent folders</source>
         <translation>Conecte-se a um servidor para ver as pastas recentes dele</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="251"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="255"/>
         <source>Remove from favorites</source>
         <translation>Remover dos favoritos</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="262"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="266"/>
         <source>Favorite added</source>
         <translation>Favorito adicionado</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="262"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="266"/>
         <source>Favorite removed</source>
         <translation>Favorito removido</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="270"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="274"/>
         <source>Clear the whole history of folders and servers?</source>
         <translation>Limpar todo o histórico de pastas e servidores?</translation>
     </message>
@@ -10041,7 +10038,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Remover do histórico todos os caminhos e servidores recentes?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="275"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="279"/>
         <source>History cleared</source>
         <translation>Histórico limpo</translation>
     </message>
@@ -10083,7 +10080,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="169"/>
+        <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="170"/>
         <source>No favorites yet</source>
         <translation>Ainda não há favoritos</translation>
     </message>
@@ -10162,7 +10159,7 @@ As transferências aparecerão aqui quando forem iniciadas.</translation>
         <translation type="vanished">Abrir seleção</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="43"/>
+        <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="47"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>

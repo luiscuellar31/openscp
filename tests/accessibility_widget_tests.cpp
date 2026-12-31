@@ -1705,7 +1705,7 @@ OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
     SettingsDialog &dialog = fixture.dialog;
     auto *sections = fixture.sections;
     auto *pages = fixture.pages;
-    const QList<int> expectedSectionCounts = {3, 1, 3, 2, 4, 1, 2};
+    const QList<int> expectedSectionCounts = {3, 1, 3, 1, 4, 1, 2};
     int sectionCount = 0;
     bool pageStructureMatches = true;
     bool sectionStructureMatches = true;
@@ -1859,7 +1859,7 @@ OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
 
     test.check(pages && pages->count() == 7 && pageStructureMatches,
                "every settings page should use the same responsive form base");
-    test.check(sectionCount == 16 && sectionStructureMatches &&
+    test.check(sectionCount == 15 && sectionStructureMatches &&
                    contentIsIndented,
                "every section should lead one consistently indented form");
     test.check(noteCount == 3 && notesShareTheHeadingAxis,

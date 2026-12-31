@@ -322,6 +322,16 @@ void NavigationStore::clearFavorites(Location location,
     finishSave(*settings);
 }
 
+void NavigationStore::forgetRemoteScope(const QString &remoteScope) {
+    const QString historyKey = historyKeyForScope(remoteScope);
+    if (historyKey.isEmpty())
+        return;
+    auto settings = createSettings();
+    settings->remove(historyKey);
+    settings->remove(favoritesKey(Location::Remote, remoteScope));
+    finishSave(*settings);
+}
+
 void NavigationStore::clearAllHistory() {
     auto settings = createSettings();
     settings->remove(settingskeys::kRecentLocalPaths);

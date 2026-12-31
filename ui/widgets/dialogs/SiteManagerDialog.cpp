@@ -3,6 +3,8 @@
 
 #include "logic/common/AppSettings.hpp"
 #include "logic/common/UiAlerts.hpp"
+#include "logic/connections/TlsKeyTrust.hpp"
+#include "logic/navigation/NavigationScope.hpp"
 #include "logic/navigation/NavigationStore.hpp"
 #include "logic/persistence/SavedSitesPersistence.hpp"
 #include "logic/persistence/SiteCredentialRepository.hpp"
@@ -27,6 +29,8 @@
 #include <QSortFilterProxyModel>
 #include <QStackedWidget>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 class SiteListModel final : public QAbstractTableModel {
     public:
@@ -541,24 +545,15 @@ void SiteManagerDialog::onRemove() {
     const int modelIndex = selectedSiteIndex();
     if (modelIndex < 0 || modelIndex >= sites_.size())
         return;
-    openscpui::AppSettings settings;
-    const bool deleteSecrets =
-        settings
-            .value(openscpui::settingskeys::kSitesDeleteSecretsOnRemove, false)
-            .toBool();
-    const QString name = sites_[modelIndex].name;
-    const QString question =
-        deleteSecrets
-            ? tr("Delete the site “%1” and its saved passwords?\n\nThis cannot "
-                 "be undone.")
-                  .arg(name)
-            : tr("Delete the site “%1”?\n\nThis cannot be undone.").arg(name);
-    if (!UiAlerts::confirm(this, QMessageBox::NoIcon, tr("Delete site"),
-                           question, tr("Delete")))
+    if (!UiAlerts::confirm(
+            this, QMessageBox::NoIcon, tr("Delete site"),
+            tr("Delete the site “%1” and its saved passwords?\n\nThis cannot "
+               "be undone.")
+                .arg(sites_[modelIndex].name),
+            tr("Delete")))
         return;
     QVector<SiteEntry> sites = storedSites();
     const int storedIndex = siteIndexById(sites, sites_[modelIndex].siteId);
-    // Capture fields before removing for optional cleanup
     const SiteEntry removed =
         storedIndex >= 0 ? sites[storedIndex] : sites_[modelIndex];
     if (storedIndex >= 0)
@@ -567,18 +562,37 @@ void SiteManagerDialog::onRemove() {
         selectSite(removed.siteId);
         return;
     }
-    // Optionally delete the saved passwords of this site
-    if (deleteSecrets) {
-        const QStringList issues =
-            SiteCredentialRepository().removeAll(removed).issueMessages();
-        if (!issues.isEmpty())
-            UiAlerts::warning(
-                this, tr("Passwords not deleted"),
-                tr("Could not delete all the saved passwords of this site.\n%1")
-                    .arg(issues.join("\n")));
-    }
+    forgetSite(removed, sites);
     offerHostKeyRemoval(removed, sites);
     refresh();
+}
+
+void SiteManagerDialog::forgetSite(const SiteEntry &removed,
+                                   const QVector<SiteEntry> &remainingSites) {
+    // Nothing could use or delete these later: they belong to an identifier
+    // that no other site gets, not even one with the same name.
+    const QStringList issues =
+        SiteCredentialRepository().removeAll(removed).issueMessages();
+    if (!issues.isEmpty())
+        UiAlerts::warning(
+            this, tr("Passwords not deleted"),
+            tr("Could not delete all the saved passwords of this site.\n%1")
+                .arg(issues.join("\n")));
+    openscpui::NavigationStore().forgetRemoteScope(
+        openscpui::savedSiteNavigationScope(removed.siteId));
+
+    const auto usesTls = [](const SiteEntry &site) {
+        return site.opt.protocol == openscp::Protocol::Ftps ||
+               site.opt.protocol == openscp::Protocol::WebDav;
+    };
+    const bool serverStillUsed =
+        std::any_of(remainingSites.cbegin(), remainingSites.cend(),
+                    [&](const SiteEntry &site) {
+                        return usesTls(site) && openscpui::sharesTlsKeyPin(
+                                                    site.opt, removed.opt);
+                    });
+    if (usesTls(removed) && !serverStillUsed)
+        openscpui::forgetTlsKeyPin(removed.opt);
 }
 
 void SiteManagerDialog::offerHostKeyRemoval(

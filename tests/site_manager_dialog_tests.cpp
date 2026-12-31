@@ -1,11 +1,16 @@
 #include "QtTestSupport.hpp"
 #include "TestHarness.hpp"
+#include "logic/connections/TlsKeyTrust.hpp"
+#include "logic/navigation/NavigationScope.hpp"
+#include "logic/navigation/NavigationStore.hpp"
 #include "logic/persistence/SavedSitesPersistence.hpp"
+#include "logic/persistence/SiteCredentialRepository.hpp"
 #include "widgets/dialogs/ConnectionDialog.hpp"
 #include "widgets/dialogs/SiteManagerDialog.hpp"
 
 #include <QApplication>
 #include <QFile>
+#include <QHash>
 #include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
@@ -26,8 +31,14 @@ namespace {
 
 using openscp::testsupport::TemporaryDir;
 
+QHash<QString, openscp::SecureString> &testSecrets() {
+    static QHash<QString, openscp::SecureString> secrets;
+    return secrets;
+}
+
 void clearSavedSites() {
     QSettings().clear();
+    testSecrets().clear();
 }
 
 SiteEntry savedSiteFixture() {
@@ -434,6 +445,85 @@ OPENSCP_TEST(testRemovingASiteAsksFirst, test) {
                "canceling should keep the site");
 }
 
+OPENSCP_TEST(testDeletingASiteForgetsWhatWasSavedForIt, test) {
+    // The passwords, favorites and history of a deleted site stayed saved,
+    // where nothing could use or delete them any more.
+    using Location = openscpui::NavigationStore::Location;
+    clearSavedSites();
+    openscpui::NavigationStore navigation;
+    const auto scope = [](const SiteEntry &site) {
+        return openscpui::savedSiteNavigationScope(site.siteId);
+    };
+    const auto site = [](const char *id) {
+        SiteEntry entry = savedSiteFixture();
+        entry.siteId = QString::fromLatin1(id);
+        entry.name = QString::fromLatin1(id);
+        entry.opt.protocol = openscp::Protocol::Ftps;
+        entry.opt.host = "ftps.example";
+        entry.opt.port = 990;
+        return entry;
+    };
+    const QVector<SiteEntry> sites{site("a-first"), site("b-second")};
+    test.check(SavedSitesPersistence::saveSites(sites).ok,
+               "both sites should be saved");
+    for (const SiteEntry &entry : sites) {
+        openscp::SessionOptions options = entry.opt;
+        options.password = "password";
+        options.private_key_passphrase = "passphrase";
+        test.check(
+            SiteCredentialRepository().saveNew(entry, options).issues.isEmpty(),
+            "the passwords of each site should be saved");
+        navigation.addRecentRemotePath(scope(entry), QStringLiteral("/seen"));
+        navigation.toggleFavorite(Location::Remote, QStringLiteral("/liked"),
+                                  scope(entry));
+    }
+    openscpui::rememberTlsKeyPin(sites.front().opt, "sha256//c2VydmVyLWtleQ==");
+
+    // Tells how many things are still saved for a site.
+    const auto kept = [&](const SiteEntry &entry) {
+        qsizetype count =
+            navigation.recentRemotePaths(scope(entry)).size() +
+            navigation.favorites(Location::Remote, scope(entry)).size();
+        for (auto secret = testSecrets().keyBegin();
+             secret != testSecrets().keyEnd(); ++secret)
+            count += secret->contains(entry.siteId) ? 1 : 0;
+        return count;
+    };
+    const auto deleteFirstListedSite = [&test] {
+        SiteManagerDialog dialog;
+        auto *list =
+            dialog.findChild<QListView *>(QStringLiteral("savedSitesList"));
+        auto *deleteButton = dialog.findChild<QPushButton *>(
+            QStringLiteral("siteManagerDeleteButton"));
+        test.check(list && deleteButton, "the dialog should offer to delete");
+        if (!list || !deleteButton)
+            return;
+        list->setCurrentIndex(list->model()->index(0, 0));
+        QStringList questions;
+        answerNextMessageBoxes(&dialog, {QMessageBox::Yes}, questions);
+        deleteButton->click();
+        test.check(questions.size() == 1 &&
+                       questions.front().contains(
+                           QStringLiteral("and its saved passwords")),
+                   "the question should say that the passwords go too");
+    };
+
+    test.check(kept(sites.front()) == 4 && kept(sites.back()) == 4,
+               "each site should start with two passwords, a favorite and a "
+               "recent folder");
+    deleteFirstListedSite();
+    test.check(kept(sites.front()) == 0,
+               "nothing should stay saved for a deleted site");
+    test.check(kept(sites.back()) == 4,
+               "what is saved for another site should stay");
+    test.check(openscpui::trustedTlsKeyPin(sites.back().opt).has_value(),
+               "the key of a server that another site uses should stay");
+    deleteFirstListedSite();
+    test.check(kept(sites.back()) == 0 &&
+                   !openscpui::trustedTlsKeyPin(sites.back().opt).has_value(),
+               "the key of a server should go with the last site that uses it");
+}
+
 OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {
     clearSavedSites();
     TemporaryDir directory;
@@ -500,6 +590,31 @@ OPENSCP_TEST(testRemovingASiteOnlyRemovesItsHostKeyWhenAsked, test) {
 }
 
 } // namespace
+
+// Linked instead of the library's own, so that no test reads or changes the
+// passwords of the person who runs them.
+SecretStore::PersistResult
+SecretStore::setSecret(const QString &key, const openscp::SecureString &value) {
+    testSecrets().insert(key, value);
+    return {PersistStatus::Stored, {}};
+}
+
+SecretStore::LoadResult SecretStore::getSecret(const QString &key) const {
+    const auto secret = testSecrets().constFind(key);
+    if (secret == testSecrets().cend())
+        return {LoadStatus::Missing, {}, {}};
+    return {LoadStatus::Loaded, secret.value(), {}};
+}
+
+SecretStore::DeleteResult SecretStore::removeSecret(const QString &key) {
+    return {testSecrets().remove(key) ? DeleteStatus::Removed
+                                      : DeleteStatus::Missing,
+            {}};
+}
+
+bool SecretStore::insecureFallbackActive() {
+    return false;
+}
 
 int main(int argc, char **argv) {
     QApplication application(argc, argv);

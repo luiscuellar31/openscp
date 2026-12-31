@@ -736,7 +736,9 @@ Use these classes instead of reading or writing their settings directly.
 `SettingsDialog` writes only the values the user changed, so every other
 setting keeps following its default. Saving an edited site removes the
 credentials whose fields are empty, except those that could not be read when
-the editor opened.
+the editor opened. Deleting a site removes everything kept only for it: its
+credentials, its history and favorites, and the TLS pin of a server that no
+other site uses.
 Changes to persisted formats require explicit decisions about schema and
 versioning, and corrupt or unsupported data must not be silently overwritten.
 

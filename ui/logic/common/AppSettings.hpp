@@ -16,8 +16,6 @@ inline constexpr char kUpdateSkippedVersion[] = "Updates/skippedVersion";
 // serializers; every fixed QSettings path belongs here.
 inline constexpr char kSites[] = "sites";
 inline constexpr char kSitesFormatVersion[] = "Sites/formatVersion";
-inline constexpr char kSitesDeleteSecretsOnRemove[] =
-    "Sites/deleteSecretsOnRemove";
 
 inline constexpr char kUiLanguage[] = "UI/language";
 inline constexpr char kUiAppIconStyle[] = "UI/appIconStyle";

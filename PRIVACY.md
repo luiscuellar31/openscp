@@ -116,25 +116,26 @@ you upload stays on the server until you or whoever runs it deletes it.
 
 ## How to delete it
 
-- **A saved site:** delete it from **Saved sites**. Its credentials are deleted
-  with it only if you turn that on first, in **Settings → Sites**. It is off by
-  default.
-- **Saved credentials:** edit the site, empty their fields, and save. If you
-  already deleted the site, delete them [where they are](#where-it-is). On
+- **A saved site:** delete it from **Saved sites**. Its credentials, recent
+  folders, and favorites are deleted with it. So is the public key of its
+  server, if you chose not to verify the certificate and no other saved site
+  uses that server.
+- **Saved credentials:** edit the site, empty their fields, and save. OpenSCP
+  1.3.0 and earlier kept the credentials of a deleted site unless you had turned
+  on their deletion in Settings. Delete those [where they are](#where-it-is). On
   Windows, deleting `Secrets.ini` deletes the credentials of every site.
 - **An SSH host key:** OpenSCP offers to remove it when you delete the last site
   that uses it. `ssh-keygen -R server` also removes it, or
   `ssh-keygen -R '[server]:port'` for a port other than 22.
 - **History:** choose **Clear history** in the **History** window.
-- **Favorites:** remove them in the **Favorites** window. Those of a saved site
-  appear there while you are connected through it, and deleting the site does
-  not delete them, so remove them first.
+- **Favorites:** remove them in the **Favorites** window. Those of a server
+  appear there while you are connected to it.
 - **Transfers:** remove them from the queue.
 - **Everything:** uninstalling OpenSCP normally keeps your data, in case you
   install it again. To delete it too, close OpenSCP and delete the files and
   folders [listed above](#where-it-is), except `known_hosts`, which other
-  programs use. The public keys of servers that you did not verify are only
-  deleted this way.
+  programs use. The public key of a server that you did not verify, and that is
+  not in a saved site, is only deleted this way.
   - On macOS, also delete the `OpenSCP` items in **Keychain Access**, and
     `~/Library/Preferences/io.github.luiscuellar31.openscp.plist`, where the
     system keeps the last folder chosen in a file dialog.

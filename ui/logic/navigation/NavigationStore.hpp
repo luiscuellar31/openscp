@@ -57,6 +57,8 @@ class NavigationStore {
     bool toggleFavorite(Location location, const QString &path,
                         const QString &remoteScope = {});
     void clearFavorites(Location location, const QString &remoteScope = {});
+    // Deletes the history and favorites of a server that will not come back.
+    void forgetRemoteScope(const QString &remoteScope);
     void clearAllHistory();
 
     // Called with the error when history or favorites could not be saved,

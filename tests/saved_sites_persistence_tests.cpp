@@ -127,8 +127,8 @@ OPENSCP_TEST(testUnknownProtocolSitesAreKeptUnchanged, test) {
 }
 
 OPENSCP_TEST(testSavingSitesKeepsOtherKeysInTheirGroup, test) {
-    // Windows ignores case in setting keys, so "Sites/deleteSecretsOnRemove"
-    // lives in the same group as the "sites" array there.
+    // Windows ignores case in setting keys, so a setting under "Sites" lives
+    // in the same group as the "sites" array there.
     QSettings().clear();
     SiteEntry first;
     first.siteId = QStringLiteral("group-first");
@@ -140,16 +140,15 @@ OPENSCP_TEST(testSavingSitesKeepsOtherKeysInTheirGroup, test) {
                "two sites should be saved first");
     {
         QSettings settings;
-        settings.setValue(QStringLiteral("sites/deleteSecretsOnRemove"), true);
+        settings.setValue(QStringLiteral("sites/otherSetting"), true);
         settings.sync();
     }
 
     test.check(SavedSitesPersistence::saveSites({first}).ok,
                "saving fewer sites should succeed");
     QSettings raw;
-    test.check(
-        raw.value(QStringLiteral("sites/deleteSecretsOnRemove")).toBool(),
-        "saving sites should keep the other settings in their group");
+    test.check(raw.value(QStringLiteral("sites/otherSetting")).toBool(),
+               "saving sites should keep the other settings in their group");
     raw.beginGroup(QStringLiteral("sites"));
     test.check(raw.childGroups() == QStringList{QStringLiteral("1")},
                "saving sites should remove the entries it no longer has");

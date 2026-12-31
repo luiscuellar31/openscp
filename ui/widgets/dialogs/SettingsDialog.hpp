@@ -136,9 +136,6 @@ class SettingsDialog : public QDialog {
     QComboBox *defaultProtocol_ =
         nullptr; // default protocol in connect/site dialogs
     QComboBox *scpModeDefault_ = nullptr; // default SCP transfer mode
-    QCheckBox *deleteSecretsOnRemove_ =
-        nullptr; // when deleting a site, also delete its stored credentials
-                 // (off by default)
     QCheckBox *knownHostsHashed_ =
         nullptr; // save hostnames hashed in known_hosts (recommended)
     QCheckBox *fpHex_ =

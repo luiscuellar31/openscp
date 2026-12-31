@@ -433,8 +433,6 @@ SettingsDialog::buildSettingBindings() const {
                         path = defaultDownloadDirPath();
                     return QDir::cleanPath(path);
                 });
-    addBool(openscpui::settingskeys::kSitesDeleteSecretsOnRemove, false,
-            deleteSecretsOnRemove_);
 
     bindings.push_back({
         QString::fromLatin1(openscpui::settingskeys::kDefaultProtocol),
@@ -1349,11 +1347,6 @@ void SettingsDialog::buildSitesPage(const PageBuildContext &ctx) {
     setFieldWidth(scpModeDefault_);
     openscpui::addScpModes(*scpModeDefault_);
     addLabeledRow(sitesForm, sitesPage, tr("SCP mode:"), scpModeDefault_);
-    QFormLayout *savedSitesForm = addSection(sitesPage, tr("Saved sites"));
-    addTrackedCheckRows(
-        savedSitesForm, sitesPage,
-        {{&deleteSecretsOnRemove_,
-          tr("When deleting a site, also delete its saved passwords")}});
 }
 
 void SettingsDialog::buildSecurityPage(const PageBuildContext &ctx) {
@@ -1556,9 +1549,9 @@ void SettingsDialog::connectDirtyTracking() {
     for (QCheckBox *check :
          {showHidden_, reopenLocalFolders_, showQueueOnEnqueue_,
           skipSystemFiles_, keepAwake_, alertWhenFinished_,
-          deleteSecretsOnRemove_, ftpsVerifyPeerDefault_, knownHostsHashed_,
-          fpHex_, terminalForceInteractiveLogin_,
-          terminalEnableSftpCliFallback_, autoCleanStaging_}) {
+          ftpsVerifyPeerDefault_, knownHostsHashed_, fpHex_,
+          terminalForceInteractiveLogin_, terminalEnableSftpCliFallback_,
+          autoCleanStaging_}) {
         bindDirtyFlag(check, &QCheckBox::toggled);
     }
     for (QLineEdit *edit : {defaultDownloadDirEdit_, ftpsCaCertPathDefaultEdit_,

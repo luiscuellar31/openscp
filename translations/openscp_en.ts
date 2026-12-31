@@ -11,7 +11,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="517"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="563"/>
         <source>Prepare %Ln items%1 to drag them?
 They are first downloaded to a temporary folder.</source>
         <translation>
@@ -22,7 +22,7 @@ They are first downloaded to a temporary folder.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="974"/>
+        <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1020"/>
         <source>Could not prepare %1 of %n items. The rest is in:</source>
         <translation>
             <numerusform>Could not prepare %1 of %n item. The rest is in:</numerusform>
@@ -262,7 +262,7 @@ It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="802"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="807"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -270,7 +270,7 @@ It can still take a long time.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/app/MainWindowLayout.cpp" line="806"/>
+        <location filename="../ui/app/MainWindowLayout.cpp" line="811"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -732,7 +732,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="733"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="735"/>
         <source>%n files to copy</source>
         <translation>
             <numerusform>%n file to copy</numerusform>
@@ -740,7 +740,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="740"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="742"/>
         <source>%n folders to create</source>
         <translation>
             <numerusform>%n folder to create</numerusform>
@@ -748,7 +748,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="742"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="744"/>
         <source>%n items to delete</source>
         <translation>
             <numerusform>%n item to delete</numerusform>
@@ -756,7 +756,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="746"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="748"/>
         <source>%n conflicts</source>
         <translation>
             <numerusform>%n conflict</numerusform>
@@ -764,7 +764,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="748"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="750"/>
         <source>%n skipped</source>
         <translation>
             <numerusform>%n skipped</numerusform>
@@ -779,7 +779,7 @@ Continue?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="954"/>
+        <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="956"/>
         <source>Permanently delete %n items at the destination?
 
 They do not exist in the source. The preview shows which ones they are.</source>
@@ -810,7 +810,7 @@ They do not exist in the source. The preview shows which ones they are.</numerus
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1387"/>
+        <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1385"/>
         <source>Limit for %n transfers</source>
         <translation>
             <numerusform>Limit for %n transfer</numerusform>

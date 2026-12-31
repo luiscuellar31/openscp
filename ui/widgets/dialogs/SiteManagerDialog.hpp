@@ -40,6 +40,9 @@ class SiteManagerDialog : public QDialog {
     // Saves and shows `sites`; when saving fails, warns and shows what is
     // stored.
     bool storeSites(const QVector<SiteEntry> &sites);
+    // Deletes what was saved only for a site that is gone.
+    void forgetSite(const SiteEntry &removed,
+                    const QVector<SiteEntry> &remainingSites);
     // Asks whether to remove the host key of a removed site from known_hosts,
     // unless another of `remainingSites` still connects to that server.
     void offerHostKeyRemoval(const SiteEntry &removed,
