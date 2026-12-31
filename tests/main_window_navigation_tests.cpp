@@ -995,6 +995,10 @@ OPENSCP_TEST(testSettingsAndQuitHaveShortcutsOnEveryPlatform, test) {
     auto *quit = window.findChild<QAction *>(QStringLiteral("quitAction"));
     test.check(settings && !settings->shortcut().isEmpty(),
                "Settings should have a keyboard shortcut");
+    // Alone, it left most keyboards without one.
+    test.check(settings &&
+                   settings->shortcut() != QKeySequence(Qt::Key_Settings),
+               "its menu should not show the Settings key");
     test.check(quit && !quit->shortcut().isEmpty(),
                "Quit should have a keyboard shortcut");
 }

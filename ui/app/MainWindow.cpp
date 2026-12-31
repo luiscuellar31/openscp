@@ -407,14 +407,16 @@ void MainWindow::initializeMenuBarActions() {
     actPrefs_->setMenuRole(QAction::PreferencesRole);
     // The platform's standard shortcuts, such as Cmd+, and Cmd+Q on macOS.
     // Qt has none for these on Windows, nor for settings under GNOME; there
-    // they get Ctrl+, and Ctrl+Q.
+    // they get Ctrl+, and Ctrl+Q. Qt 6.10 gives settings a key of their own
+    // that few keyboards have.
     const auto standardShortcutsOr = [](QKeySequence::StandardKey key,
                                         const QString &fallback) {
-        const QList<QKeySequence> standard = QKeySequence::keyBindings(key);
-        return standard.isEmpty()
-                   ? QList<QKeySequence>{QKeySequence::fromString(
-                         fallback, QKeySequence::PortableText)}
-                   : standard;
+        QList<QKeySequence> shortcuts = QKeySequence::keyBindings(key);
+        if (shortcuts.isEmpty() ||
+            shortcuts.first() == QKeySequence(Qt::Key_Settings))
+            shortcuts.prepend(
+                QKeySequence::fromString(fallback, QKeySequence::PortableText));
+        return shortcuts;
     };
     actPrefs_->setObjectName(QStringLiteral("settingsAction"));
     actPrefs_->setShortcuts(standardShortcutsOr(QKeySequence::Preferences,
