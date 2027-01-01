@@ -832,7 +832,6 @@ QWidget *SettingsDialog::createFormPage(const PageBuildContext &ctx,
                                         const QString &title,
                                         const QString &iconName) {
     auto *scroll = new QScrollArea(ctx.pages);
-    scroll->setProperty("settingsPageScroll", true);
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -873,12 +872,10 @@ QFormLayout *SettingsDialog::addSection(QWidget *page,
     QFont headingFont = heading->font();
     headingFont.setBold(true);
     heading->setFont(headingFont);
-    heading->setProperty("settingsSectionHeading", true);
     heading->setContentsMargins(0, 0, 0, 2);
     sectionLayout->addWidget(heading);
 
     auto *form = new QFormLayout();
-    form->setProperty("settingsFormLayout", true);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -887,7 +884,6 @@ QFormLayout *SettingsDialog::addSection(QWidget *page,
     const int indent = qMax(0, page->style()->pixelMetric(
                                    QStyle::PM_LayoutLeftMargin, nullptr, page));
     form->setContentsMargins(indent, 0, 0, 0);
-    form->setProperty("settingsSectionIndent", indent);
     sectionLayout->addLayout(form);
 
     pageLayout->insertWidget(qMax(0, pageLayout->count() - 1), section);
@@ -923,7 +919,6 @@ void SettingsDialog::setPathFieldWidth(QWidget *field) const {
 void SettingsDialog::configureInlineAction(QPushButton *button) const {
     if (!button)
         return;
-    button->setProperty("settingsInlineAction", true);
     button->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     button->setAutoDefault(false);
     button->setDefault(false);
@@ -976,7 +971,6 @@ void SettingsDialog::addFormNote(QFormLayout *target, QWidget *parent,
                                  const QString &text) const {
     auto *note = new QLabel(text, parent);
     note->setWordWrap(true);
-    note->setProperty("settingsFormNote", true);
 
     // A note describes the whole section, so it shares the heading axis
     // instead of being indented into the form grid.
@@ -1000,7 +994,6 @@ void SettingsDialog::addTrackedCheckRows(
         auto *check = new QCheckBox(row.second, parent);
         trackWrappedCheck(check);
         auto *checkRow = new QWidget(parent);
-        checkRow->setProperty("settingsCheckRow", true);
         checkRow->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         auto *checkRowLayout = new QHBoxLayout(checkRow);
         checkRowLayout->setContentsMargins(0, 0, 0, 0);
@@ -1046,7 +1039,6 @@ void SettingsDialog::addBrowsePathRow(
     const QString &restorePath, const QString &restoreText,
     QPushButton **restoreButtonOut) {
     auto *rowWidget = new QWidget(parent);
-    rowWidget->setProperty("settingsPathRow", true);
     rowWidget->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     auto *row = new QHBoxLayout(rowWidget);
     row->setContentsMargins(0, 0, 0, 0);

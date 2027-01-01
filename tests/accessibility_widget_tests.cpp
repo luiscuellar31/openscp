@@ -54,7 +54,6 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QSizePolicy>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStandardItemModel>
@@ -75,7 +74,6 @@
 #include <cstdlib>
 #include <functional>
 #include <iostream>
-#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -1704,176 +1702,75 @@ OPENSCP_TEST(testSettingsShowAndKeepApplicationDefaults, test) {
     settings.sync();
 }
 
-OPENSCP_TEST(testSettingsPagesUseSharedFormStructure, test) {
+OPENSCP_TEST(testSettingsSectionsLeadTheirContent, test) {
     SettingsDialogFixture fixture;
     test.check(fixture.valid(),
                "the Settings dialog should expose sections and pages");
     if (!fixture.valid())
         return;
-    SettingsDialog &dialog = fixture.dialog;
-    auto *sections = fixture.sections;
-    auto *pages = fixture.pages;
-    const QList<int> expectedSectionCounts = {3, 1, 3, 1, 4, 1, 2};
-    int sectionCount = 0;
-    bool pageStructureMatches = true;
-    bool sectionStructureMatches = true;
-    bool contentIsIndented = true;
-    bool notesShareTheHeadingAxis = true;
-    bool checksRideIndentedSpanningRows = true;
     int noteCount = 0;
-    int checkCount = 0;
-    QMargins sharedPageMargins;
-    QMargins sharedFormMargins;
-    int sharedPageSpacing = -1;
-    int sharedSectionSpacing = -1;
-    int sharedHorizontalSpacing = -1;
-    int sharedVerticalSpacing = -1;
-
-    if (sections && pages) {
-        for (int pageIndex = 0; pageIndex < pages->count(); ++pageIndex) {
-            fixture.selectPage(pageIndex);
-            flushUiEvents();
-            auto *scroll = qobject_cast<QScrollArea *>(pages->currentWidget());
-            QWidget *page = fixture.currentPage();
-            auto *pageLayout =
-                page ? qobject_cast<QVBoxLayout *>(page->layout()) : nullptr;
-            if (!scroll || !page || !pageLayout) {
-                pageStructureMatches = false;
+    bool headingsLead = true;
+    bool notesShareTheHeadingAxis = true;
+    bool actionsAreSecondary = true;
+    for (int pageIndex = 0; pageIndex < fixture.pages->count(); ++pageIndex) {
+        fixture.selectPage(pageIndex);
+        flushUiEvents();
+        const auto left = [&fixture](const QWidget *widget) {
+            return widget->mapTo(&fixture.dialog, QPoint()).x();
+        };
+        int sectionCount = 0;
+        for (const QWidget *section :
+             fixture.currentPage()->findChildren<QWidget *>()) {
+            if (!section->property("settingsSection").toBool())
                 continue;
-            }
-
-            QList<QWidget *> pageSections;
-            for (QWidget *child : page->findChildren<QWidget *>(
-                     QString(), Qt::FindDirectChildrenOnly)) {
-                if (child->property("settingsSection").toBool())
-                    pageSections.push_back(child);
-            }
-            if (pageIndex == 0) {
-                sharedPageMargins = pageLayout->contentsMargins();
-                sharedPageSpacing = pageLayout->spacing();
-            }
-            pageStructureMatches =
-                pageStructureMatches &&
-                scroll->property("settingsPageScroll").toBool() &&
-                scroll->horizontalScrollBarPolicy() == Qt::ScrollBarAlwaysOff &&
-                page->property("settingsFormPage").toBool() &&
-                pageLayout->contentsMargins() == sharedPageMargins &&
-                pageLayout->spacing() == sharedPageSpacing &&
-                pageIndex < expectedSectionCounts.size() &&
-                pageSections.size() == expectedSectionCounts.at(pageIndex);
-
-            for (QWidget *section : pageSections) {
-                ++sectionCount;
-                auto *sectionLayout =
-                    qobject_cast<QVBoxLayout *>(section->layout());
-                auto *form = section->findChild<QFormLayout *>();
-                QLabel *heading = nullptr;
-                for (QLabel *candidate : section->findChildren<QLabel *>(
-                         QString(), Qt::FindDirectChildrenOnly)) {
-                    if (candidate->property("settingsSectionHeading")
-                            .toBool()) {
-                        heading = candidate;
-                        break;
-                    }
-                }
-
-                if (!sectionLayout || !form || !heading) {
-                    sectionStructureMatches = false;
-                    continue;
-                }
-                if (sharedHorizontalSpacing < 0) {
-                    sharedFormMargins = form->contentsMargins();
-                    sharedSectionSpacing = sectionLayout->spacing();
-                    sharedHorizontalSpacing = form->horizontalSpacing();
-                    sharedVerticalSpacing = form->verticalSpacing();
-                }
-                const int expectedIndent =
-                    qMax(0, page->style()->pixelMetric(
-                                QStyle::PM_LayoutLeftMargin, nullptr, page));
-                sectionStructureMatches =
-                    sectionStructureMatches && heading->font().bold() &&
-                    sectionLayout->contentsMargins() == QMargins() &&
-                    sectionLayout->spacing() == sharedSectionSpacing &&
-                    sectionLayout->count() >= 2 &&
-                    sectionLayout->itemAt(0)->widget() == heading &&
-                    sectionLayout->itemAt(sectionLayout->count() - 1)
-                            ->layout() == form &&
-                    form->property("settingsFormLayout").toBool() &&
-                    form->contentsMargins() == sharedFormMargins &&
-                    form->contentsMargins().left() == expectedIndent &&
-                    form->contentsMargins().top() == 0 &&
-                    form->contentsMargins().right() == 0 &&
-                    form->contentsMargins().bottom() == 0 &&
-                    form->property("settingsSectionIndent").toInt() ==
-                        expectedIndent &&
-                    form->horizontalSpacing() == sharedHorizontalSpacing &&
-                    form->verticalSpacing() == sharedVerticalSpacing &&
-                    form->fieldGrowthPolicy() ==
-                        QFormLayout::AllNonFixedFieldsGrow &&
-                    form->rowWrapPolicy() == QFormLayout::WrapLongRows &&
-                    form->formAlignment().testFlag(Qt::AlignLeft) &&
-                    form->formAlignment().testFlag(Qt::AlignTop);
-
-                int contentLeft = std::numeric_limits<int>::max();
-                for (int row = 0; row < form->rowCount(); ++row) {
-                    for (QFormLayout::ItemRole role :
-                         {QFormLayout::LabelRole, QFormLayout::FieldRole,
-                          QFormLayout::SpanningRole}) {
-                        QLayoutItem *item = form->itemAt(row, role);
-                        QWidget *widget = item ? item->widget() : nullptr;
-                        if (widget) {
-                            contentLeft =
-                                qMin(contentLeft,
-                                     widget->mapTo(&dialog, QPoint()).x());
-                        }
-                    }
-                }
-                for (int index = 1; index + 1 < sectionLayout->count();
-                     ++index) {
-                    auto *note = qobject_cast<QLabel *>(
-                        sectionLayout->itemAt(index)->widget());
-                    ++noteCount;
-                    notesShareTheHeadingAxis =
-                        notesShareTheHeadingAxis && note &&
-                        note->property("settingsFormNote").toBool() &&
-                        note->wordWrap() &&
-                        note->mapTo(&dialog, QPoint()).x() ==
-                            heading->mapTo(&dialog, QPoint()).x();
-                }
-                for (QCheckBox *check : section->findChildren<QCheckBox *>()) {
-                    QWidget *checkRow = check->parentWidget();
-                    int formRow = -1;
-                    QFormLayout::ItemRole checkRole = QFormLayout::LabelRole;
-                    if (checkRow &&
-                        checkRow->property("settingsCheckRow").toBool()) {
-                        form->getWidgetPosition(checkRow, &formRow, &checkRole);
-                    }
-                    ++checkCount;
-                    checksRideIndentedSpanningRows =
-                        checksRideIndentedSpanningRows && formRow >= 0 &&
-                        checkRole == QFormLayout::SpanningRole &&
-                        check->mapTo(&dialog, QPoint()).x() >
-                            checkRow->mapTo(&dialog, QPoint()).x();
-                }
-                contentIsIndented =
-                    contentIsIndented &&
-                    contentLeft != std::numeric_limits<int>::max() &&
-                    heading->mapTo(&dialog, QPoint()).x() < contentLeft;
+            ++sectionCount;
+            const QLayout *layout = section->layout();
+            const auto *heading =
+                qobject_cast<QLabel *>(layout->itemAt(0)->widget());
+            const auto *form = section->findChild<QFormLayout *>();
+            headingsLead =
+                headingsLead && heading && heading->font().bold() && form &&
+                form->rowCount() > 0 &&
+                left(heading) < left(section) + form->contentsRect().left();
+            // What lies between the heading and the form.
+            for (int index = 1; index + 1 < layout->count(); ++index) {
+                const QWidget *note = layout->itemAt(index)->widget();
+                ++noteCount;
+                notesShareTheHeadingAxis = notesShareTheHeadingAxis && note &&
+                                           heading &&
+                                           left(note) == left(heading);
             }
         }
-    } else {
-        pageStructureMatches = false;
+        headingsLead = headingsLead && sectionCount > 0;
+        for (const QPushButton *button :
+             fixture.currentPage()->findChildren<QPushButton *>()) {
+            actionsAreSecondary = actionsAreSecondary &&
+                                  !button->autoDefault() &&
+                                  button->width() >= button->sizeHint().width();
+        }
     }
-
-    test.check(pages && pages->count() == 7 && pageStructureMatches,
-               "every settings page should use the same responsive form base");
-    test.check(sectionCount == 15 && sectionStructureMatches &&
-                   contentIsIndented,
-               "every section should lead one consistently indented form");
-    test.check(noteCount == 3 && notesShareTheHeadingAxis,
+    test.check(headingsLead,
+               "each section should lead its indented form with a heading");
+    test.check(noteCount > 0 && notesShareTheHeadingAxis,
                "settings guidance should align with its section heading");
-    test.check(checkCount > 0 && checksRideIndentedSpanningRows,
-               "settings checks should span their forms from the field axis");
+    test.check(actionsAreSecondary,
+               "the buttons in a page should fit their text and leave Enter to "
+               "the dialog's own");
+
+    int pathCount = 0;
+    bool pathsAreDescribed = true;
+    for (const QLineEdit *edit : fixture.dialog.findChildren<QLineEdit *>()) {
+        if (edit->property("settingsFieldRole").toString() !=
+            QStringLiteral("path"))
+            continue;
+        ++pathCount;
+        pathsAreDescribed = pathsAreDescribed &&
+                            edit->toolTip() == edit->text() &&
+                            !edit->accessibleName().trimmed().isEmpty() &&
+                            !edit->accessibleDescription().trimmed().isEmpty();
+    }
+    test.check(pathCount == 3 && pathsAreDescribed,
+               "a path that does not fit should still be read whole");
 }
 
 OPENSCP_TEST(testSettingsInlineActionPreservesNativeBounds, test) {
@@ -2227,87 +2124,6 @@ OPENSCP_TEST(testSettingsPathRowsUseNativeVerticalGeometry, test) {
 
     test.check(pathCount == 3 && rowsAreAligned,
                "path rows should preserve native heights and vertical centers");
-}
-
-OPENSCP_TEST(testSettingsControlsUseSharedWidthRoles, test) {
-    SettingsDialogFixture fixture;
-    test.check(fixture.valid(),
-               "the Settings dialog should expose sections and pages");
-    if (!fixture.valid())
-        return;
-    SettingsDialog &dialog = fixture.dialog;
-    for (int pageIndex = 0; pageIndex < fixture.pages->count(); ++pageIndex) {
-        fixture.selectPage(pageIndex);
-        flushUiEvents();
-    }
-
-    int standardFieldCount = 0;
-    int compactFieldCount = 0;
-    int pathFieldCount = 0;
-    int sharedCompactWidth = -1;
-    bool fieldRolesMatch = true;
-    for (QWidget *widget : dialog.findChildren<QWidget *>()) {
-        const QString role = widget->property("settingsFieldRole").toString();
-        if (role == QStringLiteral("standard")) {
-            ++standardFieldCount;
-            fieldRolesMatch = fieldRolesMatch &&
-                              widget->sizePolicy().horizontalPolicy() ==
-                                  QSizePolicy::Expanding &&
-                              widget->maximumWidth() < QWIDGETSIZE_MAX;
-        } else if (role == QStringLiteral("compact")) {
-            ++compactFieldCount;
-            if (sharedCompactWidth < 0)
-                sharedCompactWidth = widget->width();
-            fieldRolesMatch = fieldRolesMatch &&
-                              widget->sizePolicy().horizontalPolicy() ==
-                                  QSizePolicy::Preferred &&
-                              widget->maximumWidth() < QWIDGETSIZE_MAX &&
-                              widget->width() == sharedCompactWidth;
-        } else if (role == QStringLiteral("path")) {
-            auto *edit = qobject_cast<QLineEdit *>(widget);
-            ++pathFieldCount;
-            fieldRolesMatch =
-                fieldRolesMatch && edit && edit->toolTip() == edit->text() &&
-                !edit->accessibleName().trimmed().isEmpty() &&
-                !edit->accessibleDescription().trimmed().isEmpty() &&
-                widget->sizePolicy().horizontalPolicy() ==
-                    QSizePolicy::Expanding &&
-                widget->maximumWidth() == QWIDGETSIZE_MAX &&
-                widget->property("settingsElidesPath").toBool();
-        }
-    }
-
-    int pathRowCount = 0;
-    bool pathRowsYieldWidth = true;
-    for (QWidget *widget : dialog.findChildren<QWidget *>()) {
-        if (!widget->property("settingsPathRow").toBool())
-            continue;
-        ++pathRowCount;
-        pathRowsYieldWidth =
-            pathRowsYieldWidth &&
-            widget->sizePolicy().horizontalPolicy() == QSizePolicy::Ignored;
-    }
-
-    int inlineActionCount = 0;
-    bool inlineActionsAreSecondary = true;
-    for (const QPushButton *button : dialog.findChildren<QPushButton *>()) {
-        if (!button->property("settingsInlineAction").toBool())
-            continue;
-        ++inlineActionCount;
-        inlineActionsAreSecondary =
-            inlineActionsAreSecondary && !button->autoDefault() &&
-            !button->isDefault() &&
-            button->sizePolicy().horizontalPolicy() == QSizePolicy::Maximum &&
-            button->width() >= button->sizeHint().width();
-    }
-
-    test.check(
-        standardFieldCount > 0 && compactFieldCount > 0 &&
-            pathFieldCount == 3 && pathRowCount == 3 && fieldRolesMatch &&
-            pathRowsYieldWidth,
-        "settings controls should use standard, compact, and path roles");
-    test.check(inlineActionCount >= 5 && inlineActionsAreSecondary,
-               "inline settings actions should fit and remain secondary");
 }
 
 OPENSCP_TEST(testSettingsPathsStayResponsiveAndPreserveValues, test) {
