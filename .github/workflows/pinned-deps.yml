@@ -212,8 +212,10 @@ jobs:
           set -euo pipefail
           update="$RUNNER_TEMP/pinned-deps"
           git apply "$update/pins.patch"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # GitHub lists the author of each commit among the contributors, so
+          # this one is the owner's and not the bot's.
+          git config user.name "$GITHUB_REPOSITORY_OWNER"
+          git config user.email "${GITHUB_REPOSITORY_OWNER_ID}+${GITHUB_REPOSITORY_OWNER}@users.noreply.github.com"
           printf '%s\n\n' "$TITLE" | cat - "$update/summary.md" | git commit --all --file -
           # Only a run that stopped before opening its pull request leaves
           # this branch behind, so it can be replaced.
