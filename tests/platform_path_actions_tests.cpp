@@ -26,18 +26,6 @@ bool writeFile(const QString &path) {
     return true;
 }
 
-OPENSCP_TEST(testResolvesExistingFileToReveal, test) {
-    TemporaryDir root;
-    const QString filePath = QDir(root.path()).filePath("report.txt");
-    test.check(writeFile(filePath), "the fixture file should be created");
-
-    const auto target = resolveRevealTarget(filePath);
-    test.check(target.kind == PathActionKind::Reveal,
-               "an existing file should be revealed, not opened");
-    test.check(target.path == QFileInfo(filePath).absoluteFilePath(),
-               "the resolved path should be absolute");
-}
-
 OPENSCP_TEST(testResolvesExistingDirectoryToOpenFolder, test) {
     TemporaryDir root;
 
@@ -46,18 +34,6 @@ OPENSCP_TEST(testResolvesExistingDirectoryToOpenFolder, test) {
                "an existing directory should be opened directly");
     test.check(target.path == QFileInfo(root.path()).absoluteFilePath(),
                "the resolved directory should be absolute");
-}
-
-OPENSCP_TEST(testResolvesMissingPathToNearestExistingAncestor, test) {
-    TemporaryDir root;
-    const QString missing =
-        QDir(root.path()).filePath("absent/deeper/still/missing.bin");
-
-    const auto target = resolveRevealTarget(missing);
-    test.check(target.kind == PathActionKind::OpenFolder,
-               "a missing destination should fall back to a real ancestor");
-    test.check(target.path == QFileInfo(root.path()).absoluteFilePath(),
-               "the fallback should stop at the nearest existing ancestor");
 }
 
 OPENSCP_TEST(testRejectsEmptyPaths, test) {

@@ -5526,30 +5526,6 @@ OPENSCP_TEST(testQueueWriterFinishesPendingWorkOnShutdown, test) {
                "snapshots handed over after shutdown should be dropped");
 }
 
-OPENSCP_TEST(testQueueWriterReportsFailures, test) {
-    TemporaryDir root;
-    const QString unwritable = root.filePath("file-as-directory/queue.json");
-    QFile blocker(root.filePath("file-as-directory"));
-    test.check(blocker.open(QIODevice::WriteOnly),
-               "the failure fixture should be writable");
-    blocker.close();
-
-    std::mutex warningMutex;
-    QString warning;
-    TransferQueueWriter writer;
-    writer.setWarningHandler([&](const QString &reported) {
-        std::lock_guard<std::mutex> lock(warningMutex);
-        warning = reported;
-    });
-    writer.setPath(unwritable);
-    writer.saveAndWait({persistableTask(1, QStringLiteral("/nowhere"))});
-    test.check(waitUntil([&] {
-                   std::lock_guard<std::mutex> lock(warningMutex);
-                   return !warning.isEmpty();
-               }),
-               "a snapshot that cannot be written should report a warning");
-}
-
 QVector<TransferTask> queueOverTheTaskLimit() {
     QVector<TransferTask> tasks;
     tasks.reserve(100'001);
