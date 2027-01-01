@@ -178,6 +178,17 @@ TransferBatchOptions testBatchOptions() {
     return options;
 }
 
+quint64 enqueueRemoteDirectory(TransferManager &manager, const QString &path,
+                               const TransferBatchOptions &options) {
+    return manager
+        .enqueueTasks({{TransferTask::Type::CreateRemoteDirectory,
+                        {},
+                        path,
+                        options,
+                        -1}})
+        .front();
+}
+
 bool waitForStatus(
     const TransferManager &manager, quint64 taskId, TransferTask::Status status,
     std::chrono::milliseconds timeout = std::chrono::milliseconds(5000)) {
@@ -4788,8 +4799,9 @@ OPENSCP_TEST(testPersistentDeletionTasks, test) {
     TransferBatchOptions batch;
     batch.sessionKey = QStringLiteral("test-session");
     batch.batchId = manager.createBatch(batch);
-    manager.enqueueLocalDelete(filePath, false, batch);
-    manager.enqueueLocalDelete(directory, true, batch);
+    manager.enqueueTasks(
+        {{TransferTask::Type::DeleteLocalFile, {}, filePath, batch, -1},
+         {TransferTask::Type::DeleteLocalDirectory, {}, directory, batch, -1}});
 
     test.check(waitUntil([&] {
                    const auto tasks = manager.tasksSnapshot();
@@ -5324,13 +5336,13 @@ OPENSCP_TEST(testUploadPrecheckReusesCompletedParentDirectory, test) {
 
     TransferBatchOptions batch = testBatchOptions();
     const quint64 parent =
-        manager.enqueueRemoteDirectory(QStringLiteral("/remote/dir"), batch);
+        enqueueRemoteDirectory(manager, QStringLiteral("/remote/dir"), batch);
     batch.dependsOnTaskId = parent;
     const quint64 child =
         manager.enqueueUpload(QStringLiteral("/local/child.txt"),
                               QStringLiteral("/remote/dir/child.txt"), batch);
     const quint64 other =
-        manager.enqueueRemoteDirectory(QStringLiteral("/remote/other"), batch);
+        enqueueRemoteDirectory(manager, QStringLiteral("/remote/other"), batch);
     batch.dependsOnTaskId = other;
     const quint64 unrelated = manager.enqueueUpload(
         QStringLiteral("/local/unrelated.txt"),
@@ -5799,7 +5811,7 @@ OPENSCP_TEST(testDirectoryTaskPersistence, test) {
         TransferBatchOptions batch;
         batch.sessionKey = QStringLiteral("saved-site-id");
         manager.enqueueLocalDirectory(localDirectory, batch);
-        manager.enqueueRemoteDirectory(QStringLiteral("/empty/remote"), batch);
+        enqueueRemoteDirectory(manager, QStringLiteral("/empty/remote"), batch);
         manager.persistNow();
     }
 

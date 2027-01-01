@@ -1057,27 +1057,6 @@ TransferManager::enqueueLocalDirectory(const QString &localDirectory,
 }
 
 quint64
-TransferManager::enqueueRemoteDirectory(const QString &remoteDirectory,
-                                        const TransferBatchOptions &options) {
-    return enqueueRequest({TransferTask::Type::CreateRemoteDirectory,
-                           {},
-                           remoteDirectory,
-                           options,
-                           -1});
-}
-
-quint64
-TransferManager::enqueueLocalDelete(const QString &localPath, bool directory,
-                                    const TransferBatchOptions &options) {
-    return enqueueRequest({directory ? TransferTask::Type::DeleteLocalDirectory
-                                     : TransferTask::Type::DeleteLocalFile,
-                           {},
-                           localPath,
-                           options,
-                           -1});
-}
-
-quint64
 TransferManager::enqueueRemoteDelete(const QString &remotePath, bool directory,
                                      const TransferBatchOptions &options) {
     return enqueueRequest({directory ? TransferTask::Type::DeleteRemoteDirectory

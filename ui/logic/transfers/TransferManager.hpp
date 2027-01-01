@@ -102,10 +102,6 @@ class TransferManager : public QObject {
                             const TransferBatchOptions &options = {});
     quint64 enqueueLocalDirectory(const QString &localDirectory,
                                   const TransferBatchOptions &options = {});
-    quint64 enqueueRemoteDirectory(const QString &remoteDirectory,
-                                   const TransferBatchOptions &options = {});
-    quint64 enqueueLocalDelete(const QString &localPath, bool directory,
-                               const TransferBatchOptions &options = {});
     quint64 enqueueRemoteDelete(const QString &remotePath, bool directory,
                                 const TransferBatchOptions &options = {});
     int
