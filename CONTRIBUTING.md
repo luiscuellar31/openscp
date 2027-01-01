@@ -219,6 +219,7 @@ repository root:
 ```bash
 "$QT_TOOLS_DIR/lupdate" \
   -recursive \
+  -no-obsolete \
   -extensions cpp,hpp \
   -locations absolute \
   -source-language en \
@@ -230,6 +231,7 @@ repository root:
   translations/openscp_pt.ts
 "$QT_TOOLS_DIR/lupdate" \
   -recursive \
+  -no-obsolete \
   -extensions cpp,hpp \
   -locations absolute \
   -source-language en \
@@ -241,11 +243,10 @@ repository root:
 
 Review the diff in context. Preserve `%1`, `%2`, `%n`, newlines, rich-text tags,
 and mnemonic markers such as `&`. New unfinished messages must be translated;
-vanished messages should correspond to intentionally removed source strings.
+messages that go away should correspond to intentionally removed source strings.
 
 ```bash
 rg -n 'type="unfinished"' translations
-rg -n 'type="(vanished|obsolete)"' translations
 
 mkdir -p build/translations-check
 for locale in de en es fr pt; do
