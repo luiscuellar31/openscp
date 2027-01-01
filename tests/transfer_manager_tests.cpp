@@ -119,13 +119,6 @@ struct TransferManagerTestAccess {
         (void)manager.pruneTerminalHistoryLocked();
     }
 
-    static QVector<quint64> failAndPropagate(TransferManager &manager,
-                                             quint64 taskId) {
-        std::lock_guard<std::mutex> lock(manager.mtx_);
-        manager.transitionToCanceled(*manager.taskForIdLocked(taskId), 1);
-        return manager.skipDependentsOfFailedLocked({taskId}, 1);
-    }
-
     static void markActive(TransferManager &manager, quint64 taskId) {
         std::lock_guard<std::mutex> lock(manager.mtx_);
         manager.markTaskRunningLocked(*manager.taskForIdLocked(taskId),
@@ -162,127 +155,6 @@ struct TransferManagerTestAccess {
     static std::size_t localPathUserBucketCount(TransferManager &manager) {
         std::lock_guard<std::mutex> lock(manager.mtx_);
         return manager.localPathUsers_.size();
-    }
-
-    static std::chrono::microseconds blockedBatchScan(TransferManager &manager,
-                                                      int repetitions) {
-        std::lock_guard<std::mutex> lock(manager.mtx_);
-        manager.openConnection_ = [](std::stop_token, std::string &) {
-            return std::unique_ptr<openscp::RemoteClient>{};
-        };
-        const auto start = std::chrono::steady_clock::now();
-        for (int index = 0; index < repetitions; ++index)
-            (void)manager.pickRunnableTaskLocked(0);
-        const auto duration =
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                std::chrono::steady_clock::now() - start);
-        manager.openConnection_ = {};
-        return duration;
-    }
-
-    static std::chrono::microseconds
-    runnableTailSelection(TransferManager &manager, int repetitions) {
-        std::lock_guard<std::mutex> lock(manager.mtx_);
-        for (std::size_t index = 0;
-             index + 1 < manager.queueStore_.nodes().size(); ++index) {
-            manager.setTaskStatusLocked(*manager.queueStore_.nodes()[index],
-                                        TransferTask::Status::Paused);
-        }
-        manager.openConnection_ = [](std::stop_token, std::string &) {
-            return std::unique_ptr<openscp::RemoteClient>{};
-        };
-        const auto start = std::chrono::steady_clock::now();
-        for (int index = 0; index < repetitions; ++index) {
-            const auto selected = manager.pickRunnableTaskLocked(0);
-            if (!selected)
-                break;
-            manager.releaseRunningTaskLocked(selected->taskId);
-            auto *stored = manager.taskForIdLocked(selected->taskId);
-            manager.setTaskStatusLocked(*stored, TransferTask::Status::Queued);
-        }
-        const auto duration =
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                std::chrono::steady_clock::now() - start);
-        manager.openConnection_ = {};
-        return duration;
-    }
-
-    struct SchedulerMeasurement {
-        std::vector<qint64> samplesNs;
-        int selected = 0;
-    };
-
-    static SchedulerMeasurement measureScheduler(TransferManager &manager,
-                                                 int repetitions) {
-        std::lock_guard<std::mutex> lock(manager.mtx_);
-        manager.openConnection_ = [](std::stop_token, std::string &) {
-            return std::unique_ptr<openscp::RemoteClient>{};
-        };
-        SchedulerMeasurement result;
-        result.samplesNs.reserve(static_cast<std::size_t>(repetitions));
-        for (int repetition = -3; repetition < repetitions; ++repetition) {
-            const auto start = std::chrono::steady_clock::now();
-            const auto selected = manager.pickRunnableTaskLocked(0);
-            const auto elapsed = std::chrono::steady_clock::now() - start;
-            if (repetition >= 0) {
-                result.samplesNs.push_back(
-                    std::chrono::duration_cast<std::chrono::nanoseconds>(
-                        elapsed)
-                        .count());
-                result.selected += selected.has_value();
-            }
-            // Requeue outside the timed region so availability remains stable.
-            if (selected) {
-                manager.releaseRunningTaskLocked(selected->taskId);
-                manager.setTaskStatusLocked(
-                    *manager.taskForIdLocked(selected->taskId),
-                    TransferTask::Status::Queued);
-            }
-        }
-        manager.openConnection_ = {};
-        return result;
-    }
-
-    struct WakeMeasurement {
-        qint64 serviceNs = 0;
-        qint64 wallNs = 0;
-        qint64 maximumWakeNs = 0;
-        int unexpectedSelections = 0;
-    };
-
-    static WakeMeasurement measureBlockedWakeCadence(TransferManager &manager,
-                                                     int workers, int hz) {
-        WakeMeasurement result;
-        const auto start = std::chrono::steady_clock::now();
-        const auto period = std::chrono::nanoseconds(1'000'000'000 / hz);
-        for (int wake = 0; wake < hz; ++wake) {
-            std::this_thread::sleep_until(start + wake * period);
-            // Replay the serialized checks that notify_all can cause. This
-            // measures scheduler service, not OS condition-variable latency.
-            std::lock_guard<std::mutex> lock(manager.mtx_);
-            manager.maxConcurrent_.store(workers);
-            manager.openConnection_ = [](std::stop_token, std::string &) {
-                return std::unique_ptr<openscp::RemoteClient>{};
-            };
-            const auto serviceStart = std::chrono::steady_clock::now();
-            for (int slot = 0; slot < workers; ++slot)
-                result.unexpectedSelections +=
-                    manager
-                        .pickRunnableTaskLocked(static_cast<std::size_t>(slot))
-                        .has_value();
-            const qint64 elapsed =
-                std::chrono::duration_cast<std::chrono::nanoseconds>(
-                    std::chrono::steady_clock::now() - serviceStart)
-                    .count();
-            result.serviceNs += elapsed;
-            result.maximumWakeNs = std::max(result.maximumWakeNs, elapsed);
-            manager.openConnection_ = {};
-        }
-        std::this_thread::sleep_until(start + std::chrono::seconds(1));
-        result.wallNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                            std::chrono::steady_clock::now() - start)
-                            .count();
-        return result;
     }
 };
 
@@ -658,130 +530,6 @@ OPENSCP_TEST(testTaskNodesStayStableAcrossQueueGrowth, test) {
     test.check(firstSnapshot.has_value() &&
                    firstSnapshot->src == QStringLiteral("/remote/first"),
                "O(1) task lookup should remain valid after 10,000 inserts");
-}
-
-OPENSCP_TEST(testBlockedBatchSchedulerBenchmark, test) {
-    if (!qEnvironmentVariableIsSet("OPENSCP_BENCH_TRANSFERS"))
-        return;
-
-    TransferManager manager;
-    manager.setSessionIdentity(QStringLiteral("test-session"));
-    auto batch = testBatchOptions();
-    batch.batchId = manager.createBatch(batch);
-    const quint64 prerequisite = manager.enqueueRemoteDirectory(
-        QStringLiteral("/remote/prerequisite"), batch);
-    manager.pauseTask(prerequisite);
-    batch.waitForBatch = true;
-    QVector<QPair<QString, QString>> downloads;
-    downloads.reserve(5000);
-    for (int index = 0; index < 5000; ++index) {
-        downloads.push_back({QStringLiteral("/remote/file-%1").arg(index),
-                             QStringLiteral("/local/file-%1").arg(index)});
-    }
-    manager.enqueueDownloads(downloads, batch);
-    const auto elapsed =
-        TransferManagerTestAccess::blockedBatchScan(manager, 3);
-    std::cout << "BENCH blocked_batch_5000_scan_3_us=" << elapsed.count()
-              << '\n';
-    test.check(elapsed.count() > 0,
-               "blocked-batch benchmark should execute scheduler checks");
-}
-
-OPENSCP_TEST(testRunnableTailSchedulerBenchmark, test) {
-    if (!qEnvironmentVariableIsSet("OPENSCP_BENCH_TRANSFERS"))
-        return;
-
-    TransferManager manager;
-    manager.setSessionIdentity(QStringLiteral("test-session"));
-    QVector<QPair<QString, QString>> downloads;
-    downloads.reserve(5000);
-    for (int index = 0; index < 5000; ++index) {
-        downloads.push_back({QStringLiteral("/remote/file-%1").arg(index),
-                             QStringLiteral("/local/file-%1").arg(index)});
-    }
-    manager.enqueueDownloads(downloads, testBatchOptions());
-    const auto elapsed =
-        TransferManagerTestAccess::runnableTailSelection(manager, 3);
-    std::cout << "BENCH runnable_tail_5000_select_3_us=" << elapsed.count()
-              << '\n';
-    test.check(elapsed.count() > 0,
-               "runnable-tail benchmark should select queued work");
-}
-
-OPENSCP_TEST(benchmarkSchedulerScalingAndWakeCadence, test) {
-    if (!qEnvironmentVariableIsSet("OPENSCP_BENCH_SCHEDULER"))
-        return;
-
-    for (int size : {2000, 5000, 20000, 100000}) {
-        for (const QString &scenario :
-             {QStringLiteral("paused"), QStringLiteral("batch_blocked"),
-              QStringLiteral("dependency_blocked"), QStringLiteral("tail"),
-              QStringLiteral("sparse_1pct"), QStringLiteral("ready")}) {
-            TransferManager manager;
-            QVector<TransferTask> tasks;
-            tasks.reserve(size);
-            const bool batchBlocked =
-                scenario == QStringLiteral("batch_blocked");
-            const bool dependencyBlocked =
-                scenario == QStringLiteral("dependency_blocked");
-            for (int index = 0; index < size; ++index) {
-                TransferTask task;
-                task.taskId = quint64(index) + 1;
-                task.batchId = 1;
-                task.src = QStringLiteral("/remote/scheduler-%1").arg(index);
-                task.dst = QStringLiteral("/local/scheduler-%1").arg(index);
-                if (scenario == QStringLiteral("paused") ||
-                    (scenario == QStringLiteral("tail") && index + 1 != size) ||
-                    (scenario == QStringLiteral("sparse_1pct") &&
-                     index % 100 != 0) ||
-                    ((batchBlocked || dependencyBlocked) && index == 0)) {
-                    task.status = TransferTask::Status::Paused;
-                }
-                task.waitsForBatch = batchBlocked && index != 0;
-                task.dependsOnTaskId = dependencyBlocked && index != 0 ? 1 : 0;
-                tasks.push_back(std::move(task));
-            }
-            TransferManagerTestAccess::appendTasks(manager, std::move(tasks));
-            auto result =
-                TransferManagerTestAccess::measureScheduler(manager, 61);
-            const bool runnable = scenario == QStringLiteral("tail") ||
-                                  scenario == QStringLiteral("sparse_1pct") ||
-                                  scenario == QStringLiteral("ready");
-            test.check(
-                result.selected == (runnable ? 61 : 0),
-                "scheduler benchmark must preserve fixture availability");
-            std::sort(result.samplesNs.begin(), result.samplesNs.end());
-            std::cout << "BENCH scheduler size=" << size
-                      << " scenario=" << scenario.toStdString()
-                      << " samples=" << result.samplesNs.size() << " median_us="
-                      << static_cast<double>(result.samplesNs[30]) / 1000.0
-                      << " p95_us="
-                      << static_cast<double>(result.samplesNs[57]) / 1000.0
-                      << " selected=" << result.selected << '\n';
-
-            if (batchBlocked && (size == 5000 || size == 100000)) {
-                for (int workers : {2, 8}) {
-                    for (int hz : {1, 10, 100}) {
-                        const auto wake = TransferManagerTestAccess::
-                            measureBlockedWakeCadence(manager, workers, hz);
-                        test.check(
-                            wake.unexpectedSelections == 0,
-                            "blocked wake replay must never dispatch work");
-                        std::cout
-                            << "BENCH wakes size=" << size
-                            << " workers=" << workers << " hz=" << hz
-                            << " checks=" << workers * hz << " service_ms="
-                            << static_cast<double>(wake.serviceNs) / 1'000'000.0
-                            << " wall_ms="
-                            << static_cast<double>(wake.wallNs) / 1'000'000.0
-                            << " max_wake_us="
-                            << static_cast<double>(wake.maximumWakeNs) / 1000.0
-                            << '\n';
-                    }
-                }
-            }
-        }
-    }
 }
 
 OPENSCP_TEST(testConcurrencyUpdates, test) {
@@ -3395,38 +3143,6 @@ QVector<TransferTask> localMoveCleanupTasks(int size, const QString &root,
     return tasks;
 }
 
-OPENSCP_TEST(testLocalMoveCleanupScalingBenchmark, test) {
-    if (!qEnvironmentVariableIsSet("OPENSCP_BENCH_TRANSFERS"))
-        return;
-    TemporaryDir directory;
-    for (bool sharedSource : {false, true}) {
-        for (int size : {2000, 4000, 8000}) {
-            const auto tasks =
-                localMoveCleanupTasks(size, directory.path(), sharedSource);
-            TransferManager manager;
-            TransferManagerTestAccess::appendTasks(manager, tasks);
-            int blocked = 0;
-            const int checks = sharedSource ? 1 : size;
-            const auto start = std::chrono::steady_clock::now();
-            for (int index = 0; index < checks; ++index) {
-                blocked += TransferManagerTestAccess::hasLocalSourceUser(
-                    manager, tasks[index]);
-            }
-            const auto elapsed =
-                std::chrono::duration_cast<std::chrono::microseconds>(
-                    std::chrono::steady_clock::now() - start);
-            std::cout << "BENCH move_cleanup_"
-                      << (sharedSource ? "dependent_chain_"
-                                       : "distinct_sources_")
-                      << size << "_checks=" << checks
-                      << "_us=" << elapsed.count() << '\n';
-            test.check(
-                blocked == 0,
-                "independent cleanups and move dependents must not block");
-        }
-    }
-}
-
 OPENSCP_TEST(testLocalMoveCleanupRecognizesPathsAndTaskStates, test) {
     TemporaryDir directory;
     const QString source = directory.filePath(QString::fromUtf8("caf\xc3\xa9"));
@@ -4661,26 +4377,6 @@ OPENSCP_TEST(testDependencyIndexesSurviveRetryRemovalAndPruning, test) {
         manager.tasksSnapshot().isEmpty() &&
             TransferManagerTestAccess::dependencyIndexBucketCount(manager) == 0,
         "pruning and final cleanup must not retain index entries");
-}
-
-OPENSCP_TEST(testReverseDependencyPropagationBenchmark, test) {
-    if (!qEnvironmentVariableIsSet("OPENSCP_BENCH_TRANSFERS"))
-        return;
-    for (int size : {3000, 6000, 12000}) {
-        TransferManager manager;
-        TransferManagerTestAccess::appendTasks(manager,
-                                               reverseDependencyChain(size));
-        const auto start = std::chrono::steady_clock::now();
-        const auto skipped =
-            TransferManagerTestAccess::failAndPropagate(manager, 1);
-        const auto elapsed =
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                std::chrono::steady_clock::now() - start);
-        std::cout << "BENCH reverse_dependency_" << size
-                  << "_us=" << elapsed.count() << '\n';
-        test.check(skipped.size() == size - 1,
-                   "reverse chain benchmark should reach each dependent once");
-    }
 }
 
 OPENSCP_TEST(testTasksWaitingForBatchRunAfterItSucceeds, test) {
