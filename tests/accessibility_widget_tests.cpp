@@ -97,10 +97,18 @@ class OrderedFocusWindow final : public QWidget {
     }
 };
 
-void sendKey(QWidget *target, Qt::Key key,
-             Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+// For a key that closes a dialog inside its exec(). Processing events there, as
+// sendKey() does, takes the event that wakes exec(), which then only returns
+// at the next timer: a minute later on Windows.
+void pressKey(QWidget *target, Qt::Key key,
+              Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
     QKeyEvent press(QEvent::KeyPress, key, modifiers);
     QApplication::sendEvent(target, &press);
+}
+
+void sendKey(QWidget *target, Qt::Key key,
+             Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    pressKey(target, key, modifiers);
     QKeyEvent release(QEvent::KeyRelease, key, modifiers);
     QApplication::sendEvent(target, &release);
     flushUiEvents();
@@ -197,14 +205,14 @@ OPENSCP_TEST(testAQuestionNamesWhatItsButtonsDo, test) {
                             plain =
                                 plain && (label->text().isEmpty() ||
                                           label->textFormat() == Qt::PlainText);
-                        sendKey(&box, Qt::Key_Return);
+                        pressKey(&box, Qt::Key_Return);
                     }),
                "Enter should not go ahead");
     test.check(named, "the question should be told apart from its details, "
                       "with a button that names the action");
     test.check(plain, "a name in the question should not be read as markup");
     test.check(
-        !ask({}, [](QMessageBox &box) { sendKey(&box, Qt::Key_Escape); }),
+        !ask({}, [](QMessageBox &box) { pressKey(&box, Qt::Key_Escape); }),
         "Esc should not go ahead");
     test.check(
         ask({},
@@ -215,7 +223,7 @@ OPENSCP_TEST(testAQuestionNamesWhatItsButtonsDo, test) {
     test.check(!ask(QStringLiteral("Keep"),
                     [&other](QMessageBox &box) {
                         other = box.defaultButton()->text();
-                        sendKey(&box, Qt::Key_Escape);
+                        pressKey(&box, Qt::Key_Escape);
                     }) &&
                    other == QStringLiteral("Keep"),
                "the other button should have its own words: " +
