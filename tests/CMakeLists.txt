@@ -45,6 +45,11 @@ function(openscp_add_test TARGET_NAME)
     else()
         set_tests_properties(${TARGET_NAME} PROPERTIES LABELS "unit")
     endif()
+    if("integration" IN_LIST TEST_LABELS)
+        # They share the test servers, so they take turns.
+        set_tests_properties(${TARGET_NAME} PROPERTIES
+            RESOURCE_LOCK openscp_test_servers)
+    endif()
     if(DEFINED TEST_SKIP_RETURN_CODE AND
        NOT "${TEST_SKIP_RETURN_CODE}" STREQUAL "")
         set_tests_properties(${TARGET_NAME} PROPERTIES

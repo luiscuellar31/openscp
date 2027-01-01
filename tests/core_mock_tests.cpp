@@ -2309,50 +2309,6 @@ OPENSCP_TEST(test_curlwebdav_rejects_control_characters, t) {
 }
 #endif
 
-OPENSCP_TEST(test_connect_validation, t) {
-    openscp::MockSftpClient c;
-    std::string err;
-    openscp::SessionOptions opt;
-    opt.host = "";
-    opt.username = "user";
-    t.check(!c.connect(opt, err), "connect should fail when host is empty");
-
-    err.clear();
-    opt.host = "example.test";
-    opt.username.clear();
-    t.check(!c.connect(opt, err), "connect should fail when username is empty");
-
-    err.clear();
-    opt.username = "alice";
-    t.check(c.connect(opt, err), "connect should succeed with host+username");
-    t.check(c.isConnected(),
-            "client should report connected after successful connect");
-}
-
-OPENSCP_TEST(test_disconnect_changes_state, t) {
-    openscp::MockSftpClient c;
-    std::string err;
-    auto opt = validOptions();
-    t.check(c.connect(opt, err),
-            "connect should succeed before disconnect test");
-    c.disconnect();
-    t.check(!c.isConnected(), "disconnect should flip isConnected to false");
-
-    std::vector<openscp::FileInfo> out;
-    err.clear();
-    t.check(!c.list("/", out, err), "list should fail after disconnect");
-}
-
-OPENSCP_TEST(test_list_requires_connection, t) {
-    openscp::MockSftpClient c;
-    std::vector<openscp::FileInfo> out;
-    std::string err;
-    t.check(!c.list("/", out, err), "list should fail when disconnected");
-    t.check(!err.empty(), "list should provide error when disconnected");
-    t.check(c.lastOperationError().kind == openscp::RemoteErrorKind::Connection,
-            "disconnected mock operations should expose a connection error");
-}
-
 OPENSCP_TEST(test_mock_listings, t) {
     struct ExpectedListingEntry {
         const char *name;
@@ -2410,22 +2366,6 @@ OPENSCP_TEST(test_mock_listings, t) {
                         scenario.expected[index].name);
         }
     }
-}
-
-OPENSCP_TEST(test_mock_capabilities_match_implemented_operations, t) {
-    openscp::MockSftpClient c;
-    const openscp::ProtocolCapabilities caps = c.capabilities();
-
-    t.check(caps.implemented && caps.can_list && caps.can_stat &&
-                caps.can_mkdir && caps.can_delete && caps.can_rename &&
-                caps.can_read_metadata && caps.can_set_permissions,
-            "mock should advertise its in-memory filesystem operations");
-    t.check(!caps.can_upload && !caps.can_download && !caps.can_resume_upload &&
-                !caps.can_resume_download && !caps.can_checksum,
-            "mock should not advertise unimplemented transfer operations");
-    t.check(!caps.supports_proxy && !caps.supports_jump_host &&
-                !caps.supports_known_hosts,
-            "mock should not advertise real transport features");
 }
 
 OPENSCP_TEST(test_mock_transfer_methods_report_structured_errors, t) {

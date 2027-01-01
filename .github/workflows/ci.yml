@@ -85,7 +85,7 @@ jobs:
         run: cmake --build build-compat --target openscp_hardening_check
 
       - name: Test oldest native baseline
-        run: ctest --test-dir build-compat --output-on-failure -LE integration
+        run: ctest --test-dir build-compat --output-on-failure --parallel 4 -LE integration
 
       - name: Test core without FTP or WebDAV backends
         run: |
@@ -233,7 +233,7 @@ jobs:
         run: cmake --build build --target openscp_hardening_check
 
       - name: Test (quick, no integration)
-        run: ctest --test-dir build --output-on-failure -LE integration
+        run: ctest --test-dir build --output-on-failure --parallel 4 -LE integration
 
       - name: Test copies to a disk that ignores case
         env:
@@ -447,7 +447,7 @@ jobs:
           OPENSCP_IT_SFTP_USER: openscp_it
           OPENSCP_IT_SFTP_KEY: /tmp/openscp_it_linux_ed25519
           OPENSCP_IT_REMOTE_BASE: /home/openscp_it/upload
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --parallel 4
 
       - name: Test (Linux, with SOCKS5 proxy integration)
         if: runner.os == 'Linux'
@@ -499,7 +499,7 @@ jobs:
           OPENSCP_IT_REMOTE_BASE: /tmp/openscp-it-upload
         run: |
           OPENSCP_IT_SFTP_USER="$(whoami)" \
-          ctest --test-dir build --output-on-failure
+          ctest --test-dir build --output-on-failure --parallel 4
 
       - name: Test (macOS, with SOCKS5 proxy integration)
         if: runner.os == 'macOS'

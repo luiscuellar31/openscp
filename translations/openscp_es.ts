@@ -26,10 +26,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>Créditos…</translation>
     </message>
     <message>
-        <source>Open Licenses Folder</source>
-        <translation type="vanished">Abrir carpeta de licencias</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/AboutDialog.cpp" line="271"/>
         <source>Open location</source>
         <translation>Abrir ubicación</translation>
@@ -130,22 +126,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <source>Other users of this computer can read the settings file: %1</source>
         <translation>Otros usuarios de esta computadora pueden leer el archivo de ajustes: %1</translation>
     </message>
-    <message>
-        <source>The settings file has an invalid format.</source>
-        <translation type="vanished">El archivo de ajustes tiene un formato no válido.</translation>
-    </message>
-    <message>
-        <source>The settings file could not be synchronized.</source>
-        <translation type="vanished">No se pudo sincronizar el archivo de ajustes.</translation>
-    </message>
-    <message>
-        <source>Could not restrict settings permissions for %1</source>
-        <translation type="vanished">No se pudieron restringir los permisos del archivo de ajustes %1</translation>
-    </message>
-    <message>
-        <source>Settings permissions are not owner-only: %1</source>
-        <translation type="vanished">Los permisos del archivo de ajustes no son exclusivos de su propietario: %1</translation>
-    </message>
 </context>
 <context>
     <name>ConnectionDialog</name>
@@ -168,10 +148,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="470"/>
         <source>Security</source>
         <translation>Seguridad</translation>
-    </message>
-    <message>
-        <source>Known hosts file:</source>
-        <translation type="vanished">Archivo de hosts conocidos:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="750"/>
@@ -207,26 +183,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="765"/>
         <source>SSH jump host</source>
         <translation>Servidor intermedio SSH</translation>
-    </message>
-    <message>
-        <source>Certificate verification off</source>
-        <translation type="vanished">Verificación de certificado desactivada</translation>
-    </message>
-    <message>
-        <source>Accept new hosts</source>
-        <translation type="vanished">Aceptar hosts nuevos</translation>
-    </message>
-    <message>
-        <source>No host verification</source>
-        <translation type="vanished">Sin verificación del host</translation>
-    </message>
-    <message>
-        <source>Integrity required</source>
-        <translation type="vanished">Integridad obligatoria</translation>
-    </message>
-    <message>
-        <source>Integrity off</source>
-        <translation type="vanished">Integridad desactivada</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="815"/>
@@ -368,10 +324,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>Certificados de confianza:</translation>
     </message>
     <message>
-        <source>Asks the first time</source>
-        <translation type="vanished">Pregunta la primera vez</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="788"/>
         <source>Does not check the server</source>
         <translation>No comprueba el servidor</translation>
@@ -428,14 +380,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>~/.ssh/id_ed25519</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation type="vanished">Mostrar</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation type="vanished">Ocultar</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="364"/>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="542"/>
         <source>Choose…</source>
@@ -445,14 +389,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="297"/>
         <source>Site name:</source>
         <translation>Nombre del sitio:</translation>
-    </message>
-    <message>
-        <source>Save to saved sites</source>
-        <translation type="vanished">Guardar en sitios guardados</translation>
-    </message>
-    <message>
-        <source>Host / Port:</source>
-        <translation type="vanished">Host / Puerto:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="355"/>
@@ -465,10 +401,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>Contraseña:</translation>
     </message>
     <message>
-        <source>Private key path:</source>
-        <translation type="vanished">Ruta de la clave privada:</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="411"/>
         <source>Key passphrase:</source>
         <translation>Frase secreta de la clave:</translation>
@@ -479,34 +411,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>~/.ssh/known_hosts</translation>
     </message>
     <message>
-        <source>Strict</source>
-        <translation type="vanished">Estricto</translation>
-    </message>
-    <message>
-        <source>Accept new (TOFU)</source>
-        <translation type="vanished">Aceptar nuevo (TOFU)</translation>
-    </message>
-    <message>
-        <source>No verification (double confirmation, expires in 15 min)</source>
-        <translation type="vanished">Sin verificación (doble confirmación, expira en 15 min)</translation>
-    </message>
-    <message>
-        <source>Policy:</source>
-        <translation type="vanished">Política:</translation>
-    </message>
-    <message>
-        <source>Select known_hosts</source>
-        <translation type="vanished">Selecciona known_hosts</translation>
-    </message>
-    <message>
-        <source>Select private key</source>
-        <translation type="vanished">Selecciona clave privada</translation>
-    </message>
-    <message>
-        <source>Use SSH jump host (bastion)</source>
-        <translation type="vanished">Usar host de salto SSH (bastión)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="426"/>
         <source>proxy.example.com</source>
         <translation>proxy.ejemplo.com</translation>
@@ -515,10 +419,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="443"/>
         <source>bastion.example.com</source>
         <translation>bastion.ejemplo.com</translation>
-    </message>
-    <message>
-        <source>SSH jump host is currently unavailable on Windows.</source>
-        <translation type="vanished">El host de salto SSH no está disponible actualmente en Windows.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="420"/>
@@ -536,21 +436,9 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>HTTP CONNECT</translation>
     </message>
     <message>
-        <source>Save passwords/passphrases</source>
-        <translation type="vanished">Guardar contraseñas y frases secretas</translation>
-    </message>
-    <message>
-        <source>No verification (double confirmation, expires in %1 min)</source>
-        <translation type="vanished">Sin verificación (doble confirmación, expira en %1 min)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="457"/>
         <source>Proxy:</source>
         <translation>Proxy:</translation>
-    </message>
-    <message>
-        <source>Proxy host / port:</source>
-        <translation type="vanished">Host proxy / Puerto:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="459"/>
@@ -561,58 +449,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="460"/>
         <source>Proxy password:</source>
         <translation>Contraseña del proxy:</translation>
-    </message>
-    <message>
-        <source>Jump host / port:</source>
-        <translation type="vanished">Host de salto / Puerto:</translation>
-    </message>
-    <message>
-        <source>Jump user:</source>
-        <translation type="vanished">Usuario de salto:</translation>
-    </message>
-    <message>
-        <source>Jump private key:</source>
-        <translation type="vanished">Clave privada de salto:</translation>
-    </message>
-    <message>
-        <source>Optional (recommended)</source>
-        <translation type="vanished">Opcional (recomendado)</translation>
-    </message>
-    <message>
-        <source>Required (strict)</source>
-        <translation type="vanished">Requerido (estricto)</translation>
-    </message>
-    <message>
-        <source>Off (not recommended)</source>
-        <translation type="vanished">Desactivado (no recomendado)</translation>
-    </message>
-    <message>
-        <source>Checksum verification for resume and final transfer validation.</source>
-        <translation type="vanished">Verificación de checksum para reanudar y validar la transferencia final.</translation>
-    </message>
-    <message>
-        <source>Integrity:</source>
-        <translation type="vanished">Integridad:</translation>
-    </message>
-    <message>
-        <source>Verify FTPS server certificate (recommended)</source>
-        <translation type="vanished">Verificar certificado del servidor FTPS (recomendado)</translation>
-    </message>
-    <message>
-        <source>System CA bundle</source>
-        <translation type="vanished">Paquete de CA del sistema</translation>
-    </message>
-    <message>
-        <source>FTPS CA bundle:</source>
-        <translation type="vanished">Paquete de CA para FTPS:</translation>
-    </message>
-    <message>
-        <source>Select FTPS CA bundle</source>
-        <translation type="vanished">Selecciona el paquete de CA para FTPS</translation>
-    </message>
-    <message>
-        <source>Select jump private key</source>
-        <translation type="vanished">Selecciona clave privada de salto</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="231"/>
@@ -757,18 +593,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>No se nota si una copia se dañó por el camino.</translation>
     </message>
     <message>
-        <source>SCP only (uploads are non-atomic)</source>
-        <translation type="vanished">Solo SCP (subidas no atómicas)</translation>
-    </message>
-    <message>
-        <source>Uploads use a temporary remote file and atomic rename through SFTP.</source>
-        <translation type="vanished">Las subidas usan un archivo remoto temporal y un renombrado atómico mediante SFTP.</translation>
-    </message>
-    <message>
-        <source>Classic SCP writes directly to the final remote path. A canceled or failed upload may leave a partial destination.</source>
-        <translation type="vanished">SCP clásico escribe directamente en la ruta remota final. Una subida cancelada o fallida puede dejar un destino parcial.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="1368"/>
         <source>scp.example.com</source>
         <translation>scp.ejemplo.com</translation>
@@ -789,38 +613,14 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>webdav.ejemplo.com</translation>
     </message>
     <message>
-        <source>Not available for the selected protocol.</source>
-        <translation type="vanished">No disponible para el protocolo seleccionado.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="310"/>
         <source>WebDAV</source>
         <translation>WebDAV</translation>
     </message>
     <message>
-        <source>Remember the last local and remote paths</source>
-        <translation type="vanished">Recordar las últimas rutas locales y remotas</translation>
-    </message>
-    <message>
-        <source>Home/current directory when empty</source>
-        <translation type="vanished">Directorio personal/actual cuando esté vacío</translation>
-    </message>
-    <message>
-        <source>Initial local path:</source>
-        <translation type="vanished">Ruta local inicial:</translation>
-    </message>
-    <message>
-        <source>Initial remote path:</source>
-        <translation type="vanished">Ruta remota inicial:</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="317"/>
         <source>Automatic (based on port)</source>
         <translation>Automático (según el puerto)</translation>
-    </message>
-    <message>
-        <source>Classic SCP writes directly to the final remote path and replaces a file of the same name without asking. A canceled or failed upload may leave a partial destination.</source>
-        <translation type="vanished">SCP clásico escribe directamente en la ruta remota final y reemplaza sin preguntar un archivo con el mismo nombre. Una subida cancelada o fallida puede dejar un destino parcial.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="345"/>
@@ -849,65 +649,18 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <translation>HTTPS (recomendado)</translation>
     </message>
     <message>
-        <source>HTTP (insecure)</source>
-        <translation type="vanished">HTTP (inseguro)</translation>
-    </message>
-    <message>
-        <source>Remote paths are confined below this WebDAV collection.</source>
-        <translation type="vanished">Las rutas remotas están restringidas bajo esta colección WebDAV.</translation>
-    </message>
-    <message>
-        <source>Verify WebDAV server certificate (recommended)</source>
-        <translation type="vanished">Verificar el certificado del servidor WebDAV (recomendado)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/ConnectionDialog.cpp" line="350"/>
         <source>FTPS mode:</source>
         <translation>Modo FTPS:</translation>
-    </message>
-    <message>
-        <source>WebDAV scheme:</source>
-        <translation type="vanished">Esquema WebDAV:</translation>
-    </message>
-    <message>
-        <source>WebDAV base path:</source>
-        <translation type="vanished">Ruta base WebDAV:</translation>
-    </message>
-    <message>
-        <source>WebDAV CA bundle:</source>
-        <translation type="vanished">Paquete de CA de WebDAV:</translation>
-    </message>
-    <message>
-        <source>Select WebDAV CA bundle</source>
-        <translation type="vanished">Seleccionar paquete de CA de WebDAV</translation>
-    </message>
-    <message>
-        <source>Select initial local path</source>
-        <translation type="vanished">Seleccionar ruta local inicial</translation>
     </message>
 </context>
 <context>
     <name>DragAwareTreeView</name>
     <message>
-        <source>Preparation in progress; please wait.</source>
-        <translation type="vanished">Preparación en curso; espera a que termine.</translation>
-    </message>
-    <message>
-        <source>Staging kept at: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;</source>
-        <translation type="vanished">Se conservó la carpeta de preparación en: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="368"/>
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="704"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
-    </message>
-    <message numerus="yes">
-        <source>You are about to prepare %Ln items%1. Continue?</source>
-        <translation type="vanished">
-            <numerusform>Vas a preparar %Ln elemento%1. ¿Continuar?</numerusform>
-            <numerusform>Vas a preparar %Ln elementos%1. ¿Continuar?</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="562"/>
@@ -917,10 +670,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="1170"/>
         <source>Preparing files…</source>
         <translation>Preparando archivos…</translation>
-    </message>
-    <message>
-        <source>Confirm staging</source>
-        <translation type="vanished">Confirmar preparación</translation>
     </message>
     <message>
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="303"/>
@@ -981,30 +730,6 @@ Usa un paquete oficial para ver la información completa de licencias.</translat
         <source>Could not create the temporary folder for the files.</source>
         <translation>No se pudo crear la carpeta temporal para los archivos.</translation>
     </message>
-    <message>
-        <source>Some items will not be dragged</source>
-        <translation type="vanished">Algunos elementos no se arrastrarán</translation>
-    </message>
-    <message>
-        <source>Skipped invalid: %1</source>
-        <translation type="vanished">Omitidos inválidos: %1</translation>
-    </message>
-    <message>
-        <source>Symbolic links skipped: %1</source>
-        <translation type="vanished">Enlaces simbólicos omitidos: %1</translation>
-    </message>
-    <message>
-        <source>Depth limits reached: %1</source>
-        <translation type="vanished">Límites de profundidad alcanzados: %1</translation>
-    </message>
-    <message>
-        <source>Folders not listed: %1</source>
-        <translation type="vanished">Carpetas no listadas: %1</translation>
-    </message>
-    <message>
-        <source>~%1 (some unknown)</source>
-        <translation type="vanished">~%1 (algunos desconocidos)</translation>
-    </message>
     <message numerus="yes">
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="563"/>
         <source>Prepare %Ln items%1 to drag them?
@@ -1021,138 +746,19 @@ Antes se descargan a una carpeta temporal.</numerusform>
         <source>The files to drag are still being prepared.</source>
         <translation>Los archivos que arrastras aún se están preparando.</translation>
     </message>
-    <message numerus="yes">
-        <source>%1 of %n staging operations failed. Files kept at:</source>
-        <translation type="vanished">
-            <numerusform>Fallo en %1 de %n operación de preparación. Los archivos se conservaron en:</numerusform>
-            <numerusform>Fallo en %1 de %n operaciones de preparación. Los archivos se conservaron en:</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You are about to prepare %1 items%2. Continue?</source>
-        <translation type="vanished">Vas a preparar %1 elementos%2. ¿Continuar?</translation>
-    </message>
     <message>
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="567"/>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
     <message>
-        <source>Still preparing files for drag-out. Wait or cancel?</source>
-        <translation type="vanished">Aún preparando archivos para el arrastre. ¿Esperar o cancelar?</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/files/DragAwareTreeView.cpp" line="702"/>
         <source>Wait</source>
         <translation>Esperar</translation>
     </message>
-    <message>
-        <source>Queue backpressure: waiting for pending tasks to drop below 1,000…</source>
-        <translation type="vanished">Cola saturada: esperando a que las tareas pendientes bajen de 1.000…</translation>
-    </message>
-    <message>
-        <source>%1 of %2 staging operations failed. Files kept at:</source>
-        <translation type="vanished">Fallaron %1 de %2 operaciones de preparación. Los archivos se conservaron en:</translation>
-    </message>
-    <message>
-        <source>No staged drag roots were available. Files kept at:</source>
-        <translation type="vanished">No había elementos preparados disponibles para arrastrar. Los archivos se conservaron en:</translation>
-    </message>
-    <message>
-        <source>Could not create the drag staging directory.</source>
-        <translation type="vanished">No se pudo crear el directorio temporal para el arrastre.</translation>
-    </message>
 </context>
 <context>
     <name>MainWindow</name>
-    <message>
-        <source>Open in terminal is unavailable for authenticated proxies because terminal command arguments could expose the proxy password.</source>
-        <translation type="vanished">Abrir en terminal no está disponible con proxies autenticados porque los argumentos del comando podrían exponer la contraseña del proxy.</translation>
-    </message>
-    <message>
-        <source>Could not preserve existing destination: %1</source>
-        <translation type="vanished">No se pudo conservar el destino existente: %1</translation>
-    </message>
-    <message>
-        <source>Could not publish completed copy: %1</source>
-        <translation type="vanished">No se pudo publicar la copia completada: %1</translation>
-    </message>
-    <message>
-        <source>Could not publish completed copy or restore the previous destination. Recovery copy: %1</source>
-        <translation type="vanished">No se pudo publicar la copia completada ni restaurar el destino anterior. Copia de recuperación: %1</translation>
-    </message>
-    <message>
-        <source>Could not copy file: %1</source>
-        <translation type="vanished">No se pudo copiar archivo: %1</translation>
-    </message>
-    <message>
-        <source>Could not copy link: %1 (%2)</source>
-        <translation type="vanished">No se pudo copiar el enlace simbólico: %1 (%2)</translation>
-    </message>
-    <message>
-        <source>Could not create destination folder: %1</source>
-        <translation type="vanished">No se pudo crear carpeta destino: %1</translation>
-    </message>
-    <message>
-        <source>Could not create destination subfolder: %1</source>
-        <translation type="vanished">No se pudo crear subcarpeta destino: %1</translation>
-    </message>
-    <message>
-        <source>Failed to copy: %1</source>
-        <translation type="vanished">Falló al copiar: %1</translation>
-    </message>
-    <message>
-        <source>Cannot copy special file: %1</source>
-        <translation type="vanished">No se puede copiar el archivo especial: %1</translation>
-    </message>
-    <message>
-        <source>Could not read folder: %1 (%2)</source>
-        <translation type="vanished">No se pudo leer la carpeta: %1 (%2)</translation>
-    </message>
-    <message>
-        <source>Source entry is neither file nor folder.</source>
-        <translation type="vanished">La entrada de origen no es un archivo ni una carpeta.</translation>
-    </message>
-    <message>
-        <source>The destination already exists: %1</source>
-        <translation type="vanished">El destino ya existe: %1</translation>
-    </message>
-    <message>
-        <source>Could not delete: %1 (%2)</source>
-        <translation type="vanished">No se pudo eliminar: %1 (%2)</translation>
-    </message>
-    <message>
-        <source>Cannot delete a whole disk or the home folder: %1</source>
-        <translation type="vanished">No se puede eliminar un disco entero ni la carpeta personal: %1</translation>
-    </message>
-    <message>
-        <source>Cannot copy a folder into itself: %1</source>
-        <translation type="vanished">No se puede copiar una carpeta dentro de sí misma: %1</translation>
-    </message>
-    <message>
-        <source>Could not move to the Trash: %1</source>
-        <translation type="vanished">No se pudo mover a la Papelera: %1</translation>
-    </message>
-    <message>
-        <source>The source was kept, because this changed during the move: %1</source>
-        <translation type="vanished">El origen se conserva porque esto cambió mientras se movía: %1</translation>
-    </message>
-    <message>
-        <source>Invalid name: cannot be &apos;.&apos; or &apos;..&apos;.</source>
-        <translation type="vanished">Nombre inválido: no puede ser &apos;.&apos; ni &apos;..&apos;.</translation>
-    </message>
-    <message>
-        <source>Invalid name: cannot contain separators (&apos;/&apos; or &apos;\\&apos;).</source>
-        <translation type="vanished">Nombre inválido: no puede contener separadores (&apos;/&apos; o &apos;\\&apos;).</translation>
-    </message>
-    <message>
-        <source>Invalid name: cannot contain control characters.</source>
-        <translation type="vanished">Nombre inválido: no puede tener caracteres de control.</translation>
-    </message>
-    <message>
-        <source>Invalid name for this computer: Windows does not allow the characters &lt; &gt; : &quot; | ? *, a final dot or space, or device names such as CON, NUL or COM1, and can read a name such as REPORT~1.TXT as another file&apos;s short name.</source>
-        <translation type="vanished">Nombre inválido para este equipo: Windows no admite los caracteres &lt; &gt; : &quot; | ? *, un punto o un espacio al final, ni nombres de dispositivo como CON, NUL o COM1, y puede leer un nombre como REPORT~1.TXT como el nombre corto de otro archivo.</translation>
-    </message>
     <message numerus="yes">
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1183"/>
         <source>%Ln items with invalid names</source>
@@ -1471,65 +1077,15 @@ Sobrescribirla la reemplaza y borra los archivos que solo tiene ella.</translati
         <translation>«%1» ya existe en el destino.</translation>
     </message>
     <message>
-        <source>The folder “%1” already exists at destination. Overwriting replaces it, and deletes the files that only it holds.
-Overwrite?</source>
-        <translation type="vanished">La carpeta «%1» ya existe en destino. Sobrescribirla la reemplaza y borra los archivos que solo tiene ella.
-¿Sobrescribir?</translation>
-    </message>
-    <message>
-        <source>Invalid name for this computer: Windows does not allow the characters &lt; &gt; : &quot; | ? *, a final dot or space, or device names such as CON, NUL or COM1.</source>
-        <translation type="vanished">Nombre inválido para este equipo: Windows no admite los caracteres &lt; &gt; : &quot; | ? *, un punto o un espacio al final, ni nombres de dispositivo como CON, NUL o COM1.</translation>
-    </message>
-    <message>
-        <source>Permission denied.</source>
-        <translation type="vanished">Permiso denegado.</translation>
-    </message>
-    <message>
-        <source>Location is read-only.</source>
-        <translation type="vanished">Ubicación en modo solo lectura.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1247"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1382"/>
         <source>File or folder does not exist.</source>
         <translation>No existe el archivo o carpeta.</translation>
     </message>
     <message>
-        <source>Connection timed out.</source>
-        <translation type="vanished">Tiempo de espera agotado.</translation>
-    </message>
-    <message>
-        <source>Could not resolve the server hostname.</source>
-        <translation type="vanished">No se pudo resolver el nombre del servidor.</translation>
-    </message>
-    <message>
-        <source>Connection refused by the server.</source>
-        <translation type="vanished">Conexión rechazada por el servidor.</translation>
-    </message>
-    <message>
-        <source>Network unavailable or host unreachable.</source>
-        <translation type="vanished">Red no disponible o host inalcanzable.</translation>
-    </message>
-    <message>
-        <source>Authentication failed.</source>
-        <translation type="vanished">Autenticación fallida.</translation>
-    </message>
-    <message>
-        <source>OpenSSH client was not found in PATH.</source>
-        <translation type="vanished">No se encontró el cliente OpenSSH en PATH.</translation>
-    </message>
-    <message>
-        <source>Session is missing host or username information.</source>
-        <translation type="vanished">Faltan datos de host o usuario en la sesión.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="216"/>
         <source>To open a terminal through a proxy, install nc or ncat.</source>
         <translation>Para abrir una terminal a través de un proxy, instala nc o ncat.</translation>
-    </message>
-    <message>
-        <source>On Windows, Open in terminal cannot use a proxy yet.</source>
-        <translation type="vanished">En Windows, Abrir en terminal todavía no puede usar un proxy.</translation>
     </message>
     <message>
         <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="153"/>
@@ -1613,34 +1169,14 @@ Overwrite?</source>
         <translation>«Abrir en terminal» no funciona en este sistema.</translation>
     </message>
     <message>
-        <source>Could not locate osascript.</source>
-        <translation type="vanished">No se pudo encontrar osascript.</translation>
-    </message>
-    <message>
-        <source>Could not launch Terminal.app.</source>
-        <translation type="vanished">No se pudo abrir Terminal.app.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="686"/>
         <source>No terminal program was found.</source>
         <translation>No se encontró un programa de terminal.</translation>
     </message>
     <message>
-        <source>No compatible terminal emulator was found.</source>
-        <translation type="vanished">No se encontró un emulador de terminal compatible.</translation>
-    </message>
-    <message>
-        <source>Could not locate Windows PowerShell.</source>
-        <translation type="vanished">No se encontró Windows PowerShell.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="725"/>
         <source>Could not open a Windows PowerShell window.</source>
         <translation>No se pudo abrir una ventana de Windows PowerShell.</translation>
-    </message>
-    <message>
-        <source>Open in terminal action is not supported on this platform.</source>
-        <translation type="vanished">La acción de abrir en terminal no es compatible en esta plataforma.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="437"/>
@@ -1653,10 +1189,6 @@ Overwrite?</source>
         <location filename="../ui/app/MainWindowLayout.cpp" line="494"/>
         <source>Home</source>
         <translation>Inicio</translation>
-    </message>
-    <message>
-        <source>Open left folder</source>
-        <translation type="vanished">Abrir carpeta izquierda</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="251"/>
@@ -1842,10 +1374,6 @@ Para descargar un archivo tienes que escribir su ruta.</translation>
         <translation>Nuevo archivo</translation>
     </message>
     <message>
-        <source>Open right folder</source>
-        <translation type="vanished">Abrir carpeta derecha</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="518"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="95"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="121"/>
@@ -1854,89 +1382,9 @@ Para descargar un archivo tienes que escribir su ruta.</translation>
         <translation>Abrir en terminal</translation>
     </message>
     <message>
-        <source>The right panel must be connected as remote.</source>
-        <translation type="vanished">El panel derecho debe estar conectado como remoto.</translation>
-    </message>
-    <message>
-        <source>Could not prepare the terminal command.
-%1</source>
-        <translation type="vanished">No se pudo preparar el comando de terminal.
-%1</translation>
-    </message>
-    <message>
-        <source>Opening remote terminal at %1</source>
-        <translation type="vanished">Abriendo terminal remota en %1</translation>
-    </message>
-    <message>
-        <source> (password may be requested by OpenSSH for security)</source>
-        <translation type="vanished"> (OpenSSH puede solicitar contraseña por seguridad)</translation>
-    </message>
-    <message>
-        <source> (interactive login required)</source>
-        <translation type="vanished"> (se requiere inicio de sesión interactivo)</translation>
-    </message>
-    <message>
-        <source> (auto-fallback to SFTP CLI enabled)</source>
-        <translation type="vanished"> (cambio automático a la CLI de SFTP habilitado)</translation>
-    </message>
-    <message>
-        <source>OpenSCP: SSH shell was not available. Falling back to SFTP CLI.</source>
-        <translation type="vanished">OpenSCP: El shell SSH no estaba disponible. Se cambiará a la CLI de SFTP.</translation>
-    </message>
-    <message>
-        <source>Could not open a remote terminal.
-%1</source>
-        <translation type="vanished">No se pudo abrir una terminal remota.
-%1</translation>
-    </message>
-    <message>
-        <source>This protocol works in transfer-only mode.
-Use the remote path above as the target folder for uploads.
-For downloads, choose a remote file path explicitly.</source>
-        <translation type="vanished">Este protocolo funciona en modo solo transferencia.
-Usa la ruta remota de arriba como carpeta de destino para subidas.
-Para descargas, elige una ruta remota de archivo explícitamente.</translation>
-    </message>
-    <message>
-        <source>Local operations running</source>
-        <translation type="vanished">Operaciones locales en curso</translation>
-    </message>
-    <message>
-        <source>Local copies, moves or deletions are still running. Stop them and quit?
-
-What they already did is not undone, and the rest stays as it was.</source>
-        <translation type="vanished">Todavía hay copias, movimientos o borrados locales en curso. ¿Detenerlos y salir?
-
-Lo que ya hicieron no se deshace, y lo demás queda como estaba.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindow.cpp" line="1101"/>
         <source>Restored the window layout</source>
         <translation>Se restauró el diseño de la ventana</translation>
-    </message>
-    <message>
-        <source>This protocol works in transfer-only mode.
-Uploads use the remote folder path above.
-Downloads require entering a remote file path.</source>
-        <translation type="vanished">Este protocolo funciona en modo solo transferencia.
-Las subidas usan la ruta de carpeta remota de arriba.
-Las descargas requieren introducir una ruta remota de archivo.</translation>
-    </message>
-    <message>
-        <source>Transfer-only mode currently supports uploading files only.</source>
-        <translation type="vanished">El modo solo transferencia actualmente solo admite subir archivos.</translation>
-    </message>
-    <message>
-        <source>Refresh is not available in transfer-only mode.</source>
-        <translation type="vanished">Actualizar no está disponible en modo solo transferencia.</translation>
-    </message>
-    <message>
-        <source>Search items</source>
-        <translation type="vanished">Buscar elementos</translation>
-    </message>
-    <message>
-        <source>Local panel</source>
-        <translation type="vanished">Panel local</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="186"/>
@@ -1999,60 +1447,6 @@ Las descargas requieren introducir una ruta remota de archivo.</translation>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1364"/>
         <source>Remote panel</source>
         <translation>Panel remoto</translation>
-    </message>
-    <message>
-        <source>Search items (%1)</source>
-        <translation type="vanished">Buscar elementos (%1)</translation>
-    </message>
-    <message>
-        <source>Pattern accepts wildcard (*, ?) or regex.
-Examples: *report*, report, ^report_.*\.pdf$</source>
-        <translation type="vanished">El patrón acepta comodines (*, ?) o regex.
-Ejemplos: *report*, report, ^report_.*\.pdf$</translation>
-    </message>
-    <message>
-        <source>e.g. *report*</source>
-        <translation type="vanished">p. ej. *report*</translation>
-    </message>
-    <message>
-        <source>Search recursively in subfolders</source>
-        <translation type="vanished">Buscar recursivamente en subcarpetas</translation>
-    </message>
-    <message>
-        <source>Search results (%1)</source>
-        <translation type="vanished">Resultados de búsqueda (%1)</translation>
-    </message>
-    <message>
-        <source>Base: %1
-Matches: %2</source>
-        <translation type="vanished">Base: %1
-Coincidencias: %2</translation>
-    </message>
-    <message>
-        <source>Scan errors: %1</source>
-        <translation type="vanished">Errores de escaneo: %1</translation>
-    </message>
-    <message>
-        <source>Search canceled by user.</source>
-        <translation type="vanished">Búsqueda cancelada por el usuario.</translation>
-    </message>
-    <message>
-        <source>Results truncated to safety limit.</source>
-        <translation type="vanished">Resultados recortados por límite de seguridad.</translation>
-    </message>
-    <message numerus="yes">
-        <source>Found %n recursive matches in %1.</source>
-        <translation type="vanished">
-            <numerusform>Se encontró %n coincidencia recursiva en %1.</numerusform>
-            <numerusform>Se encontraron %n coincidencias recursivas en %1.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Found %n matches in %1.</source>
-        <translation type="vanished">
-            <numerusform>Se encontró %n coincidencia en %1.</numerusform>
-            <numerusform>Se encontraron %n coincidencias en %1.</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="79"/>
@@ -2150,51 +1544,9 @@ Todavía puede tardar mucho.</numerusform>
         </translation>
     </message>
     <message>
-        <source>Searching recursively in %1...</source>
-        <translation type="vanished">Buscando recursivamente en %1...</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="522"/>
         <source>Large search</source>
         <translation>Búsqueda grande</translation>
-    </message>
-    <message>
-        <source>The search has reached %1 items.
-Continue?</source>
-        <translation type="vanished">La búsqueda ha alcanzado %1 elementos.
-¿Continuar?</translation>
-    </message>
-    <message>
-        <source>Search canceled in %1.</source>
-        <translation type="vanished">Búsqueda cancelada en %1.</translation>
-    </message>
-    <message>
-        <source>No recursive matches found in %1.</source>
-        <translation type="vanished">No se encontraron coincidencias recursivas en %1.</translation>
-    </message>
-    <message>
-        <source>Folders with errors: %1</source>
-        <translation type="vanished">Carpetas con errores: %1</translation>
-    </message>
-    <message>
-        <source>Found %1 recursive match(es) in %2.</source>
-        <translation type="vanished">Se encontraron %1 coincidencias recursivas en %2.</translation>
-    </message>
-    <message>
-        <source>Results limited to %1.</source>
-        <translation type="vanished">Resultados limitados a %1.</translation>
-    </message>
-    <message>
-        <source>(Canceled)</source>
-        <translation type="vanished">(Cancelado)</translation>
-    </message>
-    <message>
-        <source>Invalid folder</source>
-        <translation type="vanished">Carpeta inválida</translation>
-    </message>
-    <message>
-        <source>The current folder does not exist.</source>
-        <translation type="vanished">La carpeta actual no existe.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="499"/>
@@ -2218,10 +1570,6 @@ Continue?</source>
         <translation>Subir…</translation>
     </message>
     <message>
-        <source>Select items to download</source>
-        <translation type="vanished">Selecciona elementos para descargar</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="689"/>
         <source>%1 free</source>
         <translation>%1 libres</translation>
@@ -2240,14 +1588,6 @@ Continue?</source>
         <location filename="../ui/app/MainWindowLayout.cpp" line="728"/>
         <source>Connected %1</source>
         <translation>Conectado %1</translation>
-    </message>
-    <message>
-        <source>Disconnect</source>
-        <translation type="vanished">Desconectar</translation>
-    </message>
-    <message>
-        <source>Connect</source>
-        <translation type="vanished">Conectar</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="190"/>
@@ -2308,10 +1648,6 @@ Continue?</source>
         <location filename="../ui/app/MainWindow.cpp" line="359"/>
         <source>Transfers</source>
         <translation>Transferencias</translation>
-    </message>
-    <message>
-        <source>History</source>
-        <translation type="vanished">Historial</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="576"/>
@@ -2441,14 +1777,6 @@ If you stop it, what is already done is not undone, and the rest stays as it was
 Si lo detienes, lo que ya se hizo no se deshace y lo demás queda como estaba.</translation>
     </message>
     <message>
-        <source>Local copies, moves or deletions are still running.
-
-If you stop them, what they already did is not undone, and the rest stays as it was.</source>
-        <translation type="vanished">Todavía hay copias, movimientos o borrados locales en curso.
-
-Si los detienes, lo que ya hicieron no se deshace y lo demás queda como estaba.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindow.cpp" line="1063"/>
         <source>Stop and quit</source>
         <translation>Detener y salir</translation>
@@ -2485,14 +1813,6 @@ Si los detienes, lo que ya hicieron no se deshace y lo demás queda como estaba.
         <source>Connect to a server to open its recent folders.</source>
         <translation>Conéctate a un servidor para abrir sus carpetas recientes.</translation>
     </message>
-    <message>
-        <source>UNSAFE</source>
-        <translation type="vanished">INSEGURO</translation>
-    </message>
-    <message>
-        <source>Protocol and time connected</source>
-        <translation type="vanished">Protocolo y tiempo de conexión</translation>
-    </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowLayout.cpp" line="807"/>
         <source>%n items</source>
@@ -2510,73 +1830,9 @@ Si los detienes, lo que ya hicieron no se deshace y lo demás queda como estaba.
         </translation>
     </message>
     <message>
-        <source>Local copies running</source>
-        <translation type="vanished">Copias locales en curso</translation>
-    </message>
-    <message>
-        <source>Local copies or moves are still running. Stop them and quit?
-
-What they did not finish stays as it was.</source>
-        <translation type="vanished">Todavía hay copias o movimientos locales en curso. ¿Detenerlos y salir?
-
-Lo que no hayan terminado queda como estaba.</translation>
-    </message>
-    <message>
-        <source>Open selected</source>
-        <translation type="vanished">Abrir seleccionado</translation>
-    </message>
-    <message>
-        <source>Recent local paths</source>
-        <translation type="vanished">Rutas locales recientes</translation>
-    </message>
-    <message>
-        <source>Recent remote paths</source>
-        <translation type="vanished">Rutas remotas recientes</translation>
-    </message>
-    <message>
-        <source>Recent servers</source>
-        <translation type="vanished">Servidores recientes</translation>
-    </message>
-    <message>
-        <source>Connect to a remote server to open remote path history.</source>
-        <translation type="vanished">Conéctate a un servidor remoto para abrir el historial de rutas remotas.</translation>
-    </message>
-    <message>
-        <source>Disconnect the current remote session before opening another server.</source>
-        <translation type="vanished">Desconecta la sesión remota actual antes de abrir otro servidor.</translation>
-    </message>
-    <message>
-        <source>No recent history</source>
-        <translation type="vanished">No hay historial reciente</translation>
-    </message>
-    <message>
-        <source>Clear history</source>
-        <translation type="vanished">Borrar historial</translation>
-    </message>
-    <message>
-        <source>Favorite removed</source>
-        <translation type="vanished">Favorito eliminado</translation>
-    </message>
-    <message>
-        <source>Favorite added</source>
-        <translation type="vanished">Favorito añadido</translation>
-    </message>
-    <message>
-        <source>Remove all recent paths and servers from history?</source>
-        <translation type="vanished">¿Eliminar del historial todas las rutas y servidores recientes?</translation>
-    </message>
-    <message>
-        <source>History cleared</source>
-        <translation type="vanished">Historial borrado</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindow.cpp" line="333"/>
         <source>Full screen</source>
         <translation>Pantalla completa</translation>
-    </message>
-    <message>
-        <source>Sync</source>
-        <translation type="vanished">Sincronizar</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLayout.cpp" line="369"/>
@@ -2584,226 +1840,14 @@ Lo que no hayan terminado queda como estaba.</translation>
         <translation>Comparar y sincronizar las carpetas actuales</translation>
     </message>
     <message>
-        <source>About OpenSCP</source>
-        <translation type="vanished">Acerca de OpenSCP</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindow.cpp" line="348"/>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <source>OpenSCP</source>
-        <translation type="vanished">OpenSCP</translation>
-    </message>
-    <message>
-        <source>Settings…</source>
-        <translation type="vanished">Ajustes…</translation>
-    </message>
-    <message>
-        <source>Quit</source>
-        <translation type="vanished">Salir</translation>
-    </message>
-    <message>
-        <source>File</source>
-        <translation type="vanished">Archivo</translation>
-    </message>
-    <message>
-        <source>Help</source>
-        <translation type="vanished">Ayuda</translation>
-    </message>
-    <message>
-        <source>Report a bug</source>
-        <translation type="vanished">Informar un error</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation type="vanished">Listo</translation>
-    </message>
-    <message>
-        <source>Transfers are waiting: no connection to the server could be opened (%1). Resume them once it is reachable.</source>
-        <translation type="vanished">Las transferencias están en espera: no se pudo abrir ninguna conexión con el servidor (%1). Reanúdalas cuando vuelva a estar disponible.</translation>
-    </message>
-    <message>
-        <source>Type: HttpConnect</source>
-        <translation type="vanished">Tipo: HttpConnect</translation>
-    </message>
-    <message>
-        <source>Active connection method for this session</source>
-        <translation type="vanished">Método de conexión activo para esta sesión</translation>
-    </message>
-    <message>
-        <source>Session: 000:00:00</source>
-        <translation type="vanished">Sesión: 000:00:00</translation>
-    </message>
-    <message>
-        <source>Elapsed time for the current connection session</source>
-        <translation type="vanished">Tiempo transcurrido de la sesión de conexión actual</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindow.cpp" line="954"/>
         <source>Unknown</source>
         <translation>Desconocido</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation type="vanished">Ninguno</translation>
-    </message>
-    <message>
-        <source>Type: %1</source>
-        <translation type="vanished">Tipo: %1</translation>
-    </message>
-    <message>
-        <source>Session: --:--:--</source>
-        <translation type="vanished">Sesión: --:--:--</translation>
-    </message>
-    <message>
-        <source>Session: %1</source>
-        <translation type="vanished">Sesión: %1</translation>
-    </message>
-    <message>
-        <source>OpenSCP — local/local (click Connect for remote)</source>
-        <translation type="vanished">OpenSCP — local/local (clic en Conectar para remoto)</translation>
-    </message>
-    <message>
-        <source>Warning: unencrypted secrets storage active (fallback)</source>
-        <translation type="vanished">Advertencia: almacenamiento de secretos sin cifrar activo (modo alternativo)</translation>
-    </message>
-    <message>
-        <source>You are using unencrypted credentials storage enabled via environment variable. Disable OPENSCP_ENABLE_INSECURE_FALLBACK to hide this warning.</source>
-        <translation type="vanished">Estás usando un almacenamiento de credenciales sin cifrar activado por variable de entorno. Desactiva OPENSCP_ENABLE_INSECURE_FALLBACK para ocultar este aviso.</translation>
-    </message>
-    <message>
-        <source>Select left folder</source>
-        <translation type="vanished">Selecciona carpeta izquierda</translation>
-    </message>
-    <message>
-        <source>Select right folder</source>
-        <translation type="vanished">Selecciona carpeta derecha</translation>
-    </message>
-    <message>
-        <source>Left: </source>
-        <translation type="vanished">Izquierda: </translation>
-    </message>
-    <message>
-        <source>Invalid path</source>
-        <translation type="vanished">Ruta inválida</translation>
-    </message>
-    <message>
-        <source>Folder does not exist.</source>
-        <translation type="vanished">La carpeta no existe.</translation>
-    </message>
-    <message>
-        <source>Right: </source>
-        <translation type="vanished">Derecha: </translation>
-    </message>
-    <message>
-        <source>No selection available.</source>
-        <translation type="vanished">No hay selección disponible.</translation>
-    </message>
-    <message>
-        <source>No entries selected in the left panel.</source>
-        <translation type="vanished">No hay entradas seleccionadas en el panel izquierdo.</translation>
-    </message>
-    <message>
-        <source>Queued: %1 uploads</source>
-        <translation type="vanished">Encolados: %1 subidas</translation>
-    </message>
-    <message>
-        <source>Invalid destination</source>
-        <translation type="vanished">Destino inválido</translation>
-    </message>
-    <message>
-        <source>Destination folder does not exist.</source>
-        <translation type="vanished">La carpeta de destino no existe.</translation>
-    </message>
-    <message>
-        <source>Conflict</source>
-        <translation type="vanished">Conflicto</translation>
-    </message>
-    <message>
-        <source>“%1” already exists at destination.
-Overwrite?</source>
-        <translation type="vanished">«%1» ya existe en destino.
-¿Sobrescribir?</translation>
-    </message>
-    <message>
-        <source>Copied: %1  |  Failed: %2  |  Skipped: %3</source>
-        <translation type="vanished">Copiados: %1  |  Fallidos: %2  |  Saltados: %3</translation>
-    </message>
-    <message numerus="yes">
-        <source>Move %n items?
-Source: %1
-Destination: %2
-Items on another volume will be copied and then removed.</source>
-        <translation type="vanished">
-            <numerusform>¿Mover %n elemento?
-Origen: %1
-Destino: %2
-Los elementos en otro volumen se copiarán y después se eliminarán.</numerusform>
-            <numerusform>¿Mover %n elementos?
-Origen: %1
-Destino: %2
-Los elementos en otro volumen se copiarán y después se eliminarán.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Last error: </source>
-        <translation type="vanished">Último error: </translation>
-    </message>
-    <message>
-        <source>Confirm move</source>
-        <translation type="vanished">Confirmar mover</translation>
-    </message>
-    <message>
-        <source>This will upload to the server and delete the local source.
-Continue?</source>
-        <translation type="vanished">Esto subirá al servidor y eliminará el origen local.
-¿Deseas continuar?</translation>
-    </message>
-    <message>
-        <source>Moved OK: %1  |  Failed: %2  |  Skipped: %3</source>
-        <translation type="vanished">Movidos OK: %1  |  Fallidos: %2  |  Omitidos: %3</translation>
-    </message>
-    <message>
-        <source>Preparing uploads; folders skipped in transfer-only mode: %1</source>
-        <translation type="vanished">Preparando subidas; carpetas omitidas en el modo de sólo transferencia: %1</translation>
-    </message>
-    <message>
-        <source>This will copy and then delete the source.
-Continue?</source>
-        <translation type="vanished">Esto copiará y luego eliminará el origen.
-¿Deseas continuar?</translation>
-    </message>
-    <message>
-        <source>Confirm delete</source>
-        <translation type="vanished">Confirmar borrado</translation>
-    </message>
-    <message>
-        <source>This will permanently delete the selected items in the left panel.
-Continue?</source>
-        <translation type="vanished">Esto eliminará permanentemente los elementos seleccionados en el panel izquierdo.
-¿Deseas continuar?</translation>
-    </message>
-    <message>
-        <source>Deleted: %1  |  Failed: %2</source>
-        <translation type="vanished">Borrados: %1  |  Fallidos: %2</translation>
-    </message>
-    <message>
-        <source>Disconnected</source>
-        <translation type="vanished">Desconectado</translation>
-    </message>
-    <message>
-        <source>OpenSCP — local/local</source>
-        <translation type="vanished">OpenSCP — local/local</translation>
-    </message>
-    <message>
-        <source>Critical security risk</source>
-        <translation type="vanished">Riesgo crítico de seguridad</translation>
-    </message>
-    <message>
-        <source>Additional confirmation required</source>
-        <translation type="vanished">Confirmación adicional requerida</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="668"/>
@@ -2818,18 +1862,6 @@ Continue?</source>
         <translation>Conexión cancelada</translation>
     </message>
     <message>
-        <source>Risk confirmation was not completed correctly.</source>
-        <translation type="vanished">No se confirmó el riesgo de forma válida.</translation>
-    </message>
-    <message>
-        <source>Opening preference</source>
-        <translation type="vanished">Preferencia de apertura</translation>
-    </message>
-    <message>
-        <source>How do you want to open this file?</source>
-        <translation type="vanished">¿Cómo deseas abrir este archivo?</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="647"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="650"/>
         <source>Open file</source>
@@ -2841,64 +1873,10 @@ Continue?</source>
         <translation>Mostrar carpeta</translation>
     </message>
     <message>
-        <source>Remote error</source>
-        <translation type="vanished">Error remoto</translation>
-    </message>
-    <message>
-        <source>Could not open the remote folder.
-%1</source>
-        <translation type="vanished">No se pudo abrir la carpeta remota.
-%1</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="278"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1174"/>
         <source>Invalid name</source>
         <translation>Nombre no válido</translation>
-    </message>
-    <message>
-        <source>Queued: %1 downloads</source>
-        <translation type="vanished">Encolados: %1 descargas</translation>
-    </message>
-    <message>
-        <source>Download already queued</source>
-        <translation type="vanished">Descarga ya encolada</translation>
-    </message>
-    <message>
-        <source>Downloaded: </source>
-        <translation type="vanished">Descargado: </translation>
-    </message>
-    <message>
-        <source>The right panel is not remote.</source>
-        <translation type="vanished">El panel derecho no es remoto.</translation>
-    </message>
-    <message>
-        <source>Select destination folder (local)</source>
-        <translation type="vanished">Selecciona carpeta de destino (local)</translation>
-    </message>
-    <message>
-        <source>Nothing to download.</source>
-        <translation type="vanished">Nada para descargar.</translation>
-    </message>
-    <message>
-        <source>Skipped invalid: %1</source>
-        <translation type="vanished">Omitidos inválidos: %1</translation>
-    </message>
-    <message>
-        <source>The destination folder (left panel) does not exist.</source>
-        <translation type="vanished">La carpeta de destino (panel izquierdo) no existe.</translation>
-    </message>
-    <message>
-        <source>No selection.</source>
-        <translation type="vanished">No hay selección.</translation>
-    </message>
-    <message>
-        <source>Nothing selected.</source>
-        <translation type="vanished">Nada seleccionado.</translation>
-    </message>
-    <message>
-        <source>Queued: %1 downloads (move)</source>
-        <translation type="vanished">Encolados: %1 descargas (mover)</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="281"/>
@@ -2908,10 +1886,6 @@ Continue?</source>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="545"/>
         <source>Upload</source>
         <translation>Subir</translation>
-    </message>
-    <message>
-        <source>The right panel is not remote or there is no active session.</source>
-        <translation type="vanished">El panel derecho no es remoto o no hay sesión activa.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="122"/>
@@ -3013,14 +1987,6 @@ Continue?</source>
         <translation>No hay nada que subir.</translation>
     </message>
     <message>
-        <source>Select files or folders to upload</source>
-        <translation type="vanished">Selecciona archivos o carpetas a subir</translation>
-    </message>
-    <message>
-        <source>Nothing to upload.</source>
-        <translation type="vanished">Nada para subir.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="767"/>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="780"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="581"/>
@@ -3028,12 +1994,6 @@ Continue?</source>
         <location filename="../ui/logic/navigation/PaneController.cpp" line="81"/>
         <source>Name:</source>
         <translation>Nombre:</translation>
-    </message>
-    <message>
-        <source>Could not create the remote folder.
-%1</source>
-        <translation type="vanished">No se pudo crear la carpeta remota.
-%1</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="143"/>
@@ -3189,10 +2149,6 @@ Overwriting it deletes its contents.</source>
 Sobrescribirlo borra su contenido.</translation>
     </message>
     <message>
-        <source>Local</source>
-        <translation type="vanished">Local</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="733"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="104"/>
         <location filename="../ui/logic/transfers/TransferUiController.cpp" line="33"/>
@@ -3207,31 +2163,11 @@ Sobrescribirlo borra su contenido.</translation>
         <translation>No se pudo crear la carpeta %1</translation>
     </message>
     <message>
-        <source>Could not create folder.</source>
-        <translation type="vanished">No se pudo crear carpeta.</translation>
-    </message>
-    <message>
-        <source>File exists</source>
-        <translation type="vanished">El archivo ya existe</translation>
-    </message>
-    <message>
-        <source>«%1» already exists.
-Overwriting it deletes its contents.</source>
-        <translation type="vanished">«%1» ya existe.
-Sobrescribirlo borra su contenido.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="745"/>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1424"/>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="182"/>
         <source>Overwrite</source>
         <translation>Sobrescribir</translation>
-    </message>
-    <message>
-        <source>«%1» already exists.
-Overwrite?</source>
-        <translation type="vanished">«%1» ya existe.
-¿Sobrescribir?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="753"/>
@@ -3245,38 +2181,6 @@ Overwrite?</source>
         <source>Created the file %1</source>
         <translation>Se creó el archivo %1</translation>
     </message>
-    <message>
-        <source>Could not check whether the remote file already exists.
-%1</source>
-        <translation type="vanished">No se pudo comprobar si el archivo remoto ya existe.
-%1</translation>
-    </message>
-    <message>
-        <source>File created: </source>
-        <translation type="vanished">Archivo creado: </translation>
-    </message>
-    <message>
-        <source>Could not create file.</source>
-        <translation type="vanished">No se pudo crear archivo.</translation>
-    </message>
-    <message>
-        <source>Could not preserve existing destination: %1 (%2)</source>
-        <translation type="vanished">No se pudo preservar el destino existente: %1 (%2)</translation>
-    </message>
-    <message>
-        <source>Could not move the source or restore the previous destination. Recovery copy: %1</source>
-        <translation type="vanished">No se pudo mover el origen ni restaurar el destino anterior. Copia de recuperación: %1</translation>
-    </message>
-    <message>
-        <source>Could not move entry: %1 (%2)</source>
-        <translation type="vanished">No se pudo mover la entrada: %1 (%2)</translation>
-    </message>
-    <message>
-        <source>Move the selected items to the other panel?
-Items on another volume will be copied and then removed.</source>
-        <translation type="vanished">¿Mover los elementos seleccionados al otro panel?
-Los elementos en otro volumen se copiarán y después se eliminarán.</translation>
-    </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="471"/>
         <source>Upload %n items and delete them from this computer?
@@ -3289,27 +2193,6 @@ Destino: %2</numerusform>
             <numerusform>¿Subir %n elementos y eliminarlos de esta computadora?
 Origen: %1
 Destino: %2</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>This will permanently delete this item from this computer:
-%1
-Continue?</source>
-        <translation type="vanished">Esto eliminará permanentemente este elemento de este equipo:
-%1
-¿Continuar?</translation>
-    </message>
-    <message numerus="yes">
-        <source>This will permanently delete %n items from this folder on this computer:
-%1
-Continue?</source>
-        <translation type="vanished">
-            <numerusform>Esto eliminará permanentemente %n elemento de esta carpeta de este equipo:
-%1
-¿Continuar?</numerusform>
-            <numerusform>Esto eliminará permanentemente %n elementos de esta carpeta de este equipo:
-%1
-¿Continuar?</numerusform>
         </translation>
     </message>
     <message>
@@ -3329,31 +2212,6 @@ Continue?</source>
             <numerusform>¿Mover %n elementos de esta carpeta a la Papelera?
 %1</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Moving selected items to the Trash...</source>
-        <translation type="vanished">Moviendo elementos seleccionados a la Papelera...</translation>
-    </message>
-    <message>
-        <source>Moved to the Trash: %1  |  Failed: %2</source>
-        <translation type="vanished">Movidos a la Papelera: %1  |  Fallidos: %2</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n items could not be moved to the Trash:
-%1
-Delete them permanently?</source>
-        <translation type="vanished">
-            <numerusform>No se pudo mover %n elemento a la Papelera:
-%1
-¿Eliminarlo permanentemente?</numerusform>
-            <numerusform>No se pudieron mover %n elementos a la Papelera:
-%1
-¿Eliminarlos permanentemente?</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Deleting selected items...</source>
-        <translation type="vanished">Eliminando elementos seleccionados...</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="626"/>
@@ -3378,40 +2236,10 @@ Delete them permanently?</source>
         <translation>Se renombró %1 a %2</translation>
     </message>
     <message>
-        <source>Select exactly one item.</source>
-        <translation type="vanished">Selecciona exactamente un elemento.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowLocalOps.cpp" line="682"/>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="631"/>
         <source>New name:</source>
         <translation>Nuevo nombre:</translation>
-    </message>
-    <message>
-        <source>Could not rename the remote item.
-%1</source>
-        <translation type="vanished">No se pudo renombrar en remoto.
-%1</translation>
-    </message>
-    <message>
-        <source>Could not rename.</source>
-        <translation type="vanished">No se pudo renombrar.</translation>
-    </message>
-    <message>
-        <source>This will permanently delete items on the remote server.
-Continue?</source>
-        <translation type="vanished">Esto eliminará permanentemente en el servidor remoto.
-¿Continuar?</translation>
-    </message>
-    <message>
-        <source>Deleted OK: %1  |  Failed: %2</source>
-        <translation type="vanished">Borrados OK: %1  |  Fallidos: %2</translation>
-    </message>
-    <message>
-        <source>This will permanently delete on local disk.
-Continue?</source>
-        <translation type="vanished">Esto eliminará permanentemente en el disco local.
-¿Continuar?</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="723"/>
@@ -3450,37 +2278,9 @@ Continue?</source>
         <translation>Selecciona solo un elemento.</translation>
     </message>
     <message>
-        <source>Could not read permissions.
-%1</source>
-        <translation type="vanished">No se pudieron leer los permisos.
-%1</translation>
-    </message>
-    <message>
-        <source>Error reading remote information.</source>
-        <translation type="vanished">Error al leer información remota.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="469"/>
         <source>Could not change the permissions of %1</source>
         <translation>No se pudieron cambiar los permisos de %1</translation>
-    </message>
-    <message>
-        <source>Could not apply permissions to &quot;%1&quot;.
-%2</source>
-        <translation type="vanished">No se pudieron aplicar permisos en &quot;%1&quot;.
-%2</translation>
-    </message>
-    <message>
-        <source>Error applying changes.</source>
-        <translation type="vanished">Error al aplicar cambios.</translation>
-    </message>
-    <message>
-        <source>Trust the new public key of %1?</source>
-        <translation type="vanished">¿Confiar en la nueva clave pública de %1?</translation>
-    </message>
-    <message>
-        <source>The TLS public key of this server has changed. Someone may be intercepting the connection, or the server may have a new key. Trust the new key only if you expected this change.</source>
-        <translation type="vanished">La clave pública TLS de este servidor ha cambiado. Alguien podría estar interceptando la conexión, o el servidor podría tener una clave nueva. Confía en la clave nueva solo si esperabas este cambio.</translation>
     </message>
     <message>
         <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="115"/>
@@ -3534,74 +2334,14 @@ Continue?</source>
         <translation>Esta computadora todavía no conoce este servidor. Su clave no se puede guardar, así que confías en él solo esta vez.</translation>
     </message>
     <message>
-        <source>Trust the public key of %1?</source>
-        <translation type="vanished">¿Confiar en la clave pública de %1?</translation>
-    </message>
-    <message>
-        <source>The server certificate is not verified for this connection. If you trust this key, later connections will refuse any other key.</source>
-        <translation type="vanished">El certificado del servidor no se verifica en esta conexión. Si confías en esta clave, las conexiones posteriores rechazarán cualquier otra clave.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="139"/>
         <source>Public key fingerprint:</source>
         <translation>Huella de la clave pública:</translation>
     </message>
     <message>
-        <source>Confirm SSH fingerprint</source>
-        <translation type="vanished">Confirmar huella SSH</translation>
-    </message>
-    <message>
-        <source>Algorithm: %1</source>
-        <translation type="vanished">Algoritmo: %1</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/connections/HostKeyPromptCoordinator.cpp" line="146"/>
         <source>Fingerprint:</source>
         <translation>Huella:</translation>
-    </message>
-    <message>
-        <source>Trust the host key of %1?</source>
-        <translation type="vanished">¿Confiar en la clave de host de %1?</translation>
-    </message>
-    <message>
-        <source>Trusting it saves it to known_hosts, and later connections will refuse any other key.</source>
-        <translation type="vanished">Al confiar en ella, se guarda en known_hosts, y las conexiones posteriores rechazarán cualquier otra clave.</translation>
-    </message>
-    <message>
-        <source>Trust the host key of %1 this time?</source>
-        <translation type="vanished">¿Confiar en la clave de host de %1 solo esta vez?</translation>
-    </message>
-    <message>
-        <source>The fingerprint cannot be saved, so the connection is allowed only this time.</source>
-        <translation type="vanished">No se puede guardar la huella, así que la conexión se permite solo esta vez.</translation>
-    </message>
-    <message>
-        <source>Connect to %1
-Algorithm: %2
-Fingerprint: %3
-
-Trust and save to known_hosts?</source>
-        <translation type="vanished">Conectar a %1
-Algoritmo: %2
-Huella: %3
-
-¿Confiar y guardar en known_hosts?</translation>
-    </message>
-    <message>
-        <source>Connect to %1
-Algorithm: %2
-Fingerprint: %3
-
-Fingerprint cannot be saved. Connection allowed only this time.</source>
-        <translation type="vanished">Conectar a %1
-Algoritmo: %2
-Huella: %3
-
-No se podrá guardar la huella. Conexión solo por esta vez.</translation>
-    </message>
-    <message>
-        <source>Trust</source>
-        <translation type="vanished">Confiar</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="764"/>
@@ -3622,30 +2362,6 @@ No se podrá guardar la huella. Conexión solo por esta vez.</translation>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="404"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Could not save fingerprint; allowing one-time connection</source>
-        <translation type="vanished">No se pudo guardar la huella, conexión permitida solo esta vez</translation>
-    </message>
-    <message>
-        <source>Connection cancelled: fingerprint not accepted</source>
-        <translation type="vanished">Conexión cancelada: huella no aceptada</translation>
-    </message>
-    <message>
-        <source>Remote directory is read-only; cannot upload here</source>
-        <translation type="vanished">Directorio remoto en solo lectura; no se puede subir aquí</translation>
-    </message>
-    <message>
-        <source>Copied: %1  |  Failed: %2</source>
-        <translation type="vanished">Copiados: %1  |  Fallidos: %2</translation>
-    </message>
-    <message>
-        <source>Queued: %1 downloads (DND)</source>
-        <translation type="vanished">Encolados: %1 descargas (DND)</translation>
-    </message>
-    <message>
-        <source>A connection is already in progress</source>
-        <translation type="vanished">Ya hay una conexión en progreso</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="876"/>
@@ -3806,32 +2522,6 @@ Edita el sitio y deja solo uno.</translation>
 %1</translation>
     </message>
     <message>
-        <source>Check host, port, and credentials.</source>
-        <translation type="vanished">Revisa host, puerto y credenciales.</translation>
-    </message>
-    <message>
-        <source>Connected. Site saved.</source>
-        <translation type="vanished">Conectado. Sitio guardado.</translation>
-    </message>
-    <message>
-        <source>Connected. Site already exists.</source>
-        <translation type="vanished">Conectado. Sitio ya existente.</translation>
-    </message>
-    <message>
-        <source>Site saved.</source>
-        <translation type="vanished">Sitio guardado.</translation>
-    </message>
-    <message>
-        <source>Site already exists.</source>
-        <translation type="vanished">Sitio ya existente.</translation>
-    </message>
-    <message>
-        <source>The site was saved, but some credentials could not be saved:
-%1</source>
-        <translation type="vanished">El sitio se guardó, pero no fue posible guardar algunas credenciales:
-%1</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="335"/>
         <source>Please wait while active transfers are canceled</source>
         <translation>Espera mientras se cancelan las transferencias activas</translation>
@@ -3840,21 +2530,6 @@ Edita el sitio y deja solo uno.</translation>
         <location filename="../ui/app/MainWindowConnection.cpp" line="348"/>
         <source>Disconnecting… waiting for active transfers to stop</source>
         <translation>Desconectando… esperando a que se detengan las transferencias activas</translation>
-    </message>
-    <message>
-        <source>Disconnect timeout reached; forcing local mode while cleanup continues</source>
-        <translation type="vanished">Se alcanzó el tiempo límite de desconexión; forzando modo local mientras la limpieza continúa</translation>
-    </message>
-    <message>
-        <source>Background transfer cleanup finished</source>
-        <translation type="vanished">Limpieza de transferencias en segundo plano finalizada</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n transfers are still active for this session.</source>
-        <translation type="vanished">
-            <numerusform>%n transferencia sigue activa para esta sesión.</numerusform>
-            <numerusform>%n transferencias siguen activas para esta sesión.</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="591"/>
@@ -3867,34 +2542,6 @@ Edita el sitio y deja solo uno.</translation>
         <translation>Desconectado de %1</translation>
     </message>
     <message>
-        <source>Disconnected (transfer cleanup still finishing in background)</source>
-        <translation type="vanished">Desconectado (la limpieza de transferencias sigue finalizando en segundo plano)</translation>
-    </message>
-    <message>
-        <source>This connection is not encrypted.
-
-Anyone able to observe the network may read or modify your credentials, file names and file contents. Connect only on a network you trust.</source>
-        <translation type="vanished">Esta conexión no está cifrada.
-
-Cualquiera que pueda observar la red podría leer o modificar tus credenciales y los nombres y el contenido de los archivos. Conéctate solo en una red de confianza.</translation>
-    </message>
-    <message>
-        <source>The server certificate will not be verified.
-
-The connection is encrypted, but someone could pose as the server and read or modify everything you send and receive.</source>
-        <translation type="vanished">No se verificará el certificado del servidor.
-
-La conexión va cifrada, pero alguien podría hacerse pasar por el servidor y leer o modificar todo lo que envíes y recibas.</translation>
-    </message>
-    <message>
-        <source>The SSH host key will not be verified.
-
-Someone could pose as the server and read or modify everything you send and receive.</source>
-        <translation type="vanished">No se verificará la clave de host SSH.
-
-Alguien podría hacerse pasar por el servidor y leer o modificar todo lo que envíes y recibas.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="660"/>
         <source>Connect anyway</source>
         <translation>Conectar de todos modos</translation>
@@ -3903,10 +2550,6 @@ Alguien podría hacerse pasar por el servidor y leer o modificar todo lo que env
         <location filename="../ui/app/MainWindowConnection.cpp" line="763"/>
         <source>Trust and connect</source>
         <translation>Confiar y conectar</translation>
-    </message>
-    <message>
-        <source>Please wait: previous transfer cleanup is still running (%1s)</source>
-        <translation type="vanished">Espera: la limpieza de transferencias anterior sigue en ejecución (%1s)</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1195"/>
@@ -3934,179 +2577,9 @@ Alguien podría hacerse pasar por el servidor y leer o modificar todo lo que env
         <translation>Riesgo: no se comprueba el servidor</translation>
     </message>
     <message>
-        <source>Connected. Site and credentials saved.</source>
-        <translation type="vanished">Conectado. Sitio y credenciales guardados.</translation>
-    </message>
-    <message>
-        <source>Connected. Credentials updated.</source>
-        <translation type="vanished">Conectado. Credenciales actualizadas.</translation>
-    </message>
-    <message>
-        <source>Site and credentials saved.</source>
-        <translation type="vanished">Sitio y credenciales guardados.</translation>
-    </message>
-    <message>
-        <source>Credentials updated.</source>
-        <translation type="vanished">Credenciales actualizadas.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1415"/>
         <source>Connected to %1</source>
         <translation>Conectado a %1</translation>
-    </message>
-    <message>
-        <source>Not available in remote mode</source>
-        <translation type="vanished">No disponible en modo remoto</translation>
-    </message>
-    <message>
-        <source>Moving selected items...</source>
-        <translation type="vanished">Moviendo elementos seleccionados...</translation>
-    </message>
-    <message>
-        <source>Copying selected items...</source>
-        <translation type="vanished">Copiando elementos seleccionados...</translation>
-    </message>
-    <message>
-        <source>Could not delete source: %1</source>
-        <translation type="vanished">No se pudo eliminar el origen: %1</translation>
-    </message>
-    <message>
-        <source>A remote scan is already in progress</source>
-        <translation type="vanished">Ya hay un escaneo remoto en curso</translation>
-    </message>
-    <message>
-        <source>Nothing queued. Skipped invalid: %1</source>
-        <translation type="vanished">No se encoló nada. Inválidos omitidos: %1</translation>
-    </message>
-    <message>
-        <source>Preparing remote download queue...</source>
-        <translation type="vanished">Preparando cola de descarga remota...</translation>
-    </message>
-    <message>
-        <source>Preparing queue</source>
-        <translation type="vanished">Preparando cola</translation>
-    </message>
-    <message>
-        <source>Scanning remote folders... %1 folders, %2 files found</source>
-        <translation type="vanished">Escaneando carpetas remotas... %1 carpetas, %2 archivos encontrados</translation>
-    </message>
-    <message>
-        <source>Remote scan canceled</source>
-        <translation type="vanished">Escaneo remoto cancelado</translation>
-    </message>
-    <message>
-        <source>Folders not listed: %1</source>
-        <translation type="vanished">Carpetas no listadas: %1</translation>
-    </message>
-    <message>
-        <source>Window layout restored to defaults</source>
-        <translation type="vanished">Diseño de ventana restaurado a valores predeterminados</translation>
-    </message>
-    <message>
-        <source>Invalid pattern</source>
-        <translation type="vanished">Patrón inválido</translation>
-    </message>
-    <message>
-        <source>The pattern is not valid.
-%1</source>
-        <translation type="vanished">El patrón no es válido.
-%1</translation>
-    </message>
-    <message>
-        <source>Unknown regex error.</source>
-        <translation type="vanished">Error de regex desconocido.</translation>
-    </message>
-    <message>
-        <source>Found %1 match(es) in %2.</source>
-        <translation type="vanished">Se encontraron %1 coincidencia(s) en %2.</translation>
-    </message>
-    <message>
-        <source>No matches found in %1.</source>
-        <translation type="vanished">No se encontraron coincidencias en %1.</translation>
-    </message>
-    <message>
-        <source>Upload completed: %1</source>
-        <translation type="vanished">Subida completada: %1</translation>
-    </message>
-    <message>
-        <source>Download completed: %1</source>
-        <translation type="vanished">Descarga completada: %1</translation>
-    </message>
-    <message>
-        <source>%1 transfers completed</source>
-        <translation type="vanished">%1 transferencias completadas</translation>
-    </message>
-    <message>
-        <source>Invalid transport configuration</source>
-        <translation type="vanished">Configuración de transporte inválida</translation>
-    </message>
-    <message>
-        <source>Proxy and SSH jump host cannot be used together in the same connection.
-Choose only one transport method.</source>
-        <translation type="vanished">El proxy y el host de salto SSH no pueden usarse juntos en la misma conexión.
-Elige solo un método de transporte.</translation>
-    </message>
-    <message>
-        <source>Connection canceled: invalid transport configuration</source>
-        <translation type="vanished">Conexión cancelada: configuración de transporte inválida</translation>
-    </message>
-    <message>
-        <source>Unsupported transport</source>
-        <translation type="vanished">Transporte no compatible</translation>
-    </message>
-    <message>
-        <source>SSH jump host is not available for %1.</source>
-        <translation type="vanished">El host de salto SSH no está disponible para %1.</translation>
-    </message>
-    <message>
-        <source>Connection canceled: SSH jump host is not supported for %1</source>
-        <translation type="vanished">Conexión cancelada: el host de salto SSH no es compatible para %1</translation>
-    </message>
-    <message>
-        <source>Proxy settings are not available for %1.</source>
-        <translation type="vanished">La configuración de proxy no está disponible para %1.</translation>
-    </message>
-    <message>
-        <source>Connection canceled: proxy is not supported for %1</source>
-        <translation type="vanished">Conexión cancelada: el proxy no es compatible para %1</translation>
-    </message>
-    <message>
-        <source>SSH jump host is currently unavailable on Windows.</source>
-        <translation type="vanished">El host de salto SSH no está disponible actualmente en Windows.</translation>
-    </message>
-    <message>
-        <source>Connection canceled: SSH jump host is unsupported on Windows</source>
-        <translation type="vanished">Conexión cancelada: el host de salto SSH no es compatible en Windows</translation>
-    </message>
-    <message>
-        <source>Proxy and SSH jump host cannot be used together in the same connection.
-Edit the site and keep only one transport.</source>
-        <translation type="vanished">El proxy y el host de salto SSH no pueden usarse juntos en la misma conexión.
-Edita el sitio y deja solo un transporte.</translation>
-    </message>
-    <message>
-        <source>Drop ignored: remote-origin drag cannot be dropped back into the same remote panel</source>
-        <translation type="vanished">Soltado ignorado: el arrastre de origen remoto no puede soltarse de nuevo en el mismo panel remoto</translation>
-    </message>
-    <message>
-        <source>periodic</source>
-        <translation type="vanished">periódica</translation>
-    </message>
-    <message>
-        <source>resume (%1s)</source>
-        <translation type="vanished">reanudación (%1s)</translation>
-    </message>
-    <message>
-        <source>Remote session validated (%1)</source>
-        <translation type="vanished">Sesión remota validada (%1)</translation>
-    </message>
-    <message>
-        <source>The remote session no longer responds (%1).
-OpenSCP will disconnect to avoid inconsistent operations.
-%2</source>
-        <translation type="vanished">La sesión remota dejó de responder (%1).
-OpenSCP se desconectará para evitar operaciones inconsistentes.
-%2</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="574"/>
@@ -4115,54 +2588,14 @@ OpenSCP se desconectará para evitar operaciones inconsistentes.
         <translation>Conexión perdida</translation>
     </message>
     <message>
-        <source>Transport error.</source>
-        <translation type="vanished">Error de transporte.</translation>
-    </message>
-    <message>
-        <source>Proxy command requested without proxy settings.</source>
-        <translation type="vanished">Se solicitó un comando de proxy sin configuración de proxy.</translation>
-    </message>
-    <message>
-        <source>Proxy host/port is missing for terminal command.</source>
-        <translation type="vanished">Falta el host/puerto del proxy para el comando de terminal.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="163"/>
         <source>“Open in terminal” cannot be used with a proxy that has a password: other programs on this computer could read it.</source>
         <translation>«Abrir en terminal» no se puede usar con un proxy que tiene contraseña: otros programas de esta computadora podrían leerla.</translation>
     </message>
     <message>
-        <source>Unsupported proxy type for terminal command.</source>
-        <translation type="vanished">Tipo de proxy no compatible para el comando de terminal.</translation>
-    </message>
-    <message>
-        <source>Could not find a proxy helper for terminal mode (tried: nc, ncat).</source>
-        <translation type="vanished">No se encontró un programa auxiliar de proxy para el modo terminal (se intentó: nc, ncat).</translation>
-    </message>
-    <message>
-        <source>On Windows, Open in terminal cannot use an SSH jump host or a proxy yet.</source>
-        <translation type="vanished">En Windows, Abrir en terminal todavía no puede usar un host de salto SSH ni un proxy.</translation>
-    </message>
-    <message>
-        <source>Proxy and SSH jump host cannot be used together in the same terminal command.</source>
-        <translation type="vanished">El proxy y el host de salto SSH no se pueden usar juntos en el mismo comando de terminal.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/connections/TerminalCommandBuilder.cpp" line="260"/>
         <source>The SSH jump host or its user name contains characters that OpenSSH cannot take safely.</source>
         <translation>El servidor intermedio SSH o su nombre de usuario tiene caracteres que OpenSSH no puede recibir de forma segura.</translation>
-    </message>
-    <message>
-        <source>The host name contains characters that OpenSSH cannot take safely.</source>
-        <translation type="vanished">El nombre del host contiene caracteres que OpenSSH no puede recibir de forma segura.</translation>
-    </message>
-    <message>
-        <source>The OpenSSH client was not found. Add the &quot;OpenSSH Client&quot; optional feature in Windows Settings.</source>
-        <translation type="vanished">No se encontró el cliente OpenSSH. Agrega la característica opcional «Cliente OpenSSH» en Configuración de Windows.</translation>
-    </message>
-    <message>
-        <source>OpenSSH sftp client was not found in PATH.</source>
-        <translation type="vanished">No se encontró el cliente sftp de OpenSSH en PATH.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="124"/>
@@ -4171,49 +2604,9 @@ OpenSCP se desconectará para evitar operaciones inconsistentes.
         <translation>Error desconocido.</translation>
     </message>
     <message>
-        <source>Remote</source>
-        <translation type="vanished">Remoto</translation>
-    </message>
-    <message>
-        <source>No active remote session.</source>
-        <translation type="vanished">No hay sesión remota activa.</translation>
-    </message>
-    <message>
-        <source>An active remote session already exists</source>
-        <translation type="vanished">Ya existe una sesión remota activa</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="840"/>
         <source>Protocol not available</source>
         <translation>Protocolo no disponible</translation>
-    </message>
-    <message>
-        <source>%1 support is not implemented yet.</source>
-        <translation type="vanished">El soporte para %1 aún no está implementado.</translation>
-    </message>
-    <message>
-        <source>Connection canceled: unsupported protocol %1</source>
-        <translation type="vanished">Conexión cancelada: protocolo no compatible %1</translation>
-    </message>
-    <message>
-        <source>Connected (%1) to %2</source>
-        <translation type="vanished">Conectado (%1) a %2</translation>
-    </message>
-    <message>
-        <source>OpenSCP — local/remote (%1)</source>
-        <translation type="vanished">OpenSCP — local/remoto (%1)</translation>
-    </message>
-    <message>
-        <source>Upload local files…</source>
-        <translation type="vanished">Subir archivos locales…</translation>
-    </message>
-    <message>
-        <source>Download remote file…</source>
-        <translation type="vanished">Descargar archivo remoto…</translation>
-    </message>
-    <message>
-        <source>Remote path: %1</source>
-        <translation type="vanished">Ruta remota: %1</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="295"/>
@@ -4223,14 +2616,6 @@ OpenSCP se desconectará para evitar operaciones inconsistentes.
             <numerusform>En cola: %n descarga</numerusform>
             <numerusform>En cola: %n descargas</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Remote file path (absolute or relative to %1):</source>
-        <translation type="vanished">Ruta del archivo remoto (absoluta o relativa a %1):</translation>
-    </message>
-    <message>
-        <source>Enter a valid remote file path.</source>
-        <translation type="vanished">Introduce una ruta de archivo remoto válida.</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowRemoteOps.cpp" line="424"/>
@@ -4247,29 +2632,9 @@ Destino: %2</numerusform>
         </translation>
     </message>
     <message>
-        <source>Select files to upload</source>
-        <translation type="vanished">Selecciona archivos para subir</translation>
-    </message>
-    <message>
-        <source>Remote folder unavailable. The session remains connected; use Refresh to retry.</source>
-        <translation type="vanished">La carpeta remota no está disponible. La sesión permanece conectada; usa Actualizar para reintentar.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindow.cpp" line="799"/>
         <source>Transfer queue</source>
         <translation>Cola de transferencias</translation>
-    </message>
-    <message>
-        <source>Type: %1 • UNSAFE</source>
-        <translation type="vanished">Tipo: %1 • INSEGURO</translation>
-    </message>
-    <message>
-        <source>Favorites</source>
-        <translation type="vanished">Favoritos</translation>
-    </message>
-    <message>
-        <source>Connect to a remote server to use remote favorites</source>
-        <translation type="vanished">Conéctate a un servidor remoto para usar los favoritos remotos</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindow.cpp" line="1558"/>
@@ -4282,41 +2647,9 @@ Destino: %2</numerusform>
         <translation>Se quitó %1 de Favoritos</translation>
     </message>
     <message>
-        <source>Remove current path from favorites</source>
-        <translation type="vanished">Quitar la ruta actual de favoritos</translation>
-    </message>
-    <message>
-        <source>Add current path to favorites</source>
-        <translation type="vanished">Añadir la ruta actual a favoritos</translation>
-    </message>
-    <message>
-        <source>No favorites</source>
-        <translation type="vanished">Sin favoritos</translation>
-    </message>
-    <message>
-        <source>Clear favorites</source>
-        <translation type="vanished">Borrar favoritos</translation>
-    </message>
-    <message>
-        <source>Remove all favorites in this section?</source>
-        <translation type="vanished">¿Quitar todos los favoritos de esta sección?</translation>
-    </message>
-    <message>
-        <source>Add to favorites</source>
-        <translation type="vanished">Añadir a favoritos</translation>
-    </message>
-    <message>
-        <source>Remove from favorites</source>
-        <translation type="vanished">Quitar de favoritos</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="490"/>
         <source>Transfers are still active</source>
         <translation>Aún hay transferencias activas</translation>
-    </message>
-    <message>
-        <source>%1 transfer(s) are still active for this session.</source>
-        <translation type="vanished">%1 transferencia(s) siguen activas para esta sesión.</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="494"/>
@@ -4344,87 +2677,9 @@ Destino: %2</numerusform>
         <translation>Rutas no guardadas</translation>
     </message>
     <message>
-        <source>This connection does not encrypt credentials, file names, or file contents. Anyone able to observe the network may read or modify them.
-
-Continue only for a trusted network or legacy server?</source>
-        <translation type="vanished">Esta conexión no cifra las credenciales, los nombres de archivo ni el contenido de los archivos. Cualquiera que pueda observar la red podría leerlos o modificarlos.
-
-¿Continuar sólo en una red de confianza o con un servidor antiguo?</translation>
-    </message>
-    <message>
-        <source>TLS encryption is enabled, but the server certificate will not be verified. This allows server impersonation and man-in-the-middle attacks.
-
-Continue at your own risk?</source>
-        <translation type="vanished">El cifrado TLS está activado, pero no se verificará el certificado del servidor. Esto permite la suplantación del servidor y ataques de intermediario.
-
-¿Continuar bajo tu responsabilidad?</translation>
-    </message>
-    <message>
-        <source>The SSH host key will not be verified. This allows server impersonation and man-in-the-middle attacks.
-
-Continue at your own risk?</source>
-        <translation type="vanished">No se verificará la clave de host SSH. Esto permite la suplantación del servidor y ataques de intermediario.
-
-¿Continuar bajo tu responsabilidad?</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="658"/>
         <source>Insecure connection</source>
         <translation>Conexión insegura</translation>
-    </message>
-    <message>
-        <source>Temporary security exception active until %1</source>
-        <translation type="vanished">Excepción temporal de seguridad activa hasta %1</translation>
-    </message>
-    <message>
-        <source>This security exception applies only to the current session.</source>
-        <translation type="vanished">Esta excepción de seguridad sólo se aplica a la sesión actual.</translation>
-    </message>
-    <message>
-        <source>Confirm TLS public key</source>
-        <translation type="vanished">Confirmar clave pública TLS</translation>
-    </message>
-    <message>
-        <source>The TLS public key of %1 has changed.
-New fingerprint: %2
-
-Someone may be intercepting the connection, or the server may have a new key. Trust the new key only if you expected this change.</source>
-        <translation type="vanished">La clave pública TLS de %1 ha cambiado.
-Huella nueva: %2
-
-Alguien podría estar interceptando la conexión, o el servidor podría tener una clave nueva. Confía en la clave nueva solo si esperabas este cambio.</translation>
-    </message>
-    <message>
-        <source>Connect to %1
-The server certificate is not verified for this connection.
-Public key fingerprint: %2
-
-Trust this key? Later connections will refuse any other key.</source>
-        <translation type="vanished">Conectar a %1
-El certificado del servidor no se verifica en esta conexión.
-Huella de la clave pública: %2
-
-¿Confiar en esta clave? Las conexiones posteriores rechazarán cualquier otra clave.</translation>
-    </message>
-    <message>
-        <source>Connection canceled: security exception not confirmed</source>
-        <translation type="vanished">Conexión cancelada: no se confirmó la excepción de seguridad</translation>
-    </message>
-    <message>
-        <source>Insecure: FTP traffic is not encrypted</source>
-        <translation type="vanished">Inseguro: el tráfico FTP no está cifrado</translation>
-    </message>
-    <message>
-        <source>Insecure: WebDAV HTTP traffic is not encrypted</source>
-        <translation type="vanished">Inseguro: el tráfico HTTP de WebDAV no está cifrado</translation>
-    </message>
-    <message>
-        <source>Risk: TLS certificate is not verified</source>
-        <translation type="vanished">Riesgo: no se verifica el certificado TLS</translation>
-    </message>
-    <message>
-        <source>Risk: SSH host key is not verified</source>
-        <translation type="vanished">Riesgo: no se verifica la clave de host SSH</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowConnection.cpp" line="1288"/>
@@ -4432,59 +2687,9 @@ Huella de la clave pública: %2
         <translation>Sitio no guardado</translation>
     </message>
     <message>
-        <source>Connected. Site was not saved.</source>
-        <translation type="vanished">Conectado. El sitio no se guardó.</translation>
-    </message>
-    <message>
-        <source>Site was not saved.</source>
-        <translation type="vanished">El sitio no se guardó.</translation>
-    </message>
-    <message>
-        <source>Remote control connection is not available</source>
-        <translation type="vanished">La conexión de control remoto no está disponible</translation>
-    </message>
-    <message>
-        <source>Refreshing remote folder…</source>
-        <translation type="vanished">Actualizando carpeta remota…</translation>
-    </message>
-    <message>
-        <source>Opening remote folder…</source>
-        <translation type="vanished">Abriendo carpeta remota…</translation>
-    </message>
-    <message>
-        <source>Folders queued: %1</source>
-        <translation type="vanished">Carpetas en cola: %1</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="273"/>
         <source>Canceled</source>
         <translation>Cancelado</translation>
-    </message>
-    <message>
-        <source>Preparing upload</source>
-        <translation type="vanished">Preparando subida</translation>
-    </message>
-    <message>
-        <source>Creating remote folder…</source>
-        <translation type="vanished">Creando carpeta remota…</translation>
-    </message>
-    <message>
-        <source>Could not create the remote file.
-%1</source>
-        <translation type="vanished">No se pudo crear el archivo remoto.
-%1</translation>
-    </message>
-    <message>
-        <source>Creating remote file…</source>
-        <translation type="vanished">Creando archivo remoto…</translation>
-    </message>
-    <message>
-        <source>Checking remote file…</source>
-        <translation type="vanished">Comprobando archivo remoto…</translation>
-    </message>
-    <message>
-        <source>Renaming remote item…</source>
-        <translation type="vanished">Cambiando el nombre del elemento remoto…</translation>
     </message>
     <message>
         <location filename="../ui/logic/common/MainWindowSharedUtils.cpp" line="1406"/>
@@ -4615,112 +2820,14 @@ Cambiados: %2, con error: %3</translation>
         <translation>Leyendo los permisos…</translation>
     </message>
     <message>
-        <source>This will permanently delete this item from the server:
-%1
-Continue?</source>
-        <translation type="vanished">Esto eliminará permanentemente este elemento del servidor:
-%1
-¿Continuar?</translation>
-    </message>
-    <message numerus="yes">
-        <source>This will permanently delete %n items from this folder on the server:
-%1
-Continue?</source>
-        <translation type="vanished">
-            <numerusform>Esto eliminará permanentemente %n elemento de esta carpeta del servidor:
-%1
-¿Continuar?</numerusform>
-            <numerusform>Esto eliminará permanentemente %n elementos de esta carpeta del servidor:
-%1
-¿Continuar?</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Deleting remote items…</source>
-        <translation type="vanished">Eliminando elementos remotos…</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="303"/>
         <source>Part of the contents was already deleted.</source>
         <translation>Ya se eliminó parte del contenido.</translation>
     </message>
     <message>
-        <source>Deleting %1
-Removed: %2  |  Failed: %3</source>
-        <translation type="vanished">Eliminando %1
-Eliminados: %2  |  Fallidos: %3</translation>
-    </message>
-    <message>
-        <source>Could not start remote deletion.</source>
-        <translation type="vanished">No se pudo iniciar la eliminación remota.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/remote/RemoteActionController.cpp" line="486"/>
         <source>Changed the permissions of %1</source>
         <translation>Se cambiaron los permisos de %1</translation>
-    </message>
-    <message>
-        <source>Permissions are not supported for the active protocol.</source>
-        <translation type="vanished">El protocolo activo no admite permisos.</translation>
-    </message>
-    <message>
-        <source>Changing remote permissions…</source>
-        <translation type="vanished">Cambiando permisos remotos…</translation>
-    </message>
-    <message>
-        <source>Changing permissions for %1
-Updated: %2  |  Failed: %3</source>
-        <translation type="vanished">Cambiando los permisos de %1
-Actualizados: %2  |  Fallidos: %3</translation>
-    </message>
-    <message>
-        <source>Permissions updated: %1  |  Failed: %2</source>
-        <translation type="vanished">Permisos actualizados: %1  |  Fallidos: %2</translation>
-    </message>
-    <message>
-        <source>Reading remote permissions…</source>
-        <translation type="vanished">Leyendo permisos remotos…</translation>
-    </message>
-    <message>
-        <source>Very large transfer</source>
-        <translation type="vanished">Transferencia muy grande</translation>
-    </message>
-    <message>
-        <source>The scan has found more than the safe review threshold:
-
-%1 items
-%2 of known data
-
-Continue preparing this batch?</source>
-        <translation type="vanished">El escaneo ha superado el umbral de revisión segura:
-
-%1 elementos
-%2 de datos conocidos
-
-¿Continuar preparando este lote?</translation>
-    </message>
-    <message>
-        <source>Unknown sizes: %1</source>
-        <translation type="vanished">Tamaños desconocidos: %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>Queued: %n downloads (move)</source>
-        <translation type="vanished">
-            <numerusform>En cola: %n descarga (mover)</numerusform>
-            <numerusform>En cola: %n descargas (mover)</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Symbolic links skipped: %1</source>
-        <translation type="vanished">Enlaces simbólicos omitidos: %1</translation>
-    </message>
-    <message>
-        <source>Depth limits reached: %1</source>
-        <translation type="vanished">Límites de profundidad alcanzados: %1</translation>
-    </message>
-    <message>
-        <source>Scanning remote folders...</source>
-        <translation type="vanished">Escaneando carpetas remotas...</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="536"/>
@@ -4738,10 +2845,6 @@ Prepararla puede tardar mucho.</numerusform>
 Encontrados hasta ahora: %Ln elementos, %1.
 Prepararla puede tardar mucho.</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Scanning remote folders... %1, %2 found</source>
-        <translation type="vanished">Escaneando carpetas remotas... %1, %2</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="142"/>
@@ -4835,44 +2938,6 @@ Prepararla puede tardar mucho.</numerusform>
         <translation>Preparando la subida</translation>
     </message>
     <message>
-        <source>Preparing local upload queue…</source>
-        <translation type="vanished">Preparando la cola de subida local…</translation>
-    </message>
-    <message>
-        <source>Preparing move</source>
-        <translation type="vanished">Preparando el movimiento</translation>
-    </message>
-    <message>
-        <source>symlinks skipped: %1</source>
-        <translation type="vanished">enlaces simbólicos omitidos: %1</translation>
-    </message>
-    <message>
-        <source>system files skipped: %1</source>
-        <translation type="vanished">archivos de sistema omitidos: %1</translation>
-    </message>
-    <message>
-        <source>depth limits: %1</source>
-        <translation type="vanished">límites de profundidad: %1</translation>
-    </message>
-    <message>
-        <source>inaccessible: %1</source>
-        <translation type="vanished">inaccesibles: %1</translation>
-    </message>
-    <message>
-        <source>invalid names: %1</source>
-        <translation type="vanished">nombres no válidos: %1</translation>
-    </message>
-    <message>
-        <source>unknown sizes: %1</source>
-        <translation type="vanished">tamaños desconocidos: %1</translation>
-    </message>
-    <message>
-        <source>Scanning local items: %1
-%2</source>
-        <translation type="vanished">Escaneando elementos locales: %1
-%2</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="960"/>
         <source>Large upload</source>
         <translation>Subida grande</translation>
@@ -4909,16 +2974,6 @@ Prepararla puede tardar mucho.</numerusform>
         <source>This folder of the server is read-only: nothing can be uploaded here</source>
         <translation>Esta carpeta del servidor es de solo lectura: aquí no se puede subir nada</translation>
     </message>
-    <message>
-        <source>This upload contains more than 100,000 items or 100 GiB of known data.
-
-Discovered so far: %1 items, %2.
-Continue preparing it?</source>
-        <translation type="vanished">Esta subida contiene más de 100.000 elementos o 100 GiB de datos de tamaño conocido.
-
-Descubiertos hasta ahora: %1 elementos, %2.
-¿Continuar con la preparación?</translation>
-    </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowTransfers.cpp" line="1004"/>
         <source>%n uploads</source>
@@ -4928,53 +2983,9 @@ Descubiertos hasta ahora: %1 elementos, %2.
         </translation>
     </message>
     <message>
-        <source>Queued: %1, %2 (DND)</source>
-        <translation type="vanished">En cola: %1, %2 (arrastrar y soltar)</translation>
-    </message>
-    <message>
-        <source>Queued: %1, %2 (move)</source>
-        <translation type="vanished">En cola: %1, %2 (mover)</translation>
-    </message>
-    <message>
-        <source>Queued: %1, %2</source>
-        <translation type="vanished">En cola: %1, %2</translation>
-    </message>
-    <message>
-        <source>Queued: %1 uploads, %2 folders (DND)</source>
-        <translation type="vanished">En cola: %1 subidas, %2 carpetas (arrastrar y soltar)</translation>
-    </message>
-    <message>
-        <source>Queued: %1 uploads, %2 folders (move)</source>
-        <translation type="vanished">En cola: %1 subidas, %2 carpetas (mover)</translation>
-    </message>
-    <message>
-        <source>Queued: %1 uploads, %2 folders</source>
-        <translation type="vanished">En cola: %1 subidas, %2 carpetas</translation>
-    </message>
-    <message>
-        <source>Upload preparation canceled.</source>
-        <translation type="vanished">Se canceló la preparación de la subida.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowTransfers.cpp" line="1079"/>
         <source>Files that exist only inside another application, such as e-mail attachments, cannot be dropped here. Save them to a folder first.</source>
         <translation>Los archivos que solo existen dentro de otra aplicación, como los adjuntos de correo, no se pueden soltar aquí. Guárdalos antes en una carpeta.</translation>
-    </message>
-    <message>
-        <source>Scanning %1
-Visited: %2  |  Matches: %3</source>
-        <translation type="vanished">Escaneando %1
-Visitados: %2  |  Coincidencias: %3</translation>
-    </message>
-    <message>
-        <source>Queue backpressure: waiting for pending tasks to drop below 1,000…</source>
-        <translation type="vanished">Cola saturada: esperando a que las tareas pendientes bajen de 1.000…</translation>
-    </message>
-    <message>
-        <source>Comparing folders… %1 items, %2
-%3</source>
-        <translation type="vanished">Comparando carpetas… %1 elementos, %2
-%3</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowSync.cpp" line="63"/>
@@ -5004,34 +3015,6 @@ Visitados: %2  |  Coincidencias: %3</translation>
         <location filename="../ui/app/MainWindowSync.cpp" line="75"/>
         <source>Very large comparison</source>
         <translation>Comparación muy grande</translation>
-    </message>
-    <message>
-        <source>The two trees contain more than the safe review threshold:
-
-%1 items
-%2 of known data
-
-Scan them again without this limit?</source>
-        <translation type="vanished">Los dos árboles superan el umbral seguro de revisión:
-
-%1 elementos
-%2 de datos de tamaño conocido
-
-¿Volver a escanearlos sin este límite?</translation>
-    </message>
-    <message>
-        <source>The two trees contain more than the safe review threshold:
-
-%1 items
-%2 of known data
-
-Continue scanning without this limit?</source>
-        <translation type="vanished">Los dos árboles superan el umbral seguro de revisión:
-
-%1 elementos
-%2 de datos de tamaño conocido
-
-¿Seguir escaneándolos sin este límite?</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/app/MainWindowSync.cpp" line="76"/>
@@ -5127,30 +3110,9 @@ Compararlas puede tardar mucho.</numerusform>
         <translation>Conéctate primero a un servidor que muestre sus archivos.</translation>
     </message>
     <message>
-        <source>The preview is available with these warnings:
-%1</source>
-        <translation type="vanished">La vista previa está disponible con estas advertencias:
-%1</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowSync.cpp" line="135"/>
         <source>The connection closed while the comparison was open, so nothing was queued. Compare the folders again once connected.</source>
         <translation>La conexión se cerró mientras la comparación estaba abierta, así que no se añadió nada a la cola. Vuelve a comparar las carpetas cuando estés conectado.</translation>
-    </message>
-    <message numerus="yes">
-        <source>Queued %n synchronization operations</source>
-        <translation type="vanished">
-            <numerusform>Se añadió a la cola %n operación de sincronización</numerusform>
-            <numerusform>Se añadieron a la cola %n operaciones de sincronización</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Calculating SHA-256 checksums…</source>
-        <translation type="vanished">Calculando sumas de comprobación SHA-256…</translation>
-    </message>
-    <message>
-        <source>Compare checksums</source>
-        <translation type="vanished">Comparar sumas de comprobación</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowSync.cpp" line="202"/>
@@ -5158,53 +3120,9 @@ Compararlas puede tardar mucho.</numerusform>
         <translation>%1 de %2</translation>
     </message>
     <message>
-        <source>Calculating SHA-256 checksums…
-%1 of %2 completed
-%3
-%4</source>
-        <translation type="vanished">Calculando sumas de comprobación SHA-256…
-%1 de %2 completadas
-%3
-%4</translation>
-    </message>
-    <message>
-        <source>Partial checksum comparison</source>
-        <translation type="vanished">Comparación parcial de sumas de comprobación</translation>
-    </message>
-    <message>
-        <source>Some checksums could not be calculated:
-%1</source>
-        <translation type="vanished">No se pudieron calcular algunas sumas de comprobación:
-%1</translation>
-    </message>
-    <message>
-        <source>Checksum comparison canceled</source>
-        <translation type="vanished">Comparación de sumas de comprobación cancelada</translation>
-    </message>
-    <message>
-        <source>No synchronization operations were selected</source>
-        <translation type="vanished">No se seleccionó ninguna operación de sincronización</translation>
-    </message>
-    <message>
-        <source>Queued %1 synchronization operations</source>
-        <translation type="vanished">Se añadieron a la cola %1 operaciones de sincronización</translation>
-    </message>
-    <message>
-        <source>Connect to a browsable remote server first.</source>
-        <translation type="vanished">Conéctate primero a un servidor remoto que permita la navegación.</translation>
-    </message>
-    <message>
         <location filename="../ui/app/MainWindowSync.cpp" line="261"/>
         <source>Preparing folder comparison…</source>
         <translation>Preparando la comparación de carpetas…</translation>
-    </message>
-    <message>
-        <source>Check for updates…</source>
-        <translation type="vanished">Buscar actualizaciones…</translation>
-    </message>
-    <message>
-        <source>Automatically check for updates</source>
-        <translation type="vanished">Buscar actualizaciones automáticamente</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="60"/>
@@ -5240,14 +3158,6 @@ Compararlas puede tardar mucho.</numerusform>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="106"/>
         <source>OpenSCP %1 is available.</source>
         <translation>OpenSCP %1 está disponible.</translation>
-    </message>
-    <message>
-        <source>For repository installations, use your software manager or run: flatpak update io.github.luiscuellar31.openscp. For standalone bundles, download the new bundle from the release page.</source>
-        <translation type="vanished">Si se instaló desde un repositorio, usa tu gestor de software o ejecuta: flatpak update io.github.luiscuellar31.openscp. Si se instaló como un paquete independiente, descarga el nuevo paquete desde la página de la versión.</translation>
-    </message>
-    <message>
-        <source>For Snap Store installations, Snap manages updates automatically. To request one, run: sudo snap refresh openscp</source>
-        <translation type="vanished">Si se instaló desde Snap Store, Snap gestiona las actualizaciones automáticamente. Para solicitar una, ejecuta: sudo snap refresh openscp</translation>
     </message>
     <message>
         <location filename="../ui/app/MainWindowUpdates.cpp" line="109"/>
@@ -5328,26 +3238,6 @@ You can keep using the version you have.</source>
         <translation>No se pudo instalar la actualización.
 %1
 Puedes seguir usando la versión que tienes.</translation>
-    </message>
-    <message>
-        <source>Finish or cancel pending transfers and file operations before installing an update.</source>
-        <translation type="vanished">Termina o cancela las transferencias y operaciones de archivos pendientes antes de instalar una actualización.</translation>
-    </message>
-    <message>
-        <source>Downloading update…</source>
-        <translation type="vanished">Descargando actualización…</translation>
-    </message>
-    <message>
-        <source>Verifying and installing update…</source>
-        <translation type="vanished">Verificando e instalando actualización…</translation>
-    </message>
-    <message>
-        <source>Update installed. Close OpenSCP and launch it again to use the new version. The previous AppImage is saved with the .previous suffix.</source>
-        <translation type="vanished">Actualización instalada. Cierra OpenSCP y ábrelo de nuevo para usar la nueva versión. La AppImage anterior se conserva con el sufijo .previous.</translation>
-    </message>
-    <message>
-        <source>The update could not be installed. Your current version is still available.</source>
-        <translation type="vanished">No se pudo instalar la actualización. Tu versión actual sigue disponible.</translation>
     </message>
     <message>
         <location filename="../ui/app/main.cpp" line="97"/>
@@ -5621,10 +3511,6 @@ Puedes seguir usando la versión que tienes.</translation>
         <translation>Cambiar permisos</translation>
     </message>
     <message>
-        <source>User</source>
-        <translation type="vanished">Usuario</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="24"/>
         <source>Group</source>
         <translation>Grupo</translation>
@@ -5670,25 +3556,9 @@ Puedes seguir usando la versión que tienes.</translation>
         <translation>En números: %1</translation>
     </message>
     <message>
-        <source>Preset</source>
-        <translation type="vanished">Preajuste</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="45"/>
         <source>Custom</source>
         <translation>Personalizado</translation>
-    </message>
-    <message>
-        <source>File (644)</source>
-        <translation type="vanished">Archivo (644)</translation>
-    </message>
-    <message>
-        <source>Executable file (755)</source>
-        <translation type="vanished">Archivo ejecutable (755)</translation>
-    </message>
-    <message>
-        <source>Private (600)</source>
-        <translation type="vanished">Privado (600)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="48"/>
@@ -5726,29 +3596,9 @@ Puedes seguir usando la versión que tienes.</translation>
         <translation>Aplicar también a todo lo que contiene</translation>
     </message>
     <message>
-        <source>Private directory (700)</source>
-        <translation type="vanished">Directorio privado (700)</translation>
-    </message>
-    <message>
-        <source>Shared (664)</source>
-        <translation type="vanished">Compartido (664)</translation>
-    </message>
-    <message>
-        <source>Shared directory (775)</source>
-        <translation type="vanished">Directorio compartido (775)</translation>
-    </message>
-    <message>
-        <source>Apply recursively to subfolders</source>
-        <translation type="vanished">Aplicar recursivo a subcarpetas</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/PermissionsDialog.cpp" line="69"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
-    </message>
-    <message>
-        <source>Octal mode: %1</source>
-        <translation type="vanished">Modo octal: %1</translation>
     </message>
 </context>
 <context>
@@ -5769,18 +3619,6 @@ Puedes seguir usando la versión que tienes.</translation>
         <translation>Carpeta…</translation>
     </message>
     <message>
-        <source>Select files to upload</source>
-        <translation type="vanished">Selecciona archivos para subir</translation>
-    </message>
-    <message>
-        <source>Select a folder to upload</source>
-        <translation type="vanished">Selecciona una carpeta para subir</translation>
-    </message>
-    <message>
-        <source>The native file picker could not be opened (error %1).</source>
-        <translation type="vanished">No se pudo abrir el selector nativo de archivos (error %1).</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/platform/PlatformFilePicker_qt.cpp" line="22"/>
         <source>Choose files to upload</source>
         <translation>Elige los archivos que quieres subir</translation>
@@ -5798,26 +3636,6 @@ Puedes seguir usando la versión que tienes.</translation>
 </context>
 <context>
     <name>PlatformPathActions</name>
-    <message>
-        <source>The destination is no longer available: %1</source>
-        <translation type="vanished">El destino ya no está disponible: %1</translation>
-    </message>
-    <message>
-        <source>No destination was provided.</source>
-        <translation type="vanished">No se proporcionó ningún destino.</translation>
-    </message>
-    <message>
-        <source>The system could not open %1.</source>
-        <translation type="vanished">El sistema no pudo abrir %1.</translation>
-    </message>
-    <message>
-        <source>Could not open the file manager to show %1.</source>
-        <translation type="vanished">No se pudo abrir el gestor de archivos para mostrar %1.</translation>
-    </message>
-    <message>
-        <source>%1 destinations could not be opened.</source>
-        <translation type="vanished">No se pudieron abrir %1 destinos.</translation>
-    </message>
     <message>
         <location filename="../ui/widgets/platform/PlatformPathActions.cpp" line="30"/>
         <source>“%1” no longer exists.</source>
@@ -5854,26 +3672,6 @@ Puedes seguir usando la versión que tienes.</translation>
         <location filename="../ui/app/MainWindowConnection.cpp" line="218"/>
         <source>New site</source>
         <translation>Nuevo sitio</translation>
-    </message>
-    <message>
-        <source>Credentials not saved</source>
-        <translation type="vanished">Credenciales no guardadas</translation>
-    </message>
-    <message>
-        <source>Could not save one or more credentials in the secure backend:
-%1</source>
-        <translation type="vanished">No se pudieron guardar una o más credenciales en el backend seguro:
-%1</translation>
-    </message>
-    <message>
-        <source>Credentials not read</source>
-        <translation type="vanished">Credenciales no leídas</translation>
-    </message>
-    <message>
-        <source>Could not read one or more credentials from the secure backend:
-%1</source>
-        <translation type="vanished">No se pudieron leer una o más credenciales del backend seguro:
-%1</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="106"/>
@@ -5921,34 +3719,6 @@ Escribe otro nombre.</translation>
         <source>Write a name to save this connection.</source>
         <translation>Escribe un nombre para guardar esta conexión.</translation>
     </message>
-    <message>
-        <source>A site named &quot;%1&quot; already exists. Use a different name.</source>
-        <translation type="vanished">Ya existe un sitio con el nombre &quot;%1&quot;. Usa un nombre distinto.</translation>
-    </message>
-    <message>
-        <source>Name required</source>
-        <translation type="vanished">Nombre requerido</translation>
-    </message>
-    <message>
-        <source>Enter a site name to save this connection.</source>
-        <translation type="vanished">Escribe un nombre de sitio para guardar esta conexión.</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation type="vanished">Nombre</translation>
-    </message>
-    <message>
-        <source>Protocol</source>
-        <translation type="vanished">Protocolo</translation>
-    </message>
-    <message>
-        <source>Host</source>
-        <translation type="vanished">Host</translation>
-    </message>
-    <message>
-        <source>User</source>
-        <translation type="vanished">Usuario</translation>
-    </message>
 </context>
 <context>
     <name>RemoteModel</name>
@@ -5957,10 +3727,6 @@ Escribe otro nombre.</translation>
         <location filename="../ui/logic/remote/RemoteModel.cpp" line="104"/>
         <source>Folder</source>
         <translation>Carpeta</translation>
-    </message>
-    <message>
-        <source>Size: unknown (not provided by the server)</source>
-        <translation type="vanished">Tamaño: desconocido (no informado por el servidor)</translation>
     </message>
     <message>
         <location filename="../ui/logic/remote/RemoteModel.cpp" line="106"/>
@@ -5983,14 +3749,6 @@ Escribe otro nombre.</translation>
         <translation>Tamaño</translation>
     </message>
     <message>
-        <source>Date Modified</source>
-        <translation type="vanished">Fecha de modificación</translation>
-    </message>
-    <message>
-        <source>Date</source>
-        <translation type="vanished">Fecha</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/remote/RemoteModel.cpp" line="303"/>
         <source>Permissions</source>
         <translation>Permisos</translation>
@@ -6009,14 +3767,6 @@ Escribe otro nombre.</translation>
 </context>
 <context>
     <name>RemoteOperationController</name>
-    <message>
-        <source>Remote session was replaced</source>
-        <translation type="vanished">La sesión remota fue reemplazada</translation>
-    </message>
-    <message>
-        <source>No active remote session</source>
-        <translation type="vanished">No hay ninguna sesión remota activa</translation>
-    </message>
     <message>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="50"/>
         <source>There may already be something with that name.</source>
@@ -6142,105 +3892,9 @@ Escribe otro nombre.</translation>
         <translation>Algo dentro de la carpeta tiene un nombre que no es seguro, así que sus permisos no se cambiaron.</translation>
     </message>
     <message>
-        <source>Remote session is not connected</source>
-        <translation type="vanished">La sesión remota no está conectada</translation>
-    </message>
-    <message>
-        <source>Remote operation failed: %1</source>
-        <translation type="vanished">Falló la operación remota: %1</translation>
-    </message>
-    <message>
-        <source>Remote operation failed unexpectedly</source>
-        <translation type="vanished">La operación remota falló de forma inesperada</translation>
-    </message>
-    <message>
-        <source>Could not list remote path</source>
-        <translation type="vanished">No se pudo listar la ruta remota</translation>
-    </message>
-    <message>
-        <source>A non-directory item blocks %1</source>
-        <translation type="vanished">Un elemento que no es un directorio bloquea %1</translation>
-    </message>
-    <message>
-        <source>Could not create remote directory</source>
-        <translation type="vanished">No se pudo crear el directorio remoto</translation>
-    </message>
-    <message>
-        <source>Remote item already exists</source>
-        <translation type="vanished">El elemento remoto ya existe</translation>
-    </message>
-    <message>
-        <source>Could not create temporary file</source>
-        <translation type="vanished">No se pudo crear el archivo temporal</translation>
-    </message>
-    <message>
-        <source>Could not create remote file</source>
-        <translation type="vanished">No se pudo crear el archivo remoto</translation>
-    </message>
-    <message>
-        <source>Could not rename remote item</source>
-        <translation type="vanished">No se pudo renombrar el elemento remoto</translation>
-    </message>
-    <message>
-        <source>Could not delete remote item</source>
-        <translation type="vanished">No se pudo eliminar el elemento remoto</translation>
-    </message>
-    <message>
-        <source>Could not change remote permissions</source>
-        <translation type="vanished">No se pudieron cambiar los permisos remotos</translation>
-    </message>
-    <message>
-        <source>Remote health check failed</source>
-        <translation type="vanished">Falló la comprobación del estado remoto</translation>
-    </message>
-    <message>
-        <source>Remote checksums are not supported by this protocol</source>
-        <translation type="vanished">Este protocolo no admite sumas de comprobación remotas</translation>
-    </message>
-    <message>
-        <source>Checksum calculation canceled</source>
-        <translation type="vanished">Cálculo de la suma de comprobación cancelado</translation>
-    </message>
-    <message>
-        <source>Could not calculate remote checksum</source>
-        <translation type="vanished">No se pudo calcular la suma de comprobación remota</translation>
-    </message>
-    <message>
-        <source>Could not delete remote directory</source>
-        <translation type="vanished">No se pudo eliminar el directorio remoto</translation>
-    </message>
-    <message>
-        <source>Could not enumerate remote directory before deletion</source>
-        <translation type="vanished">No se pudo enumerar el directorio remoto antes de eliminarlo</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/remote/RemoteOperationController.cpp" line="56"/>
         <source>%1 is a symbolic link to another folder. Choose that folder instead.</source>
         <translation>%1 es un enlace simbólico a otra carpeta. Elige esa otra carpeta.</translation>
-    </message>
-    <message>
-        <source>An unsafe remote name was skipped during recursive deletion</source>
-        <translation type="vanished">Se omitió un nombre remoto no seguro durante la eliminación recursiva</translation>
-    </message>
-    <message>
-        <source>Maximum traversal depth reached while deleting %1</source>
-        <translation type="vanished">Se alcanzó la profundidad máxima de recorrido al eliminar %1</translation>
-    </message>
-    <message>
-        <source>Could not delete remote file</source>
-        <translation type="vanished">No se pudo eliminar el archivo remoto</translation>
-    </message>
-    <message>
-        <source>Could not enumerate remote directory</source>
-        <translation type="vanished">No se pudo enumerar el directorio remoto</translation>
-    </message>
-    <message>
-        <source>An unsafe remote name was skipped while changing permissions</source>
-        <translation type="vanished">Se omitió un nombre remoto no seguro al cambiar los permisos</translation>
-    </message>
-    <message>
-        <source>Maximum traversal depth reached while changing permissions</source>
-        <translation type="vanished">Se alcanzó la profundidad máxima de recorrido al cambiar los permisos</translation>
     </message>
 </context>
 <context>
@@ -6259,10 +3913,6 @@ Escribe otro nombre.</translation>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1214"/>
         <source>Shortcuts</source>
         <translation>Atajos</translation>
-    </message>
-    <message>
-        <source>Select an action and press the new key combination directly in the field.</source>
-        <translation type="vanished">Selecciona una acción y presiona la nueva combinación de teclas directamente en el campo.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1113"/>
@@ -6305,10 +3955,6 @@ Escribe otro nombre.</translation>
         <translation>Un clic</translation>
     </message>
     <message>
-        <source>On file open:</source>
-        <translation type="vanished">Al abrir archivos:</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1125"/>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1242"/>
         <source>Always ask</source>
@@ -6330,18 +3976,6 @@ Escribe otro nombre.</translation>
         <translation>Mostrar archivos ocultos</translation>
     </message>
     <message>
-        <source>Open Site Manager on startup</source>
-        <translation type="vanished">Abrir Gestor de Sitios al iniciar</translation>
-    </message>
-    <message>
-        <source>Open Site Manager on disconnect</source>
-        <translation type="vanished">Abrir Gestor de Sitios al desconectar</translation>
-    </message>
-    <message>
-        <source>Open queue when enqueuing transfers</source>
-        <translation type="vanished">Abrir cola al encolar transferencias</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1221"/>
         <source>Transfers shortcut:</source>
         <translation>Atajo de Transferencias:</translation>
@@ -6360,10 +3994,6 @@ Escribe otro nombre.</translation>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1148"/>
         <source>Download folder:</source>
         <translation>Carpeta de descargas:</translation>
-    </message>
-    <message>
-        <source>Select download folder</source>
-        <translation type="vanished">Selecciona carpeta de descargas</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1153"/>
@@ -6407,46 +4037,6 @@ Escribe otro nombre.</translation>
         <translation>Transferencias</translation>
     </message>
     <message>
-        <source>Maximum number of concurrent transfers.</source>
-        <translation type="vanished">Cantidad máxima de transferencias simultáneas.</translation>
-    </message>
-    <message>
-        <source>Parallel tasks:</source>
-        <translation type="vanished">Simultáneas:</translation>
-    </message>
-    <message>
-        <source>0 = no global speed limit.</source>
-        <translation type="vanished">0 = sin límite global de velocidad.</translation>
-    </message>
-    <message>
-        <source>Default global limit:</source>
-        <translation type="vanished">Límite global por defecto:</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation type="vanished">Desactivado</translation>
-    </message>
-    <message>
-        <source>Completed</source>
-        <translation type="vanished">Completadas</translation>
-    </message>
-    <message>
-        <source>Failed/Canceled</source>
-        <translation type="vanished">Fallidas/Canceladas</translation>
-    </message>
-    <message>
-        <source>All finished</source>
-        <translation type="vanished">Todas finalizadas</translation>
-    </message>
-    <message>
-        <source>Queue auto-clear default:</source>
-        <translation type="vanished">Auto-limpieza de cola por defecto:</translation>
-    </message>
-    <message>
-        <source>Queue auto-clear after:</source>
-        <translation type="vanished">Auto-limpiar cola después de:</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1334"/>
         <source>Sites</source>
         <translation>Sitios</translation>
@@ -6467,38 +4057,10 @@ Escribe otro nombre.</translation>
         <translation>FTP</translation>
     </message>
     <message>
-        <source>Default protocol:</source>
-        <translation type="vanished">Protocolo predeterminado:</translation>
-    </message>
-    <message>
-        <source>When deleting a site, also remove its stored credentials.</source>
-        <translation type="vanished">Al eliminar un sitio, borrar también sus credenciales guardadas.</translation>
-    </message>
-    <message>
-        <source>Default SCP mode:</source>
-        <translation type="vanished">Modo SCP predeterminado:</translation>
-    </message>
-    <message>
-        <source>No verification (double confirmation, expires in %1 min)</source>
-        <translation type="vanished">Sin verificación (doble confirmación, expira en %1 min)</translation>
-    </message>
-    <message>
-        <source>Restore default</source>
-        <translation type="vanished">Restablecer valor predeterminado</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1112"/>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1232"/>
         <source>Behavior</source>
         <translation>Comportamiento</translation>
-    </message>
-    <message>
-        <source>On local delete:</source>
-        <translation type="vanished">Al eliminar en este equipo:</translation>
-    </message>
-    <message>
-        <source>For the files of this computer. Servers have no Trash, so deleting there is always permanent.</source>
-        <translation type="vanished">Para los archivos de este equipo. Los servidores no tienen Papelera, así que ahí siempre se elimina permanentemente.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1134"/>
@@ -6544,10 +4106,6 @@ Escribe otro nombre.</translation>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1196"/>
         <source>Appearance</source>
         <translation>Apariencia</translation>
-    </message>
-    <message>
-        <source>The icon changes while OpenSCP runs; file managers and app launchers keep the installed one.</source>
-        <translation type="vanished">El icono cambia mientras OpenSCP está abierto; los gestores de archivos y los lanzadores de aplicaciones conservan el instalado.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1201"/>
@@ -6647,61 +4205,9 @@ Con «Solo SCP» las subidas no pueden mirar antes, así que reemplazan el archi
         <translation>Mientras usas otra aplicación, el icono de OpenSCP se hace notar en el Dock o en la barra de tareas.</translation>
     </message>
     <message>
-        <source>Concurrency and speed</source>
-        <translation type="vanished">Concurrencia y velocidad</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1281"/>
         <source> kB/s</source>
         <translation> kB/s</translation>
-    </message>
-    <message>
-        <source>Maximum (file and folder)</source>
-        <translation type="vanished">Máxima (archivo y carpeta)</translation>
-    </message>
-    <message>
-        <source>File only</source>
-        <translation type="vanished">Solo archivo</translation>
-    </message>
-    <message>
-        <source>Fast (operating-system buffers)</source>
-        <translation type="vanished">Rápida (búferes del sistema operativo)</translation>
-    </message>
-    <message>
-        <source>Synchronizes each downloaded file and its parent folder. This best protects completed downloads against sudden power loss.</source>
-        <translation type="vanished">Sincroniza cada archivo descargado y su carpeta superior. Es la opción que mejor protege las descargas completadas ante una pérdida repentina de energía.</translation>
-    </message>
-    <message>
-        <source>Synchronizes each downloaded file but not its parent folder.</source>
-        <translation type="vanished">Sincroniza cada archivo descargado, pero no su carpeta superior.</translation>
-    </message>
-    <message>
-        <source>Relies on operating-system writeback. Faster for many small files, but recent downloads can be lost after sudden power loss.</source>
-        <translation type="vanished">Depende de la escritura diferida del sistema operativo. Es más rápida con muchos archivos pequeños, pero las descargas recientes pueden perderse tras una pérdida repentina de energía.</translation>
-    </message>
-    <message>
-        <source>Download durability:</source>
-        <translation type="vanished">Durabilidad de las descargas:</translation>
-    </message>
-    <message>
-        <source>Automatic cleanup</source>
-        <translation type="vanished">Limpieza automática</translation>
-    </message>
-    <message>
-        <source>Connection defaults</source>
-        <translation type="vanished">Valores predeterminados de conexión</translation>
-    </message>
-    <message>
-        <source>Automatic (safe SFTP uploads)</source>
-        <translation type="vanished">Automático (subidas SFTP seguras)</translation>
-    </message>
-    <message>
-        <source>SCP only (uploads are non-atomic)</source>
-        <translation type="vanished">Solo SCP (subidas no atómicas)</translation>
-    </message>
-    <message>
-        <source>Uploads use a temporary remote file and atomic rename through SFTP.</source>
-        <translation type="vanished">Las subidas usan un archivo remoto temporal y un renombrado atómico mediante SFTP.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1460"/>
@@ -6709,21 +4215,9 @@ Con «Solo SCP» las subidas no pueden mirar antes, así que reemplazan el archi
         <translation> MB</translation>
     </message>
     <message>
-        <source>Credentials will be stored on disk without encryption.
-
-On Linux, it is safer to install and use libsecret/Secret Service.</source>
-        <translation type="vanished">Las credenciales se guardarán en el disco sin cifrar.
-
-En Linux es más seguro instalar y usar libsecret/Secret Service.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1596"/>
         <source>Enable anyway</source>
         <translation>Activar de todos modos</translation>
-    </message>
-    <message>
-        <source>Classic SCP writes directly to the final remote path. A canceled or failed upload may leave a partial destination.</source>
-        <translation type="vanished">SCP clásico escribe directamente en la ruta remota final. Una subida cancelada o fallida puede dejar un destino parcial.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1353"/>
@@ -6731,94 +4225,10 @@ En Linux es más seguro instalar y usar libsecret/Secret Service.</translation>
         <translation>Seguridad</translation>
     </message>
     <message>
-        <source>Connection policies</source>
-        <translation type="vanished">Políticas de conexión</translation>
-    </message>
-    <message>
-        <source>Strict</source>
-        <translation type="vanished">Estricta</translation>
-    </message>
-    <message>
-        <source>Accept new (TOFU)</source>
-        <translation type="vanished">Aceptar nuevas (TOFU)</translation>
-    </message>
-    <message>
-        <source>No verification (double confirmation, expires in 15 min)</source>
-        <translation type="vanished">Sin verificación (doble confirmación, expira en 15 min)</translation>
-    </message>
-    <message>
-        <source>Default known_hosts policy:</source>
-        <translation type="vanished">Política known_hosts predeterminada:</translation>
-    </message>
-    <message>
-        <source>Optional (recommended)</source>
-        <translation type="vanished">Opcional (recomendado)</translation>
-    </message>
-    <message>
-        <source>Required (strict)</source>
-        <translation type="vanished">Requerida (estricta)</translation>
-    </message>
-    <message>
-        <source>Off (not recommended)</source>
-        <translation type="vanished">Desactivada (no recomendado)</translation>
-    </message>
-    <message>
-        <source>Default integrity policy:</source>
-        <translation type="vanished">Política de integridad predeterminada:</translation>
-    </message>
-    <message>
-        <source>Verify FTPS server certificate by default (recommended).</source>
-        <translation type="vanished">Verificar por defecto el certificado del servidor FTPS (recomendado).</translation>
-    </message>
-    <message>
-        <source>System CA bundle</source>
-        <translation type="vanished">Paquete de CA del sistema</translation>
-    </message>
-    <message>
-        <source>Default FTPS CA bundle:</source>
-        <translation type="vanished">Paquete de CA para FTPS predeterminado:</translation>
-    </message>
-    <message>
-        <source>Select FTPS CA bundle</source>
-        <translation type="vanished">Selecciona el paquete de CA para FTPS</translation>
-    </message>
-    <message>
-        <source>Hash hostnames in known_hosts (recommended).</source>
-        <translation type="vanished">Guardar hostnames en known_hosts como hash (recomendado).</translation>
-    </message>
-    <message>
-        <source>Show fingerprint in HEX (colon) format (visual only).</source>
-        <translation type="vanished">Mostrar la huella en formato HEX separado por dos puntos (solo visual).</translation>
-    </message>
-    <message>
-        <source>Force interactive login when using Open in terminal (disable key/agent auth).</source>
-        <translation type="vanished">Forzar el inicio de sesión interactivo al usar «Abrir en terminal» (desactiva la autenticación por clave o agente).</translation>
-    </message>
-    <message>
-        <source>Enable automatic SFTP CLI fallback when using Open in terminal.</source>
-        <translation type="vanished">Activar el cambio automático a la CLI de SFTP al usar «Abrir en terminal».</translation>
-    </message>
-    <message>
-        <source>Use stricter Keychain accessibility (this device only).</source>
-        <translation type="vanished">Usar accesibilidad de llavero más restrictiva (solo en este dispositivo).</translation>
-    </message>
-    <message>
-        <source>Allow insecure credentials fallback (not recommended).</source>
-        <translation type="vanished">Permitir el almacenamiento alternativo inseguro de credenciales (no recomendado).</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1324"/>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1378"/>
         <source> min</source>
         <translation> min</translation>
-    </message>
-    <message>
-        <source>Duration of the temporary exception for no host-key verification policy.</source>
-        <translation type="vanished">Duración de la excepción temporal para la política sin verificación de la clave de host.</translation>
-    </message>
-    <message>
-        <source>No-verification TTL:</source>
-        <translation type="vanished">TTL sin verificación:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1410"/>
@@ -6841,33 +4251,9 @@ En Linux es más seguro instalar y usar libsecret/Secret Service.</translation>
         <translation> s</translation>
     </message>
     <message>
-        <source>Session health check interval:</source>
-        <translation type="vanished">Intervalo de verificación de sesión:</translation>
-    </message>
-    <message>
-        <source>Staging and drag-out</source>
-        <translation type="vanished">Preparación y arrastre</translation>
-    </message>
-    <message>
-        <source>Staging folder:</source>
-        <translation type="vanished">Carpeta de preparación:</translation>
-    </message>
-    <message>
-        <source>Select staging folder</source>
-        <translation type="vanished">Selecciona la carpeta de preparación</translation>
-    </message>
-    <message>
-        <source>Auto-clean staging after successful drag-out (recommended).</source>
-        <translation type="vanished">Eliminar automáticamente la carpeta de preparación tras completar el arrastre (recomendado).</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1442"/>
         <source> days</source>
         <translation> días</translation>
-    </message>
-    <message>
-        <source>Startup cleanup retention:</source>
-        <translation type="vanished">Retención de limpieza al iniciar:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1449"/>
@@ -6875,69 +4261,9 @@ En Linux es más seguro instalar y usar libsecret/Secret Service.</translation>
         <translation> ms</translation>
     </message>
     <message>
-        <source>Time before showing the Wait/Cancel dialog.</source>
-        <translation type="vanished">Tiempo antes de mostrar el diálogo Esperar/Cancelar.</translation>
-    </message>
-    <message>
-        <source>Preparation timeout:</source>
-        <translation type="vanished">Tiempo de espera de preparación:</translation>
-    </message>
-    <message>
-        <source>Item count threshold to request confirmation for large batches.</source>
-        <translation type="vanished">Cantidad de elementos para pedir confirmación en lotes grandes.</translation>
-    </message>
-    <message>
-        <source>Confirm from items:</source>
-        <translation type="vanished">Confirmar desde elementos:</translation>
-    </message>
-    <message>
-        <source> MiB</source>
-        <translation type="vanished"> MiB</translation>
-    </message>
-    <message>
-        <source>Estimated size threshold to request confirmation for large batches.</source>
-        <translation type="vanished">Tamaño estimado para pedir confirmación en lotes grandes.</translation>
-    </message>
-    <message>
-        <source>Confirm from size:</source>
-        <translation type="vanished">Confirmar desde tamaño:</translation>
-    </message>
-    <message>
-        <source>Classic SCP writes directly to the final remote path and replaces a file of the same name without asking. A canceled or failed upload may leave a partial destination.</source>
-        <translation type="vanished">SCP clásico escribe directamente en la ruta remota final y reemplaza sin preguntar un archivo con el mismo nombre. Una subida cancelada o fallida puede dejar un destino parcial.</translation>
-    </message>
-    <message>
-        <source>Credentials and terminal</source>
-        <translation type="vanished">Credenciales y terminal</translation>
-    </message>
-    <message>
-        <source>Session health</source>
-        <translation type="vanished">Estado de la sesión</translation>
-    </message>
-    <message>
-        <source>Folder and cleanup</source>
-        <translation type="vanished">Carpeta y limpieza</translation>
-    </message>
-    <message>
-        <source>Restore default staging folder</source>
-        <translation type="vanished">Restablecer la carpeta de preparación predeterminada</translation>
-    </message>
-    <message>
-        <source>Safety limits</source>
-        <translation type="vanished">Límites de seguridad</translation>
-    </message>
-    <message>
-        <source>Limit for recursive folder drag-out to avoid deep trees and loops.</source>
-        <translation type="vanished">Límite para arrastre recursivo y evitar árboles muy profundos y bucles.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1472"/>
         <source>Recommended: 32</source>
         <translation>Recomendado: 32</translation>
-    </message>
-    <message>
-        <source>Maximum depth:</source>
-        <translation type="vanished">Profundidad máxima:</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1500"/>
@@ -6950,27 +4276,9 @@ En Linux es más seguro instalar y usar libsecret/Secret Service.</translation>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <source>Enable insecure fallback</source>
-        <translation type="vanished">Activar el almacenamiento alternativo inseguro</translation>
-    </message>
-    <message>
-        <source>This stores credentials unencrypted on disk using QSettings.
-On Linux, it is recommended to install and use libsecret/Secret Service for better security.
-
-Do you still want to enable insecure fallback?</source>
-        <translation type="vanished">Esto almacenará credenciales sin cifrar en el disco usando QSettings.
-En Linux, se recomienda instalar y usar libsecret/Secret Service para mayor seguridad.
-
-¿Deseas activar el almacenamiento alternativo inseguro igualmente?</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1685"/>
         <source>Language</source>
         <translation>Idioma</translation>
-    </message>
-    <message>
-        <source>Language changes take effect after restart.</source>
-        <translation type="vanished">El cambio de idioma se aplicará al reiniciar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1116"/>
@@ -7117,14 +4425,6 @@ En Linux, se recomienda instalar y usar libsecret/Secret Service para mayor segu
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1349"/>
         <source>SCP mode:</source>
         <translation>Modo SCP:</translation>
-    </message>
-    <message>
-        <source>Saved sites</source>
-        <translation type="vanished">Sitios guardados</translation>
-    </message>
-    <message>
-        <source>When deleting a site, also delete its saved passwords</source>
-        <translation type="vanished">Al eliminar un sitio, eliminar también sus contraseñas guardadas</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1358"/>
@@ -7328,10 +4628,6 @@ En Linux es más seguro usar un OpenSCP compilado con libsecret, que las guarda 
         <translation>El idioma nuevo se verá la próxima vez que abras OpenSCP.</translation>
     </message>
     <message>
-        <source> KB/s</source>
-        <translation type="vanished"> KB/s</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SettingsDialog.cpp" line="1344"/>
         <source>WebDAV</source>
         <translation>WebDAV</translation>
@@ -7385,22 +4681,6 @@ En Linux es más seguro usar un OpenSCP compilado con libsecret, que las guarda 
         <translation>lo guardado está dañado</translation>
     </message>
     <message>
-        <source>unavailable</source>
-        <translation type="vanished">no disponible</translation>
-    </message>
-    <message>
-        <source>permission denied</source>
-        <translation type="vanished">permiso denegado</translation>
-    </message>
-    <message>
-        <source>backend error</source>
-        <translation type="vanished">error del backend</translation>
-    </message>
-    <message>
-        <source>corrupt credential</source>
-        <translation type="vanished">credencial dañada</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/persistence/SiteCredentialRepository.cpp" line="184"/>
         <source>unknown</source>
         <translation>desconocido</translation>
@@ -7409,21 +4689,9 @@ En Linux es más seguro usar un OpenSCP compilado con libsecret, que las guarda 
 <context>
     <name>SiteManagerDialog</name>
     <message>
-        <source>Site Manager</source>
-        <translation type="vanished">Gestor de sitios</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="219"/>
         <source>No saved sites</source>
         <translation>No hay sitios guardados</translation>
-    </message>
-    <message>
-        <source>Add a site to save its connection details and access it later.</source>
-        <translation type="vanished">Añade un sitio para guardar sus datos de conexión y acceder a él más tarde.</translation>
-    </message>
-    <message>
-        <source>Add Site</source>
-        <translation type="vanished">Añadir sitio</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="253"/>
@@ -7517,14 +4785,6 @@ This cannot be undone.</source>
 No se puede deshacer.</translation>
     </message>
     <message>
-        <source>Delete the site “%1”?
-
-This cannot be undone.</source>
-        <translation type="vanished">¿Eliminar el sitio «%1»?
-
-No se puede deshacer.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="578"/>
         <source>Passwords not deleted</source>
         <translation>Contraseñas no eliminadas</translation>
@@ -7561,10 +4821,6 @@ Está en %2. Los demás programas que usan este archivo, como ssh, no reconocer�
 %2</translation>
     </message>
     <message>
-        <source>Copy the saved credentials of “%1” to the duplicate too?</source>
-        <translation type="vanished">¿Copiar también al duplicado las credenciales guardadas de «%1»?</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="537"/>
         <source>Copy</source>
         <translation>Copiar</translation>
@@ -7575,47 +4831,9 @@ Está en %2. Los demás programas que usan este archivo, como ssh, no reconocer�
         <translation>No copiar</translation>
     </message>
     <message>
-        <source>Delete the site &quot;%1&quot; and its saved credentials?
-
-This cannot be undone.</source>
-        <translation type="vanished">¿Eliminar el sitio &quot;%1&quot; y sus credenciales guardadas?
-
-No se puede deshacer.</translation>
-    </message>
-    <message>
-        <source>Delete the site &quot;%1&quot;?
-
-This cannot be undone.</source>
-        <translation type="vanished">¿Eliminar el sitio &quot;%1&quot;?
-
-No se puede deshacer.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="549"/>
         <source>Delete site</source>
         <translation>Eliminar sitio</translation>
-    </message>
-    <message>
-        <source>Credentials not deleted</source>
-        <translation type="vanished">Credenciales no eliminadas</translation>
-    </message>
-    <message>
-        <source>Could not delete one or more credentials from the secure backend:
-%1</source>
-        <translation type="vanished">No se pudieron eliminar una o más credenciales del backend seguro:
-%1</translation>
-    </message>
-    <message>
-        <source>Remove host key</source>
-        <translation type="vanished">Eliminar clave de host</translation>
-    </message>
-    <message>
-        <source>Also remove the saved host key of %1 from %2?
-
-Other programs that use this file, such as ssh, will not recognize the server until its key is accepted again.</source>
-        <translation type="vanished">¿Eliminar también la clave de host guardada de %1 de %2?
-
-Los demás programas que usan este archivo, como ssh, no reconocerán el servidor hasta que se vuelva a aceptar su clave.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="636"/>
@@ -7626,16 +4844,6 @@ Los demás programas que usan este archivo, como ssh, no reconocerán el servido
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="636"/>
         <source>Keep</source>
         <translation>Conservar</translation>
-    </message>
-    <message>
-        <source>The host key could not be removed from %1:
-%2</source>
-        <translation type="vanished">No se pudo eliminar la clave de host de %1:
-%2</translation>
-    </message>
-    <message>
-        <source>Search by name, protocol, host, or user…</source>
-        <translation type="vanished">Buscar por nombre, protocolo, host o usuario…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SiteManagerDialog.cpp" line="177"/>
@@ -7662,41 +4870,9 @@ Los demás programas que usan este archivo, como ssh, no reconocerán el servido
         <source>%1 copy %2</source>
         <translation>Copia %2 de %1</translation>
     </message>
-    <message>
-        <source>Copy credentials?</source>
-        <translation type="vanished">¿Copiar las credenciales?</translation>
-    </message>
-    <message>
-        <source>The site was duplicated with a new identity.
-
-Copy its saved credentials to the duplicate?</source>
-        <translation type="vanished">El sitio se duplicó con una identidad nueva.
-
-¿Copiar sus credenciales guardadas al duplicado?</translation>
-    </message>
 </context>
 <context>
     <name>SyncCoordinator</name>
-    <message>
-        <source>Some remote folders could not be read; the comparison is partial.</source>
-        <translation type="vanished">No se pudieron leer algunas carpetas remotas; la comparación es parcial.</translation>
-    </message>
-    <message>
-        <source>Could not scan the remote folder.</source>
-        <translation type="vanished">No se pudo escanear la carpeta remota.</translation>
-    </message>
-    <message>
-        <source>The current local folder is unavailable.</source>
-        <translation type="vanished">La carpeta local actual no está disponible.</translation>
-    </message>
-    <message>
-        <source>No remote session is available.</source>
-        <translation type="vanished">No hay ninguna sesión remota disponible.</translation>
-    </message>
-    <message>
-        <source>Could not calculate the remote checksum.</source>
-        <translation type="vanished">No se pudo calcular la suma de comprobación remota.</translation>
-    </message>
     <message>
         <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="324"/>
         <source>The folders of the server were not read to the end.</source>
@@ -7773,37 +4949,9 @@ Copy its saved credentials to the duplicate?</source>
         </translation>
     </message>
     <message>
-        <source>The local folder is no longer available.</source>
-        <translation type="vanished">La carpeta local ya no está disponible.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="447"/>
         <source>Select at least one file that exists on both sides.</source>
         <translation>Selecciona al menos un archivo que exista en ambos lados.</translation>
-    </message>
-    <message>
-        <source>%1: the local file is unavailable or outside the selected root.</source>
-        <translation type="vanished">%1: el archivo local no está disponible o se encuentra fuera de la raíz seleccionada.</translation>
-    </message>
-    <message>
-        <source>%1: the local file could not be opened.</source>
-        <translation type="vanished">%1: no se pudo abrir el archivo local.</translation>
-    </message>
-    <message>
-        <source>%1: the local file could not be read.</source>
-        <translation type="vanished">%1: no se pudo leer el archivo local.</translation>
-    </message>
-    <message>
-        <source>%1: the remote checksum could not be started.</source>
-        <translation type="vanished">%1: no se pudo iniciar el cálculo de la suma de comprobación remota.</translation>
-    </message>
-    <message>
-        <source>No checksums could be calculated.</source>
-        <translation type="vanished">No se pudo calcular ninguna suma de comprobación.</translation>
-    </message>
-    <message>
-        <source>Could not start the remote scan.</source>
-        <translation type="vanished">No se pudo iniciar el escaneo remoto.</translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="951"/>
@@ -7811,13 +4959,6 @@ Copy its saved credentials to the duplicate?</source>
         <translation>
             <numerusform>Se omitió %n enlace simbólico.</numerusform>
             <numerusform>Se omitieron %n enlaces simbólicos.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n folders reached the maximum depth of %1.</source>
-        <translation type="vanished">
-            <numerusform>%n carpeta alcanzó la profundidad máxima de %1.</numerusform>
-            <numerusform>%n carpetas alcanzaron la profundidad máxima de %1.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7829,13 +4970,6 @@ Copy its saved credentials to the duplicate?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n entries with unsafe names were skipped.</source>
-        <translation type="vanished">
-            <numerusform>Se omitió %n entrada con un nombre no seguro.</numerusform>
-            <numerusform>Se omitieron %n entradas con nombres no seguros.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <location filename="../ui/logic/sync/SyncCoordinator.cpp" line="973"/>
         <source>%n files have an unknown size.</source>
         <translation>
@@ -7843,49 +4977,9 @@ Copy its saved credentials to the duplicate?</source>
             <numerusform>%n archivos tienen un tamaño desconocido.</numerusform>
         </translation>
     </message>
-    <message>
-        <source>%1 symbolic links were skipped.</source>
-        <translation type="vanished">Se omitieron %1 enlaces simbólicos.</translation>
-    </message>
-    <message>
-        <source>%1 folders reached the maximum depth of %2.</source>
-        <translation type="vanished">%1 carpetas alcanzaron la profundidad máxima de %2.</translation>
-    </message>
-    <message>
-        <source>%1 folders could not be read.</source>
-        <translation type="vanished">No se pudieron leer %1 carpetas.</translation>
-    </message>
-    <message>
-        <source>%1 entries with unsafe names were skipped.</source>
-        <translation type="vanished">Se omitieron %1 entradas con nombres no seguros.</translation>
-    </message>
-    <message>
-        <source>%1 files have an unknown size.</source>
-        <translation type="vanished">%1 archivos tienen un tamaño desconocido.</translation>
-    </message>
 </context>
 <context>
     <name>SyncDialog</name>
-    <message>
-        <source>Source scan did not verify this path; mirror deletion was omitted</source>
-        <translation type="vanished">La exploración del origen no verificó esta ruta; se omitió su borrado por reflejo</translation>
-    </message>
-    <message>
-        <source>Compare and synchronize directories</source>
-        <translation type="vanished">Comparar y sincronizar directorios</translation>
-    </message>
-    <message>
-        <source>Direction</source>
-        <translation type="vanished">Dirección</translation>
-    </message>
-    <message>
-        <source>Local → Remote</source>
-        <translation type="vanished">Local → Remoto</translation>
-    </message>
-    <message>
-        <source>Remote → Local</source>
-        <translation type="vanished">Remoto → Local</translation>
-    </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="327"/>
         <source>Copy direction</source>
@@ -8115,37 +5209,9 @@ Selecciona algunas filas para comparar solo esas.</translation>
         <translation>Eliminar en el destino</translation>
     </message>
     <message>
-        <source>Save preset…</source>
-        <translation type="vanished">Guardar preajuste…</translation>
-    </message>
-    <message>
-        <source>Delete preset</source>
-        <translation type="vanished">Eliminar preajuste</translation>
-    </message>
-    <message>
-        <source>Preset</source>
-        <translation type="vanished">Preajuste</translation>
-    </message>
-    <message>
-        <source>For example: **/*.cpp; assets/**</source>
-        <translation type="vanished">Por ejemplo: **/*.cpp; assets/**</translation>
-    </message>
-    <message>
-        <source>Semicolon-separated glob patterns. *, ? and ** are supported.</source>
-        <translation type="vanished">Patrones glob separados por punto y coma. Se admiten *, ? y **.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="367"/>
         <source>Include</source>
         <translation>Incluir</translation>
-    </message>
-    <message>
-        <source>One glob per line, or separate patterns with semicolons</source>
-        <translation type="vanished">Un patrón glob por línea, o separa los patrones con punto y coma</translation>
-    </message>
-    <message>
-        <source>Matching files, folders, and their descendants are omitted.</source>
-        <translation type="vanished">Se omiten los archivos, carpetas y descendientes que coincidan.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="377"/>
@@ -8158,22 +5224,6 @@ Selecciona algunas filas para comparar solo esas.</translation>
         <translation>Incluir archivos ocultos</translation>
     </message>
     <message>
-        <source>Mirror destination (preview extra-item deletions)</source>
-        <translation type="vanished">Reflejar el destino (previsualizar la eliminación de elementos adicionales)</translation>
-    </message>
-    <message>
-        <source>Mirror destination</source>
-        <translation type="vanished">Reflejar el destino</translation>
-    </message>
-    <message>
-        <source>Destination-only items are kept unless mirror is enabled. Executing mirror deletions always requires confirmation.</source>
-        <translation type="vanished">Los elementos que sólo están en el destino se conservan, salvo que se active el reflejo. La eliminación por reflejo siempre requiere confirmación.</translation>
-    </message>
-    <message>
-        <source>Deletes items that exist only in the destination, after you confirm.</source>
-        <translation type="vanished">Elimina los elementos que sólo están en el destino, tras tu confirmación.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="425"/>
         <source>Select all changes</source>
         <translation>Marcar todos los cambios</translation>
@@ -8184,52 +5234,14 @@ Selecciona algunas filas para comparar solo esas.</translation>
         <translation>Desmarcar todos</translation>
     </message>
     <message>
-        <source>Compare checksums…</source>
-        <translation type="vanished">Comparar sumas de comprobación…</translation>
-    </message>
-    <message>
-        <source>Calculate checksums on demand for selected files.</source>
-        <translation type="vanished">Calcular sumas de comprobación bajo demanda para los archivos seleccionados.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="471"/>
         <source>Synchronize</source>
         <translation>Sincronizar</translation>
     </message>
     <message>
-        <source>Calculating checksums…</source>
-        <translation type="vanished">Calculando sumas de comprobación…</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="660"/>
         <source>Comparing folders…</source>
         <translation>Comparando carpetas…</translation>
-    </message>
-    <message>
-        <source>(current local folder)</source>
-        <translation type="vanished">(carpeta local actual)</translation>
-    </message>
-    <message>
-        <source>(current remote folder)</source>
-        <translation type="vanished">(carpeta remota actual)</translation>
-    </message>
-    <message>
-        <source> + unknown sizes</source>
-        <translation type="vanished"> + tamaños desconocidos</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n files</source>
-        <translation type="vanished">
-            <numerusform>%n archivo</numerusform>
-            <numerusform>%n archivos</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n selected operations</source>
-        <translation type="vanished">
-            <numerusform>%n operación seleccionada</numerusform>
-            <numerusform>%n operaciones seleccionadas</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="748"/>
@@ -8237,13 +5249,6 @@ Selecciona algunas filas para comparar solo esas.</translation>
         <translation>
             <numerusform>%n conflicto</numerusform>
             <numerusform>%n conflictos</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n unknown</source>
-        <translation type="vanished">
-            <numerusform>%n desconocido</numerusform>
-            <numerusform>%n desconocidos</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -8265,37 +5270,6 @@ No existen en el origen. La vista previa muestra cuáles son.</numerusform>
         <source>Delete and synchronize</source>
         <translation>Eliminar y sincronizar</translation>
     </message>
-    <message numerus="yes">
-        <source>Mirror will permanently delete %n destination items shown in the preview. Copies do not protect deleted extras.</source>
-        <translation type="vanished">
-            <numerusform>El reflejo eliminará permanentemente %n elemento de destino mostrado en la vista previa. Las copias no protegen los elementos adicionales eliminados.</numerusform>
-            <numerusform>El reflejo eliminará permanentemente %n elementos de destino mostrados en la vista previa. Las copias no protegen los elementos adicionales eliminados.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1 files · %2 · %3 selected operations · %4 conflicts · %5 unknown</source>
-        <translation type="vanished">%1 archivos · %2 · %3 operaciones seleccionadas · %4 conflictos · %5 desconocidos</translation>
-    </message>
-    <message>
-        <source>Custom</source>
-        <translation type="vanished">Personalizado</translation>
-    </message>
-    <message>
-        <source>Save filter preset</source>
-        <translation type="vanished">Guardar preajuste de filtros</translation>
-    </message>
-    <message>
-        <source>Preset name</source>
-        <translation type="vanished">Nombre del preajuste</translation>
-    </message>
-    <message>
-        <source>Delete filter preset</source>
-        <translation type="vanished">Eliminar preajuste de filtros</translation>
-    </message>
-    <message>
-        <source>Delete the preset “%1”?</source>
-        <translation type="vanished">¿Eliminar el preajuste «%1»?</translation>
-    </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="851"/>
         <source>Delete</source>
@@ -8306,22 +5280,6 @@ No existen en el origen. La vista previa muestra cuáles son.</numerusform>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="948"/>
         <source>Nothing to synchronize</source>
         <translation>Nada que sincronizar</translation>
-    </message>
-    <message>
-        <source>Select at least one proposed change before continuing.</source>
-        <translation type="vanished">Selecciona al menos un cambio propuesto antes de continuar.</translation>
-    </message>
-    <message>
-        <source>Confirm mirror deletions</source>
-        <translation type="vanished">Confirmar eliminaciones por reflejo</translation>
-    </message>
-    <message>
-        <source>Mirror will permanently delete %1 destination items shown in the preview. Copies do not protect deleted extras.</source>
-        <translation type="vanished">El reflejo eliminará permanentemente %1 elementos de destino mostrados en la vista previa. Las copias no protegen los elementos adicionales eliminados.</translation>
-    </message>
-    <message>
-        <source>Execute mirror</source>
-        <translation type="vanished">Ejecutar reflejo</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="52"/>
@@ -8354,10 +5312,6 @@ No existen en el origen. La vista previa muestra cuáles son.</numerusform>
         <translation>Conflicto</translation>
     </message>
     <message>
-        <source>Unknown</source>
-        <translation type="vanished">Desconocido</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="72"/>
         <source>File</source>
         <translation>Archivo</translation>
@@ -8386,118 +5340,6 @@ No existen en el origen. La vista previa muestra cuáles son.</numerusform>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="108"/>
         <source>unknown date</source>
         <translation>fecha desconocida</translation>
-    </message>
-    <message>
-        <source>unreliable metadata</source>
-        <translation type="vanished">metadatos no fiables</translation>
-    </message>
-    <message>
-        <source>checksum available</source>
-        <translation type="vanished">suma de comprobación disponible</translation>
-    </message>
-    <message>
-        <source>The other side has this name with different letter case or Unicode form</source>
-        <translation type="vanished">El otro lado tiene este nombre con otras mayúsculas o en otra forma Unicode</translation>
-    </message>
-    <message>
-        <source>The source also has this name with different letter case or Unicode form</source>
-        <translation type="vanished">El origen también tiene este nombre con otras mayúsculas o en otra forma Unicode</translation>
-    </message>
-    <message>
-        <source>The destination has a symbolic link here, which is not followed</source>
-        <translation type="vanished">El destino tiene aquí un enlace simbólico, que no se sigue</translation>
-    </message>
-    <message>
-        <source>Folder exists only in the source</source>
-        <translation type="vanished">La carpeta sólo existe en el origen</translation>
-    </message>
-    <message>
-        <source>File exists only in the source</source>
-        <translation type="vanished">El archivo sólo existe en el origen</translation>
-    </message>
-    <message>
-        <source>This source entry type cannot be copied safely</source>
-        <translation type="vanished">Este tipo de elemento de origen no se puede copiar de forma segura</translation>
-    </message>
-    <message>
-        <source>Only in the destination; mirror is disabled</source>
-        <translation type="vanished">Sólo está en el destino; el reflejo está desactivado</translation>
-    </message>
-    <message>
-        <source>Only in the destination; mirror will delete it</source>
-        <translation type="vanished">Sólo está en el destino; el reflejo lo eliminará</translation>
-    </message>
-    <message>
-        <source>This destination entry type cannot be deleted safely</source>
-        <translation type="vanished">Este tipo de elemento de destino no se puede eliminar de forma segura</translation>
-    </message>
-    <message>
-        <source>Snapshot entry is incomplete</source>
-        <translation type="vanished">La entrada de la instantánea está incompleta</translation>
-    </message>
-    <message>
-        <source>Source and destination types are different</source>
-        <translation type="vanished">Los tipos del origen y del destino son diferentes</translation>
-    </message>
-    <message>
-        <source>Metadata is not reliable enough to compare</source>
-        <translation type="vanished">Los metadatos no son lo bastante fiables para comparar</translation>
-    </message>
-    <message>
-        <source>Folder exists on both sides</source>
-        <translation type="vanished">La carpeta existe en ambos lados</translation>
-    </message>
-    <message>
-        <source>This entry type is not synchronized automatically</source>
-        <translation type="vanished">Este tipo de elemento no se sincroniza automáticamente</translation>
-    </message>
-    <message>
-        <source>Checksums match</source>
-        <translation type="vanished">Las sumas de comprobación coinciden</translation>
-    </message>
-    <message>
-        <source>Size or modification date is unknown</source>
-        <translation type="vanished">Se desconoce el tamaño o la fecha de modificación</translation>
-    </message>
-    <message>
-        <source>Destination is newer than the source</source>
-        <translation type="vanished">El destino es más reciente que el origen</translation>
-    </message>
-    <message>
-        <source>File sizes are different</source>
-        <translation type="vanished">Los tamaños de archivo son diferentes</translation>
-    </message>
-    <message>
-        <source>Source is newer than the destination</source>
-        <translation type="vanished">El origen es más reciente que el destino</translation>
-    </message>
-    <message>
-        <source>Checksums differ but timestamps do not identify a newer source</source>
-        <translation type="vanished">Las sumas de comprobación son diferentes, pero las marcas de tiempo no identifican un origen más reciente</translation>
-    </message>
-    <message>
-        <source>Size and modification date match</source>
-        <translation type="vanished">El tamaño y la fecha de modificación coinciden</translation>
-    </message>
-    <message>
-        <source>An unsafe relative path was omitted from the plan</source>
-        <translation type="vanished">Se omitió del plan una ruta relativa insegura</translation>
-    </message>
-    <message>
-        <source>A mirror deletion that contains incoming items was omitted: </source>
-        <translation type="vanished">Se omitió una eliminación por reflejo que contiene elementos entrantes: </translation>
-    </message>
-    <message>
-        <source>Relative path</source>
-        <translation type="vanished">Ruta relativa</translation>
-    </message>
-    <message>
-        <source>Source metadata</source>
-        <translation type="vanished">Metadatos del origen</translation>
-    </message>
-    <message>
-        <source>Destination metadata</source>
-        <translation type="vanished">Metadatos del destino</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/SyncDialog.cpp" line="214"/>
@@ -8612,14 +5454,6 @@ No existen en el origen. La vista previa muestra cuáles son.</numerusform>
 <context>
     <name>TransferManager</name>
     <message>
-        <source>A local transfer path contains a symbolic link. Choose the physical folder and retry.</source>
-        <translation type="vanished">Una ruta local de transferencia contiene un enlace simbólico. Elige la carpeta física y vuelve a intentarlo.</translation>
-    </message>
-    <message>
-        <source>Conflict</source>
-        <translation type="vanished">Conflicto</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/transfers/TransferManager.cpp" line="2322"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
@@ -8730,18 +5564,6 @@ En esta computadora: %3</translation>
         <translation>Las transferencias guardadas no se agregaron porque ya hay otras en la cola.</translation>
     </message>
     <message>
-        <source>Integrity mismatch detected: local and remote checksums differ. Transfer was stopped to prevent corrupted data.</source>
-        <translation type="vanished">Se detectó un desajuste de integridad: los checksums local y remoto difieren. La transferencia se detuvo para evitar datos corruptos.</translation>
-    </message>
-    <message>
-        <source>Resume integrity mismatch detected between local and remote partial data. Transfer was stopped.</source>
-        <translation type="vanished">Se detectó un desajuste de integridad al reanudar entre los datos parciales local y remoto. La transferencia se detuvo.</translation>
-    </message>
-    <message>
-        <source>Integrity verification is required but could not be completed. Transfer failed.</source>
-        <translation type="vanished">La verificación de integridad es obligatoria, pero no pudo completarse. La transferencia falló.</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/transfers/TransferManager.cpp" line="143"/>
         <source>It may have no space left.</source>
         <translation>Quizá ya no tiene espacio libre.</translation>
@@ -8772,53 +5594,9 @@ En esta computadora: %3</translation>
         <translation>fecha desconocida</translation>
     </message>
     <message>
-        <source>«%1» already exists.
-Source: %2
-Destination: %3</source>
-        <translation type="vanished">«%1» ya existe.
-Origen: %2
-Destino: %3</translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <translation type="vanished">Renombrar</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/transfers/TransferManager.cpp" line="2333"/>
         <source>Copy if newer</source>
         <translation>Copiar si es más reciente</translation>
-    </message>
-    <message>
-        <source>Apply this decision to remaining conflicts</source>
-        <translation type="vanished">Aplicar esta decisión a los conflictos restantes</translation>
-    </message>
-    <message>
-        <source>Could not reserve renamed destination</source>
-        <translation type="vanished">No se pudo reservar el destino renombrado</translation>
-    </message>
-    <message>
-        <source>Could not find an available destination name</source>
-        <translation type="vanished">No se pudo encontrar un nombre de destino disponible</translation>
-    </message>
-    <message>
-        <source>Remote path component is not a directory: %1</source>
-        <translation type="vanished">Un componente de la ruta remota no es un directorio: %1</translation>
-    </message>
-    <message>
-        <source>Could not create local destination directory</source>
-        <translation type="vanished">No se pudo crear el directorio de destino local</translation>
-    </message>
-    <message>
-        <source>The folder «%1» would merge with a folder whose name differs only in letter case, which this disk treats as the same name.</source>
-        <translation type="vanished">La carpeta «%1» se mezclaría con otra cuyo nombre solo difiere en mayúsculas y minúsculas, y este disco trata ambos nombres como el mismo.</translation>
-    </message>
-    <message>
-        <source>The source cleanup result is uncertain. Refresh both locations and reconcile the item manually before retrying.</source>
-        <translation type="vanished">El resultado de la limpieza del origen es incierto. Actualiza ambas ubicaciones y concilia el elemento manualmente antes de reintentarlo.</translation>
-    </message>
-    <message>
-        <source>The server may have committed this operation, but its final result could not be confirmed. Refresh the destination and reconcile it manually; OpenSCP will not retry automatically.</source>
-        <translation type="vanished">Es posible que el servidor haya confirmado esta operación, pero no se pudo comprobar el resultado final. Actualiza el destino y concílialo manualmente; OpenSCP no reintentará automáticamente.</translation>
     </message>
     <message>
         <location filename="../ui/logic/transfers/TransferManager.cpp" line="3109"/>
@@ -8830,90 +5608,6 @@ Destino: %3</translation>
         <location filename="../ui/logic/transfers/TransferManager.cpp" line="3134"/>
         <source>Temporary failure. Retrying automatically…</source>
         <translation>Fallo temporal. Reintentando automáticamente…</translation>
-    </message>
-    <message>
-        <source>Transfer failed after all retry attempts</source>
-        <translation type="vanished">La transferencia falló después de agotar todos los reintentos</translation>
-    </message>
-    <message>
-        <source>The transfer queue storage directory is unavailable.</source>
-        <translation type="vanished">El directorio de almacenamiento de la cola de transferencias no está disponible.</translation>
-    </message>
-    <message>
-        <source>The saved transfer queue was not restored because the current queue is not empty.</source>
-        <translation type="vanished">La cola de transferencias guardada no se restauró porque la cola actual no está vacía.</translation>
-    </message>
-    <message>
-        <source>Skipped because a prerequisite task did not complete successfully.</source>
-        <translation type="vanished">Se omitió porque una tarea previa no terminó correctamente.</translation>
-    </message>
-    <message>
-        <source>Could not create local directory</source>
-        <translation type="vanished">No se pudo crear el directorio local</translation>
-    </message>
-    <message>
-        <source>Remote path exists and is not a directory</source>
-        <translation type="vanished">La ruta remota existe y no es un directorio</translation>
-    </message>
-    <message>
-        <source>Could not delete local file</source>
-        <translation type="vanished">No se pudo eliminar el archivo local</translation>
-    </message>
-    <message>
-        <source>Could not delete local directory (it may not be empty)</source>
-        <translation type="vanished">No se pudo eliminar el directorio local (puede que no esté vacío)</translation>
-    </message>
-    <message>
-        <source>The completed upload cannot safely remove its local source after a restart. Review the source manually.</source>
-        <translation type="vanished">La subida terminó, pero no se puede eliminar de forma segura el archivo de origen local tras reiniciar. Revisa el archivo manualmente.</translation>
-    </message>
-    <message>
-        <source>The upload completed, but automatic local source removal cannot be done safely. Review the source and remove it manually, then retry the task to finish cleanup.</source>
-        <translation type="vanished">La subida se completó, pero el origen local no se puede borrar automáticamente de forma segura. Revisa el origen y bórralo manualmente; después, reintenta la tarea para completar la limpieza.</translation>
-    </message>
-    <message>
-        <source>The local source changed after upload and was not removed. Review it manually.</source>
-        <translation type="vanished">El archivo de origen local cambió después de subirlo y no se eliminó. Revísalo manualmente.</translation>
-    </message>
-    <message>
-        <source>Transfer completed, but the local source could not be removed</source>
-        <translation type="vanished">La transferencia se completó, pero no se pudo eliminar el origen local</translation>
-    </message>
-    <message>
-        <source>The remote source no longer matches its downloaded copy and was not removed. Review it manually.</source>
-        <translation type="vanished">El archivo de origen remoto ya no coincide con su copia descargada y no se eliminó. Revísalo manualmente.</translation>
-    </message>
-    <message>
-        <source>Transfer completed, but the remote source could not be removed</source>
-        <translation type="vanished">La transferencia se completó, pero no se pudo eliminar el origen remoto</translation>
-    </message>
-    <message>
-        <source>The saved transfer queue is corrupt and was preserved without changes.</source>
-        <translation type="vanished">La cola de transferencias guardada está dañada y se conservó sin cambios.</translation>
-    </message>
-    <message>
-        <source>The saved transfer queue could not be read: %1</source>
-        <translation type="vanished">No se pudo leer la cola de transferencias guardada: %1</translation>
-    </message>
-    <message>
-        <source>The saved transfer queue uses a newer format and was preserved without changes.</source>
-        <translation type="vanished">La cola de transferencias guardada usa un formato más reciente y se conservó sin cambios.</translation>
-    </message>
-    <message>
-        <source>The transfer queue is too large to be saved, and its previous copy could not be removed: %1</source>
-        <translation type="vanished">La cola de transferencias es demasiado grande para guardarla y no se pudo eliminar su copia anterior: %1</translation>
-    </message>
-    <message>
-        <source>The transfer queue is too large to be saved, so it will not be restored after a restart.</source>
-        <translation type="vanished">La cola de transferencias es demasiado grande para guardarla, así que no se restaurará al reiniciar.</translation>
-    </message>
-    <message>
-        <source>The transfer queue storage directory could not be created.</source>
-        <translation type="vanished">No se pudo crear la carpeta donde se guarda la cola de transferencias.</translation>
-    </message>
-    <message>
-        <source>The transfer queue could not be saved: %1</source>
-        <translation type="vanished">No se pudo guardar la cola de transferencias: %1</translation>
     </message>
     <message>
         <location filename="../ui/logic/transfers/TransferExecutor.cpp" line="71"/>
@@ -9216,14 +5910,6 @@ Si cierras OpenSCP antes de que terminen, no estarán cuando lo abras de nuevo.<
         <translation>Quitar selección y eliminar archivos incompletos</translation>
     </message>
     <message>
-        <source>Limit for task(s)</source>
-        <translation type="vanished">Límite para tarea(s)</translation>
-    </message>
-    <message>
-        <source>KB/s (0 = no limit)</source>
-        <translation type="vanished">KB/s (0 = sin límite)</translation>
-    </message>
-    <message>
         <location filename="../ui/logic/transfers/TransferPresentation.cpp" line="23"/>
         <source>(unnamed)</source>
         <translation>(sin nombre)</translation>
@@ -9244,17 +5930,9 @@ Si cierras OpenSCP antes de que terminen, no estarán cuando lo abras de nuevo.<
         <translation>Velocidad</translation>
     </message>
     <message>
-        <source>ETA</source>
-        <translation type="vanished">ETA</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="804"/>
         <source>Show:</source>
         <translation>Mostrar:</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation type="vanished">Todo</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="816"/>
@@ -9262,17 +5940,9 @@ Si cierras OpenSCP antes de que terminen, no estarán cuando lo abras de nuevo.<
         <translation>Mostrar todas las transferencias</translation>
     </message>
     <message>
-        <source>Active</source>
-        <translation type="vanished">Activas</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="818"/>
         <source>Show active transfers</source>
         <translation>Mostrar las transferencias activas</translation>
-    </message>
-    <message>
-        <source>Errors</source>
-        <translation type="vanished">Errores</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="820"/>
@@ -9325,14 +5995,6 @@ Si cierras OpenSCP antes de que terminen, no estarán cuando lo abras de nuevo.<
         <translation>Resumen de transferencias</translation>
     </message>
     <message>
-        <source>Total: 0</source>
-        <translation type="vanished">Total: 0</translation>
-    </message>
-    <message>
-        <source>Active: 0</source>
-        <translation type="vanished">Activas: 0</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="948"/>
         <source>Running: 0</source>
         <translation>En progreso: 0</translation>
@@ -9343,38 +6005,10 @@ Si cierras OpenSCP antes de que terminen, no estarán cuando lo abras de nuevo.<
         <translation>Pausadas: 0</translation>
     </message>
     <message>
-        <source>Errors: 0</source>
-        <translation type="vanished">Errores: 0</translation>
-    </message>
-    <message>
-        <source>Completed: 0</source>
-        <translation type="vanished">Completadas: 0</translation>
-    </message>
-    <message>
-        <source>Canceled: 0</source>
-        <translation type="vanished">Canceladas: 0</translation>
-    </message>
-    <message>
-        <source>Parallel: %1</source>
-        <translation type="vanished">Simultáneas: %1</translation>
-    </message>
-    <message>
-        <source>Global limit: off</source>
-        <translation type="vanished">Límite global: sin límite</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1000"/>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1007"/>
         <source>Transfer queue actions</source>
         <translation>Acciones de la cola de transferencias</translation>
-    </message>
-    <message>
-        <source>Queue:</source>
-        <translation type="vanished">Cola:</translation>
-    </message>
-    <message>
-        <source>Clear</source>
-        <translation type="vanished">Limpiar</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1019"/>
@@ -9382,40 +6016,9 @@ Si cierras OpenSCP antes de que terminen, no estarán cuando lo abras de nuevo.<
         <translation>Opciones…</translation>
     </message>
     <message>
-        <source>Remove finished transfers from the list</source>
-        <translation type="vanished">Quitar las transferencias finalizadas de la lista</translation>
-    </message>
-    <message>
-        <source>Clear transfers</source>
-        <translation type="vanished">Limpiar transferencias</translation>
-    </message>
-    <message>
-        <source>Configure speed limits and automatic cleanup</source>
-        <translation type="vanished">Configurar límites de velocidad y limpieza automática</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1105"/>
         <source>Queue options</source>
         <translation>Opciones de la cola</translation>
-    </message>
-    <message>
-        <source>Global speed limit:</source>
-        <translation type="vanished">Límite global de velocidad:</translation>
-    </message>
-    <message>
-        <source>Automatic cleanup:</source>
-        <translation type="vanished">Limpieza automática:</translation>
-    </message>
-    <message>
-        <source>Cleanup delay:</source>
-        <translation type="vanished">Tiempo antes de limpiar:</translation>
-    </message>
-    <message numerus="yes">
-        <source>Limit for %n tasks</source>
-        <translation type="vanished">
-            <numerusform>Límite para %n tarea</numerusform>
-            <numerusform>Límite para %n tareas</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1524"/>
@@ -9455,21 +6058,9 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <translation>Cancelar todo</translation>
     </message>
     <message>
-        <source>Clear completed</source>
-        <translation type="vanished">Limpiar completadas</translation>
-    </message>
-    <message>
-        <source>Clear failed/canceled</source>
-        <translation type="vanished">Limpiar fallidas/canceladas</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1024"/>
         <source>Pause all queued and running transfers</source>
         <translation>Pausar todas las transferencias en cola y en progreso</translation>
-    </message>
-    <message>
-        <source>Resume the paused queue and paused tasks</source>
-        <translation type="vanished">Reanudar la cola pausada y las tareas pausadas</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="980"/>
@@ -9492,10 +6083,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <translation>Cancelar todas las transferencias en cola, en progreso y pausadas</translation>
     </message>
     <message>
-        <source>Retry transfers with Error or Canceled status</source>
-        <translation type="vanished">Reintentar transferencias con estado Error o Cancelado</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1035"/>
         <source>Close the transfer queue</source>
         <translation>Cerrar la cola de transferencias</translation>
@@ -9506,29 +6093,9 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <translation>Limitar selección</translation>
     </message>
     <message>
-        <source>Off</source>
-        <translation type="vanished">Desactivado</translation>
-    </message>
-    <message>
-        <source>Failed/Canceled</source>
-        <translation type="vanished">Fallidas/Canceladas</translation>
-    </message>
-    <message>
-        <source>All finished</source>
-        <translation type="vanished">Todo finalizado</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1154"/>
         <source> min</source>
         <translation> min</translation>
-    </message>
-    <message>
-        <source>Global speed limit</source>
-        <translation type="vanished">Límite global de velocidad</translation>
-    </message>
-    <message>
-        <source>Apply the global speed limit to the transfer queue</source>
-        <translation type="vanished">Aplicar el límite global de velocidad a la cola de transferencias</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="984"/>
@@ -9536,26 +6103,10 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <translation>Establecer un límite de velocidad para las transferencias seleccionadas</translation>
     </message>
     <message>
-        <source>Automatic queue cleanup</source>
-        <translation type="vanished">Limpieza automática de la cola</translation>
-    </message>
-    <message>
-        <source>Automatic cleanup delay</source>
-        <translation type="vanished">Retardo de limpieza automática</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1446"/>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1686"/>
         <source>Show folder</source>
         <translation>Mostrar carpeta</translation>
-    </message>
-    <message>
-        <source>Total: %1</source>
-        <translation type="vanished">Total: %1</translation>
-    </message>
-    <message>
-        <source>Active: %1</source>
-        <translation type="vanished">Activas: %1</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1575"/>
@@ -9566,22 +6117,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1577"/>
         <source>Paused: %1</source>
         <translation>Pausadas: %1</translation>
-    </message>
-    <message>
-        <source>Errors: %1</source>
-        <translation type="vanished">Errores: %1</translation>
-    </message>
-    <message>
-        <source>Completed: %1</source>
-        <translation type="vanished">Completadas: %1</translation>
-    </message>
-    <message>
-        <source>Canceled: %1</source>
-        <translation type="vanished">Canceladas: %1</translation>
-    </message>
-    <message>
-        <source>Global limit: %1 KB/s</source>
-        <translation type="vanished">Límite global: %1 KB/s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1684"/>
@@ -9597,10 +6132,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1688"/>
         <source>Copy destination path</source>
         <translation>Copiar ruta de destino</translation>
-    </message>
-    <message>
-        <source>Clear finished</source>
-        <translation type="vanished">Limpiar finalizadas</translation>
     </message>
     <message>
         <location filename="../ui/logic/transfers/TransferPresentation.cpp" line="41"/>
@@ -9621,30 +6152,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <location filename="../ui/logic/transfers/TransferPresentation.cpp" line="48"/>
         <source>Warning</source>
         <translation>Advertencia</translation>
-    </message>
-    <message>
-        <source>Create local folder</source>
-        <translation type="vanished">Crear carpeta local</translation>
-    </message>
-    <message>
-        <source>Create remote folder</source>
-        <translation type="vanished">Crear carpeta remota</translation>
-    </message>
-    <message>
-        <source>Delete local file</source>
-        <translation type="vanished">Eliminar archivo local</translation>
-    </message>
-    <message>
-        <source>Delete local folder</source>
-        <translation type="vanished">Eliminar carpeta local</translation>
-    </message>
-    <message>
-        <source>Delete remote file</source>
-        <translation type="vanished">Eliminar archivo remoto</translation>
-    </message>
-    <message>
-        <source>Delete remote folder</source>
-        <translation type="vanished">Eliminar carpeta remota</translation>
     </message>
     <message>
         <location filename="../ui/widgets/dialogs/TransferQueueDialog.cpp" line="1005"/>
@@ -9744,81 +6251,9 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <source>Canceled (%1)</source>
         <translation>Canceladas (%1)</translation>
     </message>
-    <message>
-        <source>Global limit: %1</source>
-        <translation type="vanished">Límite global: %1</translation>
-    </message>
-    <message>
-        <source>Remove selected tasks</source>
-        <translation type="vanished">Quitar las tareas seleccionadas</translation>
-    </message>
-    <message>
-        <source>Remove tasks and partial data</source>
-        <translation type="vanished">Quitar las tareas y los datos parciales</translation>
-    </message>
 </context>
 <context>
     <name>UpdateController</name>
-    <message>
-        <source>Could not safely replace the AppImage. The current image has been preserved.</source>
-        <translation type="vanished">No se pudo reemplazar la AppImage de forma segura. Se conservó la imagen actual.</translation>
-    </message>
-    <message>
-        <source>The update was installed, but syncing its folder failed. The previous image is available as .previous.</source>
-        <translation type="vanished">La actualización se instaló, pero no se pudo sincronizar su carpeta. La imagen anterior está disponible como .previous.</translation>
-    </message>
-    <message>
-        <source>Update response exceeds its size limit.</source>
-        <translation type="vanished">La respuesta de la actualización supera su límite de tamaño.</translation>
-    </message>
-    <message>
-        <source>Unexpected update server response.</source>
-        <translation type="vanished">Respuesta inesperada del servidor de actualizaciones.</translation>
-    </message>
-    <message>
-        <source>An update has been installed. Restart OpenSCP before checking again.</source>
-        <translation type="vanished">Se instaló una actualización. Reinicia OpenSCP antes de volver a buscar.</translation>
-    </message>
-    <message>
-        <source>An update operation is already in progress.</source>
-        <translation type="vanished">Ya hay una operación de actualización en curso.</translation>
-    </message>
-    <message>
-        <source>No verified update is ready to install, or file operations are pending.</source>
-        <translation type="vanished">No hay ninguna actualización verificada lista para instalar, o hay operaciones de archivos pendientes.</translation>
-    </message>
-    <message>
-        <source>The update download is incomplete or could not be saved.</source>
-        <translation type="vanished">La descarga de la actualización está incompleta o no se pudo guardar.</translation>
-    </message>
-    <message>
-        <source>File operations are still pending.</source>
-        <translation type="vanished">Todavía hay operaciones de archivos pendientes.</translation>
-    </message>
-    <message>
-        <source>Release response is too large.</source>
-        <translation type="vanished">La respuesta con los datos de la versión es demasiado grande.</translation>
-    </message>
-    <message>
-        <source>Invalid release response.</source>
-        <translation type="vanished">La respuesta con los datos de la versión no es válida.</translation>
-    </message>
-    <message>
-        <source>Invalid release version.</source>
-        <translation type="vanished">El número de versión no es válido.</translation>
-    </message>
-    <message>
-        <source>Could not start the update installer. The current version is still installed.</source>
-        <translation type="vanished">No se pudo iniciar el instalador de la actualización. La versión actual sigue instalada.</translation>
-    </message>
-    <message>
-        <source>The downloaded update does not match its signed description. It was not installed.</source>
-        <translation type="vanished">La actualización descargada no coincide con su descripción firmada. No se instaló.</translation>
-    </message>
-    <message>
-        <source>The update was not installed because administrator approval was declined.</source>
-        <translation type="vanished">La actualización no se instaló porque se rechazó la aprobación de administrador.</translation>
-    </message>
     <message>
         <location filename="../ui/logic/updates/AppImageInstaller.cpp" line="48"/>
         <source>The AppImage could not be replaced without risk, so it was left as it was.</source>
@@ -9923,38 +6358,14 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <translation>¿Quitar todos los favoritos de esta lista?</translation>
     </message>
     <message>
-        <source>Local</source>
-        <translation type="vanished">Local</translation>
-    </message>
-    <message>
-        <source>Remote</source>
-        <translation type="vanished">Remoto</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="152"/>
         <source>Remove from favorites</source>
         <translation>Quitar de favoritos</translation>
     </message>
     <message>
-        <source>Clear favorites</source>
-        <translation type="vanished">Borrar favoritos</translation>
-    </message>
-    <message>
-        <source>No favorites</source>
-        <translation type="vanished">Sin favoritos</translation>
-    </message>
-    <message>
-        <source>Connect to a remote server to use remote favorites</source>
-        <translation type="vanished">Conéctate a un servidor remoto para usar los favoritos remotos</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="187"/>
         <source>Favorite removed</source>
         <translation>Favorito quitado</translation>
-    </message>
-    <message>
-        <source>Remove all favorites in this section?</source>
-        <translation type="vanished">¿Quitar todos los favoritos de esta sección?</translation>
     </message>
 </context>
 <context>
@@ -9963,18 +6374,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="211"/>
         <source>History</source>
         <translation>Historial</translation>
-    </message>
-    <message>
-        <source>Recent local paths</source>
-        <translation type="vanished">Rutas locales recientes</translation>
-    </message>
-    <message>
-        <source>Recent remote paths</source>
-        <translation type="vanished">Rutas remotas recientes</translation>
-    </message>
-    <message>
-        <source>Recent servers</source>
-        <translation type="vanished">Servidores recientes</translation>
     </message>
     <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="217"/>
@@ -9988,10 +6387,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="275"/>
         <source>Clear history</source>
         <translation>Borrar historial</translation>
-    </message>
-    <message>
-        <source>No recent history</source>
-        <translation type="vanished">No hay historial reciente</translation>
     </message>
     <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="214"/>
@@ -10039,10 +6434,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <translation>¿Borrar todo el historial de carpetas y servidores?</translation>
     </message>
     <message>
-        <source>Remove all recent paths and servers from history?</source>
-        <translation type="vanished">¿Eliminar del historial todas las rutas y servidores recientes?</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="279"/>
         <source>History cleared</source>
         <translation>Historial borrado</translation>
@@ -10050,10 +6441,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
 </context>
 <context>
     <name>openscpui::OpenPathDialog</name>
-    <message>
-        <source>Open directory</source>
-        <translation type="vanished">Abrir directorio</translation>
-    </message>
     <message>
         <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="39"/>
         <source>Go to folder</source>
@@ -10088,10 +6475,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <location filename="../ui/widgets/navigation/OpenPathDialog.cpp" line="170"/>
         <source>No favorites yet</source>
         <translation>Todavía no hay favoritos</translation>
-    </message>
-    <message>
-        <source>No favorites</source>
-        <translation type="vanished">No hay favoritos</translation>
     </message>
 </context>
 <context>
@@ -10132,37 +6515,13 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <translation>Carpeta %1. Pulsa Intro o Espacio para abrirla.</translation>
     </message>
     <message>
-        <source>Click the current path or press %1 to open a directory.</source>
-        <translation type="vanished">Haz clic en la ruta actual o pulsa %1 para abrir un directorio.</translation>
-    </message>
-    <message>
-        <source>Use Left and Right to choose a path segment, then press Enter or Space to activate it.</source>
-        <translation type="vanished">Usa Izquierda y Derecha para elegir un segmento de la ruta y después pulsa Intro o Espacio para activarlo.</translation>
-    </message>
-    <message>
-        <source>Open directory…</source>
-        <translation type="vanished">Abrir directorio…</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/navigation/PathNavigationBar.cpp" line="373"/>
         <source>Open %1</source>
         <translation>Abrir %1</translation>
     </message>
-    <message>
-        <source>Current folder %1. Press Enter or Space to open path entry.</source>
-        <translation type="vanished">Carpeta actual %1. Pulsa Intro o Espacio para introducir una ruta.</translation>
-    </message>
-    <message>
-        <source>Path segment %1. Press Enter or Space to navigate to it.</source>
-        <translation type="vanished">Segmento de ruta %1. Pulsa Intro o Espacio para ir a él.</translation>
-    </message>
 </context>
 <context>
     <name>openscpui::PlacesDialog</name>
-    <message>
-        <source>Open selected</source>
-        <translation type="vanished">Abrir seleccionado</translation>
-    </message>
     <message>
         <location filename="../ui/widgets/navigation/PlacesDialogs.cpp" line="47"/>
         <source>Open</source>
@@ -10267,10 +6626,6 @@ Las transferencias aparecerán aquí cuando se inicien.</translation>
         <location filename="../ui/widgets/transfers/TransferStrip.cpp" line="133"/>
         <source>Pause</source>
         <translation>Pausar</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation type="vanished">%1&#xa0;%</translation>
     </message>
     <message>
         <location filename="../ui/widgets/transfers/TransferStrip.cpp" line="222"/>

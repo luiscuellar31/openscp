@@ -430,7 +430,7 @@ struct Material {
 }
 
 let gold = Material(top: 0xFFE87C, bottom: 0xF4B41C, line: 0xA87604, light: 0xFFFBDC)
-let green = Material(top: 0xA3DD5E, bottom: 0x58A922, line: 0x3A7A14, light: 0xE4F9C4)
+let green = Material(top: 0xBCE772, bottom: 0x97C240, line: 0x497616, light: 0xE5F8C9)
 
 /// The drawing at one size, with its pieces placed on the canvas's pixels.
 struct Drawing {

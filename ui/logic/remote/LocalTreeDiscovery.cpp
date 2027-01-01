@@ -58,7 +58,6 @@ void LocalTreeDiscovery::stopWorker() {
         worker_.request_stop();
         worker_.join();
     }
-    running_.store(false);
 }
 
 void LocalTreeDiscovery::cancel() {
@@ -197,7 +196,6 @@ void LocalTreeDiscovery::start(
         deliveredBatchSequence_ = 0;
         largeTreeDecision_ = LargeTreeDecision::Waiting;
     }
-    running_.store(true);
 
     worker_ = std::jthread([this, options = std::move(options),
                             generation](std::stop_token stopToken) {
@@ -413,7 +411,6 @@ void LocalTreeDiscovery::start(
             cancel();
 
         const bool wasCanceled = cancellationRequested(stopToken);
-        running_.store(false);
         QMetaObject::invokeMethod(
             this,
             [this, generation, counters, wasCanceled] {

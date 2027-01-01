@@ -70,7 +70,6 @@ class LocalTreeDiscovery final : public QObject {
     void cancel();
     void continueAfterLargeTreeConfirmation();
     void setPendingTaskCount(int pendingTaskCount);
-    bool isRunning() const { return running_.load(); }
 
     signals:
     void batchReady(const LocalTreeDiscoveryBatch &batch);
@@ -94,7 +93,6 @@ class LocalTreeDiscovery final : public QObject {
                                  quint64 generation, std::stop_token stopToken);
 
     std::jthread worker_;
-    std::atomic_bool running_{false};
     std::atomic<quint64> generation_{0};
 
     mutable std::mutex controlMutex_;

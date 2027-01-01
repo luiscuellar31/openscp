@@ -16,7 +16,6 @@ class InputModalityTracker final : public QObject {
     public:
     explicit InputModalityTracker(QApplication *application);
 
-    [[nodiscard]] InputModality modality() const noexcept { return modality_; }
     [[nodiscard]] bool isKeyboardActive() const noexcept {
         return modality_ == InputModality::Keyboard;
     }
