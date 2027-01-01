@@ -180,7 +180,8 @@ build_targets() {
 
 run_tests() {
   log "Running tests"
-  ctest --test-dir "$BUILD_DIR" --output-on-failure
+  ctest --test-dir "$BUILD_DIR" --output-on-failure \
+    --parallel "$(build_jobs)"
 }
 
 main() {
